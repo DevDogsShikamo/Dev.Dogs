@@ -43,8 +43,9 @@ get correoOk = correoNuevo.length > 4 and correoNuevo != datos.email
 
 action cargar(d: MisDatos) mutates datos, nombre, telefono {
   datos.set(d)
-  nombre.set(d.nombre)
-  telefono.set(d.telefono)
+  # Fill the fields only while empty: what the person typed before the data arrived wins.
+  if nombre == "" { nombre.set(d.nombre) }
+  if telefono == "" { telefono.set(d.telefono) }
   auth.setUserName(d.nombre)
 }
 action setSolicitudes(rows: list<SolicitudDatos>) mutates solicitudes { solicitudes.set(rows) }
