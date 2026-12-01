@@ -54,7 +54,7 @@ part DocumentosLegales(version: text) {
       Stack class("pl-sub") {
         Title "1.3 Aceptación" h3
         Text "Al crear una cuenta, la persona acepta estos términos y la Política de tratamiento de datos personales. Ambos documentos se leen completos y se aceptan juntos antes de crear la cuenta; la aceptación queda registrada en el servidor con la versión aceptada y la fecha y hora (artículo 48 de la Ley 1480 de 2011). Cada usuario puede consultar las versiones que aceptó, con su fecha, en la descarga de Mis datos."
-        Text "Cuando un documento cambie de forma importante, la aplicación pedirá aceptar la nueva versión antes de seguir usándola."
+        Text "Al aceptarlos, la persona acepta también las modificaciones que se publiquen en el futuro. Cada vez que un documento cambie, la aplicación lo avisará al entrar, con un enlace para revisar la nueva versión."
       }
 
       Stack class("pl-sub") {
@@ -117,7 +117,7 @@ part DocumentosLegales(version: text) {
 
       Stack class("pl-sub") {
         Title "1.12 Cambios a estos términos" h3
-        Text "Cada cambio se publica en esta página con su fecha. Los cambios importantes se aceptan de nuevo dentro de la aplicación antes de seguir usándola. [COMPLETAR: forma y antelación del aviso definidas por el abogado.]"
+        Text "Cada cambio se publica en esta página con su fecha y se avisa dentro de la aplicación. Seguir usando la plataforma después del aviso significa aceptar la nueva versión; quien no esté de acuerdo puede dejar de usarla y pedir sus datos desde Mis datos."
       }
 
       Stack class("pl-sub") {

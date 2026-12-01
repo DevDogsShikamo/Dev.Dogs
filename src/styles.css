@@ -350,9 +350,6 @@ html{ scroll-padding-top:88px; }
 .su-tp3{ bottom:clamp(80px,16vh,140px); left:clamp(60px,8vw,100px); }
 .su-tp4{ bottom:clamp(80px,16vh,140px); right:clamp(100px,14vw,180px); }
 
-.su-shoes{ position:absolute; bottom:0; left:0; width:clamp(120px,16vw,200px);
-  height:auto; pointer-events:none; z-index:2; object-fit:cover;
-  filter:drop-shadow(4px -2px 12px rgba(0,0,0,.25)); }
 
 /* content strip (headline left + form right) */
 .su-content{ display:flex; flex-direction:row; align-items:flex-start;
@@ -418,7 +415,6 @@ html{ scroll-padding-top:88px; }
   .su-photo{ clip-path:none; border-radius:16px; }
   .su-scene::before{ display:none; }
   .su-tags{ display:none; }
-  .su-shoes{ display:none; }
   .su-topbar{ top:10px; left:10px; }
   .su-nbtn{ width:32px; height:32px; font-size:14px; }
   .su-menu{ top:50px; left:10px; }
@@ -1090,6 +1086,8 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
   --bg:#ece9f4; --panel:#ffffff; --ink:#12101c; --dim:#6f6a7c; --line:#e5e0ef;
   --purple:#8f83ef; --purple-soft:#ecebfb; --nav:#12101c;
   --dd-font:"Plus Jakarta Sans",system-ui,sans-serif;
+  /* Fluid spacing: grows with the viewport. --dd-pad = screen gutter, --dd-gap = between blocks, --dd-gap-sm = title to content. */
+  --dd-pad:clamp(1rem,0.5rem + 2.5vw,3rem); --dd-gap:clamp(1.25rem,0.8rem + 1.4vw,2.25rem); --dd-gap-sm:clamp(0.75rem,0.5rem + 0.8vw,1.25rem);
   min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:var(--dd-font);
 }
 .dd-app button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
@@ -1097,11 +1095,11 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 
 .dd-side{display:none}
 .dd-content{flex:1 1 auto;min-width:0}
-.dd-screen{padding:clamp(20px,6vw,28px) clamp(18px,5vw,26px) 130px;max-width:900px;margin:0 auto;width:100%;min-width:0}
+.dd-screen{padding:var(--dd-pad) var(--dd-pad) 8.125rem;max-width:75rem;margin:0 auto;width:100%;min-width:0}
 .dd-sec{animation:dd-f .3s ease;min-width:0}
 @keyframes dd-f{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
-.dd-top{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 26px}
+.dd-top{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:0.75rem;margin:0 0 var(--dd-gap)}
 .dd-greet{display:flex;flex-direction:row;align-items:center;gap:11px}
 .dd-ga{width:44px;height:44px;border-radius:14px;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
 .dd-gm{font-size:13px;color:var(--dim);font-weight:600}
@@ -1125,14 +1123,14 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-notif-nueva::after{content:"";position:absolute;top:0.75rem;right:0.75rem;width:0.5rem;height:0.5rem;border-radius:999px;background:var(--purple)}
 .dd-app .dd-notif-todas{align-self:flex-end;margin-bottom:0.6rem}
 /* Saldo pendiente del cliente (#3) */
-.dd-app .dd-saldo{display:flex;flex-direction:row;align-items:center;gap:0.8rem;width:100%;text-align:left;padding:0.9rem 1rem;border-radius:1rem;background:#fef3c7;border:0.0625rem solid #f4d488;margin:0.2rem 0 1rem}
+.dd-app .dd-saldo{display:flex;flex-direction:row;align-items:center;gap:0.8rem;width:100%;text-align:left;padding:0.9rem 1rem;border-radius:1rem;background:#fef3c7;border:0.0625rem solid #f4d488;margin:0 0 var(--dd-gap)}
 .dd-app .dd-saldo-ic{width:2.6rem;height:2.6rem;border-radius:0.8rem;background:#fff;color:#92620e;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .dd-app .dd-saldo-info{flex:1;display:flex;flex-direction:column;min-width:0}
 .dd-app .dd-saldo-l{font-size:0.8rem;color:#92620e;font-weight:700}
 .dd-app .dd-saldo-v{font-size:1.3rem;font-weight:800;color:#7a4e0a}
 .dd-app .dd-saldo .chev{width:1.1rem;height:1.1rem;color:#b98a2e;flex:0 0 auto}
 
-.dd-h1{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0;display:flex;flex-direction:column}
+.dd-h1{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0 0 var(--dd-gap-sm);display:flex;flex-direction:column}
 
 .dd-dogs-total{margin-top:clamp(1.5rem,4vw,2.25rem)}
 .dd-dt-head{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.9rem}
@@ -1176,20 +1174,23 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 @media (min-width:1024px){
   .dd-app{flex-direction:row}
   .dd-tabbar{display:none}
-  .dd-side{display:flex;flex-direction:column;gap:6px;width:256px;flex:0 0 auto;background:var(--panel);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100vh}
-  .dd-brand{display:flex;flex-direction:row;align-items:center;gap:11px;padding:6px 8px 18px}
-  .dd-logo{width:38px;height:38px;border-radius:12px;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
-  .dd-brandname{font-weight:800;font-size:18px;letter-spacing:-.02em}
-  .dd-navlbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);padding:8px 10px 4px}
-  .dd-side .dd-lnk{display:flex;flex-direction:row;align-items:center;gap:12px;padding:11px 12px;border-radius:13px;color:var(--dim);font-weight:600;font-size:14.5px;transition:.15s}
-  .dd-side .dd-lnk svg{width:20px;height:20px}
+  .dd-side{display:flex;flex-direction:column;gap:0.375rem;width:16rem;flex:0 0 auto;background:var(--panel);border-right:0.0625rem solid var(--line);padding:1.375rem 1rem;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .dd-brand{display:flex;flex-direction:row;align-items:center;gap:0.6875rem;padding:0.375rem 0.5rem 1.125rem}
+  .dd-logo{width:2.375rem;height:2.375rem;border-radius:0.75rem;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.125rem}
+  .dd-brandname{font-weight:800;font-size:1.125rem;letter-spacing:-.02em}
+  .dd-navlbl{font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);padding:0.5rem 0.625rem 0.25rem}
+  /* Fixed-size rows: icon column and text start at the same x whatever the label length. */
+  .dd-side .dd-lnk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:2.75rem;flex:0 0 auto;gap:0.75rem;padding:0.6875rem 0.75rem;border-radius:0.8125rem;color:var(--dim);font-weight:600;font-size:0.9063rem;transition:.15s}
+  .dd-side .dd-lnk svg{width:1.25rem;height:1.25rem;flex:0 0 1.25rem}
+  .dd-side .dd-lnk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dd-side .dd-lnk:hover{background:var(--bg);color:var(--ink)}
-  .dd-side .dd-lnk.dd-on{background:var(--purple);color:#fff;box-shadow:0 8px 20px -8px var(--purple)}
-  .dd-foot{margin-top:auto;display:flex;flex-direction:row;align-items:center;gap:11px;padding:12px 8px 2px;border-top:1px solid var(--line)}
-  .dd-ua{width:38px;height:38px;border-radius:12px;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
-  .dd-un{font-weight:700;font-size:14px}
-  .dd-ur{font-size:12px;color:var(--dim)}
-  .dd-screen{padding:clamp(24px,3vw,40px);max-width:1000px;margin:0}
+  .dd-side .dd-lnk.dd-on{background:var(--purple);color:#fff;box-shadow:0 0.5rem 1.25rem -0.5rem var(--purple)}
+  .dd-foot{margin-top:auto;display:flex;flex-direction:row;align-items:center;gap:0.6875rem;padding:0.75rem 0.5rem 0.125rem;border-top:0.0625rem solid var(--line)}
+  .dd-ua{width:2.375rem;height:2.375rem;border-radius:0.75rem;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .dd-foot > *{min-width:0}
+  .dd-un{display:block;font-weight:700;font-size:0.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dd-ur{font-size:0.75rem;color:var(--dim)}
+  .dd-screen{padding:var(--dd-pad)}
 }
 
 /* ===================== AGENDA — calendario semanal (scheduler) =====================
@@ -1438,16 +1439,16 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-pf-av{width:5rem;height:5rem;border-radius:1.6rem;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;text-transform:uppercase}
 .dd-app .dd-pf-name{font-size:1.4rem;font-weight:800}
 .dd-app .dd-pf-role{font-size:0.9rem;color:var(--dim);font-weight:600;text-transform:capitalize}
-.dd-app .dd-pf-stats{display:flex;flex-direction:row;gap:0.7rem;margin-bottom:1.6rem;max-width:34rem}
+.dd-app .dd-pf-stats{display:flex;flex-direction:row;gap:0.7rem;margin-bottom:var(--dd-gap);max-width:34rem}
 .dd-app .dd-pf-stat{flex:1;display:flex;flex-direction:column;gap:0.15rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.1rem;padding:0.95rem 0.6rem;text-align:center}
 .dd-app .dd-pf-stat .v{font-size:1.4rem;font-weight:800;color:var(--purple)}
 .dd-app .dd-pf-stat .l{font-size:0.72rem;color:var(--dim);font-weight:600}
-.dd-app .dd-pf-list{display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1.4rem;max-width:34rem}
+.dd-app .dd-pf-list{display:flex;flex-direction:column;gap:0.55rem;margin-bottom:var(--dd-gap);max-width:34rem}
 .dd-app .dd-pf-opt{display:flex;flex-direction:row;align-items:center;gap:0.9rem;width:100%;text-align:left;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.1rem;padding:0.95rem 1.1rem;cursor:pointer;font-weight:600;font-size:0.95rem;color:var(--ink)}
 .dd-app .dd-pf-opt:hover{border-color:var(--purple)}
 .dd-app .dd-pf-opt svg{width:1.25rem;height:1.25rem;color:var(--purple);flex:0 0 auto}
 .dd-app .dd-pf-opt .chev{margin-left:auto;color:var(--dim);width:1.1rem;height:1.1rem}
-.dd-app .dd-pf-team{max-width:34rem;margin-bottom:1.6rem;padding-top:1.2rem;border-top:0.0625rem solid var(--line)}
+.dd-app .dd-pf-team{max-width:34rem;margin-bottom:var(--dd-gap);padding-top:1.2rem;border-top:0.0625rem solid var(--line)}
 .dd-app .dd-pf-logout{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.5rem;width:100%;max-width:34rem;padding:0.95rem;border-radius:1.1rem;background:#fdecec;color:#e0485a;font-weight:800;cursor:pointer;font-size:0.95rem;border:0}
 .dd-app .dd-pf-logout svg{width:1.2rem;height:1.2rem;color:#e0485a}
 .dd-app .dd-pf-logout:hover{background:#fbdcdc}
@@ -1549,10 +1550,10 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-rel-walkhint{font-size:0.74rem;color:var(--dim);line-height:1.4;background:var(--purple-soft);color:var(--purple);border-radius:0.7rem;padding:0.5rem 0.7rem;margin-bottom:0.2rem}
 
 /* ---- Alertas de compatibilidad ---- */
-.dd-app .dd-alert-pill{display:flex;flex-direction:row;align-items:center;gap:0.5rem;background:#fdecec;color:#c0392b;border:0.0625rem solid #f4c4c0;border-radius:0.9rem;padding:0.65rem 0.9rem;font-weight:800;font-size:0.9rem;margin-bottom:1.4rem;width:100%}
+.dd-app .dd-alert-pill{display:flex;flex-direction:row;align-items:center;gap:0.5rem;background:#fdecec;color:#c0392b;border:0.0625rem solid #f4c4c0;border-radius:0.9rem;padding:0.65rem 0.9rem;font-weight:800;font-size:0.9rem;margin-bottom:var(--dd-gap);width:100%}
 .dd-app .dd-alert-pill svg{width:1.1rem;height:1.1rem;flex:0 0 auto}
 .dd-app .dd-alert-pill .chev{margin-left:auto}
-.dd-app .dd-alert-panel{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1.4rem}
+.dd-app .dd-alert-panel{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:var(--dd-gap)}
 .dd-app .dd-alert-head{display:flex;flex-direction:row;align-items:center;gap:0.5rem;font-weight:800;font-size:0.95rem;color:#c0392b}
 .dd-app .dd-alert-head svg{width:1.1rem;height:1.1rem}
 .dd-app .dd-alert-item{display:flex;flex-direction:column;gap:0.5rem;background:var(--panel);border:0.0625rem solid var(--line);border-left:0.22rem solid var(--line);border-radius:0.9rem;padding:0.7rem 0.85rem}
@@ -1668,7 +1669,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-gform textarea{width:100%;min-height:6rem;padding:0.65rem 0.8rem;border-radius:0.7rem;border:0.0625rem solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:0.92rem;resize:vertical}
 .dd-app .dd-gform input[type=checkbox]{width:auto;margin-right:0.4rem}
 /* reseña del cliente: selector de 1 a 5 estrellas */
-.dd-app .dd-rs{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:1.6rem;max-width:34rem}
+.dd-app .dd-rs{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:var(--dd-gap);max-width:34rem}
 .dd-app .dd-rs-stars{display:flex;flex-direction:row;gap:0.3rem}
 .dd-app .dd-rs-stars button{font-size:1.7rem;line-height:1;color:var(--line);background:none;border:0;padding:0.1rem;cursor:pointer}
 .dd-app .dd-rs-stars button.on{color:#f5a524}
@@ -1740,13 +1741,13 @@ body.dd-org-grabbing{cursor:grabbing}
 .frame .dd-portal-logout svg{width:1.05rem;height:1.05rem;stroke:currentColor;stroke-width:2;fill:none}
 
 /* ===================== PORTAL EMPRESA — KPIs / estados ===================== */
-.dd-app .dd-emp-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:0.7rem;margin-bottom:1.6rem}
+.dd-app .dd-emp-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--dd-gap-sm);margin-bottom:var(--dd-gap)}
 .dd-app .dd-emp-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:0.15rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.1rem;padding:0.9rem;text-align:left}
 .dd-app .dd-emp-kpi svg{width:1.2rem;height:1.2rem;color:var(--purple);margin-bottom:0.25rem}
 .dd-app .dd-emp-kpi .v{font-size:1.5rem;font-weight:800;line-height:1}
 .dd-app .dd-emp-kpi .l{font-size:0.72rem;color:var(--dim);font-weight:700}
 .dd-app .dd-emp-lbl{display:block;font-size:1.05rem;font-weight:800;margin-bottom:0.7rem}
-.dd-app .dd-emp-estados{display:flex;flex-direction:row;gap:0.7rem}
+.dd-app .dd-emp-estados{display:flex;flex-direction:row;gap:var(--dd-gap-sm)}
 .dd-app .dd-emp-est{flex:1 1 0;display:flex;flex-direction:column;gap:0.15rem;border-radius:1rem;padding:0.9rem;color:#fff}
 .dd-app .dd-emp-est .v{font-size:1.5rem;font-weight:800;line-height:1}
 .dd-app .dd-emp-est .l{font-size:0.72rem;font-weight:700;opacity:.92}
@@ -1922,3 +1923,20 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-mapa-pin{background:var(--purple,#6d4aff);color:#fff;font:700 0.75rem/1 system-ui,sans-serif;padding:0.35rem 0.5rem;border-radius:0.6rem;box-shadow:0 0.2rem 0.5rem rgba(18,16,28,.35);white-space:nowrap;cursor:pointer}
 .dd-mapa-yo{width:1rem;height:1rem;border-radius:50%;background:#1a73e8;border:0.18rem solid #fff;box-shadow:0 0 0 0.3rem rgba(26,115,232,.25)}
 .dd-mapa-pop{display:flex;flex-direction:column;gap:0.2rem;font:0.82rem/1.3 system-ui,sans-serif;color:#1d1b26}
+
+/* Muten's base .mu-button centers its content (justify-content:center), so a full-width list row shifted its icon
+   and text by the label's length. List-row buttons start at the left edge instead. */
+.rolecard, .dd-side .dd-lnk, .dd-app .dd-notif, .dd-app .dd-saldo, .dd-app .dd-cal-sitem, .dd-app .dd-cal-fperro-btn,
+.dd-app .dd-pf-opt, .dd-app .dd-cat-open, .dd-app .dd-rel-open, .dd-app .dd-org-chip, .dd-org-pop button{justify-content:flex-start}
+.dd-app .dd-cal-sitem{min-height:2.25rem}
+.dd-app .dd-cal-sitem > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Identity document on the account forms: a narrow type picker beside the number, both inside the column. */
+.su-fields.su-doc{grid-template-columns:minmax(0,8rem) minmax(0,1fr)}
+.su-doc > *{min-width:0}
+
+/* Policy-change notice (app.muten shell): same bar as the network notice, does not block the portal. */
+.dd-polbar{position:sticky;top:0;z-index:89;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;padding:0.6rem 1rem;font-size:0.85rem;font-weight:600;line-height:1.3;background:#312e81;color:#e0e7ff;text-align:center}
+.dd-polbar svg{width:1.05rem;height:1.05rem;flex-shrink:0}
+.dd-polbar .dd-polbar-link{color:#fff;font-weight:800;text-decoration:underline}
+.dd-polbar .dd-polbar-ok{background:#e0e7ff;color:#312e81;border:0;border-radius:0.5rem;padding:0.3rem 0.85rem;font-weight:800;cursor:pointer}

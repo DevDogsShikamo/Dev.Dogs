@@ -1,10 +1,11 @@
 // Idempotent staging fixtures (service role) and one signed-in client per actor.
 // Import-safe: nothing runs until seed()/as()/admin() is called, so the test
 // runner can load this file without .env.test present.
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash, randomInt, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { loadConfig } from './_env.mjs'
-import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
+import { sql } from './_sql.mjs'
+import { AUTORIZACION_DOC_VERSION, AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
 
 // Fixed ids make every re-seed an upsert. The 12-digit tail is the entity number.
 const uuid = (kind, n) => `0d0d0d${kind}-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -40,6 +41,9 @@ export const ids = {
 // The Bogotá calendar day (UTC-5, no DST): the clock every RPC uses for "today". A UTC date is already
 // tomorrow from 19:00 Bogotá on, which put "today's" fixtures outside the walk window in the evening.
 export const day = (n = 0) => new Date(Date.now() - 5 * 36e5 + n * 864e5).toISOString().slice(0, 10)
+
+// Identity document every account-creation RPC requires (20261125100002_identidad_persona.sql).
+export const DOC = { p_doc_tipo: 'CC', p_doc_numero: '1012345678', p_doc_autorizacion: AUTORIZACION_DOC_VERSION }
 
 const quiet = { auth: { persistSession: false, autoRefreshToken: false }, realtime: { transport: class {} } }
 let config
@@ -101,6 +105,8 @@ async function users() {
       email_confirm: true,
     })
     if (error && !/already|exists|registered/i.test(error.message)) throw new Error(`create ${name}: ${error.message}`)
+    // Passwords derive from the service key: after a key rotation the existing actors get the current one.
+    if (error) ok(await admin().auth.admin.updateUserById(ids.users[name], { password: password(name) }), `reset ${name}`)
   }
 }
 
@@ -259,5 +265,24 @@ export async function writePrestaciones(rows, { upsert = false } = {}) {
   return res
 }
 
+// Verification is required to open the portals (20261201100002_documento_unico.sql). Approves accounts straight in the
+// database (postgres, one CLI call per batch). Each one gets its own random CC, because an approved document is unique;
+// an account already approved is left as it is.
+export function aprobar(...userIds) {
+  const rows = userIds.map((u) => `('${u}'::uuid, '${randomInt(1e9, 1e10)}')`).join(', ')
+  sql(`do $$ declare r record; begin
+    for r in select * from (values ${rows}) v(u, n) loop
+      perform public.identidad_guardar(r.u, 'CC', r.n, public.autorizacion_doc_vigente());
+      update public.identidad_personas
+         set doc_tipo = 'CC', doc_cifrado = extensions.pgp_sym_encrypt(r.n, public.identidad_clave()),
+             doc_huella = public.identidad_huella('CC', r.n), didit_estado = 'aprobado', didit_at = now()
+       where user_id = r.u and didit_estado <> 'aprobado';
+    end loop; end $$;`)
+}
+
 let seeded
-export const seed = () => (seeded ??= users().then(data))
+// Every actor with a profile is approved, so the portals open; NOPROFILE stays without a document.
+export const seed = () => (seeded ??= users().then(data).then((r) => {
+  aprobar(...Object.keys(ACTORS).filter((n) => n !== 'NOPROFILE').map((n) => ids.users[n]))
+  return r
+}))

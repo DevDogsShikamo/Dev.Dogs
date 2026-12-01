@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, ids, seed, tempUser } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
-import { acceptConditions, startApp, acceptPolicy, isAccepted } from './_app.mjs'
+import { acceptConditions, approveHere, fillDocument, myIdentity, startApp, acceptPolicy, isAccepted } from './_app.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 
 let app
@@ -60,6 +60,8 @@ async function googleReturn(u) {
 async function complete(page, option, fields) {
   await page.getByRole('button', { name: option }).click()
   for (const [placeholder, value] of Object.entries(fields)) await page.getByPlaceholder(placeholder).fill(value)
+  // The identity document first: the consent is then the only thing missing for "cannot finish".
+  await fillDocument(page)
   assert.equal(await isAccepted(page), false, 'the policy starts unaccepted')
   assert.equal(await finish(page).isDisabled(), true, 'cannot finish without the consent')
   await acceptPolicy(page)
@@ -82,11 +84,13 @@ test('no profile: routed to /completar-registro, no portal by URL; an independen
 
     await complete(page, 'Soy paseador independiente', { 'Ana Rondón': 'Ana Google' })
     await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+    const { identity } = await approveHere(page)
     await page.waitForURL('**/app', { timeout: 60_000 })
     await settle(page)
     assert.equal(path(page), '/app')
     assert.equal((await profileOf(u.id)).rol, 'paseador')
     assert.deepEqual(await versionsOf(u.id), [POLITICA_VERSION])
+    assert.equal(identity?.doc_numero, '1012345678', 'the document is stored with the account')
     assert.deepEqual(page.errors, [])
     await page.close()
   } finally {
@@ -100,11 +104,13 @@ test('no profile: a business finishes and lands on /empresa', async () => {
     const page = await googleReturn(u)
     await complete(page, 'Tengo un negocio', { 'Ana Rondón': 'Ana Google', 'DevDogs Poblado': 'Google E2E' })
     await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+    const { identity } = await approveHere(page)
     await page.waitForURL('**/empresa', { timeout: 60_000 })
     const p = await profileOf(u.id)
     assert.equal(p.rol, 'empresa')
     assert.equal((await admin().from('negocios').select('nombre').eq('id', p.negocio_id).single()).data.nombre, 'Google E2E')
     assert.deepEqual(await versionsOf(u.id), [POLITICA_VERSION])
+    assert.equal(identity?.doc_numero, '1012345678')
     await page.close()
   } finally {
     await u.drop()
@@ -119,9 +125,11 @@ test('no profile: an invitation bound to the email joins the invited portal', as
     const page = await googleReturn(u)
     await complete(page, 'Tengo un código de invitación', { 'Ana Rondón': 'Ana Google', 'XXXXXXX-XXXXXXX': code })
     await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+    const { identity } = await approveHere(page)
     await page.waitForURL('**/cliente', { timeout: 60_000 })
     assert.deepEqual(await profileOf(u.id), { rol: 'cliente', negocio_id: ids.negocios.A })
     assert.deepEqual(await versionsOf(u.id), [POLITICA_VERSION])
+    assert.equal(identity?.doc_numero, '1012345678')
     await page.close()
   } finally {
     await admin().from('invitaciones').delete().eq('email', u.email)
@@ -142,6 +150,7 @@ test('no profile: an invitation for another email is refused with a message and 
     assert.equal(path(page), '/completar-registro')
     assert.equal(await profileOf(u.id), null)
     assert.deepEqual(await versionsOf(u.id), [])
+    assert.equal(await myIdentity(page), null, 'a refused code stores no document')
     await page.close()
   } finally {
     await admin().from('invitaciones').delete().eq('email', other)

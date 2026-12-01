@@ -1,0 +1,47 @@
+// didit-sesion: the signed-in person asks to verify their identity. Opens a Didit session (document-only workflow)
+// tied to the user id (vendor_data), stores it (didit_sesion_guardar) and returns the Didit URL to redirect to.
+// Pure so node:test can run it (tests/security/didit.test.mjs); index.ts wires Supabase Auth, Didit and the RPC.
+
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
+// Each Didit session is paid. shortcut: 3 per person per 24 h is our own default, not a Didit rule; tune it with real use.
+const MAX_SESIONES_DIA = 3
+const json = (body, status, headers) => Response.json(body, { status, headers })
+
+export async function handle(req, { origins, getUser, getEstado, createSession, saveSession }) {
+  const origin = req.headers.get('origin') || ''
+  if (!origins.includes(origin) && !LOCAL.test(origin)) return json({ error: 'origin' }, 403, { Vary: 'Origin' })
+  const headers = {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+  if (req.method !== 'POST') return json({ error: 'method' }, 405, headers)
+
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
+  const user = token ? await getUser(token).catch(() => null) : null
+  if (!user?.id) return json({ error: 'no_autenticado' }, 401, headers)
+
+  // Checked BEFORE opening a Didit session, so no orphan session is created (and paid): no document, already
+  // approved, a session opened less than 10 minutes ago (double click, two tabs), a case only support can solve
+  // (number mismatch, document approved on another account), or too many sessions in 24 hours.
+  const e = await getEstado(user.id).catch(() => undefined)
+  if (e === undefined) return json({ error: 'no_guardado' }, 500, headers)
+  const refuse = !e ? 'sin_documento' : e.estado === 'aprobado' ? 'ya_verificado'
+    : e.estado === 'no_coincide' || e.estado === 'en_uso' ? 'soporte'
+    : e.estado === 'en_proceso' && e.minutos != null && e.minutos < 10 ? 'en_curso' : null
+  if (refuse) return json({ error: refuse }, 409, headers)
+  if ((e.intentos ?? 0) >= MAX_SESIONES_DIA) return json({ error: 'limite' }, 429, headers)
+
+  // Didit sends the person back to Mis datos, where the state is shown.
+  const session = await createSession({ vendorData: user.id, callback: `${origin}/mis-datos` }).catch(() => null)
+  if (!session?.session_id || !session?.url) return json({ error: 'didit_no_disponible' }, 502, headers)
+
+  const saved = await saveSession(user.id, session.session_id)
+  if (saved?.error) {
+    const code = /sin_documento|ya_verificado/.exec(saved.error)?.[0] ?? 'no_guardado'
+    return json({ error: code }, code === 'no_guardado' ? 500 : 409, headers)
+  }
+  return json({ url: session.url }, 200, headers)
+}

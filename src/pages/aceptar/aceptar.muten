@@ -1,10 +1,10 @@
 screen aceptar
 use politicaVersion, alFinal, versionVisible from "~/lib/politica.js"
 
-# Re-consent gate (/aceptar-politica). The server reported a current policy version this user has not
-# accepted (auth.politicaPendiente), so every portal guard is closed. "Aceptar y continuar" sends the
-# version to consentimiento_aceptar through SupaAuthForm, which then reports the session again with
-# nothing pending: the guard of this route turns false and the chain lands in the portal of the role.
+# Policy review page (/aceptar-politica), opened by link only: since 20261126100001_politica_cambios.sql a pending
+# version (auth.politicaPendiente) shows a bar instead of closing the portals. "Aceptar y continuar" sends the
+# version to consentimiento_aceptar through SupaAuthForm, which reports the session again with nothing pending:
+# the guard of this route turns false and the chain lands in the portal of the role.
 
 state {
   acepta = false : bool

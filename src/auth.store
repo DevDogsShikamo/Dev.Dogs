@@ -2,8 +2,9 @@
 # Now role-aware: after login the profile (rol + negocio) is mirrored here, and
 # app.muten routes each rol to its portal.
 use signOut from "~/lib/authActions.ts"
+use politicaVista from "~/lib/politica.js"
 
-entity Session { loggedIn bool  userId text  userName text  rol text  negocioId text  isOwner bool  politica text  sinPerfil bool  aceptacion text  negocioNombre text  baja bool }
+entity Session { loggedIn bool  userId text  userName text  rol text  negocioId text  isOwner bool  politica text  sinPerfil bool  aceptacion text  negocioNombre text  baja bool  identidad text  identidadGracia text }
 
 state {
   loggedIn  = false : bool persist
@@ -12,9 +13,16 @@ state {
   rol       = ""    : text persist
   negocioId = ""    : text persist
   isOwner   = false : bool persist   # dueño del negocio (jefe) vs empleado de gestión
-  # Current policy version the user has not accepted yet ("" = up to date). Persisted so a reload
-  # keeps the portals closed until /aceptar-politica records the acceptance.
+  # Current policy version the user has not seen yet ("" = up to date). A notice in the shell, not a gate: accepting
+  # the policy covers its future changes, so the portals stay open (20261126100001_politica_cambios.sql).
+  # Persisted so the notice survives a reload until "Entendido" (politicaEntendida) records the version.
   politicaPendiente = "" : text persist
+  # Didit verification state (mi_verificacion().estado: sin_documento, sin_verificar, en_proceso, aprobado, no_coincide,
+  # rechazado, en_uso; "" = not known yet). Verification is required: only "aprobado" opens the portals
+  # (20261201100002_documento_unico.sql), except during the grace period below.
+  identidad = "" : text persist
+  # End of the grace period of an account created before verification was required ("" = none or over).
+  identidadGracia = "" : text persist
   # Signed in (e.g. a first Google login) but without a profile: only /completar-registro opens.
   # Persisted like politicaPendiente so a reload keeps the portals closed.
   sinPerfil = false : bool persist
@@ -39,21 +47,27 @@ get isGestion  = rol == "empresa" and not isOwner
 # Ve cobros y reportes: el dueño, o la oficina con el permiso que el dueño le dio.
 get verFinanzas = isOwner or finanzas
 
-# Guards de portal: rol correcto, sesión activa, política vigente aceptada Y nada pendiente en
-# /aceptar-condiciones (los usa app.muten).
-get canWalker   = loggedIn and not sinPerfil and politicaPendiente == "" and aceptacionPendiente == "" and rol == "paseador"
-get canBusiness = loggedIn and not sinPerfil and politicaPendiente == "" and aceptacionPendiente == "" and rol == "empresa"
-get canClient   = loggedIn and not sinPerfil and politicaPendiente == "" and aceptacionPendiente == "" and rol == "cliente"
-# /mis-datos: any role with a profile and the current policy accepted.
-get canMisDatos = loggedIn and not sinPerfil and politicaPendiente == ""
+# Documento verificado con Didit, o una cuenta anterior a la verificación todavía dentro de su plazo.
+get verificado = identidad == "aprobado" or identidadGracia != ""
+# Guards de portal: rol correcto, sesión activa, nada pendiente en /aceptar-condiciones y documento verificado.
+# Una política nueva no cierra los portales: el shell muestra el aviso (politicaPendiente).
+get canWalker   = loggedIn and not sinPerfil and aceptacionPendiente == "" and verificado and rol == "paseador"
+get canBusiness = loggedIn and not sinPerfil and aceptacionPendiente == "" and verificado and rol == "empresa"
+get canClient   = loggedIn and not sinPerfil and aceptacionPendiente == "" and verificado and rol == "cliente"
+# /mis-datos: any role with a profile. It is also where the chain ends for an unverified document (it verifies there).
+get canMisDatos = loggedIn and not sinPerfil
 # Sesión activa sin perfil: solo se abre /completar-registro.
 get debeCompletar = loggedIn and sinPerfil
-# Sesión activa con una política nueva sin aceptar: solo se abre /aceptar-politica.
+# /aceptar-politica ya no está en la cadena de guards: se abre solo por enlace, con una política nueva sin ver.
+# Within the grace period: the shell reminds the deadline (after it, the portals close).
+get verificarIdentidad = loggedIn and not sinPerfil and identidad != "aprobado" and identidadGracia != ""
+# Mis datos while the portals are closed for the document: it says so and offers "Cerrar sesión".
+get debeVerificar = loggedIn and not sinPerfil and aceptacionPendiente == "" and not verificado
 get debeAceptar = loggedIn and not sinPerfil and politicaPendiente != ""
-# Política al día pero un aviso o unos términos del negocio sin aceptar: solo se abre /aceptar-condiciones.
-get debeCondiciones = loggedIn and not sinPerfil and politicaPendiente == "" and aceptacionPendiente != ""
+# Un aviso o unos términos del negocio sin aceptar: solo se abre /aceptar-condiciones.
+get debeCondiciones = loggedIn and not sinPerfil and aceptacionPendiente != ""
 
-action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError {
+action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, identidad, identidadGracia, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError {
   loggedIn.set(s.loggedIn)
   userId.set(s.userId)
   userName.set(s.userName)
@@ -61,6 +75,8 @@ action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId
   negocioId.set(s.negocioId)
   isOwner.set(s.isOwner)
   politicaPendiente.set(s.politica)
+  identidad.set(s.identidad)
+  identidadGracia.set(s.identidadGracia)
   sinPerfil.set(s.sinPerfil)
   baja.set(s.baja)
   aceptacionPendiente.set(s.aceptacion)
@@ -70,15 +86,21 @@ action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId
 
 action setError(msg: text) mutates authError { authError.set(msg) }
 # Live re-check (SupaAuthForm "watch" in the portals): a current policy version this open session has not
-# accepted closes the portal guards, and the chain lands on /aceptar-politica without logging out.
+# accepted shows the policy notice bar in the shell, on the same page and without logging out.
 action setPolitica(v: text) mutates politicaPendiente { politicaPendiente.set(v) }
+# Mis datos reports the current Didit state on every load: an approval opens the portals without a new login.
+action setIdentidad(v: text) mutates identidad { identidad.set(v) }
+# The "watch" re-check reports the grace date too (a restored session, or a grace period that ends while open).
+action setGracia(v: text) mutates identidadGracia { identidadGracia.set(v) }
+# "Entendido" on the policy-change notice: records the new version and hides the notice.
+action politicaEntendida mutates politicaPendiente { politicaVista(politicaPendiente)  politicaPendiente.set("") }
 # /mis-datos reports the stored name, so a correction shows in the portals without a new login.
 action setUserName(n: text) mutates userName { userName.set(n) }
 action setFinanzas(on: bool) mutates finanzas { finanzas.set(on) }
 # The business name as stored (EmpresaBridge / ClienteBridge on every load): a rename shows without a new login.
 action setNegocioNombre(n: text) mutates negocioNombre { negocioNombre.set(n) }
 
-action logout mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError, finanzas {
+action logout mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, identidad, identidadGracia, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError, finanzas {
   finanzas.set(false)
   signOut()
   loggedIn.set(false)
@@ -88,6 +110,8 @@ action logout mutates loggedIn, userId, userName, rol, negocioId, isOwner, polit
   negocioId.set("")
   isOwner.set(false)
   politicaPendiente.set("")
+  identidad.set("")
+  identidadGracia.set("")
   sinPerfil.set(false)
   baja.set(false)
   aceptacionPendiente.set("")

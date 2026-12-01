@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, autoconfirmSignup, startApp, acceptPolicy } from './_app.mjs'
+import { acceptConditions, approveHere, autoconfirmSignup, fillDocument, myIdentity, startApp, acceptPolicy } from './_app.mjs'
 
 let app
 before(async () => { await seed(); app = await startApp() }, { timeout: 120_000 })
@@ -77,6 +77,9 @@ test('IV-7b: /unirse without a code (or from a business link) joins nobody and e
     await page.getByPlaceholder('Ana Rondón').fill('Sin Codigo')
     await page.getByPlaceholder('tu@correo.com').fill(mail())
     await page.getByPlaceholder('••••••••').fill('Abcdefg1')
+    // Document, authorization and policy complete: the missing code is the only reason it stays disabled.
+    await fillDocument(page)
+    await acceptPolicy(page)
     assert.ok(await page.getByRole('button', { name: 'Unirme' }).isDisabled())
     await page.close()
   }
@@ -89,6 +92,7 @@ async function join(code, email) {
   await page.getByPlaceholder('Ana Rondón').fill('Cliente E2E')
   await page.getByPlaceholder('tu@correo.com').fill(email)
   await page.getByPlaceholder('••••••••').fill('Abcdefg1')
+  await fillDocument(page)
   await acceptPolicy(page)
   await page.getByRole('button', { name: 'Unirme' }).click()
   return page
@@ -100,8 +104,10 @@ test('a client joins tenant A through /unirse with the code and the invited emai
   assert.match(code, CODE)
   const page = await join(code, email)
   await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+  const { identity } = await approveHere(page)
   await page.waitForURL('**/cliente', { timeout: 30_000 })
   const id = await sessionUserId(page)
+  assert.equal(identity?.doc_numero, '1012345678', 'the document is stored with the account')
   const profile = (await admin().from('profiles').select('rol, negocio_id').eq('id', id).single()).data
   await admin().auth.admin.deleteUser(id)
   assert.deepEqual(profile, { rol: 'cliente', negocio_id: ids.negocios.A })
@@ -116,6 +122,7 @@ test('a code used with a different email is refused with a message and joins nob
   assert.equal(new URL(page.url()).pathname, '/unirse')
   const id = await sessionUserId(page)
   assert.equal((await admin().from('profiles').select('id').eq('id', id)).data.length, 0)
+  assert.equal(await myIdentity(page), null, 'a refused code stores no document')
   await admin().auth.admin.deleteUser(id)
   await page.close()
 })
@@ -131,6 +138,7 @@ test('the business owner invites an employed walker with the email; the walker j
   assert.equal(await page.getByText(CODE).count(), 0)
   await page.close()
   const joined = await join(code, email)
+  await approveHere(joined)
   await joined.waitForURL('**/app', { timeout: 30_000 })
   const id = await sessionUserId(joined)
   const profile = (await admin().from('profiles').select('rol, negocio_id').eq('id', id).single()).data

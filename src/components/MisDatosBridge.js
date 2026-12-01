@@ -9,10 +9,15 @@ function mount(el, inputs, on) {
   function load() {
     var supa = globalThis.__supa;
     if (!supa) return;
-    supa.rpc("mis_datos_exportar").then(function (r) {
+    Promise.all([supa.rpc("mis_datos_exportar"), supa.rpc("mi_identidad")]).then(function (res) {
+      var r = res[0], idn = (res[1] && res[1].data) || {};
       if (!r || r.error || !r.data) return;
       var d = r.data, p = d.perfil || {}, n = d.negocio || {};
-      on.perfil({ nombre: p.nombre || "", email: (d.cuenta && d.cuenta.email) || "", telefono: d.telefono || "", rol: p.rol || "", negocio: n.nombre || "" });
+      // doc is "" for an account without a document (created before it was asked): verificacion is then sin_documento.
+      // verificacion stays "" only when mi_identidad failed, so a network error never closes the portals.
+      var ver = res[1] && !res[1].error ? (idn.verificacion || "sin_documento") : "";
+      on.perfil({ nombre: p.nombre || "", email: (d.cuenta && d.cuenta.email) || "", telefono: d.telefono || "", rol: p.rol || "", negocio: n.nombre || "",
+        doc: idn.doc_tipo ? idn.doc_tipo + " " + idn.doc_numero : "", verificacion: ver });
       on.solicitudes((d.solicitudes || []).slice().reverse().map(function (s) {
         return { tipo: s.tipo, estado: s.estado, fecha: dia(s.creada_at), vence: dia(s.vence_at + "T12:00:00-05:00"), respuesta: s.respuesta || "" };
       }));

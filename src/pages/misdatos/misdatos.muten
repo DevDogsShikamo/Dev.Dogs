@@ -1,7 +1,9 @@
 screen misdatos
-use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear from "~/lib/data.ts"
+use ajustarCampos from "~/lib/campos.ts"
+use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, verificarIdentidad, identidadRegistrar, recargarDatos from "~/lib/data.ts"
+use autorizacionDocVersion from "~/lib/politica.js"
 use misDatosDescargar from "~/lib/export.ts"
-use okPhone, okPw from "../../components/validate.js"
+use okPhone, okPw, okDoc from "../../components/validate.js"
 
 meta {
   title "Mis datos | DevDogs"
@@ -12,11 +14,11 @@ meta {
 # solicitud. Todo sale de mis_datos_exportar() (MisDatosBridge) y solo trae datos de quien inició sesión.
 # Las solicitudes las responde el equipo de DevDogs (supabase/README.md); acá no se promete nada inmediato.
 
-entity MisDatos { nombre text  email text  telefono text  rol text  negocio text }
+entity MisDatos { nombre text  email text  telefono text  rol text  negocio text  doc text  verificacion text }
 entity SolicitudDatos { tipo text  estado text  fecha text  vence text  respuesta text }
 
 state {
-  datos       = {} : MisDatos
+  datos       = { nombre: "", email: "", telefono: "", rol: "", negocio: "", doc: "", verificacion: "" } : MisDatos
   solicitudes = [] : list<SolicitudDatos>
   nombre      = "" : text
   telefono    = "" : text
@@ -31,6 +33,10 @@ state {
   cuentaAviso = "" : text
   cuentaError = "" : text
   cuentaNonce = 0  : number
+  # Document of an account that has none (sin_documento): the same block as the sign-up forms.
+  docTipo     = "" : text
+  docNumero   = "" : text
+  autorizaDoc = false : bool
 }
 
 get rolTxt  = datos.rol == "cliente" ? "Cliente" : (datos.rol == "paseador" ? "Paseador" : "Empresa")
@@ -39,16 +45,24 @@ get telOk   = telefono == "" or okPhone(telefono)
 get pwOk    = okPw(pwNueva)
 get claveOk = actual.length > 0 and pwOk and pwNueva == pwNueva2
 get correoOk = correoNuevo.length > 4 and correoNuevo != datos.email
+get docOk   = okDoc(docTipo, docNumero)
 
 action cargar(d: MisDatos) mutates datos, nombre, telefono {
   datos.set(d)
-  nombre.set(d.nombre)
-  telefono.set(d.telefono)
+  # Keeps the guards in step after a session opens or Didit answers: an approval opens the portals at once.
+  if d.verificacion != "" { auth.setIdentidad(d.verificacion) }
+  # Fill the fields only while empty: what the person typed before the data arrived wins.
+  if nombre == "" { nombre.set(d.nombre) }
+  if telefono == "" { telefono.set(d.telefono) }
   auth.setUserName(d.nombre)
 }
 action setSolicitudes(rows: list<SolicitudDatos>) mutates solicitudes { solicitudes.set(rows) }
 action guardarNombre { miNombreGuardar(nombre) }
 action guardarTelefono { miTelefonoGuardar(telefono) }
+action verificar { verificarIdentidad() }
+action actualizar { recargarDatos() }
+action toggleDoc mutates autorizaDoc { autorizaDoc.toggle() }
+action guardarDoc { identidadRegistrar(docTipo, docNumero, autorizacionDocVersion()) }
 action descargar { misDatosDescargar() }
 action pick(t: text) mutates tipo { tipo.set(t) }
 action enviar mutates detalle {
@@ -66,11 +80,23 @@ action cuentaOk(m: text) mutates cuentaAviso, actual, pwNueva, pwNueva2 {
 }
 action cuentaFallo(m: text) mutates cuentaError { cuentaError.set(m) }
 
+# Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
+effect { ajustarCampos(0, false) }
+
 Page class("pv") {
   Stack class("pv-wrap") {
     Link "← Volver" -> "/app" class("glink t-sm")
     Title "Mis datos" h1 class("pv-h1")
     Text "Aquí puedes ver, corregir y descargar tus datos personales, y presentar una solicitud sobre ellos según la Ley 1581 de 2012." class("pv-meta")
+
+    # The guard chain ends here while the document is not verified (auth.debeVerificar): only Mis datos opens.
+    when auth.debeVerificar {
+      Section class("pv-sec") {
+        Title "Verifica tu documento para usar DevDogs" h2
+        Text "Para entrar a tu portal debes verificar tu documento de identidad más abajo. Mientras tanto solo puedes ver Mis datos." class("md-dato")
+        Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+      }
+    }
 
     Section class("pv-sec") {
       Title "Tus datos" h2
@@ -82,13 +108,66 @@ Page class("pv") {
       Text "Negocio: {datos.negocio}" class("md-dato")
     }
 
+    # Identity document and its Didit verification, required to use the portals (20261201100002_documento_unico.sql).
+    # An account without a document (created before it was asked) gives it here first.
+    when datos.verificacion == "sin_documento" {
+      Section class("pv-sec") {
+        Title "Tu documento de identidad" h2
+        Text "Tu cuenta no tiene documento registrado. Regístralo para poder verificarlo." class("md-dato")
+        Stack class("su-fields su-doc") {
+          Stack class("gfield") {
+            Stack class("gfield-ic") { Icon "lucide:id-card" }
+            Stack class("gfield-body") {
+              Text "Tipo de documento" class("gfield-label")
+              Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+            }
+          }
+          Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {
+            Stack class("gfield-ic") { Icon "lucide:hash" }
+            Stack class("gfield-body") {
+              Text "Número de documento" class("gfield-label")
+              SearchField bind(docNumero) "1012345678" class("gfield-input") aria(label: "Número de documento")
+            }
+            when docNumero.length > 0 and not docOk { Text "Documento inválido" class("gfield-hint") }
+          }
+        }
+        Stack class("gconsent") {
+          Button -> toggleDoc class("gconsent-line") class("gconsent-ok" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
+            when autorizaDoc { Icon "lucide:square-check" }
+            when not autorizaDoc { Icon "lucide:square" }
+            Span "Autorizo a DevDogs a usar mi número de documento para verificar mi identidad y dejar constancia de quién acepta los Términos y la Política de tratamiento de datos."
+          }
+        }
+        Button "Guardar documento" -> guardarDoc class("md-btn") disabled when not (docOk and autorizaDoc)
+      }
+    }
+    when datos.doc != "" {
+      Section class("pv-sec") {
+        Title "Verificación del documento" h2
+        Text "Documento: {datos.doc}" class("md-dato")
+        match datos.verificacion {
+          aprobado -> Text "Estado: documento verificado." class("md-dato")
+          en_proceso -> Text "Estado: en revisión. Si cerraste la verificación sin terminar, puedes abrirla de nuevo en unos minutos." class("md-dato")
+          rechazado -> Text "Estado: el documento no se pudo verificar. Puedes intentarlo de nuevo." class("md-dato")
+          no_coincide -> Text "Estado: el documento verificado no coincide con el número que registraste. Si lo escribiste mal, pide su corrección con una solicitud de Rectificación más abajo." class("md-dato")
+          en_uso -> Text "Estado: este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación más abajo." class("md-dato")
+          sin_verificar -> Text "Estado: sin verificar." class("md-dato")
+        }
+        when datos.verificacion == "en_proceso" { Button "Actualizar" -> actualizar class("glink t-sm") }
+        when datos.verificacion != "aprobado" and datos.verificacion != "no_coincide" and datos.verificacion != "en_uso" {
+          Text "Es obligatorio para usar DevDogs. Al tocar Verificar autorizas que Didit, proveedor de verificación de identidad, reciba la imagen de tu documento y la procese, también fuera de Colombia, solo para confirmar que es auténtico y que su número coincide con el que registraste. No se pide selfie y DevDogs no guarda fotos del documento." class("pv-meta")
+          Button -> verificar class("md-btn") { Icon "lucide:id-card"  Span "Verificar mi documento" }
+        }
+      }
+    }
+
     Section class("pv-sec") {
       Title "Corregir" h2
       Stack class("gfield") {
         Stack class("gfield-ic") { Icon "lucide:user" }
         Stack class("gfield-body") {
           Text "Nombre" class("gfield-label")
-          SearchField bind(nombre) "Tu nombre" class("gfield-input")
+          SearchField bind(nombre) "Tu nombre" class("gfield-input") aria(label: "Nombre")
         }
       }
       Button "Guardar nombre" -> guardarNombre class("md-btn") disabled when not nombreOk
@@ -96,7 +175,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:phone" }
         Stack class("gfield-body") {
           Text "Teléfono" class("gfield-label")
-          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input")
+          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Teléfono")
         }
         when not telOk { Text "Nº inválido" class("gfield-hint") }
       }
@@ -110,14 +189,14 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Contraseña actual" class("gfield-label")
-          Password bind(actual) "Contraseña actual" class("gfield-input")
+          Password bind(actual) "Contraseña actual" class("gfield-input") aria(label: "Contraseña actual")
         }
       }
       Stack class("gfield") class("gfield-err" when pwNueva.length > 0 and not pwOk) {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Nueva contraseña" class("gfield-label")
-          Password bind(pwNueva) "Nueva contraseña" class("gfield-input")
+          Password bind(pwNueva) "Nueva contraseña" class("gfield-input") aria(label: "Nueva contraseña")
         }
         when pwNueva.length > 0 and not pwOk { Text "Usa mayúscula y número" class("gfield-hint") }
       }
@@ -125,7 +204,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Confirmar contraseña" class("gfield-label")
-          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input")
+          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input") aria(label: "Confirmar contraseña")
         }
         when pwNueva2.length > 0 and pwNueva != pwNueva2 { Text "No coincide" class("gfield-hint") }
       }
@@ -138,7 +217,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
           Text "Nuevo correo" class("gfield-label")
-          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input")
+          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input") aria(label: "Nuevo correo")
         }
       }
       Button "Cambiar correo" -> cambiarCorreo class("md-btn") disabled when not correoOk
@@ -187,6 +266,6 @@ Page class("pv") {
   }
   Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes)
   Custom SupaAuthForm inputs(mode: "cuenta", accion: @accion, actual: @actual, pw: @pwNueva, email: @correoNuevo, nonce: @cuentaNonce) on(failed: cuentaFallo, aviso: cuentaOk)
-  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica)
+  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
   Custom Toast
 }
