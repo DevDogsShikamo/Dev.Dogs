@@ -688,6 +688,22 @@ export function miNombreGuardar(nombre: string): void {
   });
 }
 
+// Identity verification (option A, never blocks): didit-sesion opens a Didit session and returns its URL.
+const DIDIT_ERR: Record<string, string> = {
+  sin_documento: "Tu cuenta no tiene documento registrado.",
+  ya_verificado: "Tu documento ya está verificado.",
+  en_curso: "Ya abriste una verificación hace unos minutos. Termínala o intenta de nuevo en un rato.",
+  didit_no_disponible: "El servicio de verificación no responde. Intenta más tarde.",
+};
+export function verificarIdentidad(): void {
+  supa.functions.invoke("didit-sesion", { method: "POST" }).then(async function (r) {
+    if (r.data && r.data.url) { window.location.assign(r.data.url); return; }
+    let code = "";
+    try { code = (await (r.error as { context?: Response })?.context?.json())?.error ?? ""; } catch { code = ""; }
+    toast(DIDIT_ERR[code] ?? "No pudimos iniciar la verificación. Intenta de nuevo.");
+  });
+}
+
 export function miTelefonoGuardar(telefono: string): void {
   supa.rpc("contacto_set", { p_telefono: telefono.trim() }).then(done("No se pudo guardar el teléfono", avisar("Teléfono actualizado")));
 }

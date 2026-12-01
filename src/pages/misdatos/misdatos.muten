@@ -1,6 +1,6 @@
 screen misdatos
 use ajustarCampos from "~/lib/campos.ts"
-use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear from "~/lib/data.ts"
+use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, verificarIdentidad from "~/lib/data.ts"
 use misDatosDescargar from "~/lib/export.ts"
 use okPhone, okPw from "../../components/validate.js"
 
@@ -13,11 +13,11 @@ meta {
 # solicitud. Todo sale de mis_datos_exportar() (MisDatosBridge) y solo trae datos de quien inició sesión.
 # Las solicitudes las responde el equipo de DevDogs (supabase/README.md); acá no se promete nada inmediato.
 
-entity MisDatos { nombre text  email text  telefono text  rol text  negocio text }
+entity MisDatos { nombre text  email text  telefono text  rol text  negocio text  doc text  verificacion text }
 entity SolicitudDatos { tipo text  estado text  fecha text  vence text  respuesta text }
 
 state {
-  datos       = {} : MisDatos
+  datos       = { nombre: "", email: "", telefono: "", rol: "", negocio: "", doc: "", verificacion: "" } : MisDatos
   solicitudes = [] : list<SolicitudDatos>
   nombre      = "" : text
   telefono    = "" : text
@@ -43,6 +43,8 @@ get correoOk = correoNuevo.length > 4 and correoNuevo != datos.email
 
 action cargar(d: MisDatos) mutates datos, nombre, telefono {
   datos.set(d)
+  # Keeps the shell bar in step after a session opens or Didit answers (it is set at login otherwise).
+  auth.setIdentidad(d.verificacion)
   # Fill the fields only while empty: what the person typed before the data arrived wins.
   if nombre == "" { nombre.set(d.nombre) }
   if telefono == "" { telefono.set(d.telefono) }
@@ -51,6 +53,7 @@ action cargar(d: MisDatos) mutates datos, nombre, telefono {
 action setSolicitudes(rows: list<SolicitudDatos>) mutates solicitudes { solicitudes.set(rows) }
 action guardarNombre { miNombreGuardar(nombre) }
 action guardarTelefono { miTelefonoGuardar(telefono) }
+action verificar { verificarIdentidad() }
 action descargar { misDatosDescargar() }
 action pick(t: text) mutates tipo { tipo.set(t) }
 action enviar mutates detalle {
@@ -85,6 +88,26 @@ Page class("pv") {
       when datos.telefono == "" { Text "Teléfono: sin registrar" class("md-dato") }
       Text "Rol: {rolTxt}" class("md-dato")
       Text "Negocio: {datos.negocio}" class("md-dato")
+    }
+
+    # Identity document and its Didit verification (option A: it never blocks). Accounts created before the
+    # document was required have none and see nothing here.
+    when datos.doc != "" {
+      Section class("pv-sec") {
+        Title "Verificación del documento" h2
+        Text "Documento: {datos.doc}" class("md-dato")
+        match datos.verificacion {
+          aprobado -> Text "Estado: documento verificado." class("md-dato")
+          en_proceso -> Text "Estado: en revisión. Si cerraste la verificación sin terminar, puedes abrirla de nuevo en unos minutos." class("md-dato")
+          rechazado -> Text "Estado: el documento no se pudo verificar. Puedes intentarlo de nuevo." class("md-dato")
+          no_coincide -> Text "Estado: el documento verificado no coincide con el número que registraste. Si lo escribiste mal, pide su corrección con una solicitud de Rectificación más abajo." class("md-dato")
+          sin_verificar -> Text "Estado: sin verificar." class("md-dato")
+        }
+        when datos.verificacion != "aprobado" and datos.verificacion != "no_coincide" {
+          Text "Es voluntario y no cambia lo que puedes hacer en DevDogs. Al tocar Verificar autorizas que Didit, proveedor de verificación de identidad, reciba la imagen de tu documento y la procese, también fuera de Colombia, solo para confirmar que es auténtico y que su número coincide con el que registraste. No se pide selfie y DevDogs no guarda fotos del documento." class("pv-meta")
+          Button -> verificar class("md-btn") { Icon "lucide:id-card"  Span "Verificar mi documento" }
+        }
+      }
     }
 
     Section class("pv-sec") {

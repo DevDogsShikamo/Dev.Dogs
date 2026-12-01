@@ -39,6 +39,14 @@ shell {
         when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
       }
     }
+    # Verificación de identidad (Didit, opción A): solo invita, nunca bloquea. Se verifica desde Mis datos.
+    when auth.verificarIdentidad {
+      Stack class("dd-polbar dd-idbar") {
+        Icon "lucide:id-card"
+        Span "Verifica tu documento de identidad. Es voluntario."
+        Link "Verificar" -> "/mis-datos" class("dd-polbar-link")
+      }
+    }
     # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
     when auth.loggedIn and auth.politicaPendiente != "" {
       Stack class("dd-polbar") {

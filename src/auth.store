@@ -4,7 +4,7 @@
 use signOut from "~/lib/authActions.ts"
 use politicaVista from "~/lib/politica.js"
 
-entity Session { loggedIn bool  userId text  userName text  rol text  negocioId text  isOwner bool  politica text  sinPerfil bool  aceptacion text  negocioNombre text  baja bool }
+entity Session { loggedIn bool  userId text  userName text  rol text  negocioId text  isOwner bool  politica text  sinPerfil bool  aceptacion text  negocioNombre text  baja bool  identidad text }
 
 state {
   loggedIn  = false : bool persist
@@ -17,6 +17,8 @@ state {
   # the policy covers its future changes, so the portals stay open (20261126100001_politica_cambios.sql).
   # Persisted so the notice survives a reload until "Entendido" (politicaEntendida) records the version.
   politicaPendiente = "" : text persist
+  # Didit verification state (mi_identidad().verificacion; "" = account without document). Feeds a non-blocking bar.
+  identidad = "" : text persist
   # Signed in (e.g. a first Google login) but without a profile: only /completar-registro opens.
   # Persisted like politicaPendiente so a reload keeps the portals closed.
   sinPerfil = false : bool persist
@@ -51,11 +53,13 @@ get canMisDatos = loggedIn and not sinPerfil
 # Sesión activa sin perfil: solo se abre /completar-registro.
 get debeCompletar = loggedIn and sinPerfil
 # /aceptar-politica ya no está en la cadena de guards: se abre solo por enlace, con una política nueva sin ver.
+# Identity not verified yet (or Didit declined / the number did not match): the shell invites to verify, never blocks.
+get verificarIdentidad = loggedIn and not sinPerfil and (identidad == "sin_verificar" or identidad == "rechazado")
 get debeAceptar = loggedIn and not sinPerfil and politicaPendiente != ""
 # Un aviso o unos términos del negocio sin aceptar: solo se abre /aceptar-condiciones.
 get debeCondiciones = loggedIn and not sinPerfil and aceptacionPendiente != ""
 
-action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError {
+action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, identidad, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError {
   loggedIn.set(s.loggedIn)
   userId.set(s.userId)
   userName.set(s.userName)
@@ -63,6 +67,7 @@ action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId
   negocioId.set(s.negocioId)
   isOwner.set(s.isOwner)
   politicaPendiente.set(s.politica)
+  identidad.set(s.identidad)
   sinPerfil.set(s.sinPerfil)
   baja.set(s.baja)
   aceptacionPendiente.set(s.aceptacion)
@@ -74,6 +79,8 @@ action setError(msg: text) mutates authError { authError.set(msg) }
 # Live re-check (SupaAuthForm "watch" in the portals): a current policy version this open session has not
 # accepted closes the portal guards, and the chain lands on /aceptar-politica without logging out.
 action setPolitica(v: text) mutates politicaPendiente { politicaPendiente.set(v) }
+# Mis datos reports the current Didit state on every load, so the bar does not wait for a new login.
+action setIdentidad(v: text) mutates identidad { identidad.set(v) }
 # "Entendido" on the policy-change notice: records the new version and hides the notice.
 action politicaEntendida mutates politicaPendiente { politicaVista(politicaPendiente)  politicaPendiente.set("") }
 # /mis-datos reports the stored name, so a correction shows in the portals without a new login.
@@ -82,7 +89,7 @@ action setFinanzas(on: bool) mutates finanzas { finanzas.set(on) }
 # The business name as stored (EmpresaBridge / ClienteBridge on every load): a rename shows without a new login.
 action setNegocioNombre(n: text) mutates negocioNombre { negocioNombre.set(n) }
 
-action logout mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError, finanzas {
+action logout mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, identidad, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError, finanzas {
   finanzas.set(false)
   signOut()
   loggedIn.set(false)
@@ -92,6 +99,7 @@ action logout mutates loggedIn, userId, userName, rol, negocioId, isOwner, polit
   negocioId.set("")
   isOwner.set(false)
   politicaPendiente.set("")
+  identidad.set("")
   sinPerfil.set(false)
   baja.set(false)
   aceptacionPendiente.set("")

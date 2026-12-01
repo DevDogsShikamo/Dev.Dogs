@@ -34,16 +34,17 @@ function mount(el, inputs, on) {
       // sinPerfil closes every portal guard and the chain ends there, so no empty-rol state can cycle.
       // A profile without a business (removed from it, or it left: miembro_dar_de_baja / miembro_salir) lands there
       // too, with baja set: it can join a business again with a new invitation or open its own.
-      if (!rol || !nid) return on.session({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol });
+      if (!rol || !nid) return on.session({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol, identidad: "" });
       // A current policy version the user has not accepted closes every portal guard (the chain ends at
       // /aceptar-politica); so does a pending role notice or business terms (aceptacion_pendiente, the chain
       // ends at /aceptar-condiciones). Fail closed: without both answers no session is reported.
-      Promise.all([pendingPolicy(), supa.rpc("aceptacion_pendiente")]).then(function (r) {
-        var cp = r[0], ap = r[1];
+      // mi_identidad only feeds the non-blocking "verify your identity" bar: an error just hides it.
+      Promise.all([pendingPolicy(), supa.rpc("aceptacion_pendiente"), supa.rpc("mi_identidad")]).then(function (r) {
+        var cp = r[0], ap = r[1], idn = (r[2] && r[2].data) || {};
         if (cp.error) return on.failed("No pudimos verificar la política de datos. Intenta de nuevo.");
         if (ap.error) return on.failed("No pudimos verificar las condiciones del servicio. Intenta de nuevo.");
         var pend = ap.data || {};
-        var s = { loggedIn: true, userId: user.id, userName: name, rol: rol, negocioId: nid, isOwner: false, politica: cp.data || "", sinPerfil: false, aceptacion: pend.tipo || "", negocioNombre: pend.negocio_nombre || "", baja: false };
+        var s = { loggedIn: true, userId: user.id, userName: name, rol: rol, negocioId: nid, isOwner: false, politica: cp.data || "", sinPerfil: false, aceptacion: pend.tipo || "", negocioNombre: pend.negocio_nombre || "", baja: false, identidad: idn.verificacion || "" };
         // owner_id === el usuario → es el JEFE (dueño) del negocio; si no, es empleado de gestión.
         supa.from("negocios").select("owner_id,nombre").eq("id", nid).maybeSingle().then(function (ng) {
           var n = (ng && ng.data) || {};
