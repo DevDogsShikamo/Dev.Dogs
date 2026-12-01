@@ -35,9 +35,9 @@ function mount(el, inputs, on) {
       // A profile without a business (removed from it, or it left: miembro_dar_de_baja / miembro_salir) lands there
       // too, with baja set: it can join a business again with a new invitation or open its own.
       if (!rol || !nid) return on.session({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol, identidad: "" });
-      // A current policy version the user has not accepted closes every portal guard (the chain ends at
-      // /aceptar-politica); so does a pending role notice or business terms (aceptacion_pendiente, the chain
-      // ends at /aceptar-condiciones). Fail closed: without both answers no session is reported.
+      // A current policy version the user has not accepted only shows the notice bar (acceptance covers later
+      // changes); a pending role notice or business terms (aceptacion_pendiente) closes the portal guards and the
+      // chain ends at /aceptar-condiciones. Fail closed: without both answers no session is reported.
       // mi_identidad only feeds the non-blocking "verify your identity" bar: an error just hides it.
       Promise.all([pendingPolicy(), supa.rpc("aceptacion_pendiente"), supa.rpc("mi_identidad")]).then(function (r) {
         var cp = r[0], ap = r[1], idn = (r[2] && r[2].data) || {};
@@ -244,8 +244,8 @@ function mount(el, inputs, on) {
   }
 
   // Live policy re-check (portals and /mis-datos): an open session whose accepted policy is no longer the current
-  // one (a deploy published a new version) reports it, which closes the portal guards and the chain lands on
-  // /aceptar-politica without logging out. One small RPC on focus, on visibility and every 5 minutes, only with a
+  // one (a deploy published a new version) reports it, which shows the policy notice bar on the same page (no
+  // redirect, no logout). One small RPC on focus, on visibility and every 5 minutes, only with a
   // stored session; installed once per page load (a later mount only refreshes the callback).
   if (supa && inputs.mode === "watch") {
     var w = globalThis.__ddPoliticaWatch;

@@ -126,6 +126,21 @@ export async function acceptPolicy(page) {
   return version
 }
 
+// Identity document of every new account (20261125100002_identidad_persona.sql): type, number and the authorization,
+// asked by signup, /unirse and /completar-registro. Call it BEFORE any "disabled until X" assertion, so X is the only
+// thing missing. The authorization is a toggle: one click ticks it.
+export async function fillDocument(page, { tipo = 'CC', numero = '1012345678' } = {}) {
+  await page.getByLabel('Tipo de documento', { exact: true }).selectOption(tipo)
+  await page.getByLabel('Número de documento', { exact: true }).fill(numero)
+  await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+}
+// The signed-in browser's own identity row (identidad_personas is not readable by the service role).
+export const myIdentity = (page) => page.evaluate(() => globalThis.__supa.rpc('mi_identidad').then((r) => r.data))
+
+// Policy-change notice (20261126100001_politica_cambios.sql): a bar in the shell, not a gate. The Didit bar shares
+// the dd-polbar class, so the policy one is told apart by dd-idbar.
+export const policyBar = (page) => page.locator('.dd-polbar:not(.dd-idbar)')
+
 // Acceptance gate (/aceptar-condiciones): the role notice (client) or the Términos para negocios (owner) opens
 // in the same modal, and "Entiendo y acepto" unlocks once the document is read to the end (a document that
 // fits unlocks on the first pointer move over it). New owners and new clients pass it before their portal.

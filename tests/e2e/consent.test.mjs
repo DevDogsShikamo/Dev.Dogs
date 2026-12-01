@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, acceptButton, acceptPolicy, autoconfirmSignup, consentLine, isAccepted, policyDoc, startApp } from './_app.mjs'
+import { acceptConditions, acceptButton, acceptPolicy, autoconfirmSignup, consentLine, fillDocument, isAccepted, myIdentity, policyDoc, startApp } from './_app.mjs'
 import { POLITICA_VERSION, versionVisible } from '../../src/lib/politica.js'
 
 let app
@@ -21,7 +21,8 @@ const mail = () => `dd-e2e-${randomUUID().slice(0, 8)}@example.com`
 const sessionUserId = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k)))).user.id)
 
-// Opens /signup for `rol` and fills the data step, leaving the policy unaccepted.
+// Opens /signup for `rol` and fills the data step and the identity document, leaving the policy unaccepted:
+// the policy is then the only thing missing for the "disabled until accepted" assertions.
 async function signupForm(rol, { intercept = false } = {}) {
   const page = await app.newPage()
   if (intercept) await autoconfirmSignup(page)
@@ -33,6 +34,7 @@ async function signupForm(rol, { intercept = false } = {}) {
   await page.getByPlaceholder('tu@correo.com').fill(mail())
   await page.getByPlaceholder('••••••••').fill(PASSWORD)
   await page.getByPlaceholder('DevDogs Poblado').fill('Consent E2E')
+  await fillDocument(page)
   return page
 }
 
@@ -43,6 +45,7 @@ async function joinForm(code, email, { intercept = false } = {}) {
   await page.getByPlaceholder('Ana Rondón').fill('Cliente Consent')
   await page.getByPlaceholder('tu@correo.com').fill(email)
   await page.getByPlaceholder('••••••••').fill(PASSWORD)
+  await fillDocument(page)
   return page
 }
 
@@ -96,6 +99,30 @@ test('PC-2c: the invitation join keeps "Unirme" disabled until the policy is acc
   await page.close()
 })
 
+// ---- E1.1: the identity document and its authorization are required too ----------------------------------
+test('E1.1: with the policy accepted, the signup stays disabled without the authorization or with an invalid number', async () => {
+  const page = await app.newPage()
+  await page.goto(`${app.url}/signup`)
+  await page.getByText('Paseador', { exact: true }).click()
+  await page.getByRole('button', { name: 'Unirme hoy' }).click()
+  await page.getByPlaceholder('Ana Rondón').fill('Ana Documento')
+  await page.getByPlaceholder('+57 300 000 0000').fill('+57 300 123 4567')
+  await page.getByPlaceholder('tu@correo.com').fill(mail())
+  await page.getByPlaceholder('••••••••').fill(PASSWORD)
+  await acceptPolicy(page)
+  const submit = page.getByRole('button', { name: 'Crear mi cuenta' })
+  assert.equal(await submit.isDisabled(), true, 'no document yet')
+  await page.getByLabel('Tipo de documento', { exact: true }).selectOption('CC')
+  await page.getByLabel('Número de documento', { exact: true }).fill('1012345678')
+  assert.equal(await submit.isDisabled(), true, 'document without the authorization')
+  await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+  assert.equal(await submit.isDisabled(), false, 'policy, document and authorization')
+  await page.getByLabel('Número de documento', { exact: true }).fill('12')
+  await page.getByText('Documento inválido').waitFor()
+  assert.equal(await submit.isDisabled(), true, 'an invalid number')
+  await page.close()
+})
+
 // ---- PC-2d: accepting creates the account and a record with the shown version --------------------------
 for (const [rol, portal] of [['Empresa', 'empresa'], ['Paseador', 'app']]) {
   test(`PC-2d: accepting the policy creates the ${rol} account and stores a consent record with the version shown in the modal`, async () => {
@@ -107,10 +134,12 @@ for (const [rol, portal] of [['Empresa', 'empresa'], ['Paseador', 'app']]) {
     await page.waitForURL(`**/${portal}`, { timeout: 30_000 })
     const id = await sessionUserId(page)
     const rows = await consentOf(id)
+    const identidad = await myIdentity(page)
     await admin().auth.admin.deleteUser(id)
     assert.equal(rows.length, 1)
     assert.deepEqual({ policy_version: rows[0].policy_version, finalidad: rows[0].finalidad }, { policy_version: POLITICA_VERSION, finalidad: 'prestacion_servicio' })
     assert.ok(Math.abs(new Date(rows[0].aceptado_at) - Date.now()) < 5 * 60_000)
+    assert.deepEqual({ tipo: identidad?.doc_tipo, numero: identidad?.doc_numero }, { tipo: 'CC', numero: '1012345678' }, 'the document is stored with the account')
     await page.close()
   })
 }
@@ -126,10 +155,12 @@ test('PC-2d: accepting the policy on /unirse joins the tenant and stores a conse
   await page.waitForURL('**/cliente', { timeout: 30_000 })
   const id = await sessionUserId(page)
   const rows = await consentOf(id)
+  const identidad = await myIdentity(page)
   const profile = (await admin().from('profiles').select('rol, negocio_id').eq('id', id).single()).data
   await admin().auth.admin.deleteUser(id)
   assert.deepEqual(profile, { rol: 'cliente', negocio_id: ids.negocios.A })
   assert.deepEqual(rows.map((r) => r.policy_version), [POLITICA_VERSION])
+  assert.equal(identidad?.doc_numero, '1012345678', 'the document is stored with the account')
   await page.close()
 })
 

@@ -77,7 +77,7 @@ action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId
 
 action setError(msg: text) mutates authError { authError.set(msg) }
 # Live re-check (SupaAuthForm "watch" in the portals): a current policy version this open session has not
-# accepted closes the portal guards, and the chain lands on /aceptar-politica without logging out.
+# accepted shows the policy notice bar in the shell, on the same page and without logging out.
 action setPolitica(v: text) mutates politicaPendiente { politicaPendiente.set(v) }
 # Mis datos reports the current Didit state on every load, so the bar does not wait for a new login.
 action setIdentidad(v: text) mutates identidad { identidad.set(v) }
