@@ -40,6 +40,7 @@ part PoliticaTexto(version: text) {
         Text "Registrar y revisar los datos que pide la Ley 2480 de 2025: si un perro está en celo, si tiene una enfermedad contagiosa y la fecha de expedición de su certificado de salud."
         Text "Registrar los incidentes de los perros (pérdida, lesión, problema de salud, pelea o fallecimiento), avisarlos a sus dueños y conservar como evidencia las fotos del paseo en que ocurrieron (artículos 15 y 16 de la Ley 2480 de 2025)."
         Text "Atender los reportes de fotos en las que aparecen personas o menores de edad."
+        Text "Verificar la identidad de cada persona con su tipo y número de documento, y dejar constancia de quién acepta esta política, los términos y los demás documentos."
         Text "Registrar la aceptación de esta política, de los términos y de los demás documentos que se aceptan en la aplicación."
         Text "Atender las consultas, solicitudes y reclamos de los titulares, incluidos los que se presentan desde “Mis datos”."
         Text "Proteger la seguridad de las cuentas, prevenir fraudes y auditar los accesos."
@@ -65,11 +66,12 @@ part PoliticaTexto(version: text) {
         Text "Reportes de fotos: la foto reportada, el motivo (aparece una persona, aparece un menor de edad u otro), quién la reportó y la fecha y hora registradas por el servidor. El reporte se conserva aunque la foto se borre."
         Text "Verificación del paseador: si el jefe del negocio revisa en persona el documento de identidad de un paseador, la aplicación guarda que lo verificó, quién lo hizo y cuándo; no guarda copia ni número del documento."
         Text "Notificaciones del negocio: un resumen corto del aviso (nombre del perro, servicio y fecha; calificación de una reseña; motivo de un reporte de foto) y si cada persona del negocio ya lo leyó."
-        Text "Aceptación de esta política: el registro de la aceptación guarda solo el identificador de usuario, la versión aceptada y la fecha y hora registradas por el servidor."
+        Text "Documento de identidad de cada persona (cédula de ciudadanía, cédula de extranjería o pasaporte): tipo y número, que se piden al crear la cuenta con una autorización expresa para verificar la identidad. El número se guarda cifrado; solo lo ven la propia persona, en Mis datos, y DevDogs como responsable. No se guarda foto del documento."
+        Text "Aceptación de esta política y de los demás documentos: el registro guarda el identificador de usuario, el correo, el nombre, el rol, el negocio, el tipo y número de documento (cifrado), el documento y la versión aceptados y la fecha y hora registradas por el servidor. Este registro se conserva aunque la cuenta se elimine, como prueba de la autorización (artículo 8 del Decreto 1377 de 2013), y solo DevDogs puede consultarlo."
         Text "Registros técnicos de acceso: los proveedores de alojamiento y de autenticación (Supabase, en sus registros de auditoría de acceso, y Cloudflare) guardan registros técnicos que pueden incluir la dirección IP y el navegador, con fines de seguridad, durante [COMPLETAR: plazo]."
         Text "Aceptación del aviso sobre quién presta el servicio (clientes) y de los Términos para negocios (jefe del negocio): identificador de usuario, documento aceptado, negocio al que se refiere, versión y fecha y hora registradas por el servidor."
       }
-      Text "Fuera de los datos legales del negocio no se solicita cédula, documento de identidad ni NIT, y no se recogen números de tarjeta ni datos bancarios: los cobros se registran, no se procesan en la plataforma."
+      Text "No se recogen números de tarjeta ni datos bancarios: los cobros se registran, no se procesan en la plataforma."
       Text "Si en una foto aparece una persona o un menor de edad, cualquier dueño de un perro etiquetado puede reportarla desde la Agenda y deja de mostrarse de inmediato."
       Text "[COMPLETAR: el abogado debe indicar si alguna información, por ejemplo fotos en las que aparezcan personas o menores, requiere un tratamiento especial.]"
     }
@@ -163,8 +165,10 @@ part PoliticaTexto(version: text) {
 
     Section class("pv-sec") {
       Title "11. Cambios en esta política" h2
-      Text "Cada cambio del texto se publica con una nueva versión y una nueva fecha de entrada en vigor. La versión que cada usuario aceptó queda registrada."
-      Text "Forma de comunicar los cambios y de volver a pedir la autorización: [COMPLETAR: mecanismo que defina el abogado]."
+      Text "Al aceptar esta política, el titular acepta su versión vigente y las modificaciones que se publiquen en el futuro."
+      Text "Cada cambio del texto se publica con una nueva versión y una nueva fecha de entrada en vigor. Cada vez que la política cambie, la aplicación avisa a cada usuario al entrar, con un enlace para revisar la nueva versión. Seguir usando DevDogs después del aviso significa aceptar la nueva versión; quien no esté de acuerdo puede revocar su autorización o pedir la supresión de sus datos desde Mis datos."
+      Text "Si un cambio agrega una finalidad nueva para los datos, se pedirá una autorización nueva antes de usarlos para esa finalidad (artículo 5 del Decreto 1377 de 2013)."
+      Text "La versión que cada usuario aceptó y el momento en que vio cada aviso quedan registrados."
     }
   }
 }

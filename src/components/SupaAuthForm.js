@@ -85,6 +85,8 @@ function mount(el, inputs, on) {
     if (/politica_invalida/.test(m || "")) return "La política cambió. Recarga la página y vuelve a aceptarla.";
     if (/version_invalida/.test(m || "")) return "El documento cambió. Recarga la página y vuelve a leerlo.";
     if (/perfil_existente/.test(m || "")) return "Esta cuenta ya tiene un perfil.";
+    if (/documento_invalido/.test(m || "")) return "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; la CE o el pasaporte, letras y números.";
+    if (/autorizacion_doc_invalida/.test(m || "")) return "La autorización del documento cambió. Recarga la página y vuelve a aceptarla.";
     if (/datos_invalidos/.test(m || "")) return "Revisa tus datos: el nombre es obligatorio y admite hasta 100 caracteres.";
     return m;
   }
@@ -93,7 +95,7 @@ function mount(el, inputs, on) {
   // negocio y el perfil del usuario como su dueño. Ya no hay INSERT directo en profiles
   // ni negocios, y "Dueño" entra por /unirse con invitación (nunca desde el signup).
   function provision(inp, user) {
-    supa.rpc("provision_negocio", { p_rol: mapRol(inp.rol), p_nombre: inp.nombre || "", p_negocio: inp.negocioNombre || "", p_telefono: inp.telefono || "", p_politica: inp.politica })
+    supa.rpc("provision_negocio", { p_rol: mapRol(inp.rol), p_nombre: inp.nombre || "", p_negocio: inp.negocioNombre || "", p_telefono: inp.telefono || "", p_politica: inp.politica, p_doc_tipo: inp.docTipo || "", p_doc_numero: inp.docNumero || "", p_doc_autorizacion: inp.docAutorizacion || "" })
       .then(function (r) { r.error ? on.failed(failMsg(r.error.message)) : reportSession(user); })
       .catch(function () { on.failed("No pudimos crear tu cuenta."); });
   }
@@ -102,7 +104,7 @@ function mount(el, inputs, on) {
   // con el rol de la invitación (redeem_invite exige que el correo sea el invitado). Luego setea el
   // nombre en su profile y reporta la sesión (la cadena de guards la rutea a su portal).
   function join(inp, user) {
-    supa.rpc("redeem_invite", { p_codigo: (inp.codigo || "").trim(), p_politica: inp.politica }).then(function (r) {
+    supa.rpc("redeem_invite", { p_codigo: (inp.codigo || "").trim(), p_politica: inp.politica, p_doc_tipo: inp.docTipo || "", p_doc_numero: inp.docNumero || "", p_doc_autorizacion: inp.docAutorizacion || "" }).then(function (r) {
       if (r.error) return on.failed(failMsg(r.error.message) || "Invitación inválida o expirada.");
       if (!r.data || !r.data.ok) {
         var e = r.data && r.data.error;
@@ -123,6 +125,8 @@ function mount(el, inputs, on) {
   function authMsg(e, fallback) {
     var c = (e && e.code) || "", m = (e && e.message) || "";
     if ((e && e.status === 429) || /rate.?limit/i.test(c + " " + m)) return "Hiciste demasiadas solicitudes. Espera unos minutos e intenta de nuevo.";
+    if (c === "invalid_credentials" || /invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
+    if (c === "email_not_confirmed" || /email not confirmed/i.test(m)) return "Confirma tu correo antes de entrar: revisa tu bandeja de entrada.";
     if (c === "same_password") return "La nueva contraseña debe ser distinta de la actual.";
     if (c === "weak_password") return "La contraseña es muy débil: usa al menos 6 caracteres, una mayúscula y un número.";
     if (c === "email_exists" || /already been registered/i.test(m)) return "Ese correo ya está en uso por otra cuenta.";
@@ -188,6 +192,8 @@ function mount(el, inputs, on) {
     // no account is created, so no profile-less user is left behind.
     if (inp.mode !== "login" && !inp.politica) return on.failed("Acepta la Política de tratamiento de datos para continuar.");
     if (inp.mode === "aceptar") return accept(inp);
+    // Every new account gives its identity document with the authorization to use it (identidad_guardar).
+    if ((inp.mode === "signup" || inp.mode === "join" || inp.mode === "completar") && !inp.docAutorizacion) return on.failed("Autoriza el uso de tu documento para continuar.");
     // /completar-registro: the user is already signed in (e.g. with Google) and only lacks the profile,
     // which the same RPCs as signup and /unirse create.
     if (inp.mode === "completar") {
@@ -201,7 +207,7 @@ function mount(el, inputs, on) {
     if (inp.mode === "login") {
       supa.auth.signInWithPassword({ email: inp.email, password: inp.pw })
         .then(function (res) {
-          if (res.error) return on.failed(res.error.message);
+          if (res.error) return on.failed(authMsg(res.error, res.error.message));
           reportSession(res.data.user);
         });
       return;
@@ -209,7 +215,7 @@ function mount(el, inputs, on) {
     // signup y join crean la cuenta primero; difieren en qué hacen después.
     supa.auth.signUp({ email: inp.email, password: inp.pw, options: { data: { nombre: inp.nombre || "" } } })
       .then(function (res) {
-        if (res.error) return on.failed(res.error.message);
+        if (res.error) return on.failed(authMsg(res.error, res.error.message));
         if (!res.data.session) return on.failed("Revisa tu correo para confirmar la cuenta.");
         if (inp.mode === "join") { join(inp, res.data.user); }
         else { provision(inp, res.data.user); }

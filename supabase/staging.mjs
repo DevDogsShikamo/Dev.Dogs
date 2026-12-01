@@ -22,7 +22,8 @@ if (!args) {
 
 const cfg = loadConfig()
 const url = stagingDbUrl(cfg)
-const run = spawnSync('supabase', [...args, '--db-url', url], {
+// Extra flags pass through (e.g. --yes: CLI v3 refuses hosted changes in agent runs without it).
+const run = spawnSync('supabase', [...args, ...process.argv.slice(3), '--db-url', url], {
   encoding: 'utf8',
   shell: process.platform === 'win32', // supabase is a .cmd shim on Windows
   input: 'y\n', // answers the reset/push confirmation prompt

@@ -4,7 +4,7 @@
 // land in their portal. The policy gate (/aceptar-politica) comes first when both are pending.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, credentials, ids, seed, tempUser } from '../security/_actors.mjs'
+import { admin, credentials, ids, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { acceptConditions, acceptPolicy, conditionsButton, policyDoc, startApp, understandButton } from './_app.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION, versionVisible } from '../../src/lib/politica.js'
 
@@ -53,7 +53,7 @@ async function lockedOut(page) {
 // A provisioned owner (current policy accepted) of a new business without the business terms.
 async function newOwner() {
   const o = await tempUser()
-  const res = await o.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Ana Condiciones', p_negocio: 'Condiciones E2E', p_politica: POLITICA_VERSION })
+  const res = await o.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Ana Condiciones', p_negocio: 'Condiciones E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   return o
 }

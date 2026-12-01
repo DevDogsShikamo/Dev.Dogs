@@ -17,7 +17,8 @@ export function sql(query) {
   const file = join(dir, 'q.sql')
   writeFileSync(file, query)
   try {
-    const run = spawnSync('supabase', ['db', 'query', '--db-url', url, '--output-format', 'json', '--file', file], {
+    // --yes: CLI v3 refuses statements on a hosted database in agent runs without it (staging only, see _env.mjs).
+    const run = spawnSync('supabase', ['db', 'query', '--yes', '--db-url', url, '--output-format', 'json', '--file', file], {
       encoding: 'utf8',
       shell: process.platform === 'win32',
     })

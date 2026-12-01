@@ -1,8 +1,12 @@
 screen signup
+use ajustarCampos from "~/lib/campos.ts"
 
 use okPhone from "../../components/validate.js"
 use okPw from "../../components/validate.js"
+use okEmail from "../../components/validate.js"
 use politicaVersion, alFinal, versionVisible from "~/lib/politica.js"
+use okDoc from "../../components/validate.js"
+use autorizacionDocVersion from "~/lib/politica.js"
 # OAuth sign-in (Google/Apple/Microsoft) is commented out until the providers are enabled.
 # use entrarCon from "~/lib/authActions.ts"
 
@@ -14,6 +18,9 @@ state {
   email     = "" : text
   pw        = "" : text
   negocio   = "" : text
+  docTipo     = "" : text
+  docNumero   = "" : text
+  autorizaDoc = false : bool
   nonce     = 0  : number
   menuOpen  = false : boolean
   acepta    = false : bool
@@ -31,16 +38,24 @@ action aceptarPol mutates acepta, verPol { acepta.set(true) verPol.set(false) }
 
 get phoneOk  = okPhone(telefono)
 get pwOk     = okPw(pw)
+get emailOk  = okEmail(email)
 # La versión viaja al servidor solo después de aceptar la política en el modal; sin eso el envío no ocurre.
 get version = politicaVersion()
 get politicaAceptada = acepta ? politicaVersion() : ""
+get docOk = okDoc(docTipo, docNumero)
+# The authorization version travels only once the box is ticked (identidad_guardar refuses anything else).
+get docAutorizada = autorizaDoc ? autorizacionDocVersion() : ""
+action toggleDoc mutates autorizaDoc { autorizaDoc.toggle() }
 
-get validStep = (step == 0 and rol != "") or (step == 1 and nombre.length > 1 and phoneOk and email.length > 4 and pwOk and acepta)
+get validStep = (step == 0 and rol != "") or (step == 1 and nombre.length > 1 and phoneOk and emailOk and pwOk and acepta and docOk and autorizaDoc)
 
 action pick(r: text) mutates rol { rol.set(r) }
 action next mutates step { step.set(step + 1) }
 action back mutates step { step.set(step - 1) }
 action finish mutates nonce { nonce.set(nonce + 1) }
+
+# Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
+effect { ajustarCampos(step, true) }
 
 Page class("su") {
 
@@ -61,7 +76,6 @@ Page class("su") {
         Span "Registrarse" class("su-menu-link su-menu-active")
       }
     }
-    Image "/shoes.png" alt("Sneakers") class("su-shoes")
   }
 
   Stack class("su-content") {
@@ -119,31 +133,34 @@ Page class("su") {
               Stack class("gfield-ic") { Icon "lucide:user" }
               Stack class("gfield-body") {
                 Text "Tu nombre" class("gfield-label")
-                SearchField bind(nombre) "Ana Rondón" class("gfield-input")
+                SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
               }
             }
             Stack class("gfield") class("gfield-err" when telefono.length > 0 and not phoneOk) {
               Stack class("gfield-ic") { Icon "lucide:phone" }
               Stack class("gfield-body") {
                 Text "Tu teléfono" class("gfield-label")
-                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input")
+                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Tu teléfono")
               }
               when telefono.length > 0 and not phoneOk {
                 Text "Nº inválido" class("gfield-hint")
               }
             }
-            Stack class("gfield") {
+            Stack class("gfield") class("gfield-err" when email.length > 0 and not emailOk) {
               Stack class("gfield-ic") { Icon "lucide:mail" }
               Stack class("gfield-body") {
                 Text "Tu correo" class("gfield-label")
-                SearchField bind(email) "tu@correo.com" class("gfield-input")
+                SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Tu correo")
+              }
+              when email.length > 0 and not emailOk {
+                Text "Correo inválido" class("gfield-hint")
               }
             }
             Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
               Stack class("gfield-ic") { Icon "lucide:lock" }
               Stack class("gfield-body") {
                 Text "Contraseña" class("gfield-label")
-                Password bind(pw) "••••••••" class("gfield-input")
+                Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
               }
               when pw.length > 0 and not pwOk {
                 Text "Usa mayúscula y número" class("gfield-hint")
@@ -153,8 +170,32 @@ Page class("su") {
               Stack class("gfield-ic") { Icon "lucide:store" }
               Stack class("gfield-body") {
                 Text "Nombre del negocio (opcional)" class("gfield-label")
-                SearchField bind(negocio) "DevDogs Poblado" class("gfield-input")
+                SearchField bind(negocio) "DevDogs Poblado" class("gfield-input") aria(label: "Nombre del negocio (opcional)")
               }
+            }
+          }
+          Stack class("su-fields su-doc") {
+            Stack class("gfield") {
+              Stack class("gfield-ic") { Icon "lucide:id-card" }
+              Stack class("gfield-body") {
+                Text "Tipo de documento" class("gfield-label")
+                Select bind(docTipo) options(CC, CE, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+              }
+            }
+            Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {
+              Stack class("gfield-ic") { Icon "lucide:hash" }
+              Stack class("gfield-body") {
+                Text "Número de documento" class("gfield-label")
+                SearchField bind(docNumero) "1012345678" class("gfield-input") aria(label: "Número de documento")
+              }
+              when docNumero.length > 0 and not docOk { Text "Documento inválido" class("gfield-hint") }
+            }
+          }
+          Stack class("gconsent") {
+            Button -> toggleDoc class("gconsent-line") class("gconsent-ok" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
+              when autorizaDoc { Icon "lucide:square-check" }
+              when not autorizaDoc { Icon "lucide:square" }
+              Span "Autorizo a DevDogs a usar mi número de documento para verificar mi identidad y dejar constancia de quién acepta los Términos y la Política de tratamiento de datos."
             }
           }
           Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
@@ -175,5 +216,5 @@ Page class("su") {
     }
   }
 
-  Custom SupaAuthForm inputs(mode: "signup", email: @email, pw: @pw, nombre: @nombre, telefono: @telefono, rol: @rol, negocioNombre: @negocio, politica: @politicaAceptada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+  Custom SupaAuthForm inputs(mode: "signup", email: @email, pw: @pw, nombre: @nombre, telefono: @telefono, rol: @rol, negocioNombre: @negocio, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
 }

@@ -1,6 +1,9 @@
 screen completar
+use ajustarCampos from "~/lib/campos.ts"
 use okPhone from "../../components/validate.js"
 use politicaVersion, alFinal, versionVisible from "~/lib/politica.js"
+use okDoc from "../../components/validate.js"
+use autorizacionDocVersion from "~/lib/politica.js"
 
 # /completar-registro: a signed-in user without a profile (first Google login, or a signup whose
 # provisioning failed). The profile is created by the same RPCs as the email signup and /unirse
@@ -16,14 +19,21 @@ state {
   acepta   = false : bool
   verPol = false : bool
   leido  = false : bool
+  docTipo     = "" : text
+  docNumero   = "" : text
+  autorizaDoc = false : bool
   nonce    = 0 : number
 }
 
 get phoneOk = telefono.length == 0 or okPhone(telefono)
-get valido = nombre.length > 1 and acepta and phoneOk and (opcion == "PASEADOR" or (opcion == "EMPRESA" and negocio.length > 1) or (opcion == "CODIGO" and codigo.length > 12))
+get valido = nombre.length > 1 and acepta and docOk and autorizaDoc and phoneOk and (opcion == "PASEADOR" or (opcion == "EMPRESA" and negocio.length > 1) or (opcion == "CODIGO" and codigo.length > 12))
 # The version travels to the server only after the policy is accepted in the modal.
 get version = politicaVersion()
 get politicaAceptada = acepta ? politicaVersion() : ""
+get docOk = okDoc(docTipo, docNumero)
+# The authorization version travels only once the box is ticked (identidad_guardar refuses anything else).
+get docAutorizada = autorizaDoc ? autorizacionDocVersion() : ""
+action toggleDoc mutates autorizaDoc { autorizaDoc.toggle() }
 
 action pick(o: text) mutates opcion { opcion.set(o) }
 action enviar mutates nonce { nonce.set(nonce + 1) }
@@ -31,6 +41,9 @@ action abrirPol mutates verPol { verPol.set(true) }
 action cerrarPol mutates verPol { verPol.set(false) }
 action leerPol mutates leido { if alFinal("dd-politica-doc") { leido.set(true) } }
 action aceptarPol mutates acepta, verPol { acepta.set(true) verPol.set(false) }
+
+# Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
+effect { ajustarCampos(opcion, false) }
 
 Page class("glogin") {
 
@@ -77,7 +90,7 @@ Page class("glogin") {
             Stack class("gfield-ic") { Icon "lucide:user" }
             Stack class("gfield-body") {
               Text "Tu nombre" class("gfield-label")
-              SearchField bind(nombre) "Ana Rondón" class("gfield-input")
+              SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
             }
           }
           when opcion == "EMPRESA" {
@@ -85,7 +98,7 @@ Page class("glogin") {
               Stack class("gfield-ic") { Icon "lucide:store" }
               Stack class("gfield-body") {
                 Text "Nombre del negocio" class("gfield-label")
-                SearchField bind(negocio) "DevDogs Poblado" class("gfield-input")
+                SearchField bind(negocio) "DevDogs Poblado" class("gfield-input") aria(label: "Nombre del negocio")
               }
             }
           }
@@ -94,7 +107,7 @@ Page class("glogin") {
               Stack class("gfield-ic") { Icon "lucide:phone" }
               Stack class("gfield-body") {
                 Text "Tu teléfono (opcional)" class("gfield-label")
-                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input")
+                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Tu teléfono (opcional)")
               }
               when not phoneOk { Text "Nº inválido" class("gfield-hint") }
             }
@@ -104,7 +117,7 @@ Page class("glogin") {
               Stack class("gfield-ic") { Icon "lucide:ticket" }
               Stack class("gfield-body") {
                 Text "Código de invitación" class("gfield-label")
-                SearchField bind(codigo) "XXXXXXX-XXXXXXX" class("gfield-input")
+                SearchField bind(codigo) "XXXXXXX-XXXXXXX" class("gfield-input") aria(label: "Código de invitación")
               }
             }
           }
@@ -114,6 +127,30 @@ Page class("glogin") {
         }
       }
 
+      Stack class("su-fields su-doc") {
+        Stack class("gfield") {
+          Stack class("gfield-ic") { Icon "lucide:id-card" }
+          Stack class("gfield-body") {
+            Text "Tipo de documento" class("gfield-label")
+            Select bind(docTipo) options(CC, CE, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+          }
+        }
+        Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {
+          Stack class("gfield-ic") { Icon "lucide:hash" }
+          Stack class("gfield-body") {
+            Text "Número de documento" class("gfield-label")
+            SearchField bind(docNumero) "1012345678" class("gfield-input") aria(label: "Número de documento")
+          }
+          when docNumero.length > 0 and not docOk { Text "Documento inválido" class("gfield-hint") }
+        }
+      }
+      Stack class("gconsent") {
+        Button -> toggleDoc class("gconsent-line") class("gconsent-ok" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
+          when autorizaDoc { Icon "lucide:square-check" }
+          when not autorizaDoc { Icon "lucide:square" }
+          Span "Autorizo a DevDogs a usar mi número de documento para verificar mi identidad y dejar constancia de quién acepta los Términos y la Política de tratamiento de datos."
+        }
+      }
       Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
 
       when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
@@ -130,6 +167,6 @@ Page class("glogin") {
       }
     }
 
-    Custom SupaAuthForm inputs(mode: "completar", rol: @opcion, nombre: @nombre, telefono: @telefono, negocioNombre: @negocio, codigo: @codigo, politica: @politicaAceptada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+    Custom SupaAuthForm inputs(mode: "completar", rol: @opcion, nombre: @nombre, telefono: @telefono, negocioNombre: @negocio, codigo: @codigo, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
   }
 }

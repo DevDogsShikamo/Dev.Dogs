@@ -4,7 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, tempUser } from '../security/_actors.mjs'
+import { admin, tempUser, DOC } from '../security/_actors.mjs'
 import { acceptConditions, autoconfirmSignup, startApp, acceptPolicy } from './_app.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 
@@ -98,7 +98,7 @@ test('TI-1b: an independent-walker signup provisions an independiente and lands 
 test('an existing account can still log in and reaches its portal', async () => {
   const u = await tempUser()
   try {
-    assert.equal((await u.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Login E2E', p_politica: POLITICA_VERSION })).error, null)
+    assert.equal((await u.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Login E2E', p_politica: POLITICA_VERSION, ...DOC })).error, null)
     const page = await newPage('/login')
     await page.getByPlaceholder('tu@correo.com').fill(u.email)
     await page.getByPlaceholder('••••••••').fill(u.password)

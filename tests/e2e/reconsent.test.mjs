@@ -4,7 +4,7 @@
 // lands in the portal of the role and later logins go straight in. A current user never sees the gate.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, credentials, seed, tempUser } from '../security/_actors.mjs'
+import { admin, credentials, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { startApp, acceptPolicy, consentLine, isAccepted, policyDoc } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION, versionVisible } from '../../src/lib/politica.js'
 
@@ -23,7 +23,7 @@ after(async () => { await app?.stop() })
 // this suite is about the policy gate; tests/e2e/aceptaciones.test.mjs covers the other one).
 async function outdatedUser(p_rol) {
   const u = await tempUser()
-  const res = await u.client.rpc('provision_negocio', { p_rol, p_nombre: 'Ana Reconsent', p_negocio: 'Reconsent E2E', p_politica: POLITICA_VERSION })
+  const res = await u.client.rpc('provision_negocio', { p_rol, p_nombre: 'Ana Reconsent', p_negocio: 'Reconsent E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   assert.equal((await admin().from('consentimientos').delete().eq('user_id', u.id)).error, null)
   assert.equal((await admin().from('consentimientos').insert({ user_id: u.id, policy_version: OLD })).error, null)

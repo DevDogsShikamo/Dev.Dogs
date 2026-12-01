@@ -10,7 +10,7 @@
 // Removals use throwaway users (tempUser) so the shared fixtures are never touched.
 import { before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, as, day, ids, seed, tempUser, writePrestaciones } from './_actors.mjs'
+import { admin, as, day, ids, seed, tempUser, writePrestaciones, DOC } from './_actors.mjs'
 import { dropDog } from './_attacks.mjs'
 import { sql } from './_sql.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
@@ -266,20 +266,20 @@ test('RE-1: a removed person joins a business again with a new invitation', () =
   withMember('paseador', async (walker) => {
     ok(await baja('OWNER', walker.id), 'baja')
     const { data: code } = await (await as('OWNER')).rpc('invitacion_crear', { p_rol: 'cliente', p_email: walker.email })
-    const res = await walker.client.rpc('redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION })
+    const res = await walker.client.rpc('redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION, ...DOC })
     assert.equal(res.data?.ok, true, JSON.stringify(res.data ?? res.error))
     const p = await profile(walker.id)
     assert.deepEqual({ negocio_id: p.negocio_id, rol: p.rol, baja_at: p.baja_at }, { negocio_id: A, rol: 'cliente', baja_at: null })
     assert.equal((await admin().from('contactos').select('negocio_id,rol').eq('user_id', walker.id).single()).data.rol, 'cliente')
     // A member still in a business cannot redeem another invitation.
-    const again = await walker.client.rpc('redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION })
+    const again = await walker.client.rpc('redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION, ...DOC })
     assert.equal(again.data?.error, 'perfil_existente')
   }))
 
 test('RE-2: a removed person can open its own business', () =>
   withMember('cliente', async (client) => {
     ok(await client.client.rpc('miembro_salir'), 'salir')
-    const res = await client.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Temp Ind', p_politica: POLITICA_VERSION })
+    const res = await client.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Temp Ind', p_politica: POLITICA_VERSION, ...DOC })
     ok(res, 'provision')
     const p = await profile(client.id)
     assert.deepEqual({ negocio_id: p.negocio_id, rol: p.rol, baja_at: p.baja_at }, { negocio_id: res.data, rol: 'paseador', baja_at: null })

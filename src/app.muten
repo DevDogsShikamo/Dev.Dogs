@@ -15,15 +15,15 @@ routes {
   # Ruteo por ROL via cadena de guards: /app dispara al portal correcto.
   #  paseador → /app (dashboard) · empresa → /empresa · cliente → /cliente
   #  Sin perfil (p. ej. primer ingreso con Google), ningún canX pasa y la cadena termina en /completar-registro.
-  #  Con una política nueva sin aceptar, ningún canX pasa y la cadena termina en /aceptar-politica.
-  #  Con la política al día pero el aviso de quién presta el servicio (cliente) o los Términos para negocios
-  #  (jefe del negocio) sin aceptar, ningún canX pasa y la cadena sigue a /aceptar-condiciones: la política va primero.
+  #  Una política nueva NO cierra los portales: el shell muestra un aviso para revisarla (auth.politicaPendiente).
+  #  Con el aviso de quién presta el servicio (cliente) o los Términos para negocios (jefe del negocio) sin
+  #  aceptar, ningún canX pasa y la cadena sigue a /aceptar-condiciones.
   #  Sin sesión, la cadena termina en /login (los guards canX, debeCompletar, debeAceptar y debeCondiciones incluyen loggedIn).
   "/app"     -> dashboard  guard auth.canWalker   else "/empresa"
   "/empresa" -> empresa    guard auth.canBusiness else "/cliente"
   "/cliente" -> cliente    guard auth.canClient   else "/completar-registro"
-  "/completar-registro" -> completar guard auth.debeCompletar else "/aceptar-politica"
-  "/aceptar-politica" -> aceptar guard auth.debeAceptar else "/aceptar-condiciones"
+  "/completar-registro" -> completar guard auth.debeCompletar else "/aceptar-condiciones"
+  "/aceptar-politica" -> aceptar guard auth.debeAceptar else "/app"
   "/aceptar-condiciones" -> condiciones guard auth.debeCondiciones else "/login"
 }
 
@@ -37,6 +37,15 @@ shell {
         when auth.isPaseador { Span "Sin conexión — los cambios se guardan y se sincronizan al volver" }
         when not auth.isPaseador { Span "Se necesita conexión para ver tus datos" }
         when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
+      }
+    }
+    # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
+    when auth.loggedIn and auth.politicaPendiente != "" {
+      Stack class("dd-polbar") {
+        Icon "lucide:file-text"
+        Span "Actualizamos los Términos y la Política de tratamiento de datos. Revisa los cambios."
+        Link "Revisar" -> "/politicas" class("dd-polbar-link")
+        Button "Entendido" -> auth.politicaEntendida class("dd-polbar-ok")
       }
     }
     when net.online and net.pending > 0 {

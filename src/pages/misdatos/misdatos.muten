@@ -1,4 +1,5 @@
 screen misdatos
+use ajustarCampos from "~/lib/campos.ts"
 use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear from "~/lib/data.ts"
 use misDatosDescargar from "~/lib/export.ts"
 use okPhone, okPw from "../../components/validate.js"
@@ -66,6 +67,9 @@ action cuentaOk(m: text) mutates cuentaAviso, actual, pwNueva, pwNueva2 {
 }
 action cuentaFallo(m: text) mutates cuentaError { cuentaError.set(m) }
 
+# Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
+effect { ajustarCampos(0, false) }
+
 Page class("pv") {
   Stack class("pv-wrap") {
     Link "← Volver" -> "/app" class("glink t-sm")
@@ -88,7 +92,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:user" }
         Stack class("gfield-body") {
           Text "Nombre" class("gfield-label")
-          SearchField bind(nombre) "Tu nombre" class("gfield-input")
+          SearchField bind(nombre) "Tu nombre" class("gfield-input") aria(label: "Nombre")
         }
       }
       Button "Guardar nombre" -> guardarNombre class("md-btn") disabled when not nombreOk
@@ -96,7 +100,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:phone" }
         Stack class("gfield-body") {
           Text "Teléfono" class("gfield-label")
-          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input")
+          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Teléfono")
         }
         when not telOk { Text "Nº inválido" class("gfield-hint") }
       }
@@ -110,14 +114,14 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Contraseña actual" class("gfield-label")
-          Password bind(actual) "Contraseña actual" class("gfield-input")
+          Password bind(actual) "Contraseña actual" class("gfield-input") aria(label: "Contraseña actual")
         }
       }
       Stack class("gfield") class("gfield-err" when pwNueva.length > 0 and not pwOk) {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Nueva contraseña" class("gfield-label")
-          Password bind(pwNueva) "Nueva contraseña" class("gfield-input")
+          Password bind(pwNueva) "Nueva contraseña" class("gfield-input") aria(label: "Nueva contraseña")
         }
         when pwNueva.length > 0 and not pwOk { Text "Usa mayúscula y número" class("gfield-hint") }
       }
@@ -125,7 +129,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Confirmar contraseña" class("gfield-label")
-          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input")
+          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input") aria(label: "Confirmar contraseña")
         }
         when pwNueva2.length > 0 and pwNueva != pwNueva2 { Text "No coincide" class("gfield-hint") }
       }
@@ -138,7 +142,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
           Text "Nuevo correo" class("gfield-label")
-          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input")
+          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input") aria(label: "Nuevo correo")
         }
       }
       Button "Cambiar correo" -> cambiarCorreo class("md-btn") disabled when not correoOk

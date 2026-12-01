@@ -38,7 +38,9 @@ test('RV-6b: every sensitive value lives only in its side table and no address-l
   // invitaciones.email is the invitee binding of a code (owner-only table), not a stored contact of a person.
   // negocio_identidad is the provider's legal identity that Ley 1480 arts. 50 and 53 require it to publish to
   // its clients (address, phone, email): one side table, written only by its owner (negocio-identidad.test).
-  const exempt = { invitaciones: ['email'], negocio_identidad: ['direccion', 'correo'] }
+  // registro_legal keeps a snapshot of who accepted each document (email included) as legal proof; no API role reads it
+  // (registro-legal.test). registro_legal_legible is its dashboard-only view.
+  const exempt = { invitaciones: ['email'], negocio_identidad: ['direccion', 'correo'], registro_legal: ['email'], registro_legal_legible: ['email'] }
   assert.deepEqual(cols.filter((x) => !(exempt[x.t] ?? []).includes(x.c) && /direcc|address|calle|barrio|ciudad|email|correo/i.test(x.c)), [])
   assert.deepEqual(sorted(cols.filter((x) => x.t === 'profiles').map((x) => x.c)),
     ['baja_at', 'created_at', 'horario', 'id', 'negocio_id', 'nombre', 'rol', 'vacaciones', 'verificado', 'verificado_at', 'verificado_por'])

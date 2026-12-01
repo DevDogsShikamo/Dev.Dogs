@@ -4,7 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { loadConfig } from './_env.mjs'
-import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
+import { AUTORIZACION_DOC_VERSION, AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
 
 // Fixed ids make every re-seed an upsert. The 12-digit tail is the entity number.
 const uuid = (kind, n) => `0d0d0d${kind}-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -40,6 +40,9 @@ export const ids = {
 // The Bogotá calendar day (UTC-5, no DST): the clock every RPC uses for "today". A UTC date is already
 // tomorrow from 19:00 Bogotá on, which put "today's" fixtures outside the walk window in the evening.
 export const day = (n = 0) => new Date(Date.now() - 5 * 36e5 + n * 864e5).toISOString().slice(0, 10)
+
+// Identity document every account-creation RPC requires (20261125100002_identidad_persona.sql).
+export const DOC = { p_doc_tipo: 'CC', p_doc_numero: '1012345678', p_doc_autorizacion: AUTORIZACION_DOC_VERSION }
 
 const quiet = { auth: { persistSession: false, autoRefreshToken: false }, realtime: { transport: class {} } }
 let config
@@ -101,6 +104,8 @@ async function users() {
       email_confirm: true,
     })
     if (error && !/already|exists|registered/i.test(error.message)) throw new Error(`create ${name}: ${error.message}`)
+    // Passwords derive from the service key: after a key rotation the existing actors get the current one.
+    if (error) ok(await admin().auth.admin.updateUserById(ids.users[name], { password: password(name) }), `reset ${name}`)
   }
 }
 

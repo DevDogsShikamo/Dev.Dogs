@@ -5,7 +5,7 @@
 // reservar / comprar_producto refuse a client without the current notice.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, as, day, ids, seed } from './_actors.mjs'
+import { admin, as, day, ids, seed, DOC } from './_actors.mjs'
 import { denied, withUser } from './_invites.mjs'
 import { sql } from './_sql.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
@@ -54,7 +54,7 @@ after(async () => { await restoreClient3(); await cleanup() })
 
 // A provisioned owner (company or independent walker) of a brand-new business.
 async function provisioned(u, p_rol, p_negocio) {
-  const res = await u.client.rpc('provision_negocio', { p_rol, p_nombre: 'Ana Aceptaciones', p_negocio, p_politica: POLITICA_VERSION })
+  const res = await u.client.rpc('provision_negocio', { p_rol, p_nombre: 'Ana Aceptaciones', p_negocio, p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   return res.data
 }
