@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, acceptButton, acceptPolicy, autoconfirmSignup, consentLine, fillDocument, isAccepted, myIdentity, policyDoc, startApp } from './_app.mjs'
+import { acceptConditions, acceptButton, approveHere, acceptPolicy, autoconfirmSignup, consentLine, fillDocument, isAccepted, policyDoc, startApp } from './_app.mjs'
 import { POLITICA_VERSION, versionVisible } from '../../src/lib/politica.js'
 
 let app
@@ -79,6 +79,7 @@ test('PC-2c: a forced click on the disabled signup button sends no provisioning 
   await acceptPolicy(page) // valid-call precondition: the same form does submit once accepted
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click()
   await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+  await approveHere(page)
   await page.waitForURL('**/empresa', { timeout: 30_000 })
   assert.ok(calls.length >= 1)
   await admin().auth.admin.deleteUser(await sessionUserId(page))
@@ -131,10 +132,10 @@ for (const [rol, portal] of [['Empresa', 'empresa'], ['Paseador', 'app']]) {
     assert.equal(version, versionVisible(POLITICA_VERSION))
     await page.getByRole('button', { name: 'Crear mi cuenta' }).click()
     await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+    const { identity: identidad } = await approveHere(page)
     await page.waitForURL(`**/${portal}`, { timeout: 30_000 })
     const id = await sessionUserId(page)
     const rows = await consentOf(id)
-    const identidad = await myIdentity(page)
     await admin().auth.admin.deleteUser(id)
     assert.equal(rows.length, 1)
     assert.deepEqual({ policy_version: rows[0].policy_version, finalidad: rows[0].finalidad }, { policy_version: POLITICA_VERSION, finalidad: 'prestacion_servicio' })
@@ -152,10 +153,10 @@ test('PC-2d: accepting the policy on /unirse joins the tenant and stores a conse
   assert.equal(version, versionVisible(POLITICA_VERSION))
   await page.getByRole('button', { name: 'Unirme' }).click()
   await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+  const { identity: identidad } = await approveHere(page)
   await page.waitForURL('**/cliente', { timeout: 30_000 })
   const id = await sessionUserId(page)
   const rows = await consentOf(id)
-  const identidad = await myIdentity(page)
   const profile = (await admin().from('profiles').select('rol, negocio_id').eq('id', id).single()).data
   await admin().auth.admin.deleteUser(id)
   assert.deepEqual(profile, { rol: 'cliente', negocio_id: ids.negocios.A })

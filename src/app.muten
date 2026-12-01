@@ -18,13 +18,17 @@ routes {
   #  Una política nueva NO cierra los portales: el shell muestra un aviso para revisarla (auth.politicaPendiente).
   #  Con el aviso de quién presta el servicio (cliente) o los Términos para negocios (jefe del negocio) sin
   #  aceptar, ningún canX pasa y la cadena sigue a /aceptar-condiciones.
-  #  Sin sesión, la cadena termina en /login (los guards canX, debeCompletar, debeAceptar y debeCondiciones incluyen loggedIn).
+  #  Con el documento sin verificar (fuera del plazo de gracia), ningún canX pasa y la cadena termina en /verificar-documento (la página de Mis datos).
+  #  Sin sesión, la cadena termina en /login (los guards canX, debeCompletar, debeCondiciones y debeVerificar incluyen loggedIn).
   "/app"     -> dashboard  guard auth.canWalker   else "/empresa"
   "/empresa" -> empresa    guard auth.canBusiness else "/cliente"
   "/cliente" -> cliente    guard auth.canClient   else "/completar-registro"
   "/completar-registro" -> completar guard auth.debeCompletar else "/aceptar-condiciones"
   "/aceptar-politica" -> aceptar guard auth.debeAceptar else "/app"
-  "/aceptar-condiciones" -> condiciones guard auth.debeCondiciones else "/login"
+  "/aceptar-condiciones" -> condiciones guard auth.debeCondiciones else "/verificar-documento"
+  # End of the chain for an unverified document: the Mis datos page, where it is verified. Once approved (or with
+  # nothing pending) the guard turns false and /login sends the signed-in user back to /app, i.e. its portal.
+  "/verificar-documento" -> misdatos guard auth.debeVerificar else "/login"
 }
 
 shell {
@@ -39,11 +43,12 @@ shell {
         when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
       }
     }
-    # Verificación de identidad (Didit, opción A): solo invita, nunca bloquea. Se verifica desde Mis datos.
+    # Verificación de identidad obligatoria: una cuenta anterior a ella la ve con su plazo; después del plazo la
+    # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
     when auth.verificarIdentidad {
       Stack class("dd-polbar dd-idbar") {
         Icon "lucide:id-card"
-        Span "Verifica tu documento de identidad. Es voluntario."
+        Span "Verifica tu documento de identidad antes del {date(auth.identidadGracia)} para seguir usando DevDogs."
         Link "Verificar" -> "/mis-datos" class("dd-polbar-link")
       }
     }

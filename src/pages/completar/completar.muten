@@ -132,7 +132,7 @@ Page class("glogin") {
           Stack class("gfield-ic") { Icon "lucide:id-card" }
           Stack class("gfield-body") {
             Text "Tipo de documento" class("gfield-label")
-            Select bind(docTipo) options(CC, CE, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+            Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
           }
         }
         Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {

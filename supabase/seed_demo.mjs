@@ -7,6 +7,7 @@
 //   DEMO_PASSWORD='…' node supabase/seed_demo.mjs
 import { createClient } from '@supabase/supabase-js'
 import { loadConfig } from '../tests/security/_env.mjs'
+import { aprobar } from '../tests/security/_actors.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../src/lib/politica.js'
 
 const SEED_HASTA = '2026-12-31'
@@ -143,6 +144,8 @@ async function data() {
 
 await createUsers()
 const res = await data()
+// Verification is required to open the portals (20261201100002_documento_unico.sql): the demo accounts come approved.
+aprobar(...people.map((p) => p.id))
 const line = (p) => `${p.rol.padEnd(9)} ${(NEGOCIOS.find((n) => n.key === p.neg)?.nombre ?? '').padEnd(18)} ${p.nombre.padEnd(18)} ${p.email}`
 console.log(people.map(line).join('\n'))
 console.log(`\n${people.length} cuentas, ${res.perros} perros, ${res.grupos} salidas, ${res.paseosNuevos} paseos nuevos (lun–vie, ${hoy} a ${SEED_HASTA}).`)

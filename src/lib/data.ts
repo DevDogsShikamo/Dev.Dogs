@@ -694,7 +694,22 @@ const DIDIT_ERR: Record<string, string> = {
   ya_verificado: "Tu documento ya está verificado.",
   en_curso: "Ya abriste una verificación hace unos minutos. Termínala o intenta de nuevo en un rato.",
   didit_no_disponible: "El servicio de verificación no responde. Intenta más tarde.",
+  soporte: "Este caso lo resuelve soporte: pide la corrección con una solicitud de Rectificación en Mis datos.",
+  limite: "Llegaste al máximo de verificaciones por hoy. Intenta de nuevo mañana.",
 };
+// Mis datos: an account without a document (created before it was asked, or released by support) gives it here.
+const DOC_ERR: Record<string, string> = {
+  documento_invalido: "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; el PPT, hasta 8 dígitos; la CE o el pasaporte, letras y números.",
+  ya_registrado: "Tu cuenta ya tiene un documento registrado.",
+};
+// "Actualizar" while Didit reviews: re-reads Mis datos (MisDatosBridge listens to supa:refresh).
+export function recargarDatos(): void { refresh(); }
+export function identidadRegistrar(tipo: string, numero: string, autorizacion: string): void {
+  supa.rpc("identidad_registrar", { p_tipo: tipo, p_numero: numero, p_autorizacion: autorizacion }).then(function (r) {
+    if (r.error) { toast(DOC_ERR[/documento_invalido|ya_registrado/.exec(r.error.message)?.[0] ?? ""] ?? "No se pudo guardar el documento. Intenta de nuevo."); return; }
+    avisar("Documento guardado. Ahora verifícalo.")();
+  });
+}
 export function verificarIdentidad(): void {
   supa.functions.invoke("didit-sesion", { method: "POST" }).then(async function (r) {
     if (r.data && r.data.url) { window.location.assign(r.data.url); return; }

@@ -7,7 +7,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, seed, tempUser, DOC } from '../security/_actors.mjs'
+import { admin, aprobar, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
 import { policyBar, startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
@@ -28,6 +28,7 @@ async function walker() {
   const res = await u.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Ana Cuenta', p_negocio: 'Cuenta E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   assert.equal((await admin().from('aceptaciones').insert({ user_id: u.id, tipo: 'terminos_negocio', negocio_id: res.data, version: TERMINOS_NEGOCIO_VERSION })).error, null)
+  aprobar(u.id)
   return u
 }
 

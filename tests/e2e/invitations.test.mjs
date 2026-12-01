@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, autoconfirmSignup, fillDocument, myIdentity, startApp, acceptPolicy } from './_app.mjs'
+import { acceptConditions, approveHere, autoconfirmSignup, fillDocument, myIdentity, startApp, acceptPolicy } from './_app.mjs'
 
 let app
 before(async () => { await seed(); app = await startApp() }, { timeout: 120_000 })
@@ -104,9 +104,10 @@ test('a client joins tenant A through /unirse with the code and the invited emai
   assert.match(code, CODE)
   const page = await join(code, email)
   await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+  const { identity } = await approveHere(page)
   await page.waitForURL('**/cliente', { timeout: 30_000 })
   const id = await sessionUserId(page)
-  assert.equal((await myIdentity(page))?.doc_numero, '1012345678', 'the document is stored with the account')
+  assert.equal(identity?.doc_numero, '1012345678', 'the document is stored with the account')
   const profile = (await admin().from('profiles').select('rol, negocio_id').eq('id', id).single()).data
   await admin().auth.admin.deleteUser(id)
   assert.deepEqual(profile, { rol: 'cliente', negocio_id: ids.negocios.A })
@@ -137,6 +138,7 @@ test('the business owner invites an employed walker with the email; the walker j
   assert.equal(await page.getByText(CODE).count(), 0)
   await page.close()
   const joined = await join(code, email)
+  await approveHere(joined)
   await joined.waitForURL('**/app', { timeout: 30_000 })
   const id = await sessionUserId(joined)
   const profile = (await admin().from('profiles').select('rol, negocio_id').eq('id', id).single()).data

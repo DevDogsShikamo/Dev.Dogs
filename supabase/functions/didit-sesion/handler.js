@@ -3,6 +3,8 @@
 // Pure so node:test can run it (tests/security/didit.test.mjs); index.ts wires Supabase Auth, Didit and the RPC.
 
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
+// Each Didit session is paid. shortcut: 3 per person per 24 h is our own default, not a Didit rule; tune it with real use.
+const MAX_SESIONES_DIA = 3
 const json = (body, status, headers) => Response.json(body, { status, headers })
 
 export async function handle(req, { origins, getUser, getEstado, createSession, saveSession }) {
@@ -22,12 +24,15 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
   if (!user?.id) return json({ error: 'no_autenticado' }, 401, headers)
 
   // Checked BEFORE opening a Didit session, so no orphan session is created (and paid): no document, already
-  // approved, or a session opened less than 10 minutes ago (double click, two tabs, abuse).
+  // approved, a session opened less than 10 minutes ago (double click, two tabs), a case only support can solve
+  // (number mismatch, document approved on another account), or too many sessions in 24 hours.
   const e = await getEstado(user.id).catch(() => undefined)
   if (e === undefined) return json({ error: 'no_guardado' }, 500, headers)
   const refuse = !e ? 'sin_documento' : e.estado === 'aprobado' ? 'ya_verificado'
+    : e.estado === 'no_coincide' || e.estado === 'en_uso' ? 'soporte'
     : e.estado === 'en_proceso' && e.minutos != null && e.minutos < 10 ? 'en_curso' : null
   if (refuse) return json({ error: refuse }, 409, headers)
+  if ((e.intentos ?? 0) >= MAX_SESIONES_DIA) return json({ error: 'limite' }, 429, headers)
 
   // Didit sends the person back to Mis datos, where the state is shown.
   const session = await createSession({ vendorData: user.id, callback: `${origin}/mis-datos` }).catch(() => null)

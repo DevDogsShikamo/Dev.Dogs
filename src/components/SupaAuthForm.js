@@ -34,17 +34,18 @@ function mount(el, inputs, on) {
       // sinPerfil closes every portal guard and the chain ends there, so no empty-rol state can cycle.
       // A profile without a business (removed from it, or it left: miembro_dar_de_baja / miembro_salir) lands there
       // too, with baja set: it can join a business again with a new invitation or open its own.
-      if (!rol || !nid) return on.session({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol, identidad: "" });
+      if (!rol || !nid) return on.session({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol, identidad: "", identidadGracia: "" });
       // A current policy version the user has not accepted only shows the notice bar (acceptance covers later
       // changes); a pending role notice or business terms (aceptacion_pendiente) closes the portal guards and the
-      // chain ends at /aceptar-condiciones. Fail closed: without both answers no session is reported.
-      // mi_identidad only feeds the non-blocking "verify your identity" bar: an error just hides it.
-      Promise.all([pendingPolicy(), supa.rpc("aceptacion_pendiente"), supa.rpc("mi_identidad")]).then(function (r) {
-        var cp = r[0], ap = r[1], idn = (r[2] && r[2].data) || {};
+      // chain ends at /aceptar-condiciones. An unverified document (mi_verificacion, outside the grace period) closes
+      // them too and the chain ends at /mis-datos. Fail closed: without all three answers no session is reported.
+      Promise.all([pendingPolicy(), supa.rpc("aceptacion_pendiente"), supa.rpc("mi_verificacion")]).then(function (r) {
+        var cp = r[0], ap = r[1], vr = r[2];
         if (cp.error) return on.failed("No pudimos verificar la política de datos. Intenta de nuevo.");
         if (ap.error) return on.failed("No pudimos verificar las condiciones del servicio. Intenta de nuevo.");
+        if (vr.error || !vr.data) return on.failed("No pudimos verificar tu documento. Intenta de nuevo.");
         var pend = ap.data || {};
-        var s = { loggedIn: true, userId: user.id, userName: name, rol: rol, negocioId: nid, isOwner: false, politica: cp.data || "", sinPerfil: false, aceptacion: pend.tipo || "", negocioNombre: pend.negocio_nombre || "", baja: false, identidad: idn.verificacion || "" };
+        var s = { loggedIn: true, userId: user.id, userName: name, rol: rol, negocioId: nid, isOwner: false, politica: cp.data || "", sinPerfil: false, aceptacion: pend.tipo || "", negocioNombre: pend.negocio_nombre || "", baja: false, identidad: vr.data.estado, identidadGracia: vr.data.gracia_hasta || "" };
         // owner_id === el usuario → es el JEFE (dueño) del negocio; si no, es empleado de gestión.
         supa.from("negocios").select("owner_id,nombre").eq("id", nid).maybeSingle().then(function (ng) {
           var n = (ng && ng.data) || {};
@@ -86,7 +87,7 @@ function mount(el, inputs, on) {
     if (/politica_invalida/.test(m || "")) return "La política cambió. Recarga la página y vuelve a aceptarla.";
     if (/version_invalida/.test(m || "")) return "El documento cambió. Recarga la página y vuelve a leerlo.";
     if (/perfil_existente/.test(m || "")) return "Esta cuenta ya tiene un perfil.";
-    if (/documento_invalido/.test(m || "")) return "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; la CE o el pasaporte, letras y números.";
+    if (/documento_invalido/.test(m || "")) return "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; el PPT, hasta 8 dígitos; la CE o el pasaporte, letras y números.";
     if (/autorizacion_doc_invalida/.test(m || "")) return "La autorización del documento cambió. Recarga la página y vuelve a aceptarla.";
     if (/datos_invalidos/.test(m || "")) return "Revisa tus datos: el nombre es obligatorio y admite hasta 100 caracteres.";
     return m;
@@ -243,7 +244,7 @@ function mount(el, inputs, on) {
     });
   }
 
-  // Live policy re-check (portals and /mis-datos): an open session whose accepted policy is no longer the current
+  // Live policy and verification re-check (portals and /mis-datos): an open session whose accepted policy is no longer the current
   // one (a deploy published a new version) reports it, which shows the policy notice bar on the same page (no
   // redirect, no logout). One small RPC on focus, on visibility and every 5 minutes, only with a
   // stored session; installed once per page load (a later mount only refreshes the callback).
@@ -252,14 +253,22 @@ function mount(el, inputs, on) {
     if (w) w.on = on;
     else {
       w = globalThis.__ddPoliticaWatch = { on: on, busy: false };
+      // Also re-reads mi_verificacion: a session restored from storage (never reported by a login) gets its grace date,
+      // and a grace period that ends while the session is open closes the portals. Errors change nothing.
       var check = function () {
         if (w.busy || document.visibilityState === "hidden" || !(globalThis.__ddUid && globalThis.__ddUid())) return;
         w.busy = true;
-        pendingPolicy().then(function (r) { w.busy = false; if (!r.error && r.data) w.on.politica(r.data); }, function () { w.busy = false; });
+        Promise.all([pendingPolicy(), supa.rpc("mi_verificacion")]).then(function (r) {
+          w.busy = false;
+          if (!r[0].error && r[0].data) w.on.politica(r[0].data);
+          var v = r[1];
+          if (!v.error && v.data && w.on.identidad) { w.on.gracia(v.data.gracia_hasta || ""); w.on.identidad(v.data.estado); }
+        }, function () { w.busy = false; });
       };
       window.addEventListener("focus", check);
       document.addEventListener("visibilitychange", check);
       setInterval(check, 5 * 60 * 1000);
+      check();
     }
   }
 

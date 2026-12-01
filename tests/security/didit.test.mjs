@@ -51,6 +51,21 @@ test('S1.3 / S1.4 / S1.7 checked BEFORE Didit: no document, already verified or 
   assert.equal((await sesion(req({ origin: APP, authorization: 'Bearer ok' }), deps({ getEstado: async () => ({ estado: 'en_proceso', minutos: 11 }) }))).status, 200)
 })
 
+test('SDD-3: no_coincide and en_uso go to support (409 soporte); a 4th paid session within 24 h is 429 limite; none reaches Didit', async () => {
+  for (const [estado, status, code] of [
+    [{ estado: 'no_coincide' }, 409, 'soporte'],
+    [{ estado: 'en_uso' }, 409, 'soporte'],
+    [{ estado: 'rechazado', intentos: 3 }, 429, 'limite'],
+  ]) {
+    const d = deps({ getEstado: async () => estado })
+    const res = await sesion(req({ origin: APP, authorization: 'Bearer ok' }), d)
+    assert.deepEqual([res.status, await res.json()], [status, { error: code }])
+    assert.equal(d.calls.created.length, 0, code)
+  }
+  // A declined document can be tried again while under the cap.
+  assert.equal((await sesion(req({ origin: APP, authorization: 'Bearer ok' }), deps({ getEstado: async () => ({ estado: 'rechazado', intentos: 2 }) }))).status, 200)
+})
+
 test('S1.5 a foreign origin is refused before anything else; localhost dev is allowed', async () => {
   const d = deps()
   assert.equal((await sesion(req({ origin: 'https://evil.example', authorization: 'Bearer ok' }), d)).status, 403)

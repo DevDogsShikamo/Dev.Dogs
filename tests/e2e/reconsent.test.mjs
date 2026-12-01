@@ -5,7 +5,7 @@
 // modal). A current user sees neither.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, credentials, seed, tempUser, DOC } from '../security/_actors.mjs'
+import { admin, aprobar, credentials, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { startApp, acceptPolicy, consentLine, isAccepted, policyBar, policyDoc } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION, versionVisible } from '../../src/lib/politica.js'
 
@@ -29,6 +29,7 @@ async function outdatedUser(p_rol) {
   assert.equal((await admin().from('consentimientos').delete().eq('user_id', u.id)).error, null)
   assert.equal((await admin().from('consentimientos').insert({ user_id: u.id, policy_version: OLD })).error, null)
   assert.equal((await admin().from('aceptaciones').insert({ user_id: u.id, tipo: 'terminos_negocio', negocio_id: res.data, version: TERMINOS_NEGOCIO_VERSION })).error, null)
+  aprobar(u.id)
   return u
 }
 const versionsOf = async (userId) =>

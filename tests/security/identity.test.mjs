@@ -152,7 +152,7 @@ test('TI-5a: retired columns are gone from the schema', () => {
 
 // Since 20261125100002_identidad_persona.sql every account gives its identity document, but the number is stored
 // only encrypted (bytea): no plain-text ID column in negocios / profiles, identidad_personas or registro_legal.
-test('PC-1b: the identity document is stored only encrypted; negocios and profiles hold no ID', () => {
+test('PC-1b: the identity document is stored only encrypted (plus its keyed HMAC fingerprint); negocios and profiles hold no ID', () => {
   const args = sql(`select pg_get_function_arguments(oid) as a from pg_proc
                     where pronamespace = 'public'::regnamespace and proname = 'provision_negocio'`)
   assert.equal(args.length, 1, 'provision_negocio does not exist')
@@ -162,7 +162,7 @@ test('PC-1b: the identity document is stored only encrypted; negocios and profil
   const doc = sql(`select table_name || '.' || column_name || ':' || data_type as c from information_schema.columns
                    where table_schema = 'public' and table_name in ('identidad_personas', 'registro_legal')
                      and column_name ~ 'doc'`).map((r) => r.c).sort()
-  assert.deepEqual(doc, ['identidad_personas.doc_cifrado:bytea', 'identidad_personas.doc_tipo:text',
+  assert.deepEqual(doc, ['identidad_personas.doc_cifrado:bytea', 'identidad_personas.doc_huella:bytea', 'identidad_personas.doc_tipo:text',
                          'registro_legal.doc_cifrado:bytea', 'registro_legal.doc_tipo:text', 'registro_legal.documento:text'])
 })
 

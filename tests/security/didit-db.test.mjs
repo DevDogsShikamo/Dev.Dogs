@@ -79,9 +79,9 @@ test('S2.12 a decision whose vendor_data is not the owner of the session changes
 }))
 
 test('S1.7 didit_estado_de: null without document; state and minutes since the session otherwise', () => conDocumento(async (t, s) => {
-  assert.deepEqual((await db().rpc('didit_estado_de', { p_user: t.id })).data, { estado: 'sin_verificar', minutos: null })
+  assert.deepEqual((await db().rpc('didit_estado_de', { p_user: t.id })).data, { estado: 'sin_verificar', minutos: null, intentos: 0 })
   await guardar(t.id, s)
-  assert.deepEqual((await db().rpc('didit_estado_de', { p_user: t.id })).data, { estado: 'en_proceso', minutos: 0 })
+  assert.deepEqual((await db().rpc('didit_estado_de', { p_user: t.id })).data, { estado: 'en_proceso', minutos: 0, intentos: 1 })
 }))
 
 test('S1.8 opening a session records the Didit authorization in registro_legal, with the document', () => conDocumento(async (t, s) => {
