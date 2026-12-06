@@ -1940,3 +1940,95 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-polbar svg{width:1.05rem;height:1.05rem;flex-shrink:0}
 .dd-polbar .dd-polbar-link{color:#fff;font-weight:800;text-decoration:underline}
 .dd-polbar .dd-polbar-ok{background:#e0e7ff;color:#312e81;border:0;border-radius:0.5rem;padding:0.3rem 0.85rem;font-weight:800;cursor:pointer}
+
+/* ---- /verificar-documento: verification in three steps (SDD-6). Monochrome: off-white ground, black ink, a huge
+   two-tone uppercase headline and stroke-only line art. rem/vh/vw only. ---- */
+/* The page is exactly the visible height (dvh discounts the mobile browser bars; vh is the fallback) and never scrolls:
+   the art takes the free space between the headline and the form; only a too-short screen scrolls inside the step. */
+.vf{ --vf-bg:#efe9dd; --vf-art:#2b45c2; height:100vh; height:100dvh; overflow:hidden; background:var(--vf-bg); color:#111; display:flex; flex-direction:column; align-items:center;
+  padding:1rem 1.25rem 1.25rem; box-sizing:border-box; }
+.vf-top{ width:100%; max-width:30rem; display:flex; flex-direction:row; align-items:center; justify-content:space-between; }
+.vf-brand{ font:800 1rem var(--font-display); letter-spacing:-0.01em; }
+.vf-out{ background:none; border:0; font:600 0.875rem var(--font-body); color:#111; cursor:pointer; text-decoration:underline; text-underline-offset:0.2rem; }
+.vf-progress{ width:100%; max-width:30rem; display:flex; flex-direction:row; gap:0.375rem; margin-top:1rem; flex:none; }
+.vf-seg{ flex:1; height:0.25rem; border-radius:1rem; background:#d9d0bf; transition:background .3s; }
+.vf-seg-on{ background:#111; }
+.vf-step{ width:100%; max-width:30rem; flex:1 1 auto; min-height:0; overflow-y:auto; display:flex; flex-direction:column; justify-content:center;
+  gap:1rem; margin-top:1rem; animation:vf-in .35s ease both; }
+.vf-step:has(.vf-left){ justify-content:flex-start; }
+.vf-eyebrow{ font:700 0.75rem var(--font-body); text-transform:uppercase; letter-spacing:0.18em; color:#8a877f; }
+.vf-h{ font:800 clamp(1.8rem, min(11vw, 6.5vh), 3.6rem)/0.95 var(--font-display); text-transform:uppercase; letter-spacing:-0.03em; color:#111; }
+.vf-h-soft{ color:#c9c6bf; }
+.vf-art{ flex:1 1 0; min-height:3rem; max-height:18rem; width:100%; align-self:center; margin:0.25rem 0; fill:none; stroke:#111; stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; }
+.vf-p{ font-size:0.95rem; line-height:1.55; color:#3b3a36; }
+.vf-small{ font-size:0.8rem; line-height:1.5; color:#6b6962; }
+.vf-alert{ width:100%; max-width:30rem; margin-top:1rem; padding:0.75rem 1rem; border-radius:0.75rem; background:#111; color:#f6f5f2; font-size:0.9rem; box-sizing:border-box; }
+.vf-fields{ display:flex; flex-direction:column; gap:0.75rem; }
+.vf-field{ display:flex; flex-direction:column; gap:0.3rem; }
+.vf-label{ font:700 0.75rem var(--font-body); text-transform:uppercase; letter-spacing:0.12em; color:#6b6962; }
+.vf-input{ width:100%; box-sizing:border-box; padding:0.85rem 1rem; border:0.125rem solid #111; border-radius:0.875rem; background:#fff; font:500 1rem var(--font-body); color:#111; }
+.vf-input:focus{ outline:none; box-shadow:0 0 0 0.25rem rgba(17,17,17,.12); }
+.vf-field-err .vf-input{ border-color:#c0392b; }
+.vf-hint{ font-size:0.8rem; color:#c0392b; }
+.vf-readonly{ padding:0.85rem 1rem; border-radius:0.875rem; background:#e4dccd; font:500 1rem var(--font-body); color:#3b3a36; overflow-wrap:anywhere; }
+.vf-check{ display:flex; flex-direction:row; align-items:flex-start; gap:0.6rem; text-align:left; background:none; border:0; padding:0; font:400 0.85rem/1.45 var(--font-body); color:#3b3a36; cursor:pointer; }
+.vf-check-on{ color:#111; }
+.vf-cta{ width:100%; padding:1rem 1.25rem; border:0; border-radius:62rem; background:#111; color:#f6f5f2; font:700 1rem var(--font-display); text-align:center; cursor:pointer; transition:transform .15s, opacity .15s; }
+.vf-cta:hover{ transform:translateY(-0.0625rem); }
+.vf-cta:disabled{ opacity:.35; cursor:not-allowed; transform:none; }
+.vf-ghost{ width:100%; padding:1rem 1.25rem; border:0.125rem solid #111; border-radius:62rem; background:transparent; color:#111; font:700 1rem var(--font-display); cursor:pointer; }
+.vf-back{ align-self:center; background:none; border:0; font:600 0.875rem var(--font-body); color:#6b6962; cursor:pointer; }
+/* The authorization toast: bottom sheet, never auto-dismissed. */
+.vf-toast{ position:fixed; left:50%; bottom:1rem; transform:translateX(-50%); width:min(calc(100vw - 2rem), 30rem); box-sizing:border-box;
+  display:flex; flex-direction:column; gap:0.9rem; padding:1.1rem 1.1rem 1rem; border-radius:1.25rem; background:#111; color:#f6f5f2;
+  box-shadow:0 1rem 2.5rem rgba(0,0,0,.25); z-index:50; animation:vf-up .3s ease both; }
+.vf-toast-t{ font-size:0.9rem; line-height:1.5; }
+.vf-toast-b{ display:flex; flex-direction:row; gap:0.5rem; }
+.vf-toast-ok{ flex:1; padding:0.8rem; border:0; border-radius:62rem; background:#f6f5f2; color:#111; font:700 0.95rem var(--font-display); cursor:pointer; }
+.vf-toast-no{ flex:1; padding:0.8rem; border:0.125rem solid #f6f5f2; border-radius:62rem; background:transparent; color:#f6f5f2; font:700 0.95rem var(--font-display); cursor:pointer; }
+@keyframes vf-in{ from{ opacity:0; transform:translateY(0.5rem); } to{ opacity:1; transform:none; } }
+@keyframes vf-up{ from{ opacity:0; transform:translate(-50%, 1rem); } to{ opacity:1; transform:translate(-50%, 0); } }
+@media (prefers-reduced-motion: reduce){ .vf-step, .vf-toast{ animation:none; } .vf-cta, .vf-seg{ transition:none; } }
+.vf-hwrap{ display:flex; flex-direction:column; }
+.vf-left, .vf-right{ display:flex; flex-direction:column; gap:0.75rem; }
+.vf-left{ flex:1 1 auto; min-height:0; }
+.vf-right{ flex:none; }
+.vf-hwrap .vf-h-soft{ display:block; }
+/* Responsive: phone = one column (above); tablet = a wider column; desktop = two columns, the headline and the art on
+   the left, the fields and buttons on the right. rem/vw only. */
+@media (min-width: 40rem){
+  .vf{ padding:1.5rem 2rem 2rem; }
+  .vf-top, .vf-progress, .vf-step, .vf-alert{ max-width:36rem; }
+}
+@media (min-width: 64rem){
+  .vf{ padding:2rem 3rem 2.5rem; }
+  .vf-top, .vf-progress, .vf-alert{ max-width:72rem; }
+  .vf-step{ max-width:72rem; margin-top:2rem; }
+  .vf-step:has(.vf-left){ display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows:minmax(0, 1fr);
+    column-gap:5rem; }
+  .vf-left{ height:100%; }
+  .vf-art{ max-height:none; }
+  .vf-right{ align-self:center; }
+  .vf-h{ font-size:clamp(3rem, min(5.6vw, 10vh), 6rem); }
+  .vf-toast{ width:34rem; bottom:2rem; }
+}
+/* Illustration (src/parts/personaje.muten): blue monoline dog on the cream page, gyroscopic 3D driven by --t (-1..1,
+   from the tilt). The drawing turns a little in perspective; the head tilts around the neck like a curious dog and the
+   floppy ear swings a bit more; the body, arm, hand and mug move together; the steam bends the other way. Shapes
+   are filled with the page colour so the front hides the back; .vf-ink is solid blue, .vf-fine a thin line. */
+.vf-char{ flex:1 1 0; min-height:3rem; max-height:20rem; width:100%; display:flex; justify-content:center; align-items:center; margin:0.25rem 0; perspective:40rem; }
+.vf-char > .vf-art{ width:100%; height:100%; max-height:none; margin:0; stroke:var(--vf-art); stroke-width:4.5;
+  transform:rotateY(calc(var(--t, 0) * 6deg)); transition:transform .15s ease-out; }
+.vf-art path, .vf-art circle{ fill:var(--vf-bg); }
+.vf-art .vf-ink path, .vf-art .vf-ink circle{ fill:var(--vf-art); }
+.vf-art .vf-dot circle{ fill:var(--vf-art); stroke:none; }
+.vf-art .vf-fine path{ stroke-width:2.6; }
+.vf-dog-body, .vf-dog-head, .vf-dog-ear, .vf-dog-eye, .vf-dog-steam{ transition:transform .15s ease-out; }
+.vf-dog-body{ transform:translateX(calc(var(--t, 0) * 0.15rem)); }
+.vf-dog-head{ transform-box:fill-box; transform-origin:75% 95%; transform:translateX(calc(var(--t, 0) * 0.3rem)) rotate(calc(var(--t, 0) * 9deg)); }
+.vf-dog-ear{ transform-box:fill-box; transform-origin:20% 5%; transform:rotate(calc(var(--t, 0) * 10deg)); }
+.vf-dog-eye{ transform:translateX(calc(var(--t, 0) * 0.08rem)); }
+.vf-dog-steam{ transform-box:fill-box; transform-origin:50% 100%; transform:skewX(calc(var(--t, 0) * -14deg)); }
+.vf-chip{ align-self:center; padding:0.4rem 0.9rem; border:0.125rem solid #111; border-radius:62rem; background:transparent; font:600 0.8rem var(--font-body); color:#111; cursor:pointer; }
+@media (min-width: 64rem){ .vf-char{ max-height:none; } }
+@media (prefers-reduced-motion: reduce){ .vf-char > .vf-art, .vf-dog-body, .vf-dog-head, .vf-dog-ear, .vf-dog-eye, .vf-dog-steam{ transition:none; } }

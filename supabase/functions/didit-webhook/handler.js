@@ -2,9 +2,18 @@
 // the raw body with the destination's secret, X-Signature or X-Signature-Previous during a rotation) and X-Timestamp
 // within 5 minutes (https://docs.didit.me/integration/webhooks.md). The body is only a trigger: the status, the numbers
 // Didit read and vendor_data come from a fresh GET of the session decision, so retries out of order or an old body
-// replayed cannot move the state. The numbers are compared in didit_resultado and never stored. Pure for node:test.
+// replayed cannot move the state. didit_resultado compares the numbers; when they differ the account takes the number
+// Didit read (20261201100004_didit_numero_leido.sql). Pure for node:test.
 
 const json = (body, status) => Response.json(body, { status })
+
+// Didit document_type + issuing_state -> our type (https://docs.didit.me/reference/data-models). Anything else is null and
+// the declared type is kept. shortcut: how Didit types a Colombian PPT is unconfirmed; check with a live session.
+function tipoDidit(iv) {
+  if (iv.document_type === 'Passport') return 'PAS'
+  if (iv.issuing_state !== 'COL') return null
+  return iv.document_type === 'Identity Card' ? 'CC' : iv.document_type === 'Residence Permit' ? 'CE' : null
+}
 const enc = new TextEncoder()
 
 async function hmacHex(secret, text) {
@@ -41,7 +50,10 @@ export async function handle(req, { secret, now = () => Math.floor(Date.now() / 
   // No decision: 500 so Didit retries (twice, about 1 and 4 minutes later).
   if (!dec?.status) return json({ error: 'decision' }, 500)
   const iv = dec.id_verifications?.[0] ?? {}
-  const docs = [iv.document_number, iv.personal_number].filter(Boolean)
-  const res = await saveResult(body.session_id, dec.status, docs, dec.vendor_data ?? '')
+  // Both positions, null when missing: the position tells didit_resultado which field it is.
+  const docs = [iv.document_number || null, iv.personal_number || null]
+  // Face verification passed only if both checks say Approved (any other or missing value: not passed).
+  const facial = dec.liveness_checks?.[0]?.status === 'Approved' && dec.face_matches?.[0]?.status === 'Approved'
+  const res = await saveResult(body.session_id, dec.status, docs, dec.vendor_data ?? '', tipoDidit(iv), facial)
   return res?.error ? json({ error: 'no_guardado' }, 500) : json({ ok: true }, 200)
 }

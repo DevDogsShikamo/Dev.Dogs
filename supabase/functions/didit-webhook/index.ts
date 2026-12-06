@@ -12,12 +12,12 @@ async function fetchDecision(sessionId: string) {
   return r.ok ? await r.json() : null;
 }
 
-async function saveResult(sessionId: string, status: string, docs: string[], vendor: string) {
+async function saveResult(sessionId: string, status: string, docs: (string | null)[], vendor: string, tipo: string | null, facial: boolean) {
   const key = env("SUPABASE_SERVICE_ROLE_KEY");
   const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/didit_resultado`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ p_sesion: sessionId, p_status: status, p_docs: docs, p_vendor: vendor }),
+    body: JSON.stringify({ p_sesion: sessionId, p_status: status, p_docs: docs, p_vendor: vendor, p_tipo: tipo, p_facial: facial }),
   });
   return r.ok ? {} : { error: await r.text() };
 }

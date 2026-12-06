@@ -15,11 +15,12 @@ const provision = (t, tipo, num) => t.client.rpc('provision_negocio', {
   p_rol: 'paseador', p_nombre: 'Ana Unico', p_politica: POLITICA_VERSION, p_doc_tipo: tipo, p_doc_numero: num, p_doc_autorizacion: AUTORIZACION_DOC_VERSION,
 })
 const verificacion = async (t) => (await t.client.rpc('mi_identidad')).data?.verificacion
-// Opens a session and makes Didit approve it with the number it "read".
-async function aprobar(t, leido) {
+// Opens a session and makes Didit approve it with what it "read": [document_number, personal_number] and the type the
+// webhook mapped (PAS, CC, CE or null).
+async function aprobar(t, leido, personal = null, tipo = null) {
   const s = `ses-${t.id}-${randomInt(1e6)}`
   assert.equal((await db().rpc('didit_sesion_guardar', { p_user: t.id, p_sesion: s })).error, null)
-  const r = await db().rpc('didit_resultado', { p_sesion: s, p_status: 'Approved', p_docs: [leido], p_vendor: t.id })
+  const r = await db().rpc('didit_resultado', { p_sesion: s, p_status: 'Approved', p_docs: [leido, personal], p_vendor: t.id, p_tipo: tipo })
   assert.equal(r.error, null, r.error?.message)
   return r.data
 }
@@ -44,7 +45,7 @@ test('sign-up never reveals that a number is taken: two accounts may declare the
   assert.equal((await provision(b, 'CC', n)).error, null)
 }))
 
-test('a second approval of an approved document lands on en_uso; another type with the same digits is a different document', () => users(3, async (a, b, c) => {
+test('a second approval of an approved number lands on en_uso, whatever type was declared (the fingerprint is the number)', () => users(3, async (a, b, c) => {
   const n = numero()
   await provision(a, 'CC', n)
   await provision(b, 'CC', n)
@@ -52,7 +53,33 @@ test('a second approval of an approved document lands on en_uso; another type wi
   assert.equal(await aprobar(a, n), 'aprobado')
   assert.equal(await aprobar(b, n), 'en_uso')
   assert.equal(await verificacion(b), 'en_uso')
-  assert.equal(await aprobar(c, n), 'aprobado')
+  assert.equal(await aprobar(c, n), 'en_uso', 'declaring another type does not make the same number a new document')
+}))
+
+test('SDD-4: Didit approves another number -> the account takes it; the field is chosen by type; the change is logged', () => users(3, async (a, b, c) => {
+  // Identity card (type unknown or CC): personal_number first.
+  const declarado = numero(), leido = numero()
+  await provision(a, 'CC', declarado)
+  assert.equal(await aprobar(a, 'SERIAL1', leido, 'CC'), 'aprobado')
+  assert.deepEqual((({ doc_tipo, doc_numero }) => ({ doc_tipo, doc_numero }))((await a.client.rpc('mi_identidad')).data), { doc_tipo: 'CC', doc_numero: leido })
+  const [row] = sql(`select version, finalidad, doc_tipo, doc_numero from public.registro_legal_legible
+                      where user_id = '${a.id}' and documento = 'correccion_documento'`)
+  assert.deepEqual(row, { version: 'didit', finalidad: 'Número leído por Didit al verificar', doc_tipo: 'CC', doc_numero: leido })
+  // Passport: document_number, and the type becomes PAS.
+  await provision(b, 'PPT', '6763636')
+  assert.equal(await aprobar(b, 'AB123456', '12345678901', 'PAS'), 'aprobado')
+  assert.equal((await b.client.rpc('mi_identidad')).data.doc_tipo, 'PAS')
+  assert.equal((await b.client.rpc('mi_identidad')).data.doc_numero, 'AB123456')
+  // The adopted number is already approved on another account: en_uso, with the adopted number kept for support.
+  await provision(c, 'CC', numero())
+  assert.equal(await aprobar(c, 'SERIAL2', leido, 'CC'), 'en_uso')
+  assert.equal((await c.client.rpc('mi_identidad')).data.doc_numero, leido)
+}))
+
+test('SDD-4: Approved without a usable number -> no_coincide (retry), never an error', () => users(1, async (a) => {
+  await provision(a, 'CC', numero())
+  assert.equal(await aprobar(a, null, null, null), 'no_coincide')
+  assert.equal(await aprobar(a, '¿?', 'x', 'CC'), 'no_coincide', 'a number that fits no rule')
 }))
 
 test('didit_estado_de counts the Didit sessions opened in the last 24 hours (the paid-session cap)', () => users(1, async (a) => {
@@ -94,6 +121,33 @@ test('grace period: an account created before the cut-off keeps using the app un
   } finally {
     sql(`update public.verificacion_gracia set corte = '${g.corte}', limite = '${g.limite}'`)
   }
+}))
+
+test('SDD-5: a face session logs the biometric authorization first; facial is stored only with the approval; a correction clears it', () => users(2, async (a, b) => {
+  const n = numero()
+  await provision(a, 'CC', n)
+  const s = `ses-f-${a.id}`
+  assert.equal((await db().rpc('didit_sesion_guardar', { p_user: a.id, p_sesion: s, p_facial: true })).error, null)
+  const log = sql(`select documento from public.registro_legal where user_id = '${a.id}' and documento like 'autorizacion_%' order by id`)
+  assert.deepEqual(log.map((r) => r.documento), ['autorizacion_documento', 'autorizacion_didit', 'autorizacion_biometrica'])
+  const res = (status, facial) => db().rpc('didit_resultado', { p_sesion: s, p_status: status, p_docs: [null, n], p_vendor: a.id, p_tipo: 'CC', p_facial: facial })
+  assert.equal((await res('In Review', true)).data, 'en_proceso')
+  assert.equal((await a.client.rpc('mi_identidad')).data.facial, null, 'not approved yet: nothing stored')
+  assert.equal((await res('Approved', true)).data, 'aprobado')
+  assert.equal((await a.client.rpc('mi_identidad')).data.facial, true)
+  sql(`select public.identidad_corregir('${a.id}', 'CC', '${numero()}', 'Prueba')`)
+  assert.equal((await a.client.rpc('mi_identidad')).data.facial, null)
+  // A document-only session stores false and logs no biometric authorization.
+  await provision(b, 'CC', numero())
+  assert.equal(await aprobar(b, null, null, null), 'no_coincide')
+  const s2 = `ses-d-${b.id}`
+  await db().rpc('didit_sesion_guardar', { p_user: b.id, p_sesion: s2 })
+  const m = numero()
+  sql(`select public.identidad_corregir('${b.id}', 'CC', '${m}', 'Prueba')`)
+  await db().rpc('didit_sesion_guardar', { p_user: b.id, p_sesion: `${s2}-2` })
+  assert.equal((await db().rpc('didit_resultado', { p_sesion: `${s2}-2`, p_status: 'Approved', p_docs: [null, m], p_vendor: b.id, p_tipo: 'CC', p_facial: false })).data, 'aprobado')
+  assert.equal((await b.client.rpc('mi_identidad')).data.facial, false)
+  assert.equal(sql(`select count(*)::int c from public.registro_legal where user_id = '${b.id}' and documento = 'autorizacion_biometrica'`)[0].c, 0)
 }))
 
 test('without the grace row (deleted by mistake) mi_verificacion still answers, with no grace: nobody is locked out of login', () => users(1, async (a) => {

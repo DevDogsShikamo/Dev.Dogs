@@ -16,13 +16,21 @@ function mount(el, inputs, on) {
       // doc is "" for an account without a document (created before it was asked): verificacion is then sin_documento.
       // verificacion stays "" only when mi_identidad failed, so a network error never closes the portals.
       var ver = res[1] && !res[1].error ? (idn.verificacion || "sin_documento") : "";
+      globalThis.__ddVerificacion = ver;
       on.perfil({ nombre: p.nombre || "", email: (d.cuenta && d.cuenta.email) || "", telefono: d.telefono || "", rol: p.rol || "", negocio: n.nombre || "",
-        doc: idn.doc_tipo ? idn.doc_tipo + " " + idn.doc_numero : "", verificacion: ver });
-      on.solicitudes((d.solicitudes || []).slice().reverse().map(function (s) {
+        doc: idn.doc_tipo ? idn.doc_tipo + " " + idn.doc_numero : "", verificacion: ver, facial: idn.facial === true ? "si" : idn.facial === false ? "no" : "" });
+      if (on.solicitudes) on.solicitudes((d.solicitudes || []).slice().reverse().map(function (s) {
         return { tipo: s.tipo, estado: s.estado, fecha: dia(s.creada_at), vence: dia(s.vence_at + "T12:00:00-05:00"), respuesta: s.respuesta || "" };
       }));
     });
   }
   load();
   window.addEventListener("supa:refresh", load);
+  // Back from Didit the webhook may not have arrived yet: while the state is en_proceso, re-read every 4 s for up to
+  // 3 minutes, so the approval opens the portal without a click.
+  var tries = 0;
+  var poll = setInterval(function () {
+    if (++tries > 45 || !el.isConnected) return clearInterval(poll);
+    if (globalThis.__ddVerificacion === "en_proceso") load();
+  }, 4000);
 }

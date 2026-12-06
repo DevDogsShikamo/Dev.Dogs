@@ -1,6 +1,7 @@
 import { handle } from "./handler.js";
 
-// Secrets (supabase secrets set ... --project-ref <ref>): DIDIT_API_KEY, DIDIT_WORKFLOW_ID, ALLOWED_ORIGINS.
+// Secrets (supabase secrets set ... --project-ref <ref>): DIDIT_API_KEY, DIDIT_WORKFLOW_ID (document only),
+// DIDIT_WORKFLOW_FACIAL_ID (document + liveness + face match), ALLOWED_ORIGINS.
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const origins = env("ALLOWED_ORIGINS").split(",").map((o) => o.trim()).filter(Boolean);
@@ -11,11 +12,11 @@ async function getUser(token: string) {
   return r.ok ? await r.json() : null;
 }
 
-async function createSession({ vendorData, callback }: { vendorData: string; callback: string }) {
+async function createSession({ vendorData, callback, facial }: { vendorData: string; callback: string; facial: boolean }) {
   const r = await fetch("https://verification.didit.me/v3/session/", {
     method: "POST",
     headers: { "x-api-key": env("DIDIT_API_KEY"), "Content-Type": "application/json" },
-    body: JSON.stringify({ workflow_id: env("DIDIT_WORKFLOW_ID"), vendor_data: vendorData, callback, language: "es" }),
+    body: JSON.stringify({ workflow_id: env(facial ? "DIDIT_WORKFLOW_FACIAL_ID" : "DIDIT_WORKFLOW_ID"), vendor_data: vendorData, callback, language: "es" }),
   });
   return r.ok ? await r.json() : null;
 }
@@ -36,8 +37,8 @@ async function getEstado(userId: string) {
   return await r.json(); // null for an account without document
 }
 
-async function saveSession(userId: string, sessionId: string) {
-  const r = await rpc("didit_sesion_guardar", { p_user: userId, p_sesion: sessionId });
+async function saveSession(userId: string, sessionId: string, facial: boolean) {
+  const r = await rpc("didit_sesion_guardar", { p_user: userId, p_sesion: sessionId, p_facial: facial });
   return r.ok ? {} : { error: await r.text() };
 }
 

@@ -33,9 +33,9 @@ test('S3 a new account starts sin_verificar; S1.1 opening a session moves it to 
   assert.equal(await estado(t), 'en_proceso')
 }))
 
+// A different number read is adopted since SDD-4 (documento-unico.test.mjs); here the declared one matches.
 test('S2.3 / S2.4 Approved compares the number Didit read with the declared one (dots and spaces ignored)', () => conDocumento(async (t, s) => {
   await guardar(t.id, s)
-  assert.equal(await resultado(s, 'Approved', ['99999999']), 'no_coincide')
   assert.equal(await resultado(s, 'Approved', []), 'no_coincide')
   // document_number is the card serial, personal_number the NUIP: either one matching is enough.
   assert.equal(await resultado(s, 'Approved', ['A9X77', '1 012 345 678']), 'aprobado')

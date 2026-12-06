@@ -63,6 +63,8 @@ get debeCompletar = loggedIn and sinPerfil
 get verificarIdentidad = loggedIn and not sinPerfil and identidad != "aprobado" and identidadGracia != ""
 # Mis datos while the portals are closed for the document: it says so and offers "Cerrar sesión".
 get debeVerificar = loggedIn and not sinPerfil and aceptacionPendiente == "" and not verificado
+# /verificar-documento: required (debeVerificar) or still in the grace period (from the reminder bar).
+get puedeVerificar = debeVerificar or verificarIdentidad
 get debeAceptar = loggedIn and not sinPerfil and politicaPendiente != ""
 # Un aviso o unos términos del negocio sin aceptar: solo se abre /aceptar-condiciones.
 get debeCondiciones = loggedIn and not sinPerfil and aceptacionPendiente != ""

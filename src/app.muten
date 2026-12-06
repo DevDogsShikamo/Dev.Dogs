@@ -26,9 +26,10 @@ routes {
   "/completar-registro" -> completar guard auth.debeCompletar else "/aceptar-condiciones"
   "/aceptar-politica" -> aceptar guard auth.debeAceptar else "/app"
   "/aceptar-condiciones" -> condiciones guard auth.debeCondiciones else "/verificar-documento"
-  # End of the chain for an unverified document: the Mis datos page, where it is verified. Once approved (or with
+  # End of the chain for an unverified document: the three-step verification page (SDD-6). Once approved (or with
   # nothing pending) the guard turns false and /login sends the signed-in user back to /app, i.e. its portal.
-  "/verificar-documento" -> misdatos guard auth.debeVerificar else "/login"
+  # Also open during the grace period (auth.verificarIdentidad), from the reminder bar.
+  "/verificar-documento" -> verificar guard auth.puedeVerificar else "/login"
 }
 
 shell {
@@ -49,7 +50,7 @@ shell {
       Stack class("dd-polbar dd-idbar") {
         Icon "lucide:id-card"
         Span "Verifica tu documento de identidad antes del {date(auth.identidadGracia)} para seguir usando DevDogs."
-        Link "Verificar" -> "/mis-datos" class("dd-polbar-link")
+        Link "Verificar" -> "/verificar-documento" class("dd-polbar-link")
       }
     }
     # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).

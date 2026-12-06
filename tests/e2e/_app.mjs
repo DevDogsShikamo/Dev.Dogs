@@ -138,11 +138,11 @@ export async function fillDocument(page, { tipo = 'CC', numero = '1012345678' } 
 export const myIdentity = (page) => page.evaluate(() => globalThis.__supa.rpc('mi_identidad').then((r) => r.data))
 
 // Mandatory verification (20261201100002_documento_unico.sql): an account created in the browser ends the guard chain on
-// /verificar-documento (the Mis datos page) until Didit approves it. This approves it in the database and reloads: the
+// /verificar-documento (the three-step verification page) until Didit approves it. This approves it in the database and reloads: the
 // page re-reads the state, its guard turns false and the chain goes on to the portal. Returns the user id and the identity row as declared (approving gives the account a fresh number).
 export async function approveHere(page) {
   await page.waitForURL('**/verificar-documento', { timeout: 60_000 })
-  await page.getByRole('heading', { name: 'Verifica tu documento para usar DevDogs' }).waitFor({ timeout: 30_000 })
+  await page.getByText('Paso 1 de 3').waitFor({ timeout: 30_000 }) // the three-step verification page (SDD-6)
   const id = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k)))).user.id)
   const identity = await myIdentity(page)
   aprobar(id)
