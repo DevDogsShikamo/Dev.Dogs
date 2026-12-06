@@ -1,55 +1,12 @@
-# Verification page illustration (SDD-6), drawn from scratch in the style of the reference the product owner chose: a
-# dog in profile, in a ribbed turtleneck sweater, holding a mug; blue monoline on cream. Gyroscopic 3D: `tilt` (-1..1,
-# from the phone tilt or the mouse) sets --t and CSS (.vf-dog-* in styles.css) makes the dog tilt its head like a
-# curious dog (the floppy ear swings a bit more), moves the body, arm, hand and mug together (one layer, same speed),
-# and bends the steam the other way. The viewBox is cropped to the drawing (with room for the head tilt), so the svg
-# centres the dog in its space. Shapes are filled with the page colour so the front hides the back; .vf-ink is solid blue,
-# .vf-dot a blue dot with no outline (eye, freckles), .vf-fine a thin line. The body runs past the bottom edge
-# (y 252 > 240), which the svg clips.
-part Personaje(tilt: number) {
+# Verification page illustration (SDD-6): the product owner's own three drawings of a dog in a turtleneck holding a mug
+# (public/verificar/perro-*.svg), shown like a lenticular card. `vista` ("l", "c", "r", from the phone tilt or the mouse)
+# picks the drawing: looking left (perro-3), front (perro-2) or looking right (perro-1), with a quick fade; `tilt`
+# (-1..1) sets --t for a slight perspective turn. Decorative: the container is hidden from screen readers.
+part Personaje(vista: text, tilt: number) {
   Stack class("vf-char") aria(hidden: true) style(t: "{$tilt}") {
-    Svg viewBox("14 32 176 208") class("vf-art") {
-      # ---- sweater body (behind) ----
-      Group class("vf-dog-body") {
-        Path d("M86 138 C76 168 68 204 66 252 L176 252 C174 204 166 168 156 138 Z")
-      }
-      # ---- head: tilts around the neck; the ear swings ----
-      Group class("vf-dog-head") {
-        Path d("M148 70 C142 48 128 40 112 40 C100 40 92 44 86 50 C82 54 80 56 76 58 C64 60 50 60 42 62 C34 64 32 74 36 80 C40 86 52 88 64 88 C66 94 72 100 80 104 C92 110 104 112 116 112 L152 110 C156 96 154 82 148 70 Z")
-        Group class("vf-ink") { Path d("M33 69 C32 63 40 61 44 64 C47 67 45 74 40 75 C36 76 34 73 33 69 Z") }
-        Group class("vf-dot") {
-          Circle cx(53) cy(70) r(1.7)
-          Circle cx(60) cy(73) r(1.7)
-          Circle cx(54) cy(77) r(1.7)
-        }
-        Path d("M62 86 C66 90 70 90 72 86")
-        Group class("vf-dot vf-dog-eye") { Circle cx(96) cy(61) r(4) }
-        Group class("vf-fine") { Path d("M88 52 C92 48 100 48 104 52") }
-        Group class("vf-dog-ear") {
-          Path d("M118 46 C130 40 146 46 152 60 C158 76 158 98 152 112 C148 118 140 118 136 110 C132 98 130 84 126 70 C124 60 120 52 118 46 Z")
-        }
-      }
-      # ---- ribbed turtleneck (covers the neck; moves with the body) ----
-      Group class("vf-dog-body") {
-        Path d("M82 108 C100 98 140 98 158 108 C164 118 164 130 158 140 C138 150 100 150 82 140 C76 130 76 118 82 108 Z")
-        Group class("vf-fine") {
-          Path d("M90 106 L89 143 M98 103 L98 146 M106 101 L106 148 M114 100 L114 149 M122 100 L122 149 M130 101 L130 148 M138 102 L138 147 M146 104 L147 145 M153 107 L154 141")
-        }
-      }
-      # ---- mug, arm and hand: same layer and speed as the body; the steam bends with the tilt ----
-      Group class("vf-dog-body") {
-        Group class("vf-dog-steam") {
-          Path d("M38 154 C34 146 44 142 40 134")
-          Path d("M52 154 C48 146 58 142 54 134")
-        }
-        Path d("M64 178 C78 176 80 200 64 200")
-        Path d("M26 168 L28 208 C28 216 64 216 64 208 L66 168 Z")
-        Path d("M26 168 C26 162 66 162 66 168 C66 174 26 174 26 168 Z")
-        Path d("M104 150 C88 156 80 172 82 192 C86 198 96 202 104 200 C112 186 116 166 104 150 Z")
-        Group class("vf-fine") { Path d("M84 192 C90 196 96 198 102 197") }
-        Path d("M88 178 C76 174 60 174 56 180 C52 186 56 194 64 196 C72 198 84 198 90 194 Z")
-        Group class("vf-fine") { Path d("M60 182 L76 182 M60 189 L76 189") }
-      }
-    }
+    # Image does not take a reactive class: each drawing sits in a Stack that does.
+    Stack class("vf-frame") class("vf-frame-on" when $vista == "l") { Image "/verificar/perro-3.svg" alt("") }
+    Stack class("vf-frame") class("vf-frame-on" when $vista == "c") { Image "/verificar/perro-2.svg" alt("") }
+    Stack class("vf-frame") class("vf-frame-on" when $vista == "r") { Image "/verificar/perro-1.svg" alt("") }
   }
 }

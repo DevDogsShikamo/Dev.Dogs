@@ -1945,7 +1945,7 @@ body.dd-org-grabbing{cursor:grabbing}
    two-tone uppercase headline and stroke-only line art. rem/vh/vw only. ---- */
 /* The page is exactly the visible height (dvh discounts the mobile browser bars; vh is the fallback) and never scrolls:
    the art takes the free space between the headline and the form; only a too-short screen scrolls inside the step. */
-.vf{ --vf-bg:#efe9dd; --vf-art:#2b45c2; height:100vh; height:100dvh; overflow:hidden; background:var(--vf-bg); color:#111; display:flex; flex-direction:column; align-items:center;
+.vf{ --vf-bg:#efe9dd; height:100vh; height:100dvh; overflow:hidden; background:var(--vf-bg); color:#111; display:flex; flex-direction:column; align-items:center;
   padding:1rem 1.25rem 1.25rem; box-sizing:border-box; }
 .vf-top{ width:100%; max-width:30rem; display:flex; flex-direction:row; align-items:center; justify-content:space-between; }
 .vf-brand{ font:800 1rem var(--font-display); letter-spacing:-0.01em; }
@@ -2012,23 +2012,14 @@ body.dd-org-grabbing{cursor:grabbing}
   .vf-h{ font-size:clamp(3rem, min(5.6vw, 10vh), 6rem); }
   .vf-toast{ width:34rem; bottom:2rem; }
 }
-/* Illustration (src/parts/personaje.muten): blue monoline dog on the cream page, gyroscopic 3D driven by --t (-1..1,
-   from the tilt). The drawing turns a little in perspective; the head tilts around the neck like a curious dog and the
-   floppy ear swings a bit more; the body, arm, hand and mug move together; the steam bends the other way. Shapes
-   are filled with the page colour so the front hides the back; .vf-ink is solid blue, .vf-fine a thin line. */
-.vf-char{ flex:1 1 0; min-height:3rem; max-height:20rem; width:100%; display:flex; justify-content:center; align-items:center; margin:0.25rem 0; perspective:40rem; }
-.vf-char > .vf-art{ width:100%; height:100%; max-height:none; margin:0; stroke:var(--vf-art); stroke-width:4.5;
-  transform:rotateY(calc(var(--t, 0) * 6deg)); transition:transform .15s ease-out; }
-.vf-art path, .vf-art circle{ fill:var(--vf-bg); }
-.vf-art .vf-ink path, .vf-art .vf-ink circle{ fill:var(--vf-art); }
-.vf-art .vf-dot circle{ fill:var(--vf-art); stroke:none; }
-.vf-art .vf-fine path{ stroke-width:2.6; }
-.vf-dog-body, .vf-dog-head, .vf-dog-ear, .vf-dog-eye, .vf-dog-steam{ transition:transform .15s ease-out; }
-.vf-dog-body{ transform:translateX(calc(var(--t, 0) * 0.15rem)); }
-.vf-dog-head{ transform-box:fill-box; transform-origin:75% 95%; transform:translateX(calc(var(--t, 0) * 0.3rem)) rotate(calc(var(--t, 0) * 9deg)); }
-.vf-dog-ear{ transform-box:fill-box; transform-origin:20% 5%; transform:rotate(calc(var(--t, 0) * 10deg)); }
-.vf-dog-eye{ transform:translateX(calc(var(--t, 0) * 0.08rem)); }
-.vf-dog-steam{ transform-box:fill-box; transform-origin:50% 100%; transform:skewX(calc(var(--t, 0) * -14deg)); }
+/* Illustration (src/parts/personaje.muten): the three drawings stacked in one cell, centred and scaled to fit; only the
+   one facing the tilt shows (.vf-frame-on), with a quick fade like a lenticular card, and --t (-1..1) turns it slightly
+   in perspective. */
+.vf-char{ flex:1 1 0; min-height:3rem; max-height:20rem; width:100%; display:grid; place-items:center; margin:0.25rem 0; perspective:40rem; }
+.vf-frame{ grid-area:1 / 1; width:100%; height:100%; min-height:0; opacity:0;
+  transform:rotateY(calc(var(--t, 0) * 6deg)); transition:opacity .12s ease, transform .15s ease-out; }
+.vf-frame > img{ width:100%; height:100%; object-fit:contain; }
+.vf-frame-on{ opacity:1; }
 .vf-chip{ align-self:center; padding:0.4rem 0.9rem; border:0.125rem solid #111; border-radius:62rem; background:transparent; font:600 0.8rem var(--font-body); color:#111; cursor:pointer; }
 @media (min-width: 64rem){ .vf-char{ max-height:none; } }
-@media (prefers-reduced-motion: reduce){ .vf-char > .vf-art, .vf-dog-body, .vf-dog-head, .vf-dog-ear, .vf-dog-eye, .vf-dog-steam{ transition:none; } }
+@media (prefers-reduced-motion: reduce){ .vf-frame{ transition:none; } }
