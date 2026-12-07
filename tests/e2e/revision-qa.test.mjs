@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
 import { startApp } from './_app.mjs'
 
-const PORTAL = { OWNER: 'empresa', WALKER_CO: 'app', CLIENT: 'cliente' }
+const PORTAL = { OWNER: 'empresa', WALKER_CO: 'app', WALKER_IND: 'app', CLIENT: 'cliente' }
 const { A } = ids.negocios
 const u = ids.users
 const made = { grupos: [], perros: [] }
@@ -97,9 +97,9 @@ test('QA-2: an employee walker sees the services without a "$ 0" price', async (
 })
 
 test('QA-3: a rest without dates cannot be added', async () => {
-  const page = await loginAs('WALKER_CO')
+  const page = await loginAs('WALKER_IND') // days off are the independent walker's (TASK-030)
   await go(page, 'Agenda')
-  await page.getByRole('button', { name: 'Agregar descanso' }).first().click()
+  await page.getByRole('button', { name: 'Agregar descanso' }).filter({ visible: true }).first().click()
   const sheet = page.getByRole('dialog')
   const add = sheet.getByRole('button', { name: 'Agregar descanso' })
   assert.ok(await add.isDisabled(), 'the add button works with empty dates')

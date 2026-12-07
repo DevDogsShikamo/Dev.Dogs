@@ -35,6 +35,9 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("dueno_invalido") >= 0) return "Esa persona no es cliente de tu negocio.";
   if (m.indexOf("perro_invalido") >= 0) return "Revisa los datos del perro: el nombre es obligatorio (máximo 80 caracteres) y las indicaciones admiten hasta 1000.";
   if (m.indexOf("recogida_invalida") >= 0) return "El punto de recogida no es válido: vuelve a usar tu ubicación (la nota admite hasta 120 caracteres).";
+  if (m.indexOf("negocio_cerrado") >= 0) return "Ese día el negocio no presta servicio: elige otra fecha.";
+  if (m.indexOf("cierre_solapado") >= 0) return "Ya hay días sin servicio en esas fechas: quítalos o elige otras.";
+  if (m.indexOf("rango_invalido") >= 0) return "Revisa las fechas: desde hoy, la final igual o posterior a la inicial y menos de un año.";
   if (m.indexOf("incidente_invalido") >= 0) return "Elige el tipo de incidente y descríbelo con al menos 10 caracteres (máximo 2000).";
   return msg;
 }
@@ -335,31 +338,15 @@ export function grupoSetHora(grupo: string, hora: string, fecha: string): void {
   supa.rpc("grupo_set_hora", { p_grupo: grupo, p_hora: hora, p_fecha: fecha }).then(done("No se pudo cambiar la hora", refresh));
 }
 
-// ---- Vacaciones / descansos del paseador (profiles.vacaciones jsonb) ------
-type Vaca = { desde: string; hasta: string; nota?: string };
-
+// ---- Días sin servicio del negocio (negocios.cierres): el dueño de una empresa o el paseador independiente ------
+// Cancelan los paseos editables de esos días y bloquean reservas; quitar uno los devuelve (negocio_cierre_*).
 export function vacacionAgregar(desde: string, hasta: string, nota: string): void {
   if (!desde || !hasta) return;
-  supa.auth.getUser().then(function (u) {
-    const uid = u.data.user && u.data.user.id;
-    if (!uid) return;
-    supa.from("profiles").select("vacaciones").eq("id", uid).single().then(function (res) {
-      const v: Vaca[] = ((res.data && (res.data as { vacaciones?: Vaca[] }).vacaciones) || []).slice();
-      v.push({ desde: desde, hasta: (hasta < desde ? desde : hasta), nota: nota || "" });
-      supa.from("profiles").update({ vacaciones: v }).eq("id", uid).then(done("No se pudo agregar el descanso", refresh));
-    });
-  });
+  supa.rpc("negocio_cierre_agregar", { p_desde: desde, p_hasta: hasta, p_nota: nota || "" }).then(done("No se pudo agregar el descanso", refresh));
 }
 
 export function vacacionQuitar(desde: string): void {
-  supa.auth.getUser().then(function (u) {
-    const uid = u.data.user && u.data.user.id;
-    if (!uid) return;
-    supa.from("profiles").select("vacaciones").eq("id", uid).single().then(function (res) {
-      const v: Vaca[] = ((res.data && (res.data as { vacaciones?: Vaca[] }).vacaciones) || []).filter(function (x) { return x.desde !== desde; });
-      supa.from("profiles").update({ vacaciones: v }).eq("id", uid).then(done("No se pudo quitar el descanso", refresh));
-    });
-  });
+  supa.rpc("negocio_cierre_quitar", { p_desde: desde }).then(done("No se pudo quitar el descanso", refresh));
 }
 
 // ---- Horario laboral del paseador (profiles.horario jsonb) ----------------

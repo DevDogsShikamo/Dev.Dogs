@@ -666,6 +666,7 @@ Stack class("dd-app") {
                   }
                   Span "{i18n.d.va.nota}" class("dd-hor-lbl")
                   SearchField bind(vnota) "{i18n.d.va.notaPh}"
+                  Text "Los paseos de esos días se cancelan y nadie puede reservarlos." class("dd-cli-hint")
                   Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save") disabled when vdesde == "" or vhasta == "" or vhasta < vdesde
                 }
                 when calendario.vacas.length > 0 {
@@ -678,7 +679,7 @@ Stack class("dd-app") {
                           Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
                           Button -> pedir("vaca", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar / Remove") { Icon "lucide:trash-2" }
                         }
-                        when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible esos días.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
+                        when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible y los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
                       }
                     }
                   }
@@ -812,7 +813,8 @@ Stack class("dd-app") {
                   Button "{i18n.d.ag.semana}" -> calendario.setView("semana") class("on" when calendario.view == "semana")
                   Button "{i18n.d.ag.mes}" -> calendario.setView("mes") class("on" when calendario.view == "mes")
                 }
-                Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" }
+                # Days off are the business's closures: only the independent walker (the owner) sets his own.
+                when auth.isOwner { Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" } }
               }
 
               # ---- Vista MES ----
