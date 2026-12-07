@@ -83,7 +83,7 @@ test('OWNER sees all tenant A dogs, groups and bookings; OTHER sees only tenant 
   const owner = await as('OWNER')
   assert.deepEqual(
     pick(await rows(owner, 'perros')),
-    sorted(ids.perros.d1, ids.perros.d2, ids.perros.d3, ids.perros.d4, ids.perros.d5),
+    sorted(ids.perros.d0, ids.perros.d1, ids.perros.d2, ids.perros.d3, ids.perros.d4, ids.perros.d5),
   )
   assert.deepEqual(pick(await rows(owner, 'grupos')), sorted(ids.grupos.g1, ids.grupos.g2))
   assert.equal((await rows(owner, 'prestaciones')).length, 5)

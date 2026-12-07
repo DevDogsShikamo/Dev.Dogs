@@ -7,7 +7,7 @@ import { admin, as, day, ids, seed } from './_actors.mjs'
 import { sql } from './_sql.mjs'
 
 const u = ids.users
-const { d1, d2, d3, d4, d5, dB, dI } = ids.perros
+const { d0, d1, d2, d3, d4, d5, dB, dI } = ids.perros
 const P = ids.prestaciones
 const A = ids.negocios.A
 const ok = ({ error }, what) => assert.equal(error, null, `${what}: ${error?.message}`)
@@ -63,7 +63,7 @@ test('RV-1c / RV-3a / RV-5c: profiles carry no phone, salary, zone or email; off
 })
 
 test('RV-2a / RV-3a: a company walker lists only the dogs it walks; office and owner the whole tenant; no microchip anywhere', async () => {
-  const want = { OWNER: [d1, d2, d3, d4, d5], OFFICE: [d1, d2, d3, d4, d5], OFFICE_FIN: [d1, d2, d3, d4, d5], WALKER_CO: [d1, d3, d5], WALKER_CO2: [d4], WALKER_IND: [dI], OTHER: [dB] }
+  const want = { OWNER: [d0, d1, d2, d3, d4, d5], OFFICE: [d0, d1, d2, d3, d4, d5], OFFICE_FIN: [d0, d1, d2, d3, d4, d5], WALKER_CO: [d1, d3, d5], WALKER_CO2: [d4], WALKER_IND: [dI], OTHER: [dB] }
   for (const [actor, dogs] of Object.entries(want)) {
     const data = await rows(actor, 'perros')
     assert.deepEqual(sorted(data.map((r) => r.id)), sorted(dogs), `perros as ${actor}`)

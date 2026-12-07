@@ -11,12 +11,14 @@ const { A } = ids.negocios
 const { g1, g2 } = ids.grupos
 const { paseoA } = ids.servicios
 const made = { users: [], perros: [] }
+const RESENA = `Muy bien atendido ${Date.now()}`
 after(async () => {
   const db = admin()
   await db.from('prestaciones').delete().in('perro_id', made.perros)
   await db.from('grupo_membresias').delete().in('perro_id', made.perros)
   await db.from('suscripciones').delete().in('perro_id', made.perros)
   await db.from('resenas').delete().in('autor_id', made.users)
+  await db.from('resenas').delete().eq('texto', RESENA)
   await db.from('perro_duenos').delete().in('perro_id', made.perros)
   await db.from('perros').delete().in('id', made.perros)
   for (const id of made.users) await db.auth.admin.deleteUser(id)
@@ -97,7 +99,7 @@ test('CE-5: logging in again reactivates the account and closes the request', as
 test('CE-6: the purge anonymises and deletes the user; charges, walks and reviews stay; a co-owner keeps the dog', async () => {
   const c = await cliente({ coOwner: true })
   const paid = await walk(c.dog, { fecha: day(-5), estado: 'finalizado', cobrado: true })
-  ok(await admin().from('resenas').insert({ negocio_id: A, autor_id: c.id, rating: 5, texto: 'Muy bien atendido', publicar_nombre: false }), 'review')
+  ok(await admin().from('resenas').insert({ negocio_id: A, autor_id: c.id, rating: 5, texto: RESENA, publicar_nombre: false }), 'review')
   ok(await c.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
   ok(await admin().from('cuenta_eliminaciones').update({ eliminar_at: new Date(Date.now() - 6e4).toISOString() }).eq('user_id', c.id), 'due')
   const purge = await admin().rpc('cuentas_purgar')
@@ -107,7 +109,7 @@ test('CE-6: the purge anonymises and deletes the user; charges, walks and review
   assert.equal((await admin().from('profiles').select('id').eq('id', c.id).maybeSingle()).data, null)
   assert.ok((await admin().from('cobros').select('prestacion_id').eq('prestacion_id', paid).maybeSingle()).data, 'the charge stays')
   assert.ok((await admin().from('prestaciones').select('id').eq('id', paid).maybeSingle()).data, 'the walk stays')
-  const rs = (await admin().from('resenas').select('autor_id,texto').eq('negocio_id', A).eq('texto', 'Muy bien atendido')).data
+  const rs = (await admin().from('resenas').select('autor_id,texto').eq('negocio_id', A).eq('texto', RESENA)).data
   assert.deepEqual(rs.map((r) => r.autor_id), [null], 'the review stays, without its author')
   const links = (await admin().from('perro_duenos').select('dueno_id,rol,estado').eq('perro_id', c.dog)).data
   assert.deepEqual(links, [{ dueno_id: ids.users.COOWNER, rol: 'principal', estado: 'activo' }], 'the co-owner becomes the principal')
