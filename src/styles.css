@@ -1768,6 +1768,8 @@ body.dd-org-grabbing{cursor:grabbing}
 
 /* ===================== EMPRESA — reportes / charts ===================== */
 .dd-app .dd-rep-kpi .v{font-size:1.05rem}
+/* The shared ReportesMes part: its wrapper does not change the section's layout. */
+.dd-app .dd-rep-body{display:contents}
 .dd-app .dd-rep-card{background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.2rem;padding:1rem 1.1rem;margin-bottom:1rem;max-width:40rem}
 /* Altura fija del chart: evita el loop de ResizeObserver (height:auto → feedback). */
 .dd-app .dd-rep-card .mu-chart{height:13rem}

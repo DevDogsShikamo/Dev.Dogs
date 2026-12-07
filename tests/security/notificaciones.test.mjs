@@ -180,11 +180,11 @@ test('NT-8: pagination: newest first, p_limit (1..100) and p_antes; older than 9
   assert.equal((await admin().from('notificacion_leidas').select('notificacion_id').eq('user_id', u.OFFICE)).data.length, 3, 'the old one is not marked')
 })
 
-test('NT-9: walkers, clients, another tenant, no profile and anon get 42501 from every RPC; tenant B sees nothing of A', async () => {
+test('NT-9: walkers of a company, clients, no profile and anon get 42501 from every RPC; another owner sees nothing of A', async () => {
   ok(await clean(), 'clean')
   await reservar(day(7))
   const [{ id }] = (await admin().from('notificaciones').select('id').eq('negocio_id', A)).data
-  for (const actor of ['WALKER_CO', 'WALKER_IND', 'CLIENT', 'COOWNER', 'CLIENT_I', 'NOPROFILE', 'ANON']) {
+  for (const actor of ['WALKER_CO', 'CLIENT', 'COOWNER', 'CLIENT_I', 'NOPROFILE', 'ANON']) {
     denied(await mias(actor), `${actor} mias`)
     denied(await sinLeer(actor), `${actor} sin_leer`)
     denied(await rpc(actor, 'notificacion_leer', { p_id: id }), `${actor} leer`)
@@ -194,6 +194,9 @@ test('NT-9: walkers, clients, another tenant, no profile and anon get 42501 from
   assert.equal((await sinLeer('OTHER')).data, 0)
   denied(await rpc('OTHER', 'notificacion_leer', { p_id: id }), 'OTHER reads a notification of A')
   ok(await rpc('OTHER', 'notificaciones_leer_todas'), 'OTHER leer_todas')
+  // The independent walker owns his business (TASK-030 D4): like OTHER, he reads only his own.
+  assert.deepEqual((await mias('WALKER_IND')).data.filter((n) => n.id === id), [])
+  denied(await rpc('WALKER_IND', 'notificacion_leer', { p_id: id }), 'WALKER_IND reads a notification of A')
   assert.deepEqual((await admin().from('notificacion_leidas').select('user_id').eq('notificacion_id', id)).data, [])
 })
 
@@ -213,12 +216,12 @@ test('NT-10: a removed office member gets nothing', async () => {
   }
 })
 
-test('NT-11: an independent walker business stores no notification', async () => {
+test('NT-11: an independent walker business is notified too (TASK-030 D4)', async () => {
   ok(await clean(), 'clean')
   const res = await rpc('CLIENT_I', 'crear_mi_perro', { p_nombre: 'Indep' })
   ok(res, 'crear_mi_perro in tenant I')
   created.dogs.push(res.data)
-  assert.deepEqual((await admin().from('notificaciones').select('id').eq('negocio_id', I)).data, [])
+  assert.deepEqual((await admin().from('notificaciones').select('tipo,ref_id').eq('negocio_id', I)).data, [{ tipo: 'perro_nuevo', ref_id: res.data }])
 })
 
 test('NT-12: nobody signed in or anonymous reads or writes the tables directly', async () => {

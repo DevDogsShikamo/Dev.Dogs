@@ -1,0 +1,32 @@
+# Reportes and review moderation of a business, shared by the company portal and the independent walker's portal
+# (TASK-030 D4: the independent has everything a company has except employees). ReportesBridge feeds the months
+# and the per-service summary of the picked month; the parts ReportesMes and ResenasMod render them.
+use exportarMesCSV, exportarMesExcel from "~/lib/export.ts"
+
+entity MesOpcion { id text  mes text  label text }
+entity MesServicio { servicio text  realizado number  cobrado number  pendiente number }
+
+state {
+  # Picked month ("YYYY-MM"; empty until ReportesBridge lists the months = the current one).
+  meses     = [] : list<MesOpcion>
+  repMes    = "" : text
+  mesServ   = [] : list<MesServicio>
+  # The review whose rejection cause is being picked.
+  rechazoId = "" : text
+}
+
+get mesRealizado = mesServ.sum by realizado
+get mesCobrado   = mesServ.sum by cobrado
+get mesPendiente = mesServ.sum by pendiente
+
+action mesesCargar(rows: list<MesOpcion>) mutates meses, repMes {
+  meses.set(rows)
+  if repMes == "" and rows.length > 0 { repMes.set(rows.at(0).mes) }
+}
+action mesSet(m: text) mutates repMes { repMes.set(m) }
+action mesServSet(rows: list<MesServicio>) mutates mesServ { mesServ.set(rows) }
+action mesCSV { exportarMesCSV(repMes) }
+action mesXLS { exportarMesExcel(repMes) }
+action rechazoAbrir(id: text) mutates rechazoId { rechazoId.set(id) }
+action rechazoCerrar mutates rechazoId { rechazoId.set("") }
+action limpiar mutates meses, repMes, mesServ, rechazoId { meses.reset()  repMes.reset()  mesServ.reset()  rechazoId.reset() }

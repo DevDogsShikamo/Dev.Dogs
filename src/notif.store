@@ -1,0 +1,31 @@
+# In-app notifications of a business (NotificacionesBridge), shared by the company portal and the independent walker's
+# portal (TASK-030 D4). The panel is the part NotifPanel; opening the destination section stays in each page.
+use notificacionLeer, notificacionesLeerTodas, notificacionesVerMas from "~/lib/data.ts"
+
+# label and destino (the portal section that handles it) by tipo.
+entity Notif { id text  tipo text  label text  resumen text  cuando text  leida bool  destino text }
+
+state {
+  notifs  = [] : list<Notif>
+  mas     = false : bool
+  sinLeer = 0 : number
+  abierto = false : bool
+}
+
+action setItems(rows: list<Notif>) mutates notifs { notifs.set(rows) }
+action setMas(v: bool) mutates mas { mas.set(v) }
+action setSinLeer(n: number) mutates sinLeer { sinLeer.set(n) }
+action abrir mutates abierto { abierto.set(true) }
+action cerrar mutates abierto { abierto.set(false) }
+# Marks one read (when it was not) and closes the panel; the page then opens its destination.
+action leer(nid: text, leida: bool) mutates notifs, sinLeer, abierto {
+  if not leida {
+    notifs.patch where id == nid with { leida: true }
+    sinLeer.set(sinLeer - 1)
+    notificacionLeer(nid)
+  }
+  abierto.set(false)
+}
+action todas mutates notifs, sinLeer { notifs.patch where leida == false with { leida: true }  sinLeer.set(0)  notificacionesLeerTodas() }
+action verMas { notificacionesVerMas() }
+action limpiar mutates notifs, mas, sinLeer, abierto { notifs.reset()  mas.reset()  sinLeer.reset()  abierto.reset() }

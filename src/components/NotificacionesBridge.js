@@ -8,7 +8,9 @@ function mount(el, inputs, on) {
   el.style.display = "none";
   var PAGE = 20;
   var w = globalThis.__ddNotif;
-  if (w) { w.on = on; w.el = el; w.raw = []; w.load(); return; }
+  // The first read waits a tick: mounted inside a `when` (the independent walker's portal) the host is attached
+  // right after mount returns, and load() reads only while it is on screen.
+  if (w) { w.on = on; w.el = el; w.raw = []; setTimeout(w.load, 0); return; }
   w = globalThis.__ddNotif = { on: on, el: el, raw: [] };
 
   var TIPOS = { reserva: "Nueva reserva", compra: "Nueva compra", cancelacion: "Reserva cancelada", reprogramacion: "Reserva reprogramada", resena: "Reseña por aprobar", perro_nuevo: "Perro registrado por un cliente", foto_reporte: "Foto del paseo reportada" };
@@ -58,5 +60,5 @@ function mount(el, inputs, on) {
   window.addEventListener("notificaciones:refresh", load);
   window.addEventListener("notificaciones:mas", verMas);
   setInterval(load, 2 * 60 * 1000);
-  load();
+  setTimeout(load, 0);
 }

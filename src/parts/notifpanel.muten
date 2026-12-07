@@ -1,0 +1,41 @@
+# The notifications panel of a business (newest first; unread marked), shared by the company portal and the
+# independent walker's portal (TASK-030 D4). State in notif.store; onIr(id, leida, destino): the page's action that
+# marks it read (notif.leer) and opens the section that handles it. The page shows it `when notif.abierto`.
+part NotifPanel(onIr: action) {
+  Stack class("dd-cal-scrim") {
+    Stack class("dd-cal-scrimbg") on(click: notif.cerrar)
+    Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+      Stack class("dd-cat-formhead") {
+        Title "Notificaciones" h3
+        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+      }
+      when notif.sinLeer > 0 { Button "Marcar todas como leídas" -> notif.todas class("dd-gchip dd-notif-todas") }
+      when notif.notifs.length == 0 {
+        Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin notificaciones por ahora." }
+      }
+      Stack class("dd-cat-list") {
+        each notif.notifs as n {
+          Button -> $onIr(n.id, n.leida, n.destino) class("dd-notif") class("dd-notif-nueva" when not n.leida) {
+            Stack class("dd-notif-ic") {
+              match n.tipo {
+                reserva      -> Icon "lucide:calendar-plus"
+                compra       -> Icon "lucide:shopping-bag"
+                cancelacion  -> Icon "lucide:calendar-x"
+                resena       -> Icon "lucide:star"
+                perro_nuevo  -> Icon "lucide:dog"
+                foto_reporte -> Icon "lucide:image-off"
+                reprogramacion -> Icon "lucide:calendar-sync"
+              }
+            }
+            Stack class("dd-cat-info") {
+              Span "{n.label}" class("nm")
+              Span "{n.resumen}" class("meta")
+              Span "{n.cuando}" class("meta")
+            }
+          }
+        }
+      }
+      when notif.mas { Button "Ver más" -> notif.verMas class("dd-cat-add dd-ver-mas") }
+    }
+  }
+}

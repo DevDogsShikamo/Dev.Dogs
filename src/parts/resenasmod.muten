@@ -1,0 +1,45 @@
+# Review moderation for the owner (company and independent walker, TASK-030 D4): approve, or reject with one of the
+# fixed causes (a negative opinion is no cause). The reviews come from empresa.resenas; rechazoId from reportes.store.
+# onAprobar(id), onRechazar(id, motivo): the page's actions (they patch empresa.resenas and call resena_moderar).
+part ResenasMod(onAprobar: action, onRechazar: action) {
+  Stack class("dd-rep-body") {
+    Stack class("dd-cat-head") { Title "Reseñas" h2 }
+    Text "Solo se publican las aprobadas cuyo autor aceptó mostrar su nombre." class("dd-cli-hint")
+    Text "Causas de rechazo: ofensiva o discriminatoria, contiene datos personales, no es sobre el servicio, o falsa o spam. Su autor ve la causa." class("dd-cli-hint")
+    Text "Solo puedes rechazar una reseña por estas causas; una opinión negativa no es causa de rechazo." class("dd-cli-hint")
+    when empresa.nResenas == 0 {
+      Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:star" }  Title "Sin reseñas" h2  Text "Tus clientes pueden dejar una reseña después de un servicio finalizado." }
+    }
+    Stack class("dd-cat-list") {
+      each empresa.resenas as r {
+        Stack class("dd-cli-paseo") {
+          Stack class("dd-cat-item") {
+            Stack class("dd-sv-ic") { Icon "lucide:star" }
+            Stack class("dd-cat-info") {
+              Stack class("nmline") { Span "{r.autor} · {r.rating} de 5" class("nm")  Span "{estadoLabel(r.estado)}" class("cd") }
+              Span "{r.texto}" class("dd-rs-txt")
+              when not r.publicar { Span "Sin permiso para publicar su nombre" class("obs") }
+            }
+            Stack class("acts") {
+              when r.estado != "aprobada" { Button "Aprobar" -> $onAprobar(r.id) class("dd-cat-add") }
+              when r.estado != "rechazada" { Button "Rechazar" -> reportes.rechazoAbrir(r.id) class("dd-cat-icon dd-danger") }
+            }
+          }
+          # The cause is mandatory and fixed: the business cannot reject a review only for being negative.
+          when reportes.rechazoId == r.id {
+            Stack class("dd-cat-item") aria(role: "group", label: "Causa del rechazo") {
+              Span "¿Por qué la rechazas?" class("dd-hor-lbl")
+              Stack class("dd-gsvc") {
+                Button "Ofensiva o discriminatoria" -> $onRechazar(r.id, "ofensiva") class("dd-gchip")
+                Button "Contiene datos personales" -> $onRechazar(r.id, "datos_personales") class("dd-gchip")
+                Button "No es sobre el servicio" -> $onRechazar(r.id, "no_relacionada") class("dd-gchip")
+                Button "Falsa o spam" -> $onRechazar(r.id, "falsa_o_spam") class("dd-gchip")
+                Button "Cancelar" -> reportes.rechazoCerrar class("dd-gchip")
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
