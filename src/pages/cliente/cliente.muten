@@ -1,5 +1,5 @@
 screen cliente
-use perroFotoQuitar, reservarPaseo, reservarServicio, venderProducto, crearMiPerro, miPerroActualizar, resenaGuardar, resenaBorrar, reservaCancelar, reservaReprogramar, fotoReportar, miembroSalir, miPerroEliminar from "~/lib/data.ts"
+use perroFotoQuitar, reservarPaseo, reservarServicio, venderProducto, crearMiPerro, miPerroActualizar, resenaGuardar, resenaBorrar, reservaCancelar, reservaReprogramar, fotoReportar, miembroSalir, miPerroEliminar, propuestaResponder from "~/lib/data.ts"
 use descargarEstadoCuentaCSV, descargarEstadoCuentaExcel from "~/lib/export.ts"
 use cop from "~/lib/money.ts"
 use tipoLabel from "~/lib/svc.ts"
@@ -73,6 +73,10 @@ state {
   rsBorrar     = false : bool
   perroBorrar  = "" : text
 }
+# A change the business proposes (TASK-030 D3): nothing changes until the client approves it.
+action propuestaSi(id: text) { cliente.propuestaQuitar(id)  propuestaResponder(id, true) }
+action propuestaNo(id: text) { cliente.propuestaQuitar(id)  propuestaResponder(id, false) }
+
 action fotoPedir mutates fotoConf { fotoConf.set(pedit) }
 action fotoNo mutates fotoConf { fotoConf.set("") }
 action fotoQuitar mutates fotoConf { perroFotoQuitar(fotoConf)  fotoConf.set("") }
@@ -160,7 +164,7 @@ action facXLS { descargarEstadoCuentaExcel(cliente.facturaPerro, cliente.factura
 
 Stack class("dd-app") {
 
-  Custom ClienteBridge on(negocio: auth.setNegocioNombre, misPerros: cliente.setMisPerros, misPaseos: cliente.setMisPaseos, misFotos: cliente.setMisFotos, novedades: cliente.setNovedades, salidas: cliente.setSalidas, servicios: cliente.setServicios, miResena: cliente.setMiResena, identidad: cliente.setIdentidad, loaded: cliente.setLoaded)
+  Custom ClienteBridge on(negocio: auth.setNegocioNombre, propuestas: cliente.setPropuestas, misPerros: cliente.setMisPerros, misPaseos: cliente.setMisPaseos, misFotos: cliente.setMisFotos, novedades: cliente.setNovedades, salidas: cliente.setSalidas, servicios: cliente.setServicios, miResena: cliente.setMiResena, identidad: cliente.setIdentidad, loaded: cliente.setLoaded)
   Custom PoliticaBridge on(secciones: polSecs, meta: polMeta)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
   Custom Toast
@@ -299,6 +303,23 @@ Stack class("dd-app") {
                 Span "{cop(cliente.saldoPendiente)}" class("dd-saldo-v")
               }
               Icon "lucide:chevron-right" class("chev")
+            }
+          }
+
+          # Changes the business proposes: nothing changes until the client approves (TASK-030 D3).
+          when cliente.propuestas.length > 0 {
+            Stack class("dd-agrp") aria(role: "group", label: "Propuestas de tu negocio") {
+              Span "Tu negocio te propone" class("dd-agrp-h")
+              each cliente.propuestas as pp {
+                Stack class("dd-cat-item") {
+                  Stack class("dd-sv-ic") { Icon "lucide:calendar-clock" }
+                  Stack class("dd-cat-info") { Span "{pp.texto}" class("nm") }
+                  Stack class("acts") {
+                    Button "Aprobar" -> propuestaSi(pp.id) class("dd-cat-add")
+                    Button "Rechazar" -> propuestaNo(pp.id) class("dd-cat-add dd-danger")
+                  }
+                }
+              }
             }
           }
 

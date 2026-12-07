@@ -185,8 +185,9 @@ for (const [name, patch, message] of [
   })
 }
 
-// ---- direct inserts stay closed to clients; the owner is re-priced by the trigger --------------
-for (const actor of ['CLIENT', 'COOWNER', 'WALKER_CO']) {
+// ---- direct inserts are closed to everyone: every walk is written through an RPC (TASK-030 D3: the business
+// schedules a client's walk only through a proposal the client approves) ---------------------------------------
+for (const actor of ['CLIENT', 'COOWNER', 'WALKER_CO', 'OWNER', 'OFFICE']) {
   test(`${actor} cannot insert into prestaciones, whatever price or state it sends`, async () => {
     const before = await count(d1)
     const forged = { negocio_id: A, perro_id: d1, servicio_id: paseoA, tipo: 'paseo', estado: 'finalizado', fecha: day(3) }
@@ -195,18 +196,16 @@ for (const actor of ['CLIENT', 'COOWNER', 'WALKER_CO']) {
   })
 }
 
-test('prestacion_cobro: an owner-created entry gets its charge from the catalogue, unpaid, and the API has no price column to send', async () => {
-  const owner = await as('OWNER')
-  const forged = await owner.from('prestaciones').insert({ negocio_id: A, perro_id: d2, servicio_id: paseoA, tipo: 'paseo', precio_aplicado: 1, fecha: day(3) })
-  assert.ok(forged.error, 'precio_aplicado is not a prestaciones column any more')
-  const res = await owner.from('prestaciones').insert({ negocio_id: A, perro_id: d2, servicio_id: paseoA, tipo: 'paseo', fecha: day(3) }).select('id').single()
+test('prestacion_cobro: a booking gets its charge from the catalogue, unpaid, and the API has no price column to send', async () => {
+  const client = await as('CLIENT')
+  const res = await client.rpc('reservar', { p_perro: d2, p_servicio: paseoA, p_grupo: null, p_fecha: day(3) })
   assert.equal(res.error, null, res.error?.message)
-  const r = await row(res.data.id)
-  assert.deepEqual([r.precio_aplicado, r.cobrable, r.cobrado, r.confirmado_por, r.confirmado_at], [20000, true, false, null, null])
-  const bulk = await owner.from('prestaciones')
-    .insert({ negocio_id: A, perro_id: d2, servicio_id: sid.comida, tipo: 'comida', detalle: { cantidad: 4 }, fecha: day(3) })
-    .select('id').single()
-  assert.equal((await row(bulk.data.id)).precio_aplicado, 28000)
+  try {
+    const r = await row(res.data)
+    assert.deepEqual([r.precio_aplicado, r.cobrable, r.cobrado, r.confirmado_por, r.confirmado_at], [20000, true, false, null, null])
+  } finally {
+    await admin().from('prestaciones').delete().eq('id', res.data)
+  }
 })
 
 // ---- cobro_marcar --------------------------------------------------------------------------------

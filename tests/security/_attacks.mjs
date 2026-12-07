@@ -47,12 +47,12 @@ export const dropBajaFixture = () => admin().auth.admin.deleteUser(BAJA)
 export const GUARDED_RPCS = [
   {
     name: 'mover_perro',
-    args: { p_perro: ids.perros.d3, p_grupo: ids.grupos.g1, p_modo: 'hoy', p_fecha: FAR_DAY },
+    args: { p_perro: ids.perros.d0, p_grupo: ids.grupos.g1, p_modo: 'hoy', p_fecha: FAR_DAY },
     damage: async () => {
-      const { data } = await admin().from('prestaciones').select('id').eq('perro_id', ids.perros.d3).eq('fecha', FAR_DAY)
-      return data.length ? `${data.length} prestacion(es) created for d3` : null
+      const { data } = await admin().from('prestaciones').select('id').eq('perro_id', ids.perros.d0).eq('fecha', FAR_DAY)
+      return data.length ? `${data.length} prestacion(es) created for d0` : null
     },
-    undo: () => admin().from('prestaciones').delete().eq('perro_id', ids.perros.d3).eq('fecha', FAR_DAY),
+    undo: () => admin().from('prestaciones').delete().eq('perro_id', ids.perros.d0).eq('fecha', FAR_DAY),
   },
   {
     name: 'grupo_set_hora',
@@ -66,17 +66,17 @@ export const GUARDED_RPCS = [
     damage: async () => ((await hora()) === '08:00' ? null : 'group g1 hour changed'),
     undo: resetHora,
   },
-  // F1 agenda: d2 belongs to no group; d4 is g2's only dog; nonWalk is an unassigned bath.
+  // F1 agenda: d0 (the business's own dog, no owner: TASK-030 D3) belongs to no group; d4 is g2's only dog; nonWalk is an unassigned bath.
   {
     name: 'grupo_agregar_perro',
-    args: { p_grupo: ids.grupos.g1, p_perro: ids.perros.d2 },
+    args: { p_grupo: ids.grupos.g1, p_perro: ids.perros.d0 },
     damage: async () => {
-      const { data } = await admin().from('grupo_membresias').select('id').eq('grupo_id', ids.grupos.g1).eq('perro_id', ids.perros.d2)
-      return data.length ? 'd2 joined group g1' : null
+      const { data } = await admin().from('grupo_membresias').select('id').eq('grupo_id', ids.grupos.g1).eq('perro_id', ids.perros.d0)
+      return data.length ? 'd0 joined group g1' : null
     },
     undo: async () => {
-      await admin().from('prestaciones').delete().eq('perro_id', ids.perros.d2).eq('grupo_id', ids.grupos.g1)
-      await admin().from('grupo_membresias').delete().eq('grupo_id', ids.grupos.g1).eq('perro_id', ids.perros.d2)
+      await admin().from('prestaciones').delete().eq('perro_id', ids.perros.d0).eq('grupo_id', ids.grupos.g1)
+      await admin().from('grupo_membresias').delete().eq('grupo_id', ids.grupos.g1).eq('perro_id', ids.perros.d0)
     },
   },
   {

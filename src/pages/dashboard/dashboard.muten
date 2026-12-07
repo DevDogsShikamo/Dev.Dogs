@@ -159,7 +159,7 @@ action copLink(c: text) { copiarLink(c) }
 # para no filtrar datos del usuario anterior en dispositivos compartidos.
 action salir mutates salirConfirma {
   if net.pending > 0 and not salirConfirma { salirConfirma.set(true) }
-  else { salirConfirma.set(false)  notif.limpiar()  reportes.limpiar()  empresa.limpiar()  catalogo.limpiar()  servicios.limpiar()  grupos.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
+  else { salirConfirma.set(false)  propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  empresa.limpiar()  catalogo.limpiar()  servicios.limpiar()  grupos.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
 }
 action salirCancelar mutates salirConfirma { salirConfirma.set(false) }
 # ---- Monthly plans (same as the empresa portal): activate (dog + monthly service), cancel with a confirmation ----
@@ -375,7 +375,7 @@ Stack class("dd-app") {
   # Monthly plans of his business (only the owner reads them; a company walker fetches nothing).
   Custom PlanesBridge on(planes: planes.setPlanes)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, pendientes: empresa.setPendientes)
-  when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas) }
+  when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas, propuestas: propuestas.setEnviadas) }
   when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer) }
   # Toast de avisos (errores de escritura optimista).
   Custom Toast
@@ -896,6 +896,8 @@ Stack class("dd-app") {
               }
             }
           }
+          # The independent walker proposes a service to a client, who approves it (TASK-030 D3).
+          when auth.isOwner { ProponerServicio() }
         }
       }
       when section == "grupos" {

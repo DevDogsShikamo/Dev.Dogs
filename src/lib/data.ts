@@ -35,6 +35,11 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("dueno_invalido") >= 0) return "Esa persona no es cliente de tu negocio.";
   if (m.indexOf("perro_invalido") >= 0) return "Revisa los datos del perro: el nombre es obligatorio (máximo 80 caracteres) y las indicaciones admiten hasta 1000.";
   if (m.indexOf("recogida_invalida") >= 0) return "El punto de recogida no es válido: vuelve a usar tu ubicación (la nota admite hasta 120 caracteres).";
+  if (m.indexOf("propuesta_duplicada") >= 0) return "Ya enviaste esa misma propuesta y el cliente aún no responde.";
+  if (m.indexOf("propuesta_vencida") >= 0) return "Esa propuesta ya venció: la fecha pasó.";
+  if (m.indexOf("propuesta_respondida") >= 0) return "Esa propuesta ya fue respondida.";
+  if (m.indexOf("perro_sin_dueno") >= 0) return "Ese perro no tiene dueño registrado: no hay a quién enviarle la propuesta.";
+  if (m.indexOf("requiere_aprobacion") >= 0) return "Ese cambio lo debe aprobar el dueño del perro.";
   if (m.indexOf("negocio_cerrado") >= 0) return "Ese día el negocio no presta servicio: elige otra fecha.";
   if (m.indexOf("cierre_solapado") >= 0) return "Ya hay días sin servicio en esas fechas: quítalos o elige otras.";
   if (m.indexOf("rango_invalido") >= 0) return "Revisa las fechas: desde hoy, la final igual o posterior a la inicial y menos de un año.";
@@ -299,17 +304,24 @@ export function grupoEliminar(id: string): void {
   supa.rpc("grupo_eliminar", { p_grupo: id }).then(done("No se pudo eliminar la salida", refresh));
 }
 
-// A dog joins a group (or changes its days): d1..d7 = Monday..Sunday; all seven = every day. The server creates
-// the walks of the next 57 days and returns how many dates it left out because the walker already had 8 dogs.
+// A dog joins a group (or changes its days): d1..d7 = Monday..Sunday; all seven = every day.
+// Joining a fixed outing (or changing its weekdays) and moving a dog to another outing go to the client as a proposal
+// he approves (propuesta_crear, TASK-030 D3); a dog with no owner is applied at once.
+function propuestaHecha(errMsgTxt: string) {
+  return function (res: { error?: unknown; data?: unknown }): void {
+    if (res.error) { toast(errMsg(res.error, errMsgTxt)); refresh(); return; }
+    const estado = (res.data as { estado?: string } | null)?.estado;
+    toast(estado === "aplicada" ? "Listo." : "Enviado al cliente: el cambio se hace cuando lo apruebe.");
+    refresh();
+  };
+}
+
 export function grupoAgregarPerro(grupo: string, perro: string, d1: boolean, d2: boolean, d3: boolean, d4: boolean, d5: boolean, d6: boolean, d7: boolean): void {
   if (!grupo || !perro) { toast("Elige el perro"); return; }
   const dias = [d1, d2, d3, d4, d5, d6, d7].map(function (on, i) { return on ? i + 1 : 0; }).filter(Boolean);
   if (!dias.length) { toast("Elige al menos un día"); return; }
-  supa.rpc("grupo_agregar_perro", { p_grupo: grupo, p_perro: perro, p_dias: dias.length === 7 ? null : dias }).then(function (res) {
-    if (res.error) { toast(errMsg(res.error, "No se pudo agregar el perro a la salida")); refresh(); return; }
-    if (Number(res.data) > 0) toast("El perro quedó en la salida, pero " + res.data + " día(s) no se agendaron: el paseador ya tiene 8 perros a esa hora.");
-    refresh();
-  });
+  supa.rpc("propuesta_crear", { p_tipo: "salida", p_perro: perro, p_grupo: grupo, p_dias: dias.length === 7 ? null : dias })
+    .then(propuestaHecha("No se pudo agregar el perro a la salida"));
 }
 
 // The dog leaves the group: its future walks of that group are deleted.
@@ -330,7 +342,7 @@ export function prestacionTomar(id: string): void {
 // Mover un perro a otro grupo: modo 'siempre' (membresía recurrente + regenera)
 // o 'hoy' (solo esa fecha).
 export function moverPerro(perro: string, grupo: string, modo: string, fecha: string): void {
-  supa.rpc("mover_perro", { p_perro: perro, p_grupo: grupo, p_modo: modo, p_fecha: fecha }).then(done("No se pudo mover el perro", refresh));
+  supa.rpc("propuesta_crear", { p_tipo: "mover", p_perro: perro, p_grupo: grupo, p_modo: modo, p_fecha: fecha }).then(propuestaHecha("No se pudo mover el perro"));
 }
 
 // Cambiar la hora de un grupo entero (arrastrarlo a otra franja).
@@ -714,4 +726,20 @@ export function miTelefonoGuardar(telefono: string): void {
 export function solicitudDatosCrear(tipo: string, detalle: string): void {
   supa.rpc("solicitud_datos_crear", { p_tipo: tipo, p_detalle: detalle })
     .then(done("No se pudo registrar la solicitud", avisar("Tu solicitud quedó registrada. Te responderemos dentro del plazo legal.")));
+}
+
+// ---- Propuestas (TASK-030 D3): the business proposes, the client approves ----------------------------------------
+// The business proposes a booking for a client's dog on a date (a service, or an outing): nothing is booked until the
+// client approves it.
+export function propuestaReservar(perro: string, servicio: string, grupo: string, fecha: string): void {
+  if (!perro || !fecha || (!servicio && !grupo)) { toast("Elige perro, servicio o salida y fecha"); return; }
+  supa.rpc("propuesta_crear", { p_tipo: "reserva", p_perro: perro, p_servicio: servicio || null, p_grupo: grupo || null, p_fecha: fecha })
+    .then(propuestaHecha("No se pudo enviar la propuesta"));
+}
+// The client answers: approving books it with his own rules (notice, policies, closures, capacity).
+export function propuestaResponder(id: string, aprobar: boolean): void {
+  supa.rpc("propuesta_responder", { p_id: id, p_aprobar: aprobar }).then(done("No se pudo responder la propuesta", function () {
+    toast(aprobar ? "Listo: quedó agendado." : "Propuesta rechazada.");
+    refresh();
+  }));
 }

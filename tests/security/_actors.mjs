@@ -31,7 +31,7 @@ export const ACTORS = {
 export const ids = {
   users: idMap('01', Object.keys(ACTORS)),
   negocios: idMap('02', ['A', 'B', 'I']),
-  perros: idMap('03', ['d1', 'd2', 'd3', 'd4', 'd5', 'dB', 'dI']),
+  perros: idMap('03', ['d1', 'd2', 'd3', 'd4', 'd5', 'dB', 'dI', 'd0']),
   grupos: idMap('04', ['g1', 'g2']),
   servicios: idMap('05', ['paseoA', 'banoA']),
   prestaciones: idMap('06', ['p1', 'hist', 'unpaid', 'future', 'nonWalk']),
@@ -113,7 +113,7 @@ async function users() {
 async function data() {
   const db = admin()
   const { A, B, I } = ids.negocios
-  const { d1, d2, d3, d4, d5, dB, dI } = ids.perros
+  const { d1, d2, d3, d4, d5, dB, dI, d0 } = ids.perros
   const { g1, g2 } = ids.grupos
   const u = ids.users
 
@@ -177,6 +177,7 @@ async function data() {
     await db.from('perros').upsert([
       dog(d1, A, 'Rex'), dog(d2, A, 'Luna'), dog(d3, A, 'Toby'), dog(d4, A, 'Nina'), dog(d5, A, 'Max'),
       dog(dB, B, 'Bruno'), dog(dI, I, 'Kira'),
+      dog(d0, A, 'Sin dueño'), // the business's own dog: no owner to approve a proposal (TASK-030 D3)
     ]),
     'perros',
   )
