@@ -638,7 +638,10 @@ Stack class("dd-app") {
             when polVer != "" { Button -> polAbrir class("dd-cat-add") { Icon "lucide:scroll-text"  Span "Ver las políticas" } }
             when polVer == "" { Text "Tu negocio aún no publicó sus políticas." class("dd-rel-hint") }
           }
-          Stack class("dd-pf-list") { Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") } }
+          Stack class("dd-pf-list") {
+            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
+            Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
+          }
           SalirNegocio(abierto: salirNeg, onPedir: salirNegPedir, onSi: salirNegSi, onNo: salirNegNo)
           Button -> salir class("dd-pf-logout") { Icon "lucide:log-out"  Span "Cerrar sesión" }
         }

@@ -10,7 +10,7 @@ export const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "font-src 'self'",
+  "font-src 'self' data:", // data: the manual's brush font is embedded (public/manual/devdogs-manual.js)
   `img-src 'self' data: blob: https: ${FOTOS}`,
   `connect-src 'self' https://${SUPABASE} wss://${SUPABASE} ${FOTOS}`,
   "worker-src 'self'",

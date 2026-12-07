@@ -10,6 +10,7 @@ routes {
   "/nueva-clave" -> nuevaclave guard not auth.loggedIn else "/app"
   "/privacidad" -> privacidad                                  # política de datos (pública, borrador)
   "/politicas" -> politicas                                    # términos y políticas completas (pública, borrador)
+  "/manual" -> manual                                          # manual de uso como libro (público; filtra por rol con sesión)
   # Derechos del titular (Ley 1581), todos los roles. Si no pasa, la cadena de /app decide (portal, registro, política o /login).
   "/mis-datos" -> misdatos guard auth.canMisDatos else "/app"
   # Ruteo por ROL via cadena de guards: /app dispara al portal correcto.
