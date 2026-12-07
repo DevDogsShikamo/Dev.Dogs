@@ -257,6 +257,14 @@ function mount(el, inputs, on) {
       // and a grace period that ends while the session is open closes the portals. Errors change nothing.
       var check = function () {
         if (w.busy || document.visibilityState === "hidden" || !(globalThis.__ddUid && globalThis.__ddUid())) return;
+        // Entering again (sign-in or restored session) within the 30 days takes back a pending deletion (cuenta_reactivar).
+        var uid = globalThis.__ddUid();
+        if (w.reactivado !== uid) {
+          w.reactivado = uid;
+          supa.rpc("cuenta_reactivar").then(function (r) {
+            if (r && r.data === true) window.dispatchEvent(new CustomEvent("toast", { detail: "Reactivamos tu cuenta: ya no se eliminará." }));
+          });
+        }
         w.busy = true;
         Promise.all([pendingPolicy(), supa.rpc("mi_verificacion")]).then(function (r) {
           w.busy = false;

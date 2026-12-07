@@ -1,6 +1,6 @@
 screen misdatos
 use ajustarCampos from "~/lib/campos.ts"
-use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, recargarDatos from "~/lib/data.ts"
+use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, recargarDatos, cuentaEliminar from "~/lib/data.ts"
 use misDatosDescargar from "~/lib/export.ts"
 use okPhone, okPw from "../../components/validate.js"
 
@@ -32,6 +32,7 @@ state {
   cuentaAviso = "" : text
   cuentaError = "" : text
   cuentaNonce = 0  : number
+  borrar      = false : bool
 }
 
 get rolTxt  = datos.rol == "cliente" ? "Cliente" : (datos.rol == "paseador" ? "Paseador" : "Empresa")
@@ -55,6 +56,8 @@ action guardarNombre { miNombreGuardar(nombre) }
 action guardarTelefono { miTelefonoGuardar(telefono) }
 action actualizar { recargarDatos() }
 action descargar { misDatosDescargar() }
+action borrarPedir mutates borrar { borrar.toggle() }
+action borrarSi mutates borrar { borrar.set(false)  cuentaEliminar() }
 action pick(t: text) mutates tipo { tipo.set(t) }
 action enviar mutates detalle {
   solicitudDatosCrear(tipo, detalle)
@@ -198,6 +201,23 @@ Page class("pv") {
       Title "Descargar mis datos" h2
       Text "Un archivo JSON con tu cuenta, tu perfil, tus autorizaciones, tus reseñas y tus solicitudes; si eres cliente, también tus perros y sus servicios. No incluye datos de otras personas."
       Button -> descargar class("md-btn") { Icon "lucide:download"  Span "Descargar mis datos" }
+    }
+
+    # Account deletion (cuenta_eliminar, 20261207140001): the server refuses with debt, a walk in progress or for a
+    # business owner (support), with the reason in plain words.
+    Section class("pv-sec") {
+      Title "Eliminar mi cuenta" h2
+      Text "Si eres dueño de un negocio, el cierre de tu cuenta se hace por soporte: envía una solicitud de Supresión más abajo." class("pv-meta")
+      when not borrar { Button "Eliminar mi cuenta" -> borrarPedir class("md-btn") }
+      when borrar {
+        Stack class("md-sol") {
+          Text "Tu cuenta se desactiva ahora y se elimina en 30 días. Si vuelves a entrar antes, la recuperas."
+          Text "Al confirmar se cancelan tus servicios futuros, tus salidas fijas y tus planes mensuales, y se cierran tus sesiones en todos tus dispositivos. Recuperar la cuenta no devuelve lo cancelado."
+          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley. No se puede eliminar con pagos pendientes o con un paseo en curso." class("pv-meta")
+          Button "Sí, eliminar mi cuenta" -> borrarSi class("md-btn")
+          Button "Cancelar" -> borrarPedir class("glink t-sm")
+        }
+      }
     }
 
     Section class("pv-sec") {

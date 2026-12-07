@@ -1,0 +1,146 @@
+// Account deletion (TASK-030 phase D, D5): a client or an employee walker deletes his own account. Blocked while he
+// owes money or a walk of his is in progress; a business owner goes through support. Accepted, his future walks,
+// outings and plans end and the account waits 30 days (logging in again reactivates it); then the daily purge
+// anonymises it and deletes the user, keeping charges, walks and reviews without personal data.
+import { after, before, test } from 'node:test'
+import assert from 'node:assert/strict'
+import { admin, as, day, ids, seed, tempUser, writePrestaciones } from './_actors.mjs'
+
+before(() => seed())
+const { A } = ids.negocios
+const { g1, g2 } = ids.grupos
+const { paseoA } = ids.servicios
+const made = { users: [], perros: [] }
+after(async () => {
+  const db = admin()
+  await db.from('prestaciones').delete().in('perro_id', made.perros)
+  await db.from('grupo_membresias').delete().in('perro_id', made.perros)
+  await db.from('suscripciones').delete().in('perro_id', made.perros)
+  await db.from('resenas').delete().in('autor_id', made.users)
+  await db.from('perro_duenos').delete().in('perro_id', made.perros)
+  await db.from('perros').delete().in('id', made.perros)
+  for (const id of made.users) await db.auth.admin.deleteUser(id)
+})
+
+const refused = (res, re, label) => assert.match(res.error?.message ?? 'no error', re, label)
+const ok = (res, label) => assert.equal(res.error ?? null, null, `${label}: ${res.error?.message}`)
+
+// A client of tenant A with one dog of his own (principal) and, optionally, a co-owner.
+async function cliente({ coOwner = false } = {}) {
+  const u = await tempUser()
+  made.users.push(u.id)
+  const db = admin()
+  ok(await db.from('profiles').insert({ id: u.id, negocio_id: A, rol: 'cliente', nombre: 'Cliente que se va' }), 'profile')
+  const { data: dog } = await db.from('perros').insert({ negocio_id: A, nombre: 'Perro de quien se va' }).select('id').single()
+  made.perros.push(dog.id)
+  ok(await db.from('perro_duenos').insert({ perro_id: dog.id, dueno_id: u.id, rol: 'principal', estado: 'activo' }), 'link')
+  if (coOwner) ok(await db.from('perro_duenos').insert({ perro_id: dog.id, dueno_id: ids.users.COOWNER, rol: 'co', estado: 'activo' }), 'co')
+  return { ...u, dog: dog.id }
+}
+const walk = (dog, spec) => writePrestaciones({
+  negocio_id: A, perro_id: dog, tipo: 'paseo', servicio_id: paseoA, grupo_id: null, cuidador_id: ids.users.WALKER_CO,
+  precio_aplicado: 20000, cobrable: true, cobrado: false, detalle: { hora: '07:00' }, fecha: day(3), estado: 'programado', ...spec,
+}).then((r) => r.data[0].id)
+const estado = async (id) => (await admin().from('prestaciones').select('estado,cuidador_id').eq('id', id).single()).data
+const pendiente = async (uid) => (await admin().from('cuenta_eliminaciones').select('*').eq('user_id', uid).maybeSingle()).data
+
+test('CE-1: a client without debt asks; his future walks, outing and plan end and the account waits 30 days', async () => {
+  const c = await cliente()
+  const future = await walk(c.dog, { fecha: day(4) })
+  ok(await admin().from('grupo_membresias').insert({ grupo_id: g2, perro_id: c.dog, recurrencia: { tipo: 'diario' } }), 'membership')
+  ok(await admin().from('suscripciones').insert({ negocio_id: A, servicio_id: paseoA, perro_id: c.dog, dueno_id: c.id, estado: 'activa', precio_mensual: 1 }), 'plan')
+  const res = await c.client.rpc('cuenta_eliminar')
+  ok(res, 'cuenta_eliminar')
+  const days = (Date.parse(res.data) - Date.now()) / 864e5
+  assert.ok(days > 29 && days < 31, `deleted in ~30 days (${days})`)
+  assert.equal((await estado(future)).estado, 'cancelado')
+  assert.equal((await admin().from('grupo_membresias').select('activo').eq('perro_id', c.dog).single()).data.activo, false)
+  assert.equal((await admin().from('suscripciones').select('estado').eq('perro_id', c.dog).single()).data.estado, 'cancelada')
+  assert.ok(await pendiente(c.id), 'pending deletion')
+  const sol = (await admin().from('solicitudes_datos').select('tipo,estado').eq('user_id', c.id)).data
+  assert.deepEqual(sol, [{ tipo: 'supresion', estado: 'respondida' }], 'the legal request is on record, answered with the date')
+})
+
+test('CE-2: debt blocks the deletion and nothing changes', async () => {
+  const c = await cliente()
+  await walk(c.dog, { fecha: day(-3), estado: 'finalizado' })
+  const future = await walk(c.dog, { fecha: day(5) })
+  refused(await c.client.rpc('cuenta_eliminar'), /deuda_pendiente/)
+  assert.equal((await estado(future)).estado, 'programado')
+  assert.equal(await pendiente(c.id), null)
+})
+
+test('CE-3: a walk in progress blocks the deletion', async () => {
+  const c = await cliente()
+  await walk(c.dog, { fecha: day(0), estado: 'en_curso', cobrable: false })
+  refused(await c.client.rpc('cuenta_eliminar'), /paseo_en_curso/)
+})
+
+test('CE-4: a business owner deletes through support', async () => {
+  refused(await (await as('OWNER')).rpc('cuenta_eliminar'), /dueno_soporte/)
+  refused(await (await as('WALKER_IND')).rpc('cuenta_eliminar'), /dueno_soporte/)
+})
+
+test('CE-5: logging in again reactivates the account and closes the request', async () => {
+  const c = await cliente()
+  ok(await c.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
+  const back = await c.client.rpc('cuenta_reactivar')
+  ok(back, 'cuenta_reactivar')
+  assert.equal(back.data, true)
+  assert.equal(await pendiente(c.id), null)
+  const [sol] = (await admin().from('solicitudes_datos').select('estado,respuesta').eq('user_id', c.id)).data
+  assert.equal(sol.estado, 'respondida')
+  assert.match(sol.respuesta, /reactiv/i)
+  assert.equal((await c.client.rpc('cuenta_reactivar')).data, false, 'nothing pending any more')
+})
+
+test('CE-6: the purge anonymises and deletes the user; charges, walks and reviews stay; a co-owner keeps the dog', async () => {
+  const c = await cliente({ coOwner: true })
+  const paid = await walk(c.dog, { fecha: day(-5), estado: 'finalizado', cobrado: true })
+  ok(await admin().from('resenas').insert({ negocio_id: A, autor_id: c.id, rating: 5, texto: 'Muy bien atendido', publicar_nombre: false }), 'review')
+  ok(await c.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
+  ok(await admin().from('cuenta_eliminaciones').update({ eliminar_at: new Date(Date.now() - 6e4).toISOString() }).eq('user_id', c.id), 'due')
+  const purge = await admin().rpc('cuentas_purgar')
+  ok(purge, 'cuentas_purgar')
+  assert.ok(purge.data >= 1)
+  assert.ok((await admin().auth.admin.getUserById(c.id)).error, 'the auth user is gone')
+  assert.equal((await admin().from('profiles').select('id').eq('id', c.id).maybeSingle()).data, null)
+  assert.ok((await admin().from('cobros').select('prestacion_id').eq('prestacion_id', paid).maybeSingle()).data, 'the charge stays')
+  assert.ok((await admin().from('prestaciones').select('id').eq('id', paid).maybeSingle()).data, 'the walk stays')
+  const rs = (await admin().from('resenas').select('autor_id,texto').eq('negocio_id', A).eq('texto', 'Muy bien atendido')).data
+  assert.deepEqual(rs.map((r) => r.autor_id), [null], 'the review stays, without its author')
+  const links = (await admin().from('perro_duenos').select('dueno_id,rol,estado').eq('perro_id', c.dog)).data
+  assert.deepEqual(links, [{ dueno_id: ids.users.COOWNER, rol: 'principal', estado: 'activo' }], 'the co-owner becomes the principal')
+  made.users.splice(made.users.indexOf(c.id), 1)
+})
+
+test('CE-7: the purge re-checks: debt that appeared meanwhile keeps the account', async () => {
+  const c = await cliente()
+  ok(await c.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
+  await walk(c.dog, { fecha: day(-1), estado: 'finalizado' })
+  ok(await admin().from('cuenta_eliminaciones').update({ eliminar_at: new Date(Date.now() - 6e4).toISOString() }).eq('user_id', c.id), 'due')
+  ok(await admin().rpc('cuentas_purgar'), 'cuentas_purgar')
+  assert.equal((await admin().auth.admin.getUserById(c.id)).error, null, 'the user with debt was deleted')
+})
+
+test('CE-8: an employee walker asks; his future walks are unassigned', async () => {
+  const w = await tempUser()
+  made.users.push(w.id)
+  ok(await admin().from('profiles').insert({ id: w.id, negocio_id: A, rol: 'paseador', nombre: 'Paseador que se va' }), 'profile')
+  const { data: dog } = await admin().from('perros').insert({ negocio_id: A, nombre: 'Perro del paseo' }).select('id').single()
+  made.perros.push(dog.id)
+  const future = await walk(dog.id, { fecha: day(6), cuidador_id: w.id })
+  ok(await w.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
+  assert.equal((await estado(future)).cuidador_id, null)
+  assert.equal((await estado(future)).estado, 'programado', 'the client keeps the walk; the business reassigns it')
+})
+
+test('CE-9: nobody reads or writes the pending deletions through the API', async () => {
+  const c = await cliente()
+  for (const db of [c.client, await as('OWNER')]) {
+    const r = await db.from('cuenta_eliminaciones').select('*')
+    assert.ok(r.error || r.data.length === 0)
+    const w = await db.from('cuenta_eliminaciones').insert({ user_id: c.id, eliminar_at: new Date().toISOString() })
+    assert.ok(w.error, 'direct insert')
+  }
+})

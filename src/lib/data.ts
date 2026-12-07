@@ -43,6 +43,9 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("negocio_cerrado") >= 0) return "Ese día el negocio no presta servicio: elige otra fecha.";
   if (m.indexOf("cierre_solapado") >= 0) return "Ya hay días sin servicio en esas fechas: quítalos o elige otras.";
   if (m.indexOf("rango_invalido") >= 0) return "Revisa las fechas: desde hoy, la final igual o posterior a la inicial y menos de un año.";
+  if (m.indexOf("deuda_pendiente") >= 0) return "Tienes servicios pendientes de pago. Cuando estén pagos podrás eliminar tu cuenta.";
+  if (m.indexOf("paseo_en_curso") >= 0) return "Hay un paseo en curso. Podrás eliminar tu cuenta cuando termine.";
+  if (m.indexOf("dueno_soporte") >= 0) return "Eres dueño de un negocio: para cerrar tu cuenta escríbenos con una solicitud de Supresión.";
   if (m.indexOf("incidente_invalido") >= 0) return "Elige el tipo de incidente y descríbelo con al menos 10 caracteres (máximo 2000).";
   return msg;
 }
@@ -179,6 +182,15 @@ export function miembroBaja(userId: string): void {
   if (!userId) return;
   supa.rpc("miembro_dar_de_baja", { p_usuario: userId })
     .then(done("No se pudo dar de baja", function () { toast("Listo: ya no tiene acceso a tu negocio. Su historial se conserva."); refresh(); }));
+}
+// Account deletion (cuenta_eliminar): refused with debt, a walk in progress or for a business owner; accepted, the
+// account is deactivated for 30 days and every session closes (supabase-js signOut defaults to scope global).
+export function cuentaEliminar(): void {
+  supa.rpc("cuenta_eliminar").then(function (res) {
+    if (res.error) { toast(errMsg(res.error, "No se pudo eliminar la cuenta")); return; }
+    toast("Tu cuenta se eliminará en 30 días. Si vuelves a entrar antes, la recuperas.");
+    signOut();
+  });
 }
 // The signed-in walker, office employee or client leaves its business; then the session ends (device purged).
 export function miembroSalir(): void {
