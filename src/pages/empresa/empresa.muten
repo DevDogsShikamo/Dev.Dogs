@@ -1,6 +1,6 @@
 screen empresa
 use cop from "~/lib/money.ts"
-use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, coduenioAgregar, coduenioQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, paseadorVerificar, negocioRenombrar, notificacionLeer, notificacionesLeerTodas, notificacionesVerMas from "~/lib/data.ts"
+use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, coduenioAgregar, coduenioQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, paseadorVerificar, negocioRenombrar, notificacionLeer, notificacionesLeerTodas, notificacionesVerMas, zonaAgregar, zonaQuitar from "~/lib/data.ts"
 use exportarMesCSV, exportarMesExcel from "~/lib/export.ts"
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
@@ -122,6 +122,8 @@ state {
   salirNeg = false : bool
   conf     = "" : text
   confId   = "" : text
+  # Servicios: the zone being typed (negocios.zonas, owner only).
+  znueva   = "" : text
   # Agenda: weeks from today (0 = today and the next 6 days) and the range the bridge shows.
   semana   = 0 : number
   rango    = "" : text
@@ -185,6 +187,8 @@ action servicioGuardar(s: ServicioDraft) mutates sform {
   sform.set(false)
 }
 action servicioBorrar mutates conf { servicios.servicioDel(confId)  servicioEliminar(confId)  conf.set("") }
+action zonaAdd mutates znueva { zonaAgregar(znueva)  znueva.set("") }
+action zonaDel mutates conf { zonaQuitar(confId)  conf.set("") }
 
 # ---- Catálogo de perros (ABM del jefe) ----
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
@@ -1056,6 +1060,22 @@ Stack class("dd-app") {
           Stack class("dd-cat-head") {
             Title "Servicios" h2
             Button -> servicioNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
+          }
+          # Zones where the business works: the chips a salida picks (same block as the independent walker's).
+          Span "Zonas donde trabajas" class("dd-hor-lbl")
+          Stack class("dd-zn-list") {
+            each servicios.zonas as z {
+              Stack class("dd-zn-chip") {
+                Span "{z}"
+                Button -> pedir("zona", z) class("dd-zn-x") aria(label: "Quitar zona") { Icon "lucide:x" }
+              }
+            }
+            when servicios.zonas.length == 0 { Span "Sin zonas definidas todavía" class("dd-zn-empty") }
+          }
+          when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
+          Stack class("dd-zn-add") {
+            SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" on(enter: zonaAdd)
+            Button -> zonaAdd class("dd-cat-add") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
           }
           when servicios.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:tag" }  Title "Sin servicios" h2  Text "Crea tu oferta: paseo, guardería, baño, corte de garras…" }

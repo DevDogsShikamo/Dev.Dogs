@@ -13,7 +13,7 @@ const GOOGLE = /fonts\.googleapis\.com|fonts\.gstatic\.com/
 test('index.html, src/styles.css, csp.config.mjs and the service worker reference no Google Fonts host', () => {
   for (const file of ['index.html', 'src/styles.css', 'csp.config.mjs', 'public/sw.js']) assert.doesNotMatch(read(file), GOOGLE, file)
   assert.doesNotMatch(CSP, GOOGLE)
-  assert.match(CSP, /font-src 'self'(;|$)/)
+  assert.match(CSP, /font-src 'self'( data:)?(;|$)/) // data: only for the manual's embedded brush font
 })
 
 test('Fraunces and Plus Jakarta Sans are declared with @font-face on local files that exist, with their license', () => {

@@ -122,7 +122,7 @@ function mount(el, inputs, on) {
               var producto = r.tipo === "comida" || r.tipo === "accesorio";
               // A cancelled booking is no longer upcoming; only a scheduled service from today on can be cancelled,
               // and a same-day one only before its hour (the rule of reserva_cancelar).
-              var futuro = !mensual && (r.fecha || "") >= t && estado !== "cancelado";
+              var futuro = !mensual && (r.fecha || "") >= t && estado !== "cancelado" && estado !== "finalizado" && estado !== "no_asistio";
               var hora = /^\d\d:\d\d$/.test(det.hora || "") ? det.hora : "";
               var aTiempo = r.fecha !== t || !hora || hora > ahora;
               return {
@@ -136,6 +136,8 @@ function mount(el, inputs, on) {
                 recibido: det.hora_recibido || "", entrega: det.hora_entrega || ""
               };
             });
+            // Date then hour (the query orders by date only).
+            paseos.sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
             on.misPaseos(paseos);
             // Fotos del paseo: las etiquetas que el RLS me deja ver (solo perros mios, foto subida y vigente).
             // Las novedades usan las etiquetas; las imagenes se piden despues al Worker con mi token.

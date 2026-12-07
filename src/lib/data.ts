@@ -244,7 +244,7 @@ export function zonaAgregar(nombre: string): void {
     supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
       const zonas: string[] = ((res.data && (res.data as { zonas?: string[] }).zonas) || []).slice();
       if (zonas.indexOf(nombre) < 0) zonas.push(nombre);
-      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas"));
+      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas", refresh));
     });
   });
 }
@@ -255,7 +255,7 @@ export function zonaQuitar(nombre: string): void {
     const neg = s.negocioId;
     supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
       const zonas: string[] = ((res.data && (res.data as { zonas?: string[] }).zonas) || []).filter(function (z) { return z !== nombre; });
-      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas"));
+      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas", refresh));
     });
   });
 }
@@ -479,7 +479,7 @@ export function invitacionQuitar(id: string): void {
 // oficina, y el cuidador debe ser paseador del negocio o el dueño. The group's future programado walks get the
 // new walker too; if one of them would give him a ninth dog the whole change is refused (paseador_lleno).
 export function grupoAsignar(grupoId: string, cuidadorId: string): void {
-  supa.rpc("grupo_asignar", { p_grupo: grupoId, p_cuidador: cuidadorId || null }).then(done("No se pudo asignar el paseador"));
+  supa.rpc("grupo_asignar", { p_grupo: grupoId, p_cuidador: cuidadorId || null }).then(done("No se pudo asignar el paseador", refresh));
 }
 
 // ---- Cobros (empresa/jefe): marcar una prestación como cobrada (optimista) ----
@@ -545,7 +545,7 @@ export function miPerroActualizar(id: string, p: PerroInput): void {
 // cliente y el servicio de su negocio) saca tipo, cuidador, hora y precio del catálogo/salida.
 function reservar(perroId: string, servicioId: string, grupoId: string, fecha: string, errMsg: string): void {
   if (!perroId || !fecha) { toast("Elige perro y fecha"); return; }
-  supa.rpc("reservar", { p_perro: perroId, p_servicio: servicioId || null, p_grupo: grupoId || null, p_fecha: fecha }).then(done(errMsg, refresh));
+  supa.rpc("reservar", { p_perro: perroId, p_servicio: servicioId || null, p_grupo: grupoId || null, p_fecha: fecha }).then(done(errMsg, function () { toast("Reserva confirmada."); refresh(); }));
 }
 
 // Acopla su perro a una salida de paseo (el servicio es el de la salida).

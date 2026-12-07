@@ -666,7 +666,7 @@ Stack class("dd-app") {
                   }
                   Span "{i18n.d.va.nota}" class("dd-hor-lbl")
                   SearchField bind(vnota) "{i18n.d.va.notaPh}"
-                  Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save")
+                  Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save") disabled when vdesde == "" or vhasta == "" or vhasta < vdesde
                 }
                 when calendario.vacas.length > 0 {
                   Span "{i18n.d.va.actuales}" class("dd-hor-lbl")
@@ -1298,9 +1298,12 @@ Stack class("dd-app") {
                     }
                     Span "{s.duracion} {i18n.d.sv.min}" class("meta")
                   }
-                  Stack class("dd-sv-price") {
-                    Span "{cop(s.precio)}" class("amt")
-                    when s.modelo == "mensual" { Span "{i18n.d.sv.mensual}" class("per") }
+                  # An employee walker cannot read tarifas (RLS): no price instead of "$ 0".
+                  when auth.isOwner {
+                    Stack class("dd-sv-price") {
+                      Span "{cop(s.precio)}" class("amt")
+                      when s.modelo == "mensual" { Span "{i18n.d.sv.mensual}" class("per") }
+                    }
                   }
                   when auth.isOwner {
                     Stack class("acts") {

@@ -14,7 +14,7 @@ before(async () => { await seed(); await clean() })
 after(clean)
 
 const PROVISION = { p_rol: 'empresa', p_nombre: 'Ana Consent', p_negocio: 'Consent SAS', p_politica: POLITICA_VERSION, ...DOC }
-const consents = async (userId) => (await admin().from('consentimientos').select('*').eq('user_id', userId)).data
+const consents = async (userId) => (await admin().from('consentimientos').select('*').eq('user_id', userId).order('id')).data
 const tenants = async (userId) => (await admin().from('negocios').select('id').eq('owner_id', userId)).data
 const rpc = (u, fn, args) => u.client.rpc(fn, args)
 const invite = async (email, rol = 'cliente') => {
