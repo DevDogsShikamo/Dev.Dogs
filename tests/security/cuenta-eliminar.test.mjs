@@ -4,13 +4,16 @@
 // anonymises it and deletes the user, keeping charges, walks and reviews without personal data.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { randomInt } from 'node:crypto'
 import { admin, as, day, ids, seed, tempUser, writePrestaciones } from './_actors.mjs'
+import { sql } from './_sql.mjs'
+import { AUTORIZACION_DOC_VERSION, POLITICA_VERSION, AVISO_ROL_VERSION } from '../../src/lib/politica.js'
 
 before(() => seed())
 const { A } = ids.negocios
 const { g1, g2 } = ids.grupos
 const { paseoA } = ids.servicios
-const made = { users: [], perros: [] }
+const made = { users: [], perros: [], kept: [] }
 const RESENA = `Muy bien atendido ${Date.now()}`
 after(async () => {
   const db = admin()
@@ -22,6 +25,9 @@ after(async () => {
   await db.from('notificaciones').delete().like('resumen', '%Perro de quien se va%')
   await db.from('perro_duenos').delete().in('perro_id', made.perros)
   await db.from('perros').delete().in('id', made.perros)
+  await db.from('cuentas_congeladas').delete().in('user_id', made.users)
+  await db.from('consentimientos').delete().in('user_id', made.kept)
+  await db.from('aceptaciones').delete().in('user_id', made.kept)
   for (const id of made.users) await db.auth.admin.deleteUser(id)
 })
 
@@ -178,6 +184,44 @@ test('CE-11: purging a walker keeps the photos of the walks he did, without his 
   } finally {
     await db.from('paseo_fotos').delete().eq('id', foto.id)
   }
+})
+
+test('CE-12: an account frozen for fraud cannot be deleted or purged, and its document cannot open another account', async () => {
+  const db = admin()
+  const c = await cliente()
+  const doc = String(randomInt(1e9, 1e10))
+  ok(await c.client.rpc('identidad_registrar', { p_tipo: 'CC', p_numero: doc, p_autorizacion: AUTORIZACION_DOC_VERSION }), 'document')
+  ok(await c.client.rpc('cuenta_eliminar'), 'asked before the report')
+  refused(await c.client.rpc('cuenta_congelar', { p_user: c.id, p_motivo: 'yo mismo', p_por: 'yo' }), /permission denied|not find/, 'only support freezes')
+  assert.deepEqual((await c.client.from('cuentas_congeladas').select('*')).data ?? [], [], 'nobody reads the frozen list through the API')
+  ok(await db.rpc('cuenta_congelar', { p_user: c.id, p_motivo: 'Cobro con tarjeta robada', p_por: 'Soporte E2E' }), 'support freezes')
+  assert.equal(await pendiente(c.id), null, 'the pending deletion is withdrawn')
+  refused(await c.client.rpc('cuenta_eliminar'), /cuenta_congelada/)
+  assert.equal((await c.client.rpc('cuenta_pendientes')).data.congelada, true)
+  ok(await db.from('cuenta_eliminaciones').insert({ user_id: c.id, eliminar_at: new Date(Date.now() - 6e4).toISOString() }), 'forced due')
+  ok(await db.rpc('cuentas_purgar'), 'cuentas_purgar')
+  assert.equal((await db.auth.admin.getUserById(c.id)).error, null, 'the purge keeps a frozen account')
+  await db.from('cuenta_eliminaciones').delete().eq('user_id', c.id)
+  const other = await tempUser()
+  made.users.push(other.id)
+  refused(await other.client.rpc('identidad_registrar', { p_tipo: 'CC', p_numero: doc, p_autorizacion: AUTORIZACION_DOC_VERSION }), /documento_bloqueado/)
+  ok(await other.client.rpc('identidad_registrar', { p_tipo: 'CC', p_numero: String(randomInt(1e9, 1e10)), p_autorizacion: AUTORIZACION_DOC_VERSION }), 'another document is fine')
+})
+
+test('CE-13: the purge keeps the acceptances of the policy and the other documents', async () => {
+  const db = admin()
+  const c = await cliente()
+  made.kept.push(c.id)
+  ok(await db.from('consentimientos').insert({ user_id: c.id, policy_version: POLITICA_VERSION }), 'consent')
+  ok(await db.from('aceptaciones').insert({ user_id: c.id, tipo: 'aviso_rol', negocio_id: A, version: AVISO_ROL_VERSION }), 'acceptance')
+  ok(await c.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
+  ok(await db.from('cuenta_eliminaciones').update({ eliminar_at: new Date(Date.now() - 6e4).toISOString() }).eq('user_id', c.id), 'due')
+  ok(await db.rpc('cuentas_purgar'), 'cuentas_purgar')
+  assert.ok((await db.auth.admin.getUserById(c.id)).error, 'the user is gone')
+  made.users.splice(made.users.indexOf(c.id), 1)
+  assert.equal((await db.from('consentimientos').select('policy_version').eq('user_id', c.id)).data.length, 1, 'the policy consent stays')
+  assert.equal((await db.from('aceptaciones').select('tipo').eq('user_id', c.id)).data.length, 1, 'the role notice acceptance stays')
+  assert.deepEqual(await sql(`select user_id from public.identidad_personas where user_id = '${c.id}'`), [], 'the identity record goes')
 })
 
 test('CE-10: a client cancels only his own plan and outing; the business is notified', async () => {

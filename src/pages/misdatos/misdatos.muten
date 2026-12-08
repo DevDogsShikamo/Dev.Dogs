@@ -17,7 +17,7 @@ meta {
 entity MisDatos { nombre text  email text  telefono text  rol text  negocio text  doc text  verificacion text  facial text }
 entity SolicitudDatos { tipo text  estado text  fecha text  vence text  respuesta text }
 # What is left before the account can be deleted (cuenta_pendientes, 20261207150001).
-entity Pend    { dueno bool  deudaN number  deudaTotal number  enCurso bool  asignados number }
+entity Pend    { congelada bool  dueno bool  deudaN number  deudaTotal number  enCurso bool  asignados number }
 entity PaseoP  { id text  fecha text  perro text  servicio text  cancelable bool }
 entity SalidaP { grupo text  perroId text  perro text  salida text  hora text }
 entity PlanP   { id text  perro text  servicio text  hasta text }
@@ -53,7 +53,7 @@ get telOk   = telefono == "" or okPhone(telefono)
 get pwOk    = okPw(pwNueva)
 get claveOk = actual.length > 0 and pwOk and pwNueva == pwNueva2
 get correoOk = correoNuevo.length > 4 and correoNuevo != datos.email
-get limpio  = pendOk and not pend.dueno and pend.deudaN == 0 and not pend.enCurso and pend.asignados == 0 and paseosP.length == 0 and salidasP.length == 0 and planesP.length == 0
+get limpio  = pendOk and not pend.congelada and not pend.dueno and pend.deudaN == 0 and not pend.enCurso and pend.asignados == 0 and paseosP.length == 0 and salidasP.length == 0 and planesP.length == 0
 
 action cargar(d: MisDatos) mutates datos, nombre, telefono {
   datos.set(d)
@@ -229,10 +229,13 @@ Page class("pv") {
     # server re-checks it. A business owner closes the account through support.
     Section class("pv-sec") {
       Title "Eliminar mi cuenta" h2
-      when pend.dueno {
+      when pend.congelada {
+        Text "Tu cuenta está retenida por un reporte que se está investigando: no se puede eliminar mientras tanto. Si tienes dudas, escríbenos con una solicitud más abajo." class("md-dato")
+      }
+      when pend.dueno and not pend.congelada {
         Text "Eres dueño de un negocio: el cierre de tu cuenta se hace por soporte. Envía una solicitud de Supresión más abajo." class("md-dato")
       }
-      when pendOk and not pend.dueno and not limpio {
+      when pendOk and not pend.congelada and not pend.dueno and not limpio {
         Text "Para eliminar tu cuenta primero deja todo al día:" class("md-dato")
         when pend.deudaN > 0 {
           Stack class("md-sol") {

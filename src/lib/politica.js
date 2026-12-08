@@ -13,7 +13,7 @@ export const POLITICA_VERSION = "2026-11-26-borrador";
 export const AVISO_ROL_VERSION = "2026-10-22-borrador";
 export const TERMINOS_NEGOCIO_VERSION = "2026-10-26b-borrador";
 // Authorization to use the identity document (public.autorizacion_doc_vigente(), 20261125100002_identidad_persona.sql).
-export const AUTORIZACION_DOC_VERSION = "2026-11-25-borrador";
+export const AUTORIZACION_DOC_VERSION = "2026-12-08-borrador";
 export function autorizacionDocVersion() { return AUTORIZACION_DOC_VERSION; }
 
 // The version of the pending document of the gate ("aviso_rol" | "terminos_negocio").

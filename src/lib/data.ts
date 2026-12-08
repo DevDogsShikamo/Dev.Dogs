@@ -724,12 +724,13 @@ const DIDIT_ERR: Record<string, string> = {
 const DOC_ERR: Record<string, string> = {
   documento_invalido: "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; el PPT, hasta 8 dígitos; la CE o el pasaporte, letras y números.",
   ya_registrado: "Tu cuenta ya tiene un documento registrado.",
+  documento_bloqueado: "Este documento no se puede registrar. Si crees que es un error, escribe a soporte.",
 };
 // "Actualizar" while Didit reviews: re-reads Mis datos (MisDatosBridge listens to supa:refresh).
 export function recargarDatos(): void { refresh(); }
 export function identidadRegistrar(tipo: string, numero: string, autorizacion: string): void {
   supa.rpc("identidad_registrar", { p_tipo: tipo, p_numero: numero, p_autorizacion: autorizacion }).then(function (r) {
-    if (r.error) { toast(DOC_ERR[/documento_invalido|ya_registrado/.exec(r.error.message)?.[0] ?? ""] ?? "No se pudo guardar el documento. Intenta de nuevo."); return; }
+    if (r.error) { toast(DOC_ERR[/documento_invalido|ya_registrado|documento_bloqueado/.exec(r.error.message)?.[0] ?? ""] ?? "No se pudo guardar el documento. Intenta de nuevo."); return; }
     avisar("Documento guardado. Ahora verifícalo.")();
   });
 }

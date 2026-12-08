@@ -177,7 +177,7 @@ Page class("vf") {
               Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
                 when autorizaDoc { Icon "lucide:square-check" }
                 when not autorizaDoc { Icon "lucide:square" }
-                Span "Autorizo a DevDogs a usar mi número de documento para verificar mi identidad y dejar constancia de quién acepta los Términos y la Política de tratamiento de datos."
+                Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
               }
             }
             Button "Guardar documento" -> guardarDoc class("vf-cta") disabled when not (docOk and autorizaDoc)

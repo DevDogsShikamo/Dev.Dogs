@@ -88,6 +88,7 @@ function mount(el, inputs, on) {
     if (/version_invalida/.test(m || "")) return "El documento cambió. Recarga la página y vuelve a leerlo.";
     if (/perfil_existente/.test(m || "")) return "Esta cuenta ya tiene un perfil.";
     if (/documento_invalido/.test(m || "")) return "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; el PPT, hasta 8 dígitos; la CE o el pasaporte, letras y números.";
+    if (/documento_bloqueado/.test(m || "")) return "Este documento no se puede registrar. Si crees que es un error, escribe a soporte.";
     if (/autorizacion_doc_invalida/.test(m || "")) return "La autorización del documento cambió. Recarga la página y vuelve a aceptarla.";
     if (/datos_invalidos/.test(m || "")) return "Revisa tus datos: el nombre es obligatorio y admite hasta 100 caracteres.";
     return m;
