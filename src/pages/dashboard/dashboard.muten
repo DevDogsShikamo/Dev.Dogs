@@ -678,11 +678,11 @@ Stack class("dd-app") {
                 }
                 Stack class("dd-gform") {
                   Stack class("dd-grow") {
-                    Stack class("dd-gcol") { Span "{i18n.d.va.desde}" class("dd-hor-lbl")  Date bind(vdesde) }
-                    Stack class("dd-gcol") { Span "{i18n.d.va.hasta}" class("dd-hor-lbl")  Date bind(vhasta) }
+                    Stack class("dd-gcol") { Span "{i18n.d.va.desde}" class("dd-hor-lbl")  Date bind(vdesde) class("dd-in") }
+                    Stack class("dd-gcol") { Span "{i18n.d.va.hasta}" class("dd-hor-lbl")  Date bind(vhasta) class("dd-in") }
                   }
                   Span "{i18n.d.va.nota}" class("dd-hor-lbl")
-                  SearchField bind(vnota) "{i18n.d.va.notaPh}"
+                  SearchField bind(vnota) "{i18n.d.va.notaPh}" class("dd-in") aria(label: "{i18n.d.va.notaPh}")
                   Text "Los paseos de esos días se cancelan y nadie puede reservarlos." class("dd-cli-hint")
                   Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save") disabled when vdesde == "" or vhasta == "" or vhasta < vdesde
                 }

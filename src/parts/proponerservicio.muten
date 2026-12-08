@@ -21,7 +21,7 @@ part ProponerServicio() {
           }
         }
         Span "Fecha" class("dd-hor-lbl")
-        Date bind(propuestas.fecha)
+        Date bind(propuestas.fecha) class("dd-in")
         Stack class("acts") {
           Button "Enviar al cliente" -> propuestas.enviar class("dd-cat-add dd-hor-save") disabled when propuestas.perro == "" or propuestas.servicio == "" or propuestas.fecha == ""
           Button "Cancelar" -> propuestas.cerrar class("dd-cat-add")

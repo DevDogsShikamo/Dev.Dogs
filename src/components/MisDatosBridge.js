@@ -23,6 +23,15 @@ function mount(el, inputs, on) {
         return { tipo: s.tipo, estado: s.estado, fecha: dia(s.creada_at), vence: dia(s.vence_at + "T12:00:00-05:00"), respuesta: s.respuesta || "" };
       }));
     });
+    // What is left before the account can be deleted (cuenta_pendientes): the Mis datos checklist.
+    if (on.pendientes) supa.rpc("cuenta_pendientes").then(function (r) {
+      if (!r || r.error || !r.data) return;
+      var c = r.data, deuda = c.deuda || {};
+      on.pendientes({ dueno: !!c.dueno, deudaN: deuda.n || 0, deudaTotal: deuda.total || 0, enCurso: !!c.en_curso, asignados: c.asignados || 0 });
+      on.paseosP((c.paseos || []).map(function (p) { return { id: p.id, fecha: dia(p.fecha + "T12:00:00-05:00"), perro: p.perro || "", servicio: p.servicio || "", cancelable: !!p.cancelable }; }));
+      on.salidasP((c.salidas || []).map(function (s) { return { grupo: s.grupo, perroId: s.perro_id, perro: s.perro || "", salida: s.salida || "", hora: s.hora || "" }; }));
+      on.planesP((c.planes || []).map(function (p) { return { id: p.id, perro: p.perro || "", servicio: p.servicio || "", hasta: dia(p.hasta + "T12:00:00-05:00") }; }));
+    });
   }
   load();
   window.addEventListener("supa:refresh", load);

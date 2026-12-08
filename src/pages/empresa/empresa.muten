@@ -689,10 +689,10 @@ Stack class("dd-app") {
                 }
               }
               Stack class("dd-grow") {
-                Stack class("dd-gcol") { Span "Desde" class("dd-hor-lbl")  Date bind(cdesde) }
-                Stack class("dd-gcol") { Span "Hasta" class("dd-hor-lbl")  Date bind(chasta) }
+                Stack class("dd-gcol") { Span "Desde" class("dd-hor-lbl")  Date bind(cdesde) class("dd-in") }
+                Stack class("dd-gcol") { Span "Hasta" class("dd-hor-lbl")  Date bind(chasta) class("dd-in") }
               }
-              SearchField bind(cnota) "Motivo (opcional), p. ej. Festivo"
+              SearchField bind(cnota) "Motivo (opcional), p. ej. Festivo" class("dd-in") aria(label: "Motivo")
               Button -> cierreAdd class("dd-cat-add") disabled when cdesde == "" or chasta == "" or chasta < cdesde { Icon "lucide:plus"  Span "Agregar días sin servicio" }
             }
           }

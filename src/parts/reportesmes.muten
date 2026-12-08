@@ -53,6 +53,7 @@ part ReportesMes(onCobrar: action) {
     }
 
     Stack class("dd-rep-card") { Chart @empresa.ingresosDia "Ingresos por día (7d)" kind(bar) x(dia) y(monto) }
-    Stack class("dd-rep-card") { Chart @empresa.topServicios "Top servicios (30d)" kind(donut) x(servicio) y(monto) }
+    when empresa.topServicios.length > 0 { Stack class("dd-rep-card") { Chart @empresa.topServicios "Top servicios (30d)" kind(donut) x(servicio) y(monto) } }
+    when empresa.topServicios.length == 0 { Stack class("dd-rep-card") { Text "Top servicios (30d)" class("nm")  Text "Aún no hay servicios realizados en los últimos 30 días." class("dd-cli-hint") } }
   }
 }

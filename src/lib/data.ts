@@ -43,9 +43,9 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("negocio_cerrado") >= 0) return "Ese día el negocio no presta servicio: elige otra fecha.";
   if (m.indexOf("cierre_solapado") >= 0) return "Ya hay días sin servicio en esas fechas: quítalos o elige otras.";
   if (m.indexOf("rango_invalido") >= 0) return "Revisa las fechas: desde hoy, la final igual o posterior a la inicial y menos de un año.";
-  if (m.indexOf("deuda_pendiente") >= 0) return "Tienes servicios pendientes de pago. Cuando estén pagos podrás eliminar tu cuenta.";
-  if (m.indexOf("paseo_en_curso") >= 0) return "Hay un paseo en curso. Podrás eliminar tu cuenta cuando termine.";
   if (m.indexOf("dueno_soporte") >= 0) return "Eres dueño de un negocio: para cerrar tu cuenta escríbenos con una solicitud de Supresión.";
+  if (m.indexOf("cuenta_pendiente") >= 0) return "Antes de eliminar tu cuenta deja todo al día: revisa la lista de pendientes en esta sección.";
+  if (m.indexOf("plan_invalido") >= 0) return "Ese plan ya no está activo.";
   if (m.indexOf("incidente_invalido") >= 0) return "Elige el tipo de incidente y descríbelo con al menos 10 caracteres (máximo 2000).";
   return msg;
 }
@@ -183,14 +183,26 @@ export function miembroBaja(userId: string): void {
   supa.rpc("miembro_dar_de_baja", { p_usuario: userId })
     .then(done("No se pudo dar de baja", function () { toast("Listo: ya no tiene acceso a tu negocio. Su historial se conserva."); refresh(); }));
 }
-// Account deletion (cuenta_eliminar): refused with debt, a walk in progress or for a business owner; accepted, the
-// account is deactivated for 30 days and every session closes (supabase-js signOut defaults to scope global).
+// Account deletion (cuenta_eliminar): only from a clean account (cuenta_pendientes); a business owner goes through
+// support. Accepted, the account is deactivated for 30 days and every session closes (signOut defaults to scope global).
 export function cuentaEliminar(): void {
   supa.rpc("cuenta_eliminar").then(function (res) {
-    if (res.error) { toast(errMsg(res.error, "No se pudo eliminar la cuenta")); return; }
+    if (res.error) { toast(errMsg(res.error, "No se pudo eliminar la cuenta")); refresh(); return; }
     toast("Tu cuenta se eliminará en 30 días. Si vuelves a entrar antes, la recuperas.");
     signOut();
   });
+}
+// The client ends his own monthly plan: it runs to the end of the month already charged (payments are in advance).
+export function clientePlanCancelar(id: string): void {
+  if (!id) return;
+  supa.rpc("cliente_plan_cancelar", { p_plan: id })
+    .then(done("No se pudo cancelar el plan", function () { toast("Plan cancelado: sigue hasta fin de mes y no se renueva."); refresh(); }));
+}
+// The client takes his dog out of a fixed outing; its next walks are removed and the business is notified.
+export function clienteSalidaRetirar(grupo: string, perro: string): void {
+  if (!grupo || !perro) return;
+  supa.rpc("cliente_salida_retirar", { p_grupo: grupo, p_perro: perro })
+    .then(done("No se pudo retirar de la salida", function () { toast("Listo: tu perro salió de esa salida fija."); refresh(); }));
 }
 // The signed-in walker, office employee or client leaves its business; then the session ends (device purged).
 export function miembroSalir(): void {

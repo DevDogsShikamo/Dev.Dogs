@@ -1677,6 +1677,9 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-cat-item .dd-rs-txt{font-size:0.82rem;color:var(--ink);line-height:1.4}
 .dd-app .dd-grow{display:flex;flex-direction:row;gap:0.8rem}
 .dd-app .dd-gcol{display:flex;flex-direction:column;gap:0.3rem;flex:1 1 auto}
+.dd-app .dd-in{width:100%;box-sizing:border-box;min-height:2.75rem;padding:0.6rem 0.8rem;border:0.0625rem solid var(--color-border);border-radius:0.75rem;background:var(--panel, #fff);color:inherit;font:inherit;font-size:1rem}
+.dd-app .dd-in:focus-visible{outline:0.125rem solid var(--color-violet);outline-offset:0.0625rem}
+.dd-app .dd-gcol:has(> .dd-in){min-width:0;flex-basis:0}
 .dd-app .dd-gsvc{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem}
 .dd-app .dd-gchip{padding:0.45rem 0.75rem;border-radius:999px;font-size:0.82rem;font-weight:700;color:var(--dim);background:var(--panel);border:0.0625rem solid var(--line)}
 .dd-app .dd-gchip.on{background:var(--purple);color:#fff;border-color:var(--purple)}

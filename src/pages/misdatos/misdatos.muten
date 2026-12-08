@@ -1,6 +1,7 @@
 screen misdatos
 use ajustarCampos from "~/lib/campos.ts"
-use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, recargarDatos, cuentaEliminar from "~/lib/data.ts"
+use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, recargarDatos, cuentaEliminar, reservaCancelar, clientePlanCancelar, clienteSalidaRetirar from "~/lib/data.ts"
+use cop from "~/lib/money.ts"
 use misDatosDescargar from "~/lib/export.ts"
 use okPhone, okPw from "../../components/validate.js"
 
@@ -15,6 +16,11 @@ meta {
 
 entity MisDatos { nombre text  email text  telefono text  rol text  negocio text  doc text  verificacion text  facial text }
 entity SolicitudDatos { tipo text  estado text  fecha text  vence text  respuesta text }
+# What is left before the account can be deleted (cuenta_pendientes, 20261207150001).
+entity Pend    { dueno bool  deudaN number  deudaTotal number  enCurso bool  asignados number }
+entity PaseoP  { id text  fecha text  perro text  servicio text  cancelable bool }
+entity SalidaP { grupo text  perroId text  perro text  salida text  hora text }
+entity PlanP   { id text  perro text  servicio text  hasta text }
 
 state {
   datos       = { nombre: "", email: "", telefono: "", rol: "", negocio: "", doc: "", verificacion: "", facial: "" } : MisDatos
@@ -33,6 +39,12 @@ state {
   cuentaError = "" : text
   cuentaNonce = 0  : number
   borrar      = false : bool
+  pend        = { dueno: false, deudaN: 0, deudaTotal: 0, enCurso: false, asignados: 0 } : Pend
+  paseosP     = [] : list<PaseoP>
+  salidasP    = [] : list<SalidaP>
+  planesP     = [] : list<PlanP>
+  planId      = "" : text
+  pendOk      = false : bool
 }
 
 get rolTxt  = datos.rol == "cliente" ? "Cliente" : (datos.rol == "paseador" ? "Paseador" : "Empresa")
@@ -41,6 +53,7 @@ get telOk   = telefono == "" or okPhone(telefono)
 get pwOk    = okPw(pwNueva)
 get claveOk = actual.length > 0 and pwOk and pwNueva == pwNueva2
 get correoOk = correoNuevo.length > 4 and correoNuevo != datos.email
+get limpio  = pendOk and not pend.dueno and pend.deudaN == 0 and not pend.enCurso and pend.asignados == 0 and paseosP.length == 0 and salidasP.length == 0 and planesP.length == 0
 
 action cargar(d: MisDatos) mutates datos, nombre, telefono {
   datos.set(d)
@@ -58,6 +71,15 @@ action actualizar { recargarDatos() }
 action descargar { misDatosDescargar() }
 action borrarPedir mutates borrar { borrar.toggle() }
 action borrarSi mutates borrar { borrar.set(false)  cuentaEliminar() }
+action setPend(p: Pend) mutates pend, pendOk { pend.set(p)  pendOk.set(true) }
+action setPaseosP(rows: list<PaseoP>) mutates paseosP { paseosP.set(rows) }
+action setSalidasP(rows: list<SalidaP>) mutates salidasP { salidasP.set(rows) }
+action setPlanesP(rows: list<PlanP>) mutates planesP { planesP.set(rows) }
+action paseoCancelar(id: text) { reservaCancelar(id) }
+action salidaRetirar(grupo: text, perro: text) { clienteSalidaRetirar(grupo, perro) }
+action planPedir(id: text) mutates planId { planId.set(id) }
+action planNo mutates planId { planId.set("") }
+action planSi mutates planId { clientePlanCancelar(planId)  planId.set("") }
 action pick(t: text) mutates tipo { tipo.set(t) }
 action enviar mutates detalle {
   solicitudDatosCrear(tipo, detalle)
@@ -203,17 +225,58 @@ Page class("pv") {
       Button -> descargar class("md-btn") { Icon "lucide:download"  Span "Descargar mis datos" }
     }
 
-    # Account deletion (cuenta_eliminar, 20261207140001): the server refuses with debt, a walk in progress or for a
-    # business owner (support), with the reason in plain words.
+    # Account deletion (cuenta_eliminar): only from a clean account. The checklist below is cuenta_pendientes; the
+    # server re-checks it. A business owner closes the account through support.
     Section class("pv-sec") {
       Title "Eliminar mi cuenta" h2
-      Text "Si eres dueño de un negocio, el cierre de tu cuenta se hace por soporte: envía una solicitud de Supresión más abajo." class("pv-meta")
-      when not borrar { Button "Eliminar mi cuenta" -> borrarPedir class("md-btn") }
-      when borrar {
+      when pend.dueno {
+        Text "Eres dueño de un negocio: el cierre de tu cuenta se hace por soporte. Envía una solicitud de Supresión más abajo." class("md-dato")
+      }
+      when pendOk and not pend.dueno and not limpio {
+        Text "Para eliminar tu cuenta primero deja todo al día:" class("md-dato")
+        when pend.deudaN > 0 {
+          Stack class("md-sol") {
+            Text "Servicios sin pagar: {pend.deudaN} ({cop(pend.deudaTotal)}). Págalos a tu negocio; cuando los marque como pagados podrás seguir."
+          }
+        }
+        when pend.enCurso { Stack class("md-sol") { Text "Hay un paseo en curso. Espera a que termine." } }
+        when pend.asignados > 0 {
+          Stack class("md-sol") {
+            Text "Paseos o salidas asignados a ti: {pend.asignados}. Pide a tu jefe que se los pase a otro paseador."
+          }
+        }
+        each paseosP as p {
+          Stack class("md-sol") {
+            Text "{p.servicio} de {p.perro} el {p.fecha}"
+            when p.cancelable { Button "Cancelar reserva" -> paseoCancelar(p.id) class("glink t-sm") }
+            when not p.cancelable { Text "Ya no se puede cancelar desde la app: espera a que pase o habla con tu negocio." class("pv-meta") }
+          }
+        }
+        each salidasP as s {
+          Stack class("md-sol") {
+            Text "{s.perro} está en la salida fija {s.salida} ({s.hora})"
+            Button "Retirar de la salida" -> salidaRetirar(s.grupo, s.perroId) class("glink t-sm")
+          }
+        }
+        each planesP as pl {
+          Stack class("md-sol") {
+            Text "Plan mensual de {pl.servicio} para {pl.perro}"
+            when planId != pl.id { Button "Cancelar plan" -> planPedir(pl.id) class("glink t-sm") }
+            when planId == pl.id {
+              Text "Los pagos son por adelantado: lo pagado de este mes no se devuelve. El plan sigue hasta el {pl.hasta} y no se renueva; te conviene esperar a que termine."
+              Text "Si hubo un abuso o un servicio mal prestado, escríbenos con una solicitud más abajo para abrir un caso." class("pv-meta")
+              Button "Sí, cancelar el plan" -> planSi class("md-btn")
+              Button "No, mantenerlo" -> planNo class("glink t-sm")
+            }
+          }
+        }
+      }
+      when limpio and not borrar { Button "Eliminar mi cuenta" -> borrarPedir class("md-btn") }
+      when limpio and borrar {
         Stack class("md-sol") {
           Text "Tu cuenta se desactiva ahora y se elimina en 30 días. Si vuelves a entrar antes, la recuperas."
-          Text "Al confirmar se cancelan tus servicios futuros, tus salidas fijas y tus planes mensuales, y se cierran tus sesiones en todos tus dispositivos. Recuperar la cuenta no devuelve lo cancelado."
-          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley. No se puede eliminar con pagos pendientes o con un paseo en curso." class("pv-meta")
+          Text "Al confirmar se cierran tus sesiones en todos tus dispositivos."
+          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley." class("pv-meta")
           Button "Sí, eliminar mi cuenta" -> borrarSi class("md-btn")
           Button "Cancelar" -> borrarPedir class("glink t-sm")
         }
@@ -253,7 +316,7 @@ Page class("pv") {
       }
     }
   }
-  Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes)
+  Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes, pendientes: setPend, paseosP: setPaseosP, salidasP: setSalidasP, planesP: setPlanesP)
   Custom SupaAuthForm inputs(mode: "cuenta", accion: @accion, actual: @actual, pw: @pwNueva, email: @correoNuevo, nonce: @cuentaNonce) on(failed: cuentaFallo, aviso: cuentaOk)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
   Custom Toast
