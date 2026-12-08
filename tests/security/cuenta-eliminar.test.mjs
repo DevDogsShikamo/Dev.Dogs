@@ -156,6 +156,30 @@ test('CE-8: an employee walker with walks assigned cannot leave until the busine
   assert.equal((await estado(future)).cuidador_id, ids.users.WALKER_CO)
 })
 
+test('CE-11: purging a walker keeps the photos of the walks he did, without his link', async () => {
+  const w = await tempUser()
+  made.users.push(w.id)
+  const db = admin()
+  ok(await db.from('profiles').insert({ id: w.id, negocio_id: A, rol: 'paseador', nombre: 'Paseador con fotos' }), 'profile')
+  const { data: dog } = await db.from('perros').insert({ negocio_id: A, nombre: 'Perro con fotos' }).select('id').single()
+  made.perros.push(dog.id)
+  const done = await walk(dog.id, { fecha: day(-2), estado: 'finalizado', cobrado: true, cuidador_id: w.id })
+  const { data: foto } = await db.from('paseo_fotos').insert({ negocio_id: A, subido_por: w.id, estado: 'lista', bytes: 100, expires_at: new Date(Date.now() + 864e5).toISOString() }).select('id').single()
+  try {
+    ok(await db.from('paseo_foto_perros').insert({ foto_id: foto.id, prestacion_id: done, perro_id: dog.id, subido_por: w.id }), 'photo of the walk')
+    ok(await w.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
+    ok(await db.from('cuenta_eliminaciones').update({ eliminar_at: new Date(Date.now() - 6e4).toISOString() }).eq('user_id', w.id), 'due')
+    ok(await db.rpc('cuentas_purgar'), 'cuentas_purgar')
+    assert.ok((await db.auth.admin.getUserById(w.id)).error, 'the walker is gone')
+    made.users.splice(made.users.indexOf(w.id), 1)
+    assert.deepEqual((await db.from('paseo_fotos').select('subido_por').eq('id', foto.id)).data, [{ subido_por: null }], 'the photo stays')
+    assert.deepEqual((await db.from('paseo_foto_perros').select('subido_por').eq('foto_id', foto.id)).data, [{ subido_por: null }], 'still tied to the walk')
+    assert.equal((await estado(done)).cuidador_id, null, 'the walk stays without its walker')
+  } finally {
+    await db.from('paseo_fotos').delete().eq('id', foto.id)
+  }
+})
+
 test('CE-10: a client cancels only his own plan and outing; the business is notified', async () => {
   const c = await cliente()
   const other = await cliente()
