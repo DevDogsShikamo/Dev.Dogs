@@ -2,7 +2,7 @@
 // it mounts, when the dog changes and on "dd:recogida" (after a save or a removal in data.ts). On "dd:ubicar" (the
 // "Usar mi ubicación actual" button, recogidaUbicar in data.ts) it reads the device location ONCE (high accuracy;
 // never watched, never in the background) and hands it to the page, which only sends it when the user taps Guardar.
-// Inputs: inputs(perro: @pedit). Events: on.cargado({perro, lat, lng, nota}), on.ubicado({lat, lng, precision}) with
+// Inputs: inputs(perro: @pedit). Events: on.cargado({perro, lat, lng, nota, limpiar}), on.ubicado({lat, lng, precision}) with
 // lat/lng as text with 5 decimals and precision in metres, on.fallo() when no location could be read.
 function mount(el, inputs, on) {
   el.style.display = "none";
@@ -11,15 +11,17 @@ function mount(el, inputs, on) {
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function txt(v) { return v == null ? "" : String(v); }
 
-  function load() {
+  // nuevo: a dog just opened (clear now; its stored point follows without touching a reading taken meanwhile).
+  // Otherwise the reload after a save or a removal, which clears the unsaved reading when it lands.
+  function load(nuevo) {
     var id = perro;
-    on.cargado({ perro: id, lat: "", lng: "", nota: "" });
+    if (nuevo) on.cargado({ perro: id, lat: "", lng: "", nota: "", limpiar: true });
     var supa = globalThis.__supa;
     if (!id || !supa) return;
     supa.rpc("recogida_de", { p_perro: id }).then(function (r) {
       if (id !== perro || !r || r.error) return;
       var p = (r.data && r.data[0]) || {};
-      on.cargado({ perro: id, lat: txt(p.lat), lng: txt(p.lng), nota: p.nota || "" });
+      on.cargado({ perro: id, lat: txt(p.lat), lng: txt(p.lng), nota: p.nota || "", limpiar: !nuevo });
     });
   }
 
@@ -43,12 +45,12 @@ function mount(el, inputs, on) {
     }
     window.addEventListener(name, h);
   }
-  listen("dd:recogida", load);
+  listen("dd:recogida", function () { load(false); });
   listen("dd:ubicar", ubicar);
-  load();
+  load(true);
 
   return function (next) {
     var n = (next && next.perro) || "";
-    if (n !== perro) { perro = n; load(); }
+    if (n !== perro) { perro = n; load(true); }
   };
 }

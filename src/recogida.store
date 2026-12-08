@@ -4,7 +4,9 @@
 # edited note.
 use recogidaUbicar, recogidaGuardar, recogidaBorrar, verEnMapa from "~/lib/data.ts"
 
-entity RecogidaFila { perro text  lat text  lng text  nota text }
+# limpiar: a new dog, or the reload after a save or a removal, drops the unsaved reading and note; the answer of the
+# first load does not (it can arrive after the user already read a location or typed a note).
+entity RecogidaFila { perro text  lat text  lng text  nota text  limpiar bool }
 entity RecogidaGps  { lat text  lng text  precision number }
 
 state {
@@ -30,8 +32,9 @@ get mLat         = nLat != "" ? nLat : lat
 get mLng         = nLat != "" ? nLng : lng
 
 action cargar(p: RecogidaFila) mutates perro, lat, lng, nota, nLat, nLng, nPrec, nNota, quitarConf, buscando {
-  buscando.set(false)  perro.set(p.perro)  lat.set(p.lat)  lng.set(p.lng)  nota.set(p.nota)  nNota.set(p.nota)
-  nLat.set("")  nLng.set("")  nPrec.set(0)  quitarConf.set(false)
+  perro.set(p.perro)  lat.set(p.lat)  lng.set(p.lng)  nota.set(p.nota)
+  if p.limpiar { buscando.set(false)  nNota.set(p.nota)  nLat.set("")  nLng.set("")  nPrec.set(0)  quitarConf.set(false) }
+  if not p.limpiar and nNota == "" { nNota.set(p.nota) }
 }
 action pedirUbicacion mutates buscando { buscando.set(true)  recogidaUbicar() }
 action ubicar(g: RecogidaGps) mutates nLat, nLng, nPrec, buscando { buscando.set(false)  nLat.set(g.lat)  nLng.set(g.lng)  nPrec.set(g.precision) }

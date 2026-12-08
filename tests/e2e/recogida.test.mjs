@@ -62,6 +62,10 @@ const go = async (page, name) => {
 test('the owner saves the pickup point from its location; the business sees it and removes it', { timeout: 240_000 }, async () => {
   const client = await loginAs('CLIENT')
   await go(client, 'Mis perros')
+  // The stored point answers late (a slow network): it must not wipe the location read and the note typed meanwhile.
+  let release
+  const held = new Promise((r) => { release = r })
+  await client.route('**/rest/v1/rpc/recogida_de', async (r) => { await held; await r.continue() })
   await client.locator('.dd-cat-item', { hasText: DOG }).getByRole('button', { name: 'Editar', exact: true }).click()
   const sheet = client.locator('.dd-cal-sheet .dd-recogida')
   await sheet.getByText('Sin punto de recogida', { exact: false }).waitFor({ timeout: 30_000 })
@@ -71,6 +75,9 @@ test('the owner saves the pickup point from its location; the business sees it a
   await sheet.getByText('La precisión es baja (± 120 m)', { exact: false }).waitFor()
   assert.equal(await client.evaluate(() => window.__geoReads), 1)
   await sheet.getByPlaceholder(/Nota para el paseador/).fill('Portería torre 2')
+  release()
+  await client.waitForLoadState('networkidle')
+  await sheet.getByText('Nueva ubicación: 6.24420, -75.58121', { exact: false }).waitFor()
   await client.context().route('https://www.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'text/html', body: 'map' }))
   const popup = client.waitForEvent('popup')
   await sheet.getByRole('button', { name: 'Ver en el mapa', exact: true }).click()
