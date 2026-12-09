@@ -70,7 +70,7 @@ async function complete(page, option, fields) {
 }
 
 test('no profile: routed to /completar-registro, no portal by URL; an independent walker finishes and lands on /app with a consent row', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     const page = await googleReturn(u)
     // Full reloads (at most 4: muten dev keeps each page's /_reload socket open and Chromium has 6 per host).
@@ -99,7 +99,7 @@ test('no profile: routed to /completar-registro, no portal by URL; an independen
 })
 
 test('no profile: a business finishes and lands on /empresa', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     const page = await googleReturn(u)
     await complete(page, 'Tengo un negocio', { 'Ana Rondón': 'Ana Google', 'DevDogs Poblado': 'Google E2E' })
@@ -118,7 +118,7 @@ test('no profile: a business finishes and lands on /empresa', async () => {
 })
 
 test('no profile: an invitation bound to the email joins the invited portal', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     const code = (await (await as('OWNER')).rpc('invitacion_crear', { p_rol: 'cliente', p_email: u.email })).data
     assert.ok(code, 'valid-call precondition')
@@ -138,7 +138,7 @@ test('no profile: an invitation bound to the email joins the invited portal', as
 })
 
 test('no profile: an invitation for another email is refused with a message and the user stays', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   const other = `dd-e2e-${randomUUID().slice(0, 8)}@example.com`
   try {
     const code = (await (await as('OWNER')).rpc('invitacion_crear', { p_rol: 'cliente', p_email: other })).data

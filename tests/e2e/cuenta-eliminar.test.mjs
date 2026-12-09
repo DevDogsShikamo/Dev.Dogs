@@ -66,7 +66,7 @@ test('a client with a pending deletion who signs in again gets the account back'
 
 test('a client cancels his walk and plan from the checklist, then deletes the account and is signed out', async () => {
   const db = admin()
-  const c = await tempUser()
+  const c = await tempUser({ verificado: false })
   const { A } = ids.negocios
   let dog
   try {

@@ -103,7 +103,7 @@ test('TI-1b: an independent-walker signup provisions an independiente and lands 
 })
 
 test('an existing account can still log in and reaches its portal', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     assert.equal((await u.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Login E2E', p_politica: POLITICA_VERSION, ...DOC })).error, null)
     aprobar(u.id)

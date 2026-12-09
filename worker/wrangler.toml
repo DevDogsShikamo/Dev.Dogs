@@ -18,3 +18,7 @@ ALLOW_LOCALHOST = "1"
 [[env.staging.r2_buckets]]
 binding = "BUCKET"
 bucket_name = "devdogs-staging"
+
+# Daily copy of the audit seal to sellos/<dia>.json (the database seals at 04:55 UTC).
+[env.staging.triggers]
+crons = ["30 5 * * *"]

@@ -53,7 +53,7 @@ async function lockedOut(page) {
 
 // A provisioned owner (current policy accepted) of a new business without the business terms.
 async function newOwner() {
-  const o = await tempUser()
+  const o = await tempUser({ verificado: false })
   const res = await o.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Ana Condiciones', p_negocio: 'Condiciones E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   aprobar(o.id)

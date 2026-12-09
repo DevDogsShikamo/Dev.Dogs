@@ -202,7 +202,7 @@ test('NT-9: walkers of a company, clients, no profile and anon get 42501 from ev
 
 test('NT-10: a removed office member gets nothing', async () => {
   ok(await clean(), 'clean')
-  await reservar(day(8))
+  await reservar(day(10)) // day(8) holds the seeded bano of d1: the same booking twice is refused
   const m = await tempUser()
   try {
     ok(await admin().from('profiles').insert({ id: m.id, negocio_id: A, rol: 'empresa', nombre: 'Temp office' }), 'profile')

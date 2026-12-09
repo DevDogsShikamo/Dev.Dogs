@@ -35,8 +35,8 @@ const refused = (res, re, label) => assert.match(res.error?.message ?? 'no error
 const ok = (res, label) => assert.equal(res.error ?? null, null, `${label}: ${res.error?.message}`)
 
 // A client of tenant A with one dog of his own (principal) and, optionally, a co-owner.
-async function cliente({ coOwner = false } = {}) {
-  const u = await tempUser()
+async function cliente({ coOwner = false, verificado = true } = {}) {
+  const u = await tempUser({ verificado })
   made.users.push(u.id)
   const db = admin()
   ok(await db.from('profiles').insert({ id: u.id, negocio_id: A, rol: 'cliente', nombre: 'Cliente que se va' }), 'profile')
@@ -188,7 +188,7 @@ test('CE-11: purging a walker keeps the photos of the walks he did, without his 
 
 test('CE-12: an account frozen for fraud cannot be deleted or purged, and its document cannot open another account', async () => {
   const db = admin()
-  const c = await cliente()
+  const c = await cliente({ verificado: false }) // declares its own document below
   const doc = String(randomInt(1e9, 1e10))
   ok(await c.client.rpc('identidad_registrar', { p_tipo: 'CC', p_numero: doc, p_autorizacion: AUTORIZACION_DOC_VERSION }), 'document')
   ok(await c.client.rpc('cuenta_eliminar'), 'asked before the report')
@@ -202,7 +202,7 @@ test('CE-12: an account frozen for fraud cannot be deleted or purged, and its do
   ok(await db.rpc('cuentas_purgar'), 'cuentas_purgar')
   assert.equal((await db.auth.admin.getUserById(c.id)).error, null, 'the purge keeps a frozen account')
   await db.from('cuenta_eliminaciones').delete().eq('user_id', c.id)
-  const other = await tempUser()
+  const other = await tempUser({ verificado: false })
   made.users.push(other.id)
   refused(await other.client.rpc('identidad_registrar', { p_tipo: 'CC', p_numero: doc, p_autorizacion: AUTORIZACION_DOC_VERSION }), /documento_bloqueado/)
   ok(await other.client.rpc('identidad_registrar', { p_tipo: 'CC', p_numero: String(randomInt(1e9, 1e10)), p_autorizacion: AUTORIZACION_DOC_VERSION }), 'another document is fine')

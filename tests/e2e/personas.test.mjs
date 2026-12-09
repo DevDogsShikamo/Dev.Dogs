@@ -85,7 +85,7 @@ test('the owner picks the principal owner of a business dog; that client buys fo
 })
 
 test('the owner removes a walker: next time the walker lands on /completar-registro, not on the tenant', async () => {
-  const walker = await tempUser()
+  const walker = await tempUser({ verificado: false })
   try {
     const db = admin()
     assert.equal((await db.from('profiles').insert({ id: walker.id, negocio_id: A, rol: 'paseador', nombre: 'Temp F2 walker' })).error, null)

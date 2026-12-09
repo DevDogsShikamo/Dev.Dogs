@@ -390,3 +390,23 @@ test('map: the preflight allows Range and HEAD, and the ranged headers are expos
   assert.match(got.headers.get('access-control-expose-headers'), /content-range/i)
   assert.match(got.headers.get('access-control-expose-headers'), /etag/i)
 })
+
+// ---- daily audit seal copy (20261208180001) ----------------------------------------------------------------
+test('sellar copies the latest seal to sellos/<dia>.json and never replaces an existing day', async () => {
+  const { sellar } = await import('../src/index.js')
+  const objetos = new Map()
+  const BUCKET = { put: async (key, body, opts) => {
+    if (opts?.onlyIf?.etagDoesNotMatch === '*' && objetos.has(key)) return null
+    objetos.set(key, body); return { key }
+  } }
+  const env = { BUCKET, SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'pk' }
+  const sello = (hash) => async (url) => {
+    assert.equal(url, `${SUPABASE}/rest/v1/rpc/auditoria_sello_publico`)
+    return json(200, [{ dia: '2026-12-08', hash }])
+  }
+  assert.deepEqual(await sellar(env, sello('a'.repeat(64))), { dia: '2026-12-08', nuevo: true })
+  assert.deepEqual(await sellar(env, sello('b'.repeat(64))), { dia: '2026-12-08', nuevo: false })
+  assert.equal(JSON.parse(objetos.get('sellos/2026-12-08.json')).hash, 'a'.repeat(64), 'a later seal replaced the first copy')
+  await assert.rejects(sellar(env, async () => json(200, [{ dia: '2026-12-08', hash: '../x' }])), /respuesta invalida/)
+  await assert.rejects(sellar(env, async () => json(500, {})), /supabase 500/)
+})

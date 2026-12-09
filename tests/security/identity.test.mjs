@@ -4,7 +4,7 @@
 import { before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, as, ids, seed, tempUser, DOC } from './_actors.mjs'
+import { admin, aprobar, as, ids, seed, tempUser, DOC } from './_actors.mjs'
 import { sql } from './_sql.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 
@@ -16,7 +16,7 @@ const PROVISION = { p_rol: 'empresa', p_nombre: 'Ana Prueba', p_negocio: 'Peludo
 
 // Runs `fn` with a fresh auth user without a profile, then deletes it.
 async function withUser(fn) {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     return await fn(u)
   } finally {
@@ -50,6 +50,7 @@ for (const [p_rol, tipo] of [['empresa', 'empresa'], ['paseador', 'independiente
       assert.equal(profile.nombre, 'Ana Prueba')
       const negocio = (await admin().from('negocios').select('owner_id, tipo, nombre').eq('id', res.data).single()).data
       assert.deepEqual(negocio, { owner_id: u.id, tipo, nombre: 'Peludos SAS' })
+      aprobar(u.id) // the portal opens once Didit approves the identity (20261208130001)
       assert.deepEqual((await u.client.from('negocios').select('id')).data.map((n) => n.id), [res.data])
       assert.equal((await u.client.from('perros').select('id').eq('negocio_id', A)).data.length, 0)
     }))
@@ -168,12 +169,12 @@ test('PC-1b: the identity document is stored only encrypted (plus its keyed HMAC
 
 // ---- R2-6 anonymous surface closed -------------------------------------------
 // The one deliberate exception is the public reviews aggregate of the landing (resenas.test.mjs).
-test('TI-6b: the set of functions executable by anon is only resenas_publicas', () => {
+test('TI-6b: the set of functions executable by anon is only resenas_publicas and the public audit seal', () => {
   const total = sql(`select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace`)[0].n
   assert.ok(total > 10, 'introspection returned too few functions')
   const open = sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace
                     and has_function_privilege('anon', oid, 'execute') order by 1`)
-  assert.deepEqual(open.map((r) => r.proname), ['resenas_publicas'])
+  assert.deepEqual(open.map((r) => r.proname), ['auditoria_sello_publico', 'resenas_publicas']) // the audit seal is public by design
 })
 
 test('TI-6b: anon holds no privilege on any table of the exposed schema', () => {

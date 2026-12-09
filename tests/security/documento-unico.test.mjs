@@ -27,7 +27,7 @@ async function aprobar(t, leido, personal = null, tipo = null) {
 async function users(n, fn) {
   const ts = []
   try {
-    for (let i = 0; i < n; i++) ts.push(await tempUser())
+    for (let i = 0; i < n; i++) ts.push(await tempUser({ verificado: false }))
     await fn(...ts)
   } finally { for (const t of ts) await t.drop() }
 }

@@ -31,6 +31,7 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("perro_con_historial") >= 0) return "Para dar de baja a este perro, pídeselo al negocio.";
   if (m.indexOf("motivo_invalido") >= 0) return "Elige una de las causas de rechazo.";
   if (m.indexOf("plan_existente") >= 0) return "Ese perro ya tiene un plan mensual activo de ese servicio.";
+  if (m.indexOf("salida_pendiente") >= 0) return "Antes de salir del negocio paga lo que debes y espera a que termine cualquier paseo en curso.";
   if (m.indexOf("dueno_no_puede_salir") >= 0) return "Eres el dueño del negocio: no puedes salir de él.";
   if (m.indexOf("dueno_invalido") >= 0) return "Esa persona no es cliente de tu negocio.";
   if (m.indexOf("perro_invalido") >= 0) return "Revisa los datos del perro: el nombre es obligatorio (máximo 80 caracteres) y las indicaciones admiten hasta 1000.";
@@ -46,6 +47,10 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("dueno_soporte") >= 0) return "Eres dueño de un negocio: para cerrar tu cuenta escríbenos con una solicitud de Supresión.";
   if (m.indexOf("cuenta_pendiente") >= 0) return "Antes de eliminar tu cuenta deja todo al día: revisa la lista de pendientes en esta sección.";
   if (m.indexOf("plan_invalido") >= 0) return "Ese plan ya no está activo.";
+  if (m.indexOf("plan_requerido") >= 0) return "Ese servicio es mensual: tu perro necesita un plan activo para esa fecha. Pídeselo a tu negocio.";
+  if (m.indexOf("reserva_duplicada") >= 0) return "Tu perro ya tiene esa misma reserva ese día.";
+  if (m.indexOf("cuidador_invalido") >= 0) return "Esa persona no trabaja en tu negocio.";
+  if (m.indexOf("hora_invalida") >= 0) return "Revisa la hora: usa el formato HH:MM.";
   if (m.indexOf("incidente_invalido") >= 0) return "Elige el tipo de incidente y descríbelo con al menos 10 caracteres (máximo 2000).";
   return msg;
 }

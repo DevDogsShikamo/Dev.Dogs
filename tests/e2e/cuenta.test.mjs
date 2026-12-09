@@ -24,7 +24,7 @@ after(async () => { await app?.stop() })
 
 // An independent walker with every document accepted: logging in lands on /app.
 async function walker() {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   const res = await u.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Ana Cuenta', p_negocio: 'Cuenta E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   assert.equal((await admin().from('aceptaciones').insert({ user_id: u.id, tipo: 'terminos_negocio', negocio_id: res.data, version: TERMINOS_NEGOCIO_VERSION })).error, null)

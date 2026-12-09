@@ -40,7 +40,8 @@ test('RV-6b: every sensitive value lives only in its side table and no address-l
   // its clients (address, phone, email): one side table, written only by its owner (negocio-identidad.test).
   // registro_legal keeps a snapshot of who accepted each document (email included) as legal proof; no API role reads it
   // (registro-legal.test). registro_legal_legible is its dashboard-only view.
-  const exempt = { invitaciones: ['email'], negocio_identidad: ['direccion', 'correo'], registro_legal: ['email'], registro_legal_legible: ['email'] }
+  // expedientes keeps the encrypted email of a deleted account as evidence, readable by no API role (auditoria-ataques ATK-19).
+  const exempt = { expedientes: ['correo_cifrado'], invitaciones: ['email'], negocio_identidad: ['direccion', 'correo'], registro_legal: ['email'], registro_legal_legible: ['email'] }
   assert.deepEqual(cols.filter((x) => !(exempt[x.t] ?? []).includes(x.c) && /direcc|address|calle|barrio|ciudad|email|correo/i.test(x.c)), [])
   assert.deepEqual(sorted(cols.filter((x) => x.t === 'profiles').map((x) => x.c)),
     ['baja_at', 'created_at', 'horario', 'id', 'negocio_id', 'nombre', 'rol', 'vacaciones', 'verificado', 'verificado_at', 'verificado_por'])

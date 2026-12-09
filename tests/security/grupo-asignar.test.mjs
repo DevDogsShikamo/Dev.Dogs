@@ -77,9 +77,8 @@ test('OFFICE can no longer update groups directly (policy "grupos write office" 
     assert.equal(await cuidador(), u.WALKER_CO, 'office rewrote the group through the table')
   }))
 
-test('OWNER still edits groups directly (policy "grupos write owner" untouched)', () =>
+test('OWNER edits groups only through the RPCs: direct updates are revoked (20261208140001)', () =>
   keeping(async () => {
     const res = await (await as('OWNER')).from('grupos').update({ nombre: 'G1 renombrado' }).eq('id', g1).select('nombre')
-    assert.equal(res.error, null)
-    assert.deepEqual(res.data, [{ nombre: 'G1 renombrado' }])
+    assert.equal(res.error?.code, '42501', 'the owner rewrote a group through the table')
   }))

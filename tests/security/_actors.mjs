@@ -82,10 +82,12 @@ export function as(name) {
 
 // A throwaway confirmed auth user with a session and no profile. `drop()` deletes
 // it; profiles and negocios it owns cascade away with the auth row.
-export async function tempUser() {
+// verificado: an approved identity, which my_negocio() requires since 20261208130001; opt out to test the unverified flow.
+export async function tempUser({ verificado = true } = {}) {
   const name = `tmp-${randomUUID().slice(0, 8)}`
   const created = await admin().auth.admin.createUser({ email: email(name), password: password(name), email_confirm: true })
   ok(created, `create ${name}`)
+  if (verificado) aprobar(created.data.user.id)
   const client = createClient(cfg().url, cfg().publishableKey, quiet)
   ok(await client.auth.signInWithPassword({ email: email(name), password: password(name) }), `sign in ${name}`)
   return {

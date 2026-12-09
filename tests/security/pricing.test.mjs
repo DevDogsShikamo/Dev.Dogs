@@ -51,7 +51,7 @@ before(async () => {
   assert.equal(r.error, null, r.error?.message)
   const t = await db().from('tarifas').insert(rows.map((x) => ({ servicio_id: x.id, negocio_id: x.negocio_id, precio: x.precio, precio_mensual: x.precio_mensual })))
   assert.equal(t.error, null, t.error?.message)
-  const g = await db().from('grupos').insert({ id: gB, negocio_id: B, nombre: 'GB', servicio_id: paseoA, hora: '09:00' })
+  const g = await db().from('grupos').insert({ id: gB, negocio_id: B, nombre: 'GB', servicio_id: sid.foraneo, hora: '09:00' })
   assert.equal(g.error, null, g.error?.message)
 })
 after(cleanup)
@@ -83,7 +83,11 @@ test('reservar prices from the live catalogue, and a monthly service is not char
   await db().from('tarifas').update({ precio: 4500 }).eq('servicio_id', sid.bano)
   const client = await as('CLIENT')
   const per = await client.rpc('reservar', { p_perro: d2, p_servicio: sid.bano, p_grupo: null, p_fecha: day(4) })
+  // A monthly service is booked only under the dog's plan (20261208140001).
+  refused(await client.rpc('reservar', { p_perro: d2, p_servicio: sid.mensual, p_grupo: null, p_fecha: day(4) }), /plan_requerido/)
+  const plan = (await db().from('suscripciones').insert({ negocio_id: A, servicio_id: sid.mensual, perro_id: d2, dueno_id: u.CLIENT, estado: 'activa', precio_mensual: 1 }).select('id').single()).data
   const men = await client.rpc('reservar', { p_perro: d2, p_servicio: sid.mensual, p_grupo: null, p_fecha: day(4) })
+  await db().from('suscripciones').delete().eq('id', plan.id)
   assert.equal(per.error ?? men.error, null)
   assert.equal((await row(per.data)).precio_aplicado, 4500)
   const m = await row(men.data)

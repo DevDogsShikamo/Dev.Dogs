@@ -54,7 +54,7 @@ test('the log cannot be updated, deleted or truncated, even by the database owne
 const PROVISION = { p_rol: 'paseador', p_nombre: 'Ana Documento', p_politica: POLITICA_VERSION }
 
 test('an account cannot be created without a valid document and the current authorization', async () => {
-  const t = await tempUser()
+  const t = await tempUser({ verificado: false }) // a brand-new signup declares its document
   try {
     for (const [label, extra, msg] of [
       ['no document', { p_doc_tipo: '', p_doc_numero: '', p_doc_autorizacion: DOC.p_doc_autorizacion }, /documento_invalido/],
@@ -69,7 +69,7 @@ test('an account cannot be created without a valid document and the current auth
 })
 
 test('the document is stored encrypted, the person reads it back, and the log names who accepted', async () => {
-  const t = await tempUser()
+  const t = await tempUser({ verificado: false }) // a brand-new signup declares its document
   try {
     const res = await t.client.rpc('provision_negocio', { ...PROVISION, ...DOC, p_doc_numero: '1.012.345-678' })
     assert.equal(res.error, null, res.error?.message)

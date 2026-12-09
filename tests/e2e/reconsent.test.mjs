@@ -23,7 +23,7 @@ after(async () => { await app?.stop() })
 // A provisioned owner whose only consent record is the retired version (the business terms are accepted:
 // this suite is about the policy notice; tests/e2e/aceptaciones.test.mjs covers the terms gate).
 async function outdatedUser(p_rol) {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   const res = await u.client.rpc('provision_negocio', { p_rol, p_nombre: 'Ana Reconsent', p_negocio: 'Reconsent E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   assert.equal((await admin().from('consentimientos').delete().eq('user_id', u.id)).error, null)

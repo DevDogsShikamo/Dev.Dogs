@@ -19,7 +19,7 @@ const resultado = async (sesion, status, docs = [], vendor = duenoDe[sesion]) =>
 const estado = async (t) => (await t.client.rpc('mi_identidad')).data?.verificacion
 
 async function conDocumento(fn) {
-  const t = await tempUser()
+  const t = await tempUser({ verificado: false })
   try {
     assert.equal((await t.client.rpc('provision_negocio', PROVISION)).error, null)
     duenoDe[`ses-${t.id}`] = t.id
@@ -61,7 +61,7 @@ test('S2.8 an approved person only goes down on Declined; S1.4 a new session is 
 
 test('S2.9 an unknown session changes nothing; S1.3 an account without document cannot open one', async () => {
   assert.equal(await resultado('no-existe', 'Approved', ['1012345678'], '00000000-0000-4000-8000-000000000000'), null)
-  const t = await tempUser()
+  const t = await tempUser({ verificado: false })
   try { assert.match((await guardar(t.id, `ses-${t.id}`)).error?.message ?? '', /sin_documento/) } finally { await t.drop() }
 })
 

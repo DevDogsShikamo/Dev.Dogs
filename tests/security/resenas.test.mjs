@@ -277,7 +277,7 @@ test('catalog: the three functions are definer with an empty search_path; anon e
     { proname: 'resena_moderar', definer: true, pinned: true, anon: false, auth: true },
     { proname: 'resenas_publicas', definer: true, pinned: true, anon: true, auth: true },
   ])
-  assert.deepEqual(sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`).map((r) => r.proname), ['resenas_publicas'])
+  assert.deepEqual(sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`).map((r) => r.proname), ['auditoria_sello_publico', 'resenas_publicas'])
   const [t] = sql(`select c.relrowsecurity as rls,
       has_table_privilege('anon', c.oid, 'select,insert,update,delete') as anon,
       has_table_privilege('authenticated', c.oid, 'select') as sel,

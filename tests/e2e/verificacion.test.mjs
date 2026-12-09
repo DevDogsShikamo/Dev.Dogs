@@ -22,7 +22,7 @@ const path = (page) => new URL(page.url()).pathname
 
 // An independent walker with every document accepted and its identity document declared, not verified.
 async function walker() {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   const res = await u.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Ana Verifica', p_negocio: 'Verifica E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   assert.equal((await admin().from('aceptaciones').insert({ user_id: u.id, tipo: 'terminos_negocio', negocio_id: res.data, version: TERMINOS_NEGOCIO_VERSION })).error, null)
@@ -106,7 +106,7 @@ test('unverified: the chain ends on /verificar-documento; each step waits for it
 })
 
 test('without a document: step 2 asks for it (PPT accepted) and then offers to continue; "Cerrar sesión" leaves', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     assert.equal((await admin().from('profiles').insert({ id: u.id, negocio_id: ids.negocios.A, rol: 'paseador', nombre: 'Sin Documento' })).error, null)
     assert.equal((await admin().from('consentimientos').insert({ user_id: u.id, policy_version: POLITICA_VERSION })).error, null)

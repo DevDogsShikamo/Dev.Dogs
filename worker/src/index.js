@@ -184,4 +184,21 @@ export async function handle(request, env, fetchImpl = fetch) {
   return reply(201, JSON.stringify({ id, bytes: bytes.length }), { 'content-type': 'application/json' })
 }
 
-export default { fetch: (request, env) => handle(request, env) }
+// Daily copy of the audit seal (20261208180001) to sellos/<dia>.json, which an R2 bucket lock keeps from being
+// deleted or overwritten. An existing day is never replaced, so a rewritten seal cannot erase the first copy.
+export async function sellar(env, fetchImpl = fetch) {
+  const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/auditoria_sello_publico`, {
+    method: 'POST', body: '{}', headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+  })
+  if (!res.ok) throw new Error(`sello: supabase ${res.status}`)
+  const [sello] = await res.json()
+  if (!sello || !/^\d{4}-\d{2}-\d{2}$/.test(sello.dia) || !/^[0-9a-f]{64}$/.test(sello.hash)) throw new Error('sello: respuesta invalida')
+  const body = JSON.stringify({ dia: sello.dia, hash: sello.hash, copiado_at: new Date().toISOString() })
+  const put = await env.BUCKET.put(`sellos/${sello.dia}.json`, body, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/json' } })
+  return { dia: sello.dia, nuevo: put !== null }
+}
+
+export default {
+  fetch: (request, env) => handle(request, env),
+  scheduled: (event, env, ctx) => ctx.waitUntil(sellar(env)),
+}
