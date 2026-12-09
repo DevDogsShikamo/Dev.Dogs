@@ -229,10 +229,14 @@ function mount(el, inputs, on) {
     globalThis.__ddSesion().then(function (s) {
       var uid = s.uid;
       if (!uid) return;
-      // Horario laboral + vacaciones → disponibilidad y bloques de descanso.
-      supa.from("profiles").select("horario,vacaciones").eq("id", uid).single().then(function (pr) {
+      // Horario laboral (del paseador) + días sin servicio (del negocio: negocios.cierres) → disponibilidad y descansos.
+      Promise.all([
+        supa.from("profiles").select("horario").eq("id", uid).single(),
+        s.negocioId ? supa.from("negocios").select("cierres").eq("id", s.negocioId).single() : Promise.resolve({ data: null })
+      ]).then(function (res) {
+        var pr = res[0];
         var horario = (pr.data && pr.data.horario) || {};
-        var vacas = (pr.data && pr.data.vacaciones) || [];
+        var vacas = (res[1].data && res[1].data.cierres) || [];
         if (on.vacas) on.vacas(vacas);
         if (view !== "mes") {
           if (on.descansos) on.descansos(buildDescansos(cols, vacas));

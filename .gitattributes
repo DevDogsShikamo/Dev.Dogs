@@ -1,0 +1,2 @@
+# Vendored MapLibre files: must stay byte-identical to node_modules/maplibre-gl/dist (tests/client/mapa.test.mjs)
+public/map/** -text

@@ -8,7 +8,7 @@ import { extname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { loadConfig } from '../security/_env.mjs'
-import { admin } from '../security/_actors.mjs'
+import { admin, aprobar } from '../security/_actors.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const MUTEN = fileURLToPath(new URL('../../node_modules/@muten/core/dist/bin/muten.js', import.meta.url))
@@ -125,6 +125,34 @@ export async function acceptPolicy(page) {
   await policyDoc(page).waitFor({ state: 'detached' })
   return version
 }
+
+// Identity document of every new account (20261125100002_identidad_persona.sql): type, number and the authorization,
+// asked by signup, /unirse and /completar-registro. Call it BEFORE any "disabled until X" assertion, so X is the only
+// thing missing. The authorization is a toggle: one click ticks it.
+export async function fillDocument(page, { tipo = 'CC', numero = '1012345678' } = {}) {
+  await page.getByLabel('Tipo de documento', { exact: true }).selectOption(tipo)
+  await page.getByLabel('Número de documento', { exact: true }).fill(numero)
+  await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+}
+// The signed-in browser's own identity row (identidad_personas is not readable by the service role).
+export const myIdentity = (page) => page.evaluate(() => globalThis.__supa.rpc('mi_identidad').then((r) => r.data))
+
+// Mandatory verification (20261201100002_documento_unico.sql): an account created in the browser ends the guard chain on
+// /verificar-documento (the three-step verification page) until Didit approves it. This approves it in the database and reloads: the
+// page re-reads the state, its guard turns false and the chain goes on to the portal. Returns the user id and the identity row as declared (approving gives the account a fresh number).
+export async function approveHere(page) {
+  await page.waitForURL('**/verificar-documento', { timeout: 60_000 })
+  await page.getByText('Paso 1 de 3').waitFor({ timeout: 30_000 }) // the three-step verification page (SDD-6)
+  const id = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k)))).user.id)
+  const identity = await myIdentity(page)
+  aprobar(id)
+  await page.reload()
+  return { id, identity }
+}
+
+// Policy-change notice (20261126100001_politica_cambios.sql): a bar in the shell, not a gate. The Didit bar shares
+// the dd-polbar class, so the policy one is told apart by dd-idbar.
+export const policyBar = (page) => page.locator('.dd-polbar:not(.dd-idbar)')
 
 // Acceptance gate (/aceptar-condiciones): the role notice (client) or the Términos para negocios (owner) opens
 // in the same modal, and "Entiendo y acepto" unlocks once the document is read to the end (a document that

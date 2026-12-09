@@ -1,7 +1,6 @@
 screen empresa
 use cop from "~/lib/money.ts"
-use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, coduenioAgregar, coduenioQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, paseadorVerificar, negocioRenombrar, notificacionLeer, notificacionesLeerTodas, notificacionesVerMas from "~/lib/data.ts"
-use exportarMesCSV, exportarMesExcel from "~/lib/export.ts"
+use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, coduenioAgregar, coduenioQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, paseadorVerificar, negocioRenombrar, zonaAgregar, zonaQuitar, vacacionAgregar, vacacionQuitar from "~/lib/data.ts"
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use tipoLabel from "~/lib/svc.ts"
@@ -38,10 +37,6 @@ entity PolSec { clave text  titulo text  texto text }
 entity PolMeta { version text  fecha text }
 entity PolEdit { clave text  titulo text  texto text  req bool }
 # Reportes by month (ReportesBridge): the months to pick and the summary of the picked one per service.
-entity MesOpcion { id text  mes text  label text }
-entity MesServicio { servicio text  realizado number  cobrado number  pendiente number }
-# A notification of the business (NotificacionesBridge): label and destino (the section that handles it) by tipo.
-entity Notif { id text  tipo text  label text  resumen text  cuando text  leida bool  destino text }
 
 # Portal EMPRESA — panel a nivel negocio: agrega sobre muchos paseadores y clientes.
 # Reutiliza la estética .dd-* del panel del paseador. Datos: EmpresaBridge (una vez
@@ -103,15 +98,11 @@ state {
   lhay    = false : bool
   lcargado = false : bool
   # The review whose rejection cause the owner is choosing.
-  rechazoId = "" : text
   # Business policies editor (owner only; not persisted): one row per section.
   pol      = [] : list<PolEdit>
   polVer   = "" : text
   polFecha = "" : text
   # Reportes: picked month ("YYYY-MM"; empty until ReportesBridge lists the months = the current one).
-  meses   = [] : list<MesOpcion>
-  repMes  = "" : text
-  mesServ = [] : list<MesServicio>
   # Monthly plans (owner or finance office): the activation form and the plan whose cancellation is being asked.
   planForm   = false : bool
   planPerro  = "" : text
@@ -122,14 +113,16 @@ state {
   salirNeg = false : bool
   conf     = "" : text
   confId   = "" : text
+  # Servicios: the zone being typed (negocios.zonas, owner only).
+  znueva   = "" : text
+  # Agenda: days the business does not work (negocios.cierres, owner only).
+  cdesde   = "" : text
+  chasta   = "" : text
+  cnota    = "" : text
   # Agenda: weeks from today (0 = today and the next 6 days) and the range the bridge shows.
   semana   = 0 : number
   rango    = "" : text
   # Notificaciones (bell on Inicio).
-  notifs       = [] : list<Notif>
-  notifMas     = false : bool
-  notifSinLeer = 0 : number
-  notifOpen    = false : bool
   # Rename of the business (owner, Perfil): the draft and whether the editor is open.
   renNombre = "" : text
   renForm   = false : bool
@@ -145,7 +138,9 @@ action semHoy mutates semana { semana.set(0) }
 action rangoSet(t: text) mutates rango { rango.set(t) }
 get confInv = conf == "inv" ? confId : ""
 # Logout: limpia el cache del negocio (dispositivo compartido) y cierra sesión.
-action salir { catalogo.limpiar()  servicios.limpiar()  empresa.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
+# The month ReportesBridge reads (a Custom input takes a page name, not a store path).
+get repMes = reportes.repMes
+action salir { propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  catalogo.limpiar()  servicios.limpiar()  empresa.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
 # ---- Incidents: the owner and office report on any dog of the business, without a walk ----
 get incError = incPerro == "" ? "Elige el perro." : (incTipo == "" ? "Elige el tipo de incidente." : (incTexto.length < 10 ? "Describe lo que pasó con al menos 10 caracteres." : (incTexto.length > 2000 ? "Máximo 2000 caracteres." : "")))
 action incAbrir mutates incForm, incPerro, incTipo, incTexto { incPerro.set("")  incTipo.set("")  incTexto.set("")  incForm.set(true) }
@@ -185,6 +180,10 @@ action servicioGuardar(s: ServicioDraft) mutates sform {
   sform.set(false)
 }
 action servicioBorrar mutates conf { servicios.servicioDel(confId)  servicioEliminar(confId)  conf.set("") }
+action zonaAdd mutates znueva { zonaAgregar(znueva)  znueva.set("") }
+action zonaDel mutates conf { zonaQuitar(confId)  conf.set("") }
+action cierreAdd mutates cdesde, chasta, cnota { calendario.vacaAddLocal(cdesde, chasta, cnota)  vacacionAgregar(cdesde, chasta, cnota)  cdesde.set("")  chasta.set("")  cnota.set("") }
+action cierreDel mutates conf { calendario.vacaDelLocal(confId)  vacacionQuitar(confId)  conf.set("") }
 
 # ---- Catálogo de perros (ABM del jefe) ----
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
@@ -287,17 +286,6 @@ action presElegir(cid: text) mutates presAsig { empresa.sinAsignarDel(presAsig) 
 action cobrar(id: text) { empresa.cobroDel(id)  cobroMarcar(id) }
 
 # ---- Reportes by month + export of its charges (CSV / Excel) ----
-action mesesCargar(rows: list<MesOpcion>) mutates meses, repMes {
-  meses.set(rows)
-  if repMes == "" and rows.length > 0 { repMes.set(rows.at(0).mes) }
-}
-action mesSet(m: text) mutates repMes { repMes.set(m) }
-action mesServSet(rows: list<MesServicio>) mutates mesServ { mesServ.set(rows) }
-get mesRealizado = mesServ.sum by realizado
-get mesCobrado   = mesServ.sum by cobrado
-get mesPendiente = mesServ.sum by pendiente
-action mesCSV { exportarMesCSV(repMes) }
-action mesXLS { exportarMesExcel(repMes) }
 
 # ---- Monthly plans: activate (dog + monthly service) and cancel with an in-page confirmation ----
 action planAbrir mutates planForm, planPerro, planSvc { planPerro.set("")  planSvc.set("")  planForm.set(true) }
@@ -315,47 +303,33 @@ action finanzasToggle(id: text, on: bool) { empresa.finanzasSet(id, on)  permiso
 # ---- Moderar una reseña (solo el dueño; optimista + RPC) ----
 # Rejecting needs one of the four fixed causes (ofensiva | datos_personales | no_relacionada | falsa_o_spam).
 action aprobar(id: text) { empresa.resenaSet(id, "aprobada")  resenaModerar(id, "aprobada", "") }
-action rechazoAbrir(id: text) mutates rechazoId { rechazoId.set(id) }
-action rechazoCerrar mutates rechazoId { rechazoId.set("") }
-action rechazar(id: text, motivo: text) mutates rechazoId { empresa.resenaSet(id, "rechazada")  resenaModerar(id, "rechazada", motivo)  rechazoId.set("") }
+action rechazar(id: text, motivo: text) { empresa.resenaSet(id, "rechazada")  resenaModerar(id, "rechazada", motivo)  reportes.rechazoCerrar() }
 
 # ---- Notificaciones: client bookings, cancellations, purchases, reviews, dogs and photo reports (NotificacionesBridge) ----
-action notifSet(rows: list<Notif>) mutates notifs { notifs.set(rows) }
-action notifMasSet(v: bool) mutates notifMas { notifMas.set(v) }
-action notifCount(n: number) mutates notifSinLeer { notifSinLeer.set(n) }
-action notifAbrir mutates notifOpen { notifOpen.set(true) }
-action notifCerrar mutates notifOpen { notifOpen.set(false) }
 # Tapping one marks it read (here at once, then on the server) and opens the section where it is handled; a
 # purchase opens Reportes only for who sees finances.
-action notifIr(nid: text, leida: bool, destino: text) mutates notifs, notifSinLeer, notifOpen, section, conf {
-  if not leida {
-    notifs.patch where id == nid with { leida: true }
-    notifSinLeer.set(notifSinLeer - 1)
-    notificacionLeer(nid)
-  }
-  notifOpen.set(false)
+action notifIr(nid: text, leida: bool, destino: text) mutates section, conf {
+  notif.leer(nid, leida)
   conf.set("")
   if destino == "reportes" and not auth.verFinanzas { section.set("dashboard") } else { section.set(destino) }
 }
-action notifTodas mutates notifs, notifSinLeer { notifs.patch where leida == false with { leida: true }  notifSinLeer.set(0)  notificacionesLeerTodas() }
-action notifVerMas { notificacionesVerMas() }
 
 Stack class("dd-app") {
 
   # Puente de datos del negocio (montado una vez).
   Custom PoliticaBridge on(secciones: polCargar, meta: polMeta)
   Custom Toast
-  Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
-  Custom ReportesBridge inputs(mes: @repMes) on(meses: mesesCargar, mesServicios: mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
+  Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
+  Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
   Custom PlanesBridge on(planes: planes.setPlanes)
   Custom SalidasBridge on(salidas: empresa.setSalidas, miembros: empresa.setMiembros)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
-  Custom NotificacionesBridge on(items: notifSet, mas: notifMasSet, sinLeer: notifCount)
+  Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer)
   # Agenda semanal multi-paseador (#5).
   Custom AgendaEmpresaBridge inputs(semana: @semana) on(rango: rangoSet, agendaDias: empresa.setAgendaDias, agenda: empresa.setAgenda, sinAsignar: empresa.setSinAsignar)
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos)
-  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica)
+  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
   # ---------- SIDEBAR (escritorio) ----------
   Sidebar class("dd-side") {
@@ -412,9 +386,9 @@ Stack class("dd-app") {
               Span "{initial(auth.userName)}" class("dd-ga")
               Stack { Span "Buen día 👋" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
             }
-            Button -> notifAbrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
+            Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
               Icon "lucide:bell"
-              when notifSinLeer > 0 { Span "{notifSinLeer}" class("dd-bell-badge") }
+              when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
             }
           }
           # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
@@ -695,6 +669,33 @@ Stack class("dd-app") {
               Button -> semSig class("dd-cal-navbtn") aria(label: "Semana siguiente") { Icon "lucide:chevron-right" }
             }
           }
+          ProponerServicio()
+          # Days the whole business does not work (owner): their walks are cancelled and nobody can book them.
+          # A walker who misses a day is covered by assigning another walker to the outing.
+          when auth.isOwner {
+            Stack class("dd-agrp") aria(role: "group", label: "Días sin servicio") {
+              Span "Días sin servicio" class("dd-agrp-h")
+              Text "Los paseos de esos días se cancelan y nadie puede reservarlos. Si falta un paseador, asigna otro a su salida." class("dd-cli-hint")
+              Stack class("dd-va-list") {
+                each calendario.vacas as v {
+                  Stack class("dd-cli-paseo") {
+                    Stack class("dd-va-item") {
+                      Icon "lucide:calendar-off"
+                      Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
+                      Button -> pedir("cierre", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
+                    }
+                    when conf == "cierre" and confId == v.desde { Confirmar(texto: "¿Quitar estos días sin servicio? Los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: cierreDel, onNo: confNo) }
+                  }
+                }
+              }
+              Stack class("dd-grow") {
+                Stack class("dd-gcol") { Span "Desde" class("dd-hor-lbl")  Date bind(cdesde) class("dd-in") }
+                Stack class("dd-gcol") { Span "Hasta" class("dd-hor-lbl")  Date bind(chasta) class("dd-in") }
+              }
+              SearchField bind(cnota) "Motivo (opcional), p. ej. Festivo" class("dd-in") aria(label: "Motivo")
+              Button -> cierreAdd class("dd-cat-add") disabled when cdesde == "" or chasta == "" or chasta < cdesde { Icon "lucide:plus"  Span "Agregar días sin servicio" }
+            }
+          }
           # Bookings without an outing nobody runs yet (bath, daycare...): assign a walker.
           when empresa.sinAsignar.length > 0 {
             Stack class("dd-agrp") {
@@ -761,54 +762,7 @@ Stack class("dd-app") {
         Stack class("dd-sec") {
           Stack class("dd-cat-head") { Title "Reportes" h2 }
           # The picked month: finished chargeable services, monthly charges included.
-          Stack class("dd-gsvc") aria(role: "group", label: "Mes del reporte") {
-            each meses as m { Button "{m.label}" -> mesSet(m.mes) class("dd-gchip") class("on" when repMes == m.mes) }
-          }
-          Stack class("dd-emp-kpis") {
-            Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:wallet"        Span "{cop(mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
-            Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:circle-check"  Span "{cop(mesCobrado)}" class("v")    Span "Cobrado" class("l") }
-            Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:clock"         Span "{cop(mesPendiente)}" class("v")  Span "Pendiente" class("l") }
-          }
-          Span "Por servicio" class("dd-emp-lbl")
-          when mesServ.length == 0 { Text "Sin servicios realizados en este mes." class("dd-cli-empty") }
-          Stack class("dd-cat-list") {
-            each mesServ as ms {
-              Stack class("dd-cat-item") {
-                Stack class("dd-sv-ic") { Icon "lucide:tag" }
-                Stack class("dd-cat-info") {
-                  Stack class("nmline") { Span "{ms.servicio}" class("nm") }
-                  Span "Cobrado {cop(ms.cobrado)} · pendiente {cop(ms.pendiente)}" class("meta")
-                }
-                Span "{cop(ms.realizado)}" class("dd-rep-monto")
-              }
-            }
-          }
-          Stack class("dd-rep-export") aria(role: "group", label: "Exportar mes") {
-            Span "Exportar mes" class("dd-emp-lbl")
-            Stack class("dd-fac-actions") {
-              Button -> mesCSV class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
-              Button -> mesXLS class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
-            }
-            Text "Este documento no es una factura electrónica." class("dd-fac-legal")
-          }
-          # Pendientes de cobro (paseos realizados sin cobrar) — el jefe marca cobrado.
-          Span "Pendientes de cobro · {cop(empresa.pendienteTotal)}" class("dd-emp-lbl")
-          when empresa.nPendientes == 0 { Text "Todo al día — nada por cobrar." class("dd-cli-empty") }
-          Stack class("dd-cat-list") {
-            each empresa.pendientes as pe {
-              Stack class("dd-cat-item") {
-                Stack class("dd-sv-ic") { Icon "lucide:wallet" }
-                Stack class("dd-cat-info") {
-                  Stack class("nmline") { Span "{pe.perro}" class("nm")  Span "{pe.servicio}" class("cd") }
-                  Span "{pe.fecha} · {cop(pe.monto)}" class("meta")
-                }
-                Stack class("acts") {
-                  Button "Cobrado" -> cobrar(pe.id) class("dd-cat-add dd-cobrar-btn")
-                }
-              }
-            }
-          }
-
+          ReportesMes(onCobrar: cobrar)
           # Monthly plans: a fixed monthly charge per dog (mensualidades_generar, on the 1st of each month).
           Stack class("dd-cat-head") {
             Span "Planes mensuales" class("dd-emp-lbl")
@@ -848,8 +802,6 @@ Stack class("dd-app") {
             }
           }
 
-          Stack class("dd-rep-card") { Chart @empresa.ingresosDia "Ingresos por día (7d)" kind(bar) x(dia) y(monto) }
-          Stack class("dd-rep-card") { Chart @empresa.topServicios "Top servicios (30d)" kind(donut) x(servicio) y(monto) }
           Span "Por paseador (30d)" class("dd-emp-lbl")
           Stack class("dd-cat-list") {
             each empresa.porPaseador as pp {
@@ -868,46 +820,7 @@ Stack class("dd-app") {
 
       # ==== RESEÑAS (el jefe aprueba o rechaza antes de que sean públicas) ====
       when section == "resenas" and auth.isOwner {
-        Stack class("dd-sec") {
-          Stack class("dd-cat-head") { Title "Reseñas" h2 }
-          Text "Solo se publican las aprobadas cuyo autor aceptó mostrar su nombre." class("dd-cli-hint")
-          Text "Causas de rechazo: ofensiva o discriminatoria, contiene datos personales, no es sobre el servicio, o falsa o spam. Su autor ve la causa." class("dd-cli-hint")
-          Text "Solo puedes rechazar una reseña por estas causas; una opinión negativa no es causa de rechazo." class("dd-cli-hint")
-          when empresa.nResenas == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:star" }  Title "Sin reseñas" h2  Text "Tus clientes pueden dejar una reseña después de un servicio finalizado." }
-          }
-          Stack class("dd-cat-list") {
-            each empresa.resenas as r {
-              Stack class("dd-cli-paseo") {
-                Stack class("dd-cat-item") {
-                  Stack class("dd-sv-ic") { Icon "lucide:star" }
-                  Stack class("dd-cat-info") {
-                    Stack class("nmline") { Span "{r.autor} · {r.rating} de 5" class("nm")  Span "{estadoLabel(r.estado)}" class("cd") }
-                    Span "{r.texto}" class("dd-rs-txt")
-                    when not r.publicar { Span "Sin permiso para publicar su nombre" class("obs") }
-                  }
-                  Stack class("acts") {
-                    when r.estado != "aprobada" { Button "Aprobar" -> aprobar(r.id) class("dd-cat-add") }
-                    when r.estado != "rechazada" { Button "Rechazar" -> rechazoAbrir(r.id) class("dd-cat-icon dd-danger") }
-                  }
-                }
-                # The cause is mandatory and fixed: the business cannot reject a review only for being negative.
-                when rechazoId == r.id {
-                  Stack class("dd-cat-item") aria(role: "group", label: "Causa del rechazo") {
-                    Span "¿Por qué la rechazas?" class("dd-hor-lbl")
-                    Stack class("dd-gsvc") {
-                      Button "Ofensiva o discriminatoria" -> rechazar(r.id, "ofensiva") class("dd-gchip")
-                      Button "Contiene datos personales" -> rechazar(r.id, "datos_personales") class("dd-gchip")
-                      Button "No es sobre el servicio" -> rechazar(r.id, "no_relacionada") class("dd-gchip")
-                      Button "Falsa o spam" -> rechazar(r.id, "falsa_o_spam") class("dd-gchip")
-                      Button "Cancelar" -> rechazoCerrar class("dd-gchip")
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+        Stack class("dd-sec") { ResenasMod(onAprobar: aprobar, onRechazar: rechazar) }
       }
 
       # ==== INCIDENTES (Ley 2480 arts. 15-16): what walkers and the office reported; the dog owners see them too ====
@@ -1056,6 +969,22 @@ Stack class("dd-app") {
           Stack class("dd-cat-head") {
             Title "Servicios" h2
             Button -> servicioNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
+          }
+          # Zones where the business works: the chips a salida picks (same block as the independent walker's).
+          Span "Zonas donde trabajas" class("dd-hor-lbl")
+          Stack class("dd-zn-list") {
+            each servicios.zonas as z {
+              Stack class("dd-zn-chip") {
+                Span "{z}"
+                Button -> pedir("zona", z) class("dd-zn-x") aria(label: "Quitar zona") { Icon "lucide:x" }
+              }
+            }
+            when servicios.zonas.length == 0 { Span "Sin zonas definidas todavía" class("dd-zn-empty") }
+          }
+          when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
+          Stack class("dd-zn-add") {
+            SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" on(enter: zonaAdd)
+            Button -> zonaAdd class("dd-cat-add") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
           }
           when servicios.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:tag" }  Title "Sin servicios" h2  Text "Crea tu oferta: paseo, guardería, baño, corte de garras…" }
@@ -1211,51 +1140,17 @@ Stack class("dd-app") {
             }
           }
 
-          Stack class("dd-pf-list") { Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") } }
+          Stack class("dd-pf-list") {
+            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
+            Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
+          }
           when auth.isGestion { SalirNegocio(abierto: salirNeg, onPedir: salirNegPedir, onSi: salirNegSi, onNo: salirNegNo) }
           Button -> salir class("dd-pf-logout") { Icon "lucide:log-out"  Span "Cerrar sesión" }
         }
       }
 
       # ---- Panel: notificaciones del negocio (newest first; unread marked) ----
-      when notifOpen {
-        Stack class("dd-cal-scrim") {
-          Stack class("dd-cal-scrimbg") on(click: notifCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
-            Stack class("dd-cat-formhead") {
-              Title "Notificaciones" h3
-              Button -> notifCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
-            }
-            when notifSinLeer > 0 { Button "Marcar todas como leídas" -> notifTodas class("dd-gchip dd-notif-todas") }
-            when notifs.length == 0 {
-              Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin notificaciones por ahora." }
-            }
-            Stack class("dd-cat-list") {
-              each notifs as n {
-                Button -> notifIr(n.id, n.leida, n.destino) class("dd-notif") class("dd-notif-nueva" when not n.leida) {
-                  Stack class("dd-notif-ic") {
-                    match n.tipo {
-                      reserva      -> Icon "lucide:calendar-plus"
-                      compra       -> Icon "lucide:shopping-bag"
-                      cancelacion  -> Icon "lucide:calendar-x"
-                      resena       -> Icon "lucide:star"
-                      perro_nuevo  -> Icon "lucide:dog"
-                      foto_reporte -> Icon "lucide:image-off"
-                    }
-                  }
-                  Stack class("dd-cat-info") {
-                    Span "{n.label}" class("nm")
-                    Span "{n.resumen}" class("meta")
-                    Span "{n.cuando}" class("meta")
-                  }
-                }
-              }
-            }
-            when notifMas { Button "Ver más" -> notifVerMas class("dd-cat-add dd-ver-mas") }
-          }
-        }
-      }
-
+      when notif.abierto { NotifPanel(onIr: notifIr) }
       # ---- Modal: editar salario ----
       when salForm {
         Stack class("dd-cal-scrim") {

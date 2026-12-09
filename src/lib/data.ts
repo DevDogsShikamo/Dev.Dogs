@@ -31,10 +31,26 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("perro_con_historial") >= 0) return "Para dar de baja a este perro, pídeselo al negocio.";
   if (m.indexOf("motivo_invalido") >= 0) return "Elige una de las causas de rechazo.";
   if (m.indexOf("plan_existente") >= 0) return "Ese perro ya tiene un plan mensual activo de ese servicio.";
+  if (m.indexOf("salida_pendiente") >= 0) return "Antes de salir del negocio paga lo que debes y espera a que termine cualquier paseo en curso.";
   if (m.indexOf("dueno_no_puede_salir") >= 0) return "Eres el dueño del negocio: no puedes salir de él.";
   if (m.indexOf("dueno_invalido") >= 0) return "Esa persona no es cliente de tu negocio.";
   if (m.indexOf("perro_invalido") >= 0) return "Revisa los datos del perro: el nombre es obligatorio (máximo 80 caracteres) y las indicaciones admiten hasta 1000.";
   if (m.indexOf("recogida_invalida") >= 0) return "El punto de recogida no es válido: vuelve a usar tu ubicación (la nota admite hasta 120 caracteres).";
+  if (m.indexOf("propuesta_duplicada") >= 0) return "Ya enviaste esa misma propuesta y el cliente aún no responde.";
+  if (m.indexOf("propuesta_vencida") >= 0) return "Esa propuesta ya venció: la fecha pasó.";
+  if (m.indexOf("propuesta_respondida") >= 0) return "Esa propuesta ya fue respondida.";
+  if (m.indexOf("perro_sin_dueno") >= 0) return "Ese perro no tiene dueño registrado: no hay a quién enviarle la propuesta.";
+  if (m.indexOf("requiere_aprobacion") >= 0) return "Ese cambio lo debe aprobar el dueño del perro.";
+  if (m.indexOf("negocio_cerrado") >= 0) return "Ese día el negocio no presta servicio: elige otra fecha.";
+  if (m.indexOf("cierre_solapado") >= 0) return "Ya hay días sin servicio en esas fechas: quítalos o elige otras.";
+  if (m.indexOf("rango_invalido") >= 0) return "Revisa las fechas: desde hoy, la final igual o posterior a la inicial y menos de un año.";
+  if (m.indexOf("dueno_soporte") >= 0) return "Eres dueño de un negocio: para cerrar tu cuenta escríbenos con una solicitud de Supresión.";
+  if (m.indexOf("cuenta_pendiente") >= 0) return "Antes de eliminar tu cuenta deja todo al día: revisa la lista de pendientes en esta sección.";
+  if (m.indexOf("plan_invalido") >= 0) return "Ese plan ya no está activo.";
+  if (m.indexOf("plan_requerido") >= 0) return "Ese servicio es mensual: tu perro necesita un plan activo para esa fecha. Pídeselo a tu negocio.";
+  if (m.indexOf("reserva_duplicada") >= 0) return "Tu perro ya tiene esa misma reserva ese día.";
+  if (m.indexOf("cuidador_invalido") >= 0) return "Esa persona no trabaja en tu negocio.";
+  if (m.indexOf("hora_invalida") >= 0) return "Revisa la hora: usa el formato HH:MM.";
   if (m.indexOf("incidente_invalido") >= 0) return "Elige el tipo de incidente y descríbelo con al menos 10 caracteres (máximo 2000).";
   return msg;
 }
@@ -172,6 +188,27 @@ export function miembroBaja(userId: string): void {
   supa.rpc("miembro_dar_de_baja", { p_usuario: userId })
     .then(done("No se pudo dar de baja", function () { toast("Listo: ya no tiene acceso a tu negocio. Su historial se conserva."); refresh(); }));
 }
+// Account deletion (cuenta_eliminar): only from a clean account (cuenta_pendientes); a business owner goes through
+// support. Accepted, the account is deactivated for 30 days and every session closes (signOut defaults to scope global).
+export function cuentaEliminar(): void {
+  supa.rpc("cuenta_eliminar").then(function (res) {
+    if (res.error) { toast(errMsg(res.error, "No se pudo eliminar la cuenta")); refresh(); return; }
+    toast("Tu cuenta se eliminará en 30 días. Si vuelves a entrar antes, la recuperas.");
+    signOut();
+  });
+}
+// The client ends his own monthly plan: it runs to the end of the month already charged (payments are in advance).
+export function clientePlanCancelar(id: string): void {
+  if (!id) return;
+  supa.rpc("cliente_plan_cancelar", { p_plan: id })
+    .then(done("No se pudo cancelar el plan", function () { toast("Plan cancelado: sigue hasta fin de mes y no se renueva."); refresh(); }));
+}
+// The client takes his dog out of a fixed outing; its next walks are removed and the business is notified.
+export function clienteSalidaRetirar(grupo: string, perro: string): void {
+  if (!grupo || !perro) return;
+  supa.rpc("cliente_salida_retirar", { p_grupo: grupo, p_perro: perro })
+    .then(done("No se pudo retirar de la salida", function () { toast("Listo: tu perro salió de esa salida fija."); refresh(); }));
+}
 // The signed-in walker, office employee or client leaves its business; then the session ends (device purged).
 export function miembroSalir(): void {
   supa.rpc("miembro_salir").then(function (res) {
@@ -244,7 +281,7 @@ export function zonaAgregar(nombre: string): void {
     supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
       const zonas: string[] = ((res.data && (res.data as { zonas?: string[] }).zonas) || []).slice();
       if (zonas.indexOf(nombre) < 0) zonas.push(nombre);
-      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas"));
+      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas", refresh));
     });
   });
 }
@@ -255,7 +292,7 @@ export function zonaQuitar(nombre: string): void {
     const neg = s.negocioId;
     supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
       const zonas: string[] = ((res.data && (res.data as { zonas?: string[] }).zonas) || []).filter(function (z) { return z !== nombre; });
-      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas"));
+      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas", refresh));
     });
   });
 }
@@ -296,17 +333,24 @@ export function grupoEliminar(id: string): void {
   supa.rpc("grupo_eliminar", { p_grupo: id }).then(done("No se pudo eliminar la salida", refresh));
 }
 
-// A dog joins a group (or changes its days): d1..d7 = Monday..Sunday; all seven = every day. The server creates
-// the walks of the next 57 days and returns how many dates it left out because the walker already had 8 dogs.
+// A dog joins a group (or changes its days): d1..d7 = Monday..Sunday; all seven = every day.
+// Joining a fixed outing (or changing its weekdays) and moving a dog to another outing go to the client as a proposal
+// he approves (propuesta_crear, TASK-030 D3); a dog with no owner is applied at once.
+function propuestaHecha(errMsgTxt: string) {
+  return function (res: { error?: unknown; data?: unknown }): void {
+    if (res.error) { toast(errMsg(res.error, errMsgTxt)); refresh(); return; }
+    const estado = (res.data as { estado?: string } | null)?.estado;
+    toast(estado === "aplicada" ? "Listo." : "Enviado al cliente: el cambio se hace cuando lo apruebe.");
+    refresh();
+  };
+}
+
 export function grupoAgregarPerro(grupo: string, perro: string, d1: boolean, d2: boolean, d3: boolean, d4: boolean, d5: boolean, d6: boolean, d7: boolean): void {
   if (!grupo || !perro) { toast("Elige el perro"); return; }
   const dias = [d1, d2, d3, d4, d5, d6, d7].map(function (on, i) { return on ? i + 1 : 0; }).filter(Boolean);
   if (!dias.length) { toast("Elige al menos un día"); return; }
-  supa.rpc("grupo_agregar_perro", { p_grupo: grupo, p_perro: perro, p_dias: dias.length === 7 ? null : dias }).then(function (res) {
-    if (res.error) { toast(errMsg(res.error, "No se pudo agregar el perro a la salida")); refresh(); return; }
-    if (Number(res.data) > 0) toast("El perro quedó en la salida, pero " + res.data + " día(s) no se agendaron: el paseador ya tiene 8 perros a esa hora.");
-    refresh();
-  });
+  supa.rpc("propuesta_crear", { p_tipo: "salida", p_perro: perro, p_grupo: grupo, p_dias: dias.length === 7 ? null : dias })
+    .then(propuestaHecha("No se pudo agregar el perro a la salida"));
 }
 
 // The dog leaves the group: its future walks of that group are deleted.
@@ -327,7 +371,7 @@ export function prestacionTomar(id: string): void {
 // Mover un perro a otro grupo: modo 'siempre' (membresía recurrente + regenera)
 // o 'hoy' (solo esa fecha).
 export function moverPerro(perro: string, grupo: string, modo: string, fecha: string): void {
-  supa.rpc("mover_perro", { p_perro: perro, p_grupo: grupo, p_modo: modo, p_fecha: fecha }).then(done("No se pudo mover el perro", refresh));
+  supa.rpc("propuesta_crear", { p_tipo: "mover", p_perro: perro, p_grupo: grupo, p_modo: modo, p_fecha: fecha }).then(propuestaHecha("No se pudo mover el perro"));
 }
 
 // Cambiar la hora de un grupo entero (arrastrarlo a otra franja).
@@ -335,31 +379,15 @@ export function grupoSetHora(grupo: string, hora: string, fecha: string): void {
   supa.rpc("grupo_set_hora", { p_grupo: grupo, p_hora: hora, p_fecha: fecha }).then(done("No se pudo cambiar la hora", refresh));
 }
 
-// ---- Vacaciones / descansos del paseador (profiles.vacaciones jsonb) ------
-type Vaca = { desde: string; hasta: string; nota?: string };
-
+// ---- Días sin servicio del negocio (negocios.cierres): el dueño de una empresa o el paseador independiente ------
+// Cancelan los paseos editables de esos días y bloquean reservas; quitar uno los devuelve (negocio_cierre_*).
 export function vacacionAgregar(desde: string, hasta: string, nota: string): void {
   if (!desde || !hasta) return;
-  supa.auth.getUser().then(function (u) {
-    const uid = u.data.user && u.data.user.id;
-    if (!uid) return;
-    supa.from("profiles").select("vacaciones").eq("id", uid).single().then(function (res) {
-      const v: Vaca[] = ((res.data && (res.data as { vacaciones?: Vaca[] }).vacaciones) || []).slice();
-      v.push({ desde: desde, hasta: (hasta < desde ? desde : hasta), nota: nota || "" });
-      supa.from("profiles").update({ vacaciones: v }).eq("id", uid).then(done("No se pudo agregar el descanso", refresh));
-    });
-  });
+  supa.rpc("negocio_cierre_agregar", { p_desde: desde, p_hasta: hasta, p_nota: nota || "" }).then(done("No se pudo agregar el descanso", refresh));
 }
 
 export function vacacionQuitar(desde: string): void {
-  supa.auth.getUser().then(function (u) {
-    const uid = u.data.user && u.data.user.id;
-    if (!uid) return;
-    supa.from("profiles").select("vacaciones").eq("id", uid).single().then(function (res) {
-      const v: Vaca[] = ((res.data && (res.data as { vacaciones?: Vaca[] }).vacaciones) || []).filter(function (x) { return x.desde !== desde; });
-      supa.from("profiles").update({ vacaciones: v }).eq("id", uid).then(done("No se pudo quitar el descanso", refresh));
-    });
-  });
+  supa.rpc("negocio_cierre_quitar", { p_desde: desde }).then(done("No se pudo quitar el descanso", refresh));
 }
 
 // ---- Horario laboral del paseador (profiles.horario jsonb) ----------------
@@ -479,7 +507,7 @@ export function invitacionQuitar(id: string): void {
 // oficina, y el cuidador debe ser paseador del negocio o el dueño. The group's future programado walks get the
 // new walker too; if one of them would give him a ninth dog the whole change is refused (paseador_lleno).
 export function grupoAsignar(grupoId: string, cuidadorId: string): void {
-  supa.rpc("grupo_asignar", { p_grupo: grupoId, p_cuidador: cuidadorId || null }).then(done("No se pudo asignar el paseador"));
+  supa.rpc("grupo_asignar", { p_grupo: grupoId, p_cuidador: cuidadorId || null }).then(done("No se pudo asignar el paseador", refresh));
 }
 
 // ---- Cobros (empresa/jefe): marcar una prestación como cobrada (optimista) ----
@@ -545,7 +573,7 @@ export function miPerroActualizar(id: string, p: PerroInput): void {
 // cliente y el servicio de su negocio) saca tipo, cuidador, hora y precio del catálogo/salida.
 function reservar(perroId: string, servicioId: string, grupoId: string, fecha: string, errMsg: string): void {
   if (!perroId || !fecha) { toast("Elige perro y fecha"); return; }
-  supa.rpc("reservar", { p_perro: perroId, p_servicio: servicioId || null, p_grupo: grupoId || null, p_fecha: fecha }).then(done(errMsg, refresh));
+  supa.rpc("reservar", { p_perro: perroId, p_servicio: servicioId || null, p_grupo: grupoId || null, p_fecha: fecha }).then(done(errMsg, function () { toast("Reserva confirmada."); refresh(); }));
 }
 
 // Acopla su perro a una salida de paseo (el servicio es el de la salida).
@@ -688,6 +716,39 @@ export function miNombreGuardar(nombre: string): void {
   });
 }
 
+// Identity verification (option A, never blocks): didit-sesion opens a Didit session and returns its URL.
+const DIDIT_ERR: Record<string, string> = {
+  sin_documento: "Tu cuenta no tiene documento registrado.",
+  ya_verificado: "Tu documento ya está verificado.",
+  en_curso: "Ya abriste una verificación hace unos minutos. Termínala o intenta de nuevo en un rato.",
+  didit_no_disponible: "El servicio de verificación no responde. Intenta más tarde.",
+  soporte: "Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos.",
+  limite: "Llegaste al máximo de verificaciones por hoy. Intenta de nuevo mañana.",
+};
+// Mis datos: an account without a document (created before it was asked, or released by support) gives it here.
+const DOC_ERR: Record<string, string> = {
+  documento_invalido: "Revisa tu documento: la cédula lleva de 5 a 10 dígitos; el PPT, hasta 8 dígitos; la CE o el pasaporte, letras y números.",
+  ya_registrado: "Tu cuenta ya tiene un documento registrado.",
+  documento_bloqueado: "Este documento no se puede registrar. Si crees que es un error, escribe a soporte.",
+};
+// "Actualizar" while Didit reviews: re-reads Mis datos (MisDatosBridge listens to supa:refresh).
+export function recargarDatos(): void { refresh(); }
+export function identidadRegistrar(tipo: string, numero: string, autorizacion: string): void {
+  supa.rpc("identidad_registrar", { p_tipo: tipo, p_numero: numero, p_autorizacion: autorizacion }).then(function (r) {
+    if (r.error) { toast(DOC_ERR[/documento_invalido|ya_registrado|documento_bloqueado/.exec(r.error.message)?.[0] ?? ""] ?? "No se pudo guardar el documento. Intenta de nuevo."); return; }
+    avisar("Documento guardado. Ahora verifícalo.")();
+  });
+}
+// facial: the optional face check (liveness + face match) on top of the document (SDD-5).
+export function verificarIdentidad(facial: boolean): void {
+  supa.functions.invoke("didit-sesion", { method: "POST", body: { facial: facial } }).then(async function (r) {
+    if (r.data && r.data.url) { window.location.assign(r.data.url); return; }
+    let code = "";
+    try { code = (await (r.error as { context?: Response })?.context?.json())?.error ?? ""; } catch { code = ""; }
+    toast(DIDIT_ERR[code] ?? "No pudimos iniciar la verificación. Intenta de nuevo.");
+  });
+}
+
 export function miTelefonoGuardar(telefono: string): void {
   supa.rpc("contacto_set", { p_telefono: telefono.trim() }).then(done("No se pudo guardar el teléfono", avisar("Teléfono actualizado")));
 }
@@ -695,4 +756,20 @@ export function miTelefonoGuardar(telefono: string): void {
 export function solicitudDatosCrear(tipo: string, detalle: string): void {
   supa.rpc("solicitud_datos_crear", { p_tipo: tipo, p_detalle: detalle })
     .then(done("No se pudo registrar la solicitud", avisar("Tu solicitud quedó registrada. Te responderemos dentro del plazo legal.")));
+}
+
+// ---- Propuestas (TASK-030 D3): the business proposes, the client approves ----------------------------------------
+// The business proposes a booking for a client's dog on a date (a service, or an outing): nothing is booked until the
+// client approves it.
+export function propuestaReservar(perro: string, servicio: string, grupo: string, fecha: string): void {
+  if (!perro || !fecha || (!servicio && !grupo)) { toast("Elige perro, servicio o salida y fecha"); return; }
+  supa.rpc("propuesta_crear", { p_tipo: "reserva", p_perro: perro, p_servicio: servicio || null, p_grupo: grupo || null, p_fecha: fecha })
+    .then(propuestaHecha("No se pudo enviar la propuesta"));
+}
+// The client answers: approving books it with his own rules (notice, policies, closures, capacity).
+export function propuestaResponder(id: string, aprobar: boolean): void {
+  supa.rpc("propuesta_responder", { p_id: id, p_aprobar: aprobar }).then(done("No se pudo responder la propuesta", function () {
+    toast(aprobar ? "Listo: quedó agendado." : "Propuesta rechazada.");
+    refresh();
+  }));
 }

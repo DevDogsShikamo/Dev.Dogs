@@ -1,5 +1,5 @@
 screen dashboard
-use perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, relacionSet, relacionQuitar, moverPerro, grupoSetHora, reprogramarBloque, horarioGuardar, servicioCrear, servicioActualizar, servicioEliminar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionTomar, zonaAgregar, zonaQuitar, vacacionAgregar, vacacionQuitar, paseoIniciar, paseoFinalizar, perroNoSalio, invitarCrear, invitacionQuitar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir from "~/lib/data.ts"
+use perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, relacionSet, relacionQuitar, moverPerro, grupoSetHora, reprogramarBloque, horarioGuardar, servicioCrear, servicioActualizar, servicioEliminar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionTomar, zonaAgregar, zonaQuitar, vacacionAgregar, vacacionQuitar, paseoIniciar, paseoFinalizar, perroNoSalio, invitarCrear, invitacionQuitar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, cobroMarcar, resenaModerar from "~/lib/data.ts"
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use cop from "~/lib/money.ts"
@@ -159,7 +159,7 @@ action copLink(c: text) { copiarLink(c) }
 # para no filtrar datos del usuario anterior en dispositivos compartidos.
 action salir mutates salirConfirma {
   if net.pending > 0 and not salirConfirma { salirConfirma.set(true) }
-  else { salirConfirma.set(false)  empresa.limpiar()  catalogo.limpiar()  servicios.limpiar()  grupos.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
+  else { salirConfirma.set(false)  propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  empresa.limpiar()  catalogo.limpiar()  servicios.limpiar()  grupos.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
 }
 action salirCancelar mutates salirConfirma { salirConfirma.set(false) }
 # ---- Monthly plans (same as the empresa portal): activate (dog + monthly service), cancel with a confirmation ----
@@ -171,6 +171,14 @@ action planGuardar mutates planForm { planMensualActivar(planPerro, planSvc)  pl
 action planCancelPedir(id: text) mutates planCancel { planCancel.set(id) }
 action planCancelNo mutates planCancel { planCancel.set("") }
 action planCancelSi mutates planCancel { planMensualCancelar(planCancel)  planCancel.set("") }
+
+# ---- Reportes and reviews of the independent walker's business (TASK-030 D4: the company's, without employees) ----
+get repMes = reportes.repMes
+action cobrar(id: text) { empresa.cobroDel(id)  cobroMarcar(id) }
+action aprobar(id: text) { empresa.resenaSet(id, "aprobada")  resenaModerar(id, "aprobada", "") }
+action rechazar(id: text, motivo: text) { empresa.resenaSet(id, "rechazada")  resenaModerar(id, "rechazada", motivo)  reportes.rechazoCerrar() }
+# A notification opens the section that handles it (agenda, reportes, resenas, perros, incidentes).
+action notifIr(nid: text, leida: bool, destino: text) mutates section, conf { notif.leer(nid, leida)  conf.set("")  section.set(destino) }
 # ---- People: principal owner of the open dog and "Dar de baja" of a client (owner); "Salir del negocio" (company
 # walker). Both confirmed in the page. The employee walker only reads: the server reserves every write to the owner.
 action principalSet(cid: text) { perroPrincipal(pedit, cid) }
@@ -366,11 +374,14 @@ Stack class("dd-app") {
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
   # Monthly plans of his business (only the owner reads them; a company walker fetches nothing).
   Custom PlanesBridge on(planes: planes.setPlanes)
+  Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, pendientes: empresa.setPendientes)
+  when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas, propuestas: propuestas.setEnviadas) }
+  when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer) }
   # Toast de avisos (errores de escritura optimista).
   Custom Toast
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos)
-  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica)
+  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
   # ---------- TOGGLE DE IDIOMA (flotante) ----------
   Button -> i18n.toggle class("dd-langtoggle") aria(label: "Cambiar idioma / Switch language") { Icon "lucide:languages"  Span "{upper(i18n.lang)}" }
@@ -549,6 +560,12 @@ Stack class("dd-app") {
               Span "{initial(auth.userName)}" class("dd-ga")
               Stack { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
             }
+            when auth.isOwner {
+              Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
+                Icon "lucide:bell"
+                when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
+              }
+            }
           }
           # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
           when auth.isOwner and lcargado and not lhay {
@@ -661,12 +678,13 @@ Stack class("dd-app") {
                 }
                 Stack class("dd-gform") {
                   Stack class("dd-grow") {
-                    Stack class("dd-gcol") { Span "{i18n.d.va.desde}" class("dd-hor-lbl")  Date bind(vdesde) }
-                    Stack class("dd-gcol") { Span "{i18n.d.va.hasta}" class("dd-hor-lbl")  Date bind(vhasta) }
+                    Stack class("dd-gcol") { Span "{i18n.d.va.desde}" class("dd-hor-lbl")  Date bind(vdesde) class("dd-in") }
+                    Stack class("dd-gcol") { Span "{i18n.d.va.hasta}" class("dd-hor-lbl")  Date bind(vhasta) class("dd-in") }
                   }
                   Span "{i18n.d.va.nota}" class("dd-hor-lbl")
-                  SearchField bind(vnota) "{i18n.d.va.notaPh}"
-                  Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save")
+                  SearchField bind(vnota) "{i18n.d.va.notaPh}" class("dd-in") aria(label: "{i18n.d.va.notaPh}")
+                  Text "Los paseos de esos días se cancelan y nadie puede reservarlos." class("dd-cli-hint")
+                  Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save") disabled when vdesde == "" or vhasta == "" or vhasta < vdesde
                 }
                 when calendario.vacas.length > 0 {
                   Span "{i18n.d.va.actuales}" class("dd-hor-lbl")
@@ -678,7 +696,7 @@ Stack class("dd-app") {
                           Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
                           Button -> pedir("vaca", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar / Remove") { Icon "lucide:trash-2" }
                         }
-                        when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible esos días.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
+                        when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible y los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
                       }
                     }
                   }
@@ -812,7 +830,8 @@ Stack class("dd-app") {
                   Button "{i18n.d.ag.semana}" -> calendario.setView("semana") class("on" when calendario.view == "semana")
                   Button "{i18n.d.ag.mes}" -> calendario.setView("mes") class("on" when calendario.view == "mes")
                 }
-                Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" }
+                # Days off are the business's closures: only the independent walker (the owner) sets his own.
+                when auth.isOwner { Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" } }
               }
 
               # ---- Vista MES ----
@@ -877,6 +896,8 @@ Stack class("dd-app") {
               }
             }
           }
+          # The independent walker proposes a service to a client, who approves it (TASK-030 D3).
+          when auth.isOwner { ProponerServicio() }
         }
       }
       when section == "grupos" {
@@ -1000,10 +1021,13 @@ Stack class("dd-app") {
               Button -> go("politicas") class("dd-pf-opt") { Icon "lucide:scroll-text"  Span "Políticas de tu negocio"  Icon "lucide:chevron-right" class("chev") }
               Button -> go("incidentes") class("dd-pf-opt") { Icon "lucide:triangle-alert"  Span "Incidentes"  Icon "lucide:chevron-right" class("chev") }
               Button -> go("planes") class("dd-pf-opt") { Icon "lucide:calendar-check"  Span "Planes mensuales"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("reportes") class("dd-pf-opt") { Icon "lucide:chart-column"  Span "Reportes y cobros"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("resenas") class("dd-pf-opt") { Icon "lucide:star"  Span "Reseñas"  Icon "lucide:chevron-right" class("chev") }
             }
             Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
             Button -> go("horario") class("dd-pf-opt") { Icon "lucide:clock"  Span "{i18n.d.pf.miHorario}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:pencil"  Span "{i18n.d.pf.editar}"  Icon "lucide:chevron-right" class("chev") }
+            Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
             Button -> ayudaAbrir class("dd-pf-opt") { Icon "lucide:circle-help"  Span "{i18n.d.pf.ayuda}"  Icon "lucide:chevron-right" class("chev") }
           }
           # Ayuda: who to contact (the business) and the platform terms.
@@ -1024,6 +1048,7 @@ Stack class("dd-app") {
                   }
                 }
                 when contacto.length == 0 { Text "Tu negocio aún no registró sus datos de contacto." class("dd-rel-hint") }
+                Link "Manual de uso" -> "/manual" class("dd-cat-add")
                 Link "Términos y políticas de DevDogs" -> "/politicas" class("dd-cat-add")
               }
             }
@@ -1203,6 +1228,27 @@ Stack class("dd-app") {
         }
       }
 
+      when notif.abierto { NotifPanel(onIr: notifIr) }
+
+      # ==== REPORTES Y COBROS and RESEÑAS (the independent walker owns his business; TASK-030 D4) ====
+      when section == "reportes" and auth.isOwner {
+        Stack class("dd-sec") {
+          Stack class("dd-hor-head") {
+            Button -> go("perfil") class("dd-hor-back") aria(label: "Volver") { Icon "lucide:chevron-left" }
+            Title "Reportes y cobros" h2
+          }
+          ReportesMes(onCobrar: cobrar)
+        }
+      }
+      when section == "resenas" and auth.isOwner {
+        Stack class("dd-sec") {
+          Stack class("dd-hor-head") {
+            Button -> go("perfil") class("dd-hor-back") aria(label: "Volver") { Icon "lucide:chevron-left" }
+          }
+          ResenasMod(onAprobar: aprobar, onRechazar: rechazar)
+        }
+      }
+
       # ==== MI HORARIO (horario laboral del paseador) ====
       when section == "horario" {
         Stack class("dd-sec") {
@@ -1296,9 +1342,12 @@ Stack class("dd-app") {
                     }
                     Span "{s.duracion} {i18n.d.sv.min}" class("meta")
                   }
-                  Stack class("dd-sv-price") {
-                    Span "{cop(s.precio)}" class("amt")
-                    when s.modelo == "mensual" { Span "{i18n.d.sv.mensual}" class("per") }
+                  # An employee walker cannot read tarifas (RLS): no price instead of "$ 0".
+                  when auth.isOwner {
+                    Stack class("dd-sv-price") {
+                      Span "{cop(s.precio)}" class("amt")
+                      when s.modelo == "mensual" { Span "{i18n.d.sv.mensual}" class("per") }
+                    }
                   }
                   when auth.isOwner {
                     Stack class("acts") {

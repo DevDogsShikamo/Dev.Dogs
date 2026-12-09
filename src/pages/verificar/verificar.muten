@@ -1,0 +1,256 @@
+screen verificar
+use miNombreGuardar, miTelefonoGuardar, verificarIdentidad, identidadRegistrar, recargarDatos from "~/lib/data.ts"
+use autorizacionDocVersion from "~/lib/politica.js"
+use okPhone, okDoc from "../../components/validate.js"
+use movimientoPidePermiso, pedirMovimiento from "~/lib/inclinacion.ts"
+
+meta {
+  title "Verifica tu identidad | DevDogs"
+  lang  "es"
+}
+
+# Identity verification in three steps (SDD-6), the end of the guard chain for an unverified document
+# (/verificar-documento, guard auth.debeVerificar). 1: name, phone and e-mail. 2: the document, photographed in Didit.
+# 3: the optional face check (Decreto 1377 de 2013 art. 6: never required). Each step asks its permission in a toast.
+# Didit is ONE session opened at the end of step 3 (document only, or document + face); its approval reaches
+# MisDatosBridge (it polls while en_proceso), cargar reports it to auth and the guard opens the portal.
+
+entity MisDatos { nombre text  email text  telefono text  rol text  negocio text  doc text  verificacion text  facial text }
+
+state {
+  datos       = { nombre: "", email: "", telefono: "", rol: "", negocio: "", doc: "", verificacion: "", facial: "" } : MisDatos
+  paso        = 1 : number
+  # The permission the toast is asking for: "" (none), "datos", "documento" or "rostro".
+  permiso     = "" : text
+  nombre      = "" : text
+  telefono    = "" : text
+  docTipo     = "" : text
+  docNumero   = "" : text
+  autorizaDoc = false : bool
+  # From Custom Inclinacion: the tilt (-1..1, a slight perspective turn) and which drawing shows ("l", "c", "r").
+  tilt        = 0 : number
+  vista       = "c" : text
+  movActivo   = false : bool
+}
+
+get nombreOk = nombre.length > 0 and nombre.length <= 100
+get telOk    = telefono == "" or okPhone(telefono)
+get docOk    = okDoc(docTipo, docNumero)
+get sinDoc   = datos.verificacion == "sin_documento"
+# A Didit result to show instead of the steps.
+get cargando  = datos.verificacion == ""
+get revisando = datos.verificacion == "en_proceso"
+get enUso     = datos.verificacion == "en_uso"
+# iOS asks before sending the tilt: a chip under the character opens the toast.
+get pideMov   = movimientoPidePermiso()
+
+action cargar(d: MisDatos) mutates datos, nombre, telefono {
+  datos.set(d)
+  if d.verificacion != "" { auth.setIdentidad(d.verificacion) }
+  if nombre == "" { nombre.set(d.nombre) }
+  if telefono == "" { telefono.set(d.telefono) }
+}
+action pedir(p: text) mutates permiso { permiso.set(p) }
+action ahoraNo mutates permiso { permiso.set("") }
+action permitirDatos mutates permiso, paso {
+  if nombre != datos.nombre { miNombreGuardar(nombre) }
+  if telefono != datos.telefono { miTelefonoGuardar(telefono) }
+  permiso.set("")
+  paso.set(2)
+}
+action permitirDocumento mutates permiso, paso { permiso.set("")  paso.set(3) }
+action permitirRostro mutates permiso { permiso.set("")  verificarIdentidad(true) }
+action sinRostro { verificarIdentidad(false) }
+action volver mutates paso { paso.set(paso - 1) }
+action toggleDoc mutates autorizaDoc { autorizaDoc.toggle() }
+action guardarDoc { identidadRegistrar(docTipo, docNumero, autorizacionDocVersion()) }
+action actualizar { recargarDatos() }
+action setTilt(v: number) mutates tilt { tilt.set(v) }
+action setVista(v: text) mutates vista { vista.set(v) }
+action permitirMov mutates permiso, movActivo { permiso.set("")  movActivo.set(true)  pedirMovimiento() }
+
+Page class("vf") {
+  Header class("vf-top") {
+    Span "DevDogs" class("vf-brand")
+    Button "Cerrar sesión" -> auth.logout class("vf-out")
+  }
+
+  when cargando {
+    Section class("vf-step") {
+      Stack class("vf-hwrap") {
+        Title "UN" h1 class("vf-h") aria(label: "Un momento")
+        Span "MOMENTO" class("vf-h vf-h-soft") aria(hidden: true)
+      }
+      Text "Estamos cargando tus datos. Si no avanza, toca Reintentar." class("vf-p")
+      Button "Reintentar" -> actualizar class("vf-cta")
+    }
+  }
+  # ---- Didit result (instead of the steps) ----
+  when revisando {
+    Section class("vf-step") {
+      Stack class("vf-hwrap") {
+        Title "ESTAMOS" h1 class("vf-h") aria(label: "Estamos revisando")
+        Span "REVISANDO" class("vf-h vf-h-soft") aria(hidden: true)
+      }
+      Text "Didit está revisando tu documento. Esta página se actualiza sola; si tarda, toca Actualizar." class("vf-p")
+      Button "Actualizar" -> actualizar class("vf-cta")
+    }
+  }
+  when enUso {
+    Section class("vf-step") {
+      Stack class("vf-hwrap") {
+        Title "DOCUMENTO" h1 class("vf-h") aria(label: "Documento en uso")
+        Span "EN USO" class("vf-h vf-h-soft") aria(hidden: true)
+      }
+      Text "Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos." class("vf-p")
+      Link "Ir a Mis datos" -> "/mis-datos" class("vf-cta")
+    }
+  }
+
+  when not cargando and not revisando and not enUso {
+    Stack class("vf-progress") aria(label: "Paso {paso} de 3") {
+      Stack class("vf-seg") class("vf-seg-on" when paso >= 1) {}
+      Stack class("vf-seg") class("vf-seg-on" when paso >= 2) {}
+      Stack class("vf-seg") class("vf-seg-on" when paso >= 3) {}
+    }
+    when datos.verificacion == "rechazado" { Text "Didit no pudo verificar tu documento. Inténtalo de nuevo con una foto clara y bien iluminada." class("vf-alert") }
+    when datos.verificacion == "no_coincide" { Text "Didit no pudo leer el número de tu documento. Inténtalo de nuevo con una foto más clara." class("vf-alert") }
+
+    # ---- Step 1: name, phone, e-mail ----
+    when paso == 1 {
+      Section class("vf-step") {
+        Stack class("vf-left") {
+          Text "Paso 1 de 3" class("vf-eyebrow")
+          Stack class("vf-hwrap") {
+          Title "PRIMERO," h1 class("vf-h") aria(label: "Primero, tus datos")
+          Span "TUS DATOS" class("vf-h vf-h-soft") aria(hidden: true)
+        }
+          Personaje(vista: vista, tilt: tilt)
+          when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
+        }
+        Stack class("vf-right") {
+          Stack class("vf-fields") {
+            Stack class("vf-field") {
+              Text "Nombre" class("vf-label")
+              SearchField bind(nombre) "Tu nombre" class("vf-input") aria(label: "Nombre")
+            }
+            Stack class("vf-field") class("vf-field-err" when not telOk) {
+              Text "Teléfono (opcional)" class("vf-label")
+              SearchField bind(telefono) "+57 300 000 0000" class("vf-input") aria(label: "Teléfono")
+              when not telOk { Text "Teléfono inválido" class("vf-hint") }
+            }
+            Stack class("vf-field") {
+              Text "Correo" class("vf-label")
+              Text "{datos.email}" class("vf-readonly")
+            }
+          }
+          Button "Continuar" -> pedir("datos") class("vf-cta") disabled when not (nombreOk and telOk)
+        }
+      }
+    }
+
+    # ---- Step 2: the document ----
+    when paso == 2 {
+      Section class("vf-step") {
+        Stack class("vf-left") {
+          Text "Paso 2 de 3" class("vf-eyebrow")
+          Stack class("vf-hwrap") {
+          Title "AHORA," h1 class("vf-h") aria(label: "Ahora, tu documento")
+          Span "TU DOCUMENTO" class("vf-h vf-h-soft") aria(hidden: true)
+        }
+          Personaje(vista: vista, tilt: tilt)
+          when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
+        }
+        Stack class("vf-right") {
+          when sinDoc {
+            Text "Tu cuenta no tiene documento registrado. Escríbelo para poder verificarlo." class("vf-p")
+            Stack class("vf-fields") {
+              Stack class("vf-field") {
+                Text "Tipo de documento" class("vf-label")
+                Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("vf-input") aria(label: "Tipo de documento")
+              }
+              Stack class("vf-field") class("vf-field-err" when docNumero.length > 0 and not docOk) {
+                Text "Número de documento" class("vf-label")
+                SearchField bind(docNumero) "1012345678" class("vf-input") aria(label: "Número de documento")
+                when docNumero.length > 0 and not docOk { Text "Documento inválido" class("vf-hint") }
+              }
+              Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
+                when autorizaDoc { Icon "lucide:square-check" }
+                when not autorizaDoc { Icon "lucide:square" }
+                Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
+              }
+            }
+            Button "Guardar documento" -> guardarDoc class("vf-cta") disabled when not (docOk and autorizaDoc)
+          }
+          when not sinDoc {
+            Text "Documento: {datos.doc}" class("vf-readonly")
+            Text "En el siguiente paso Didit, nuestro proveedor de verificación, te pedirá una foto de tu documento. Si el número que lee es distinto del que escribiste, tu cuenta queda con el número leído." class("vf-p")
+            Button "Continuar" -> pedir("documento") class("vf-cta")
+          }
+          Button "Atrás" -> volver class("vf-back")
+        }
+      }
+    }
+
+    # ---- Step 3: the optional face check, then Didit ----
+    when paso == 3 {
+      Section class("vf-step") {
+        Stack class("vf-left") {
+          Text "Paso 3 de 3 · opcional" class("vf-eyebrow")
+          Stack class("vf-hwrap") {
+          Title "POR ÚLTIMO," h1 class("vf-h") aria(label: "Por último, tu rostro")
+          Span "TU ROSTRO" class("vf-h vf-h-soft") aria(hidden: true)
+        }
+          Personaje(vista: vista, tilt: tilt)
+          when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
+        }
+        Stack class("vf-right") {
+          Text "Puedes confirmar además que el documento es tuyo con una prueba de vida de tu rostro. Es opcional: puedes verificar solo con tu documento y usar DevDogs igual." class("vf-p")
+          # Repeated on purpose: a retry starts here, and opening Didit logs the document authorization again.
+          Text "Al continuar, con o sin rostro, se abre Didit: recibe la imagen de tu documento y la procesa, también fuera de Colombia, solo para confirmar que es auténtico y leer su número; la conserva doce (12) meses. DevDogs no guarda fotos." class("vf-small")
+          Button "Verificar con mi rostro" -> pedir("rostro") class("vf-cta")
+          Button "Continuar sin rostro" -> sinRostro class("vf-ghost")
+          Button "Atrás" -> volver class("vf-back")
+        }
+      }
+    }
+  }
+
+  # ---- Permission toast: nothing advances without "Permitir" ----
+  when permiso != "" {
+    Stack class("vf-toast") aria(role: "alertdialog", label: "Autorización", modal: true) {
+      when permiso == "datos" {
+        Text "¿Guardamos este nombre y este teléfono en tu cuenta? Los usamos para tu cuenta y para contactarte sobre el servicio, como dice la Política de tratamiento de datos." class("vf-toast-t") id("vf-toast-t")
+        Stack class("vf-toast-b") {
+          Button "Guardar y continuar" -> permitirDatos class("vf-toast-ok")
+          Button "Editar" -> ahoraNo class("vf-toast-no")
+        }
+      }
+      when permiso == "movimiento" {
+        Text "¿Permites que DevDogs use la inclinación de tu teléfono para mover la ilustración? Solo se usa en esta pantalla y no se guarda." class("vf-toast-t")
+        Stack class("vf-toast-b") {
+          Button "Permitir" -> permitirMov class("vf-toast-ok")
+          Button "Ahora no" -> ahoraNo class("vf-toast-no")
+        }
+      }
+      when permiso == "documento" {
+        Text "Didit usará tu cámara para fotografiar tu documento. ¿Permites que Didit reciba esa imagen y la procese, también fuera de Colombia, solo para confirmar que es auténtico y leer su número? Didit la conserva doce (12) meses; DevDogs no guarda fotos." class("vf-toast-t")
+        Stack class("vf-toast-b") {
+          Button "Permitir" -> permitirDocumento class("vf-toast-ok")
+          Button "Ahora no" -> ahoraNo class("vf-toast-no")
+        }
+      }
+      when permiso == "rostro" {
+        Text "Es opcional: puedes continuar sin rostro. ¿Autorizas, de forma expresa y voluntaria, que Didit tome una prueba de vida y compare tu rostro con la foto de tu documento, solo para confirmar que el documento es tuyo? Es un dato biométrico (sensible): no estás obligado a darlo. Didit procesa las imágenes fuera de Colombia y las conserva doce (12) meses; DevDogs guarda solo si la verificación pasó. Si tu rostro no coincide, puedes intentar de nuevo solo con tu documento." class("vf-toast-t")
+        Stack class("vf-toast-b") {
+          Button "Permitir" -> permitirRostro class("vf-toast-ok")
+          Button "Ahora no" -> ahoraNo class("vf-toast-no")
+        }
+      }
+    }
+  }
+
+  Custom MisDatosBridge on(perfil: cargar)
+  Custom Inclinacion on(tilt: setTilt, vista: setVista)
+  Custom Toast
+}

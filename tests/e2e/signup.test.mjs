@@ -1,11 +1,12 @@
-// S1 browser half: signup collects no national ID / NIT (PC-1a), the "Dueño" card
+// S1 browser half: signup asks for a personal identity document with its authorization but never a NIT
+// (PC-1a, since 20261125100002_identidad_persona.sql), the "Dueño" card
 // goes to /unirse, a business or independent-walker signup provisions through the
 // RPC and lands in its portal (TI-1b), and an existing login is unaffected.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, tempUser } from '../security/_actors.mjs'
-import { acceptConditions, autoconfirmSignup, startApp, acceptPolicy } from './_app.mjs'
+import { admin, aprobar, tempUser, DOC } from '../security/_actors.mjs'
+import { acceptConditions, approveHere, autoconfirmSignup, fillDocument, startApp, acceptPolicy } from './_app.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 
 let app
@@ -32,6 +33,7 @@ async function signUp(rol, negocio) {
   await page.getByPlaceholder('tu@correo.com').fill(email)
   await page.getByPlaceholder('••••••••').fill(PASSWORD)
   await page.getByPlaceholder('DevDogs Poblado').fill(negocio)
+  await fillDocument(page)
   await acceptPolicy(page)
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click()
   return { page, email }
@@ -51,15 +53,18 @@ async function cleanup(page) {
 }
 
 for (const rol of ['Paseador', 'Empresa']) {
-  test(`PC-1a: the ${rol} signup asks for no national ID, document or NIT`, async () => {
+  test(`PC-1a: the ${rol} signup asks for a personal document (CC, CE, PPT or passport) and its authorization, never a NIT`, async () => {
     const page = await newPage('/signup')
     await page.getByText(rol, { exact: true }).click()
     await page.getByRole('button', { name: 'Unirme hoy' }).click()
     await page.getByPlaceholder('Ana Rondón').waitFor() // the data step is on screen
     const text = (await page.locator('body').innerText()).toLowerCase()
-    for (const word of ['nit', 'documento', 'identificación', 'cédula', 'cedula']) {
-      assert.ok(!new RegExp(`\b${word}\b`).test(text), `signup shows "${word}"`)
-    }
+    // A plain regex literal: inside a template literal "\b" is a backspace and the check never matched.
+    assert.ok(!/\bnit\b/.test(text), 'signup shows "NIT"')
+    const tipo = page.getByLabel('Tipo de documento', { exact: true })
+    assert.deepEqual(await tipo.locator('option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean)), ['CC', 'CE', 'PPT', 'PAS'])
+    assert.equal(await page.getByLabel('Número de documento', { exact: true }).count(), 1)
+    assert.equal(await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).count(), 1)
     assert.equal(await page.getByRole('button', { name: 'Crear mi cuenta' }).count(), 1) // data step is the last step
     await page.close()
   })
@@ -78,6 +83,7 @@ test('the Dueño card goes to /unirse instead of the signup form', async () => {
 test('TI-1b: a business signup provisions an owned empresa and lands in the company portal', async () => {
   const { page } = await signUp('Empresa', 'Peludos E2E')
   await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+  await approveHere(page) // verification is required: a new account waits on /mis-datos until Didit approves it
   await page.waitForURL('**/empresa', { timeout: 30_000 })
   const { profile, negocio } = await cleanup(page)
   assert.equal(profile.rol, 'empresa')
@@ -88,6 +94,7 @@ test('TI-1b: a business signup provisions an owned empresa and lands in the comp
 test('TI-1b: an independent-walker signup provisions an independiente and lands in the walker portal', async () => {
   const { page } = await signUp('Paseador', 'Paseos E2E')
   await acceptConditions(page) // new owners and clients accept the role notice or the business terms
+  await approveHere(page)
   await page.waitForURL('**/app', { timeout: 30_000 })
   const { profile, negocio } = await cleanup(page)
   assert.equal(profile.rol, 'paseador')
@@ -96,9 +103,10 @@ test('TI-1b: an independent-walker signup provisions an independiente and lands 
 })
 
 test('an existing account can still log in and reaches its portal', async () => {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
-    assert.equal((await u.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Login E2E', p_politica: POLITICA_VERSION })).error, null)
+    assert.equal((await u.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Login E2E', p_politica: POLITICA_VERSION, ...DOC })).error, null)
+    aprobar(u.id)
     const page = await newPage('/login')
     await page.getByPlaceholder('tu@correo.com').fill(u.email)
     await page.getByPlaceholder('••••••••').fill(u.password)

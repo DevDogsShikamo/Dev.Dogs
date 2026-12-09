@@ -10,21 +10,27 @@ routes {
   "/nueva-clave" -> nuevaclave guard not auth.loggedIn else "/app"
   "/privacidad" -> privacidad                                  # política de datos (pública, borrador)
   "/politicas" -> politicas                                    # términos y políticas completas (pública, borrador)
+  "/manual" -> manual                                          # manual de uso como libro (público; filtra por rol con sesión)
   # Derechos del titular (Ley 1581), todos los roles. Si no pasa, la cadena de /app decide (portal, registro, política o /login).
   "/mis-datos" -> misdatos guard auth.canMisDatos else "/app"
   # Ruteo por ROL via cadena de guards: /app dispara al portal correcto.
   #  paseador → /app (dashboard) · empresa → /empresa · cliente → /cliente
   #  Sin perfil (p. ej. primer ingreso con Google), ningún canX pasa y la cadena termina en /completar-registro.
-  #  Con una política nueva sin aceptar, ningún canX pasa y la cadena termina en /aceptar-politica.
-  #  Con la política al día pero el aviso de quién presta el servicio (cliente) o los Términos para negocios
-  #  (jefe del negocio) sin aceptar, ningún canX pasa y la cadena sigue a /aceptar-condiciones: la política va primero.
-  #  Sin sesión, la cadena termina en /login (los guards canX, debeCompletar, debeAceptar y debeCondiciones incluyen loggedIn).
+  #  Una política nueva NO cierra los portales: el shell muestra un aviso para revisarla (auth.politicaPendiente).
+  #  Con el aviso de quién presta el servicio (cliente) o los Términos para negocios (jefe del negocio) sin
+  #  aceptar, ningún canX pasa y la cadena sigue a /aceptar-condiciones.
+  #  Con el documento sin verificar (fuera del plazo de gracia), ningún canX pasa y la cadena termina en /verificar-documento (la página de Mis datos).
+  #  Sin sesión, la cadena termina en /login (los guards canX, debeCompletar, debeCondiciones y debeVerificar incluyen loggedIn).
   "/app"     -> dashboard  guard auth.canWalker   else "/empresa"
   "/empresa" -> empresa    guard auth.canBusiness else "/cliente"
   "/cliente" -> cliente    guard auth.canClient   else "/completar-registro"
-  "/completar-registro" -> completar guard auth.debeCompletar else "/aceptar-politica"
-  "/aceptar-politica" -> aceptar guard auth.debeAceptar else "/aceptar-condiciones"
-  "/aceptar-condiciones" -> condiciones guard auth.debeCondiciones else "/login"
+  "/completar-registro" -> completar guard auth.debeCompletar else "/aceptar-condiciones"
+  "/aceptar-politica" -> aceptar guard auth.debeAceptar else "/app"
+  "/aceptar-condiciones" -> condiciones guard auth.debeCondiciones else "/verificar-documento"
+  # End of the chain for an unverified document: the three-step verification page (SDD-6). Once approved (or with
+  # nothing pending) the guard turns false and /login sends the signed-in user back to /app, i.e. its portal.
+  # Also open during the grace period (auth.verificarIdentidad), from the reminder bar.
+  "/verificar-documento" -> verificar guard auth.puedeVerificar else "/login"
 }
 
 shell {
@@ -37,6 +43,24 @@ shell {
         when auth.isPaseador { Span "Sin conexión — los cambios se guardan y se sincronizan al volver" }
         when not auth.isPaseador { Span "Se necesita conexión para ver tus datos" }
         when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
+      }
+    }
+    # Verificación de identidad obligatoria: una cuenta anterior a ella la ve con su plazo; después del plazo la
+    # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
+    when auth.verificarIdentidad {
+      Stack class("dd-polbar dd-idbar") {
+        Icon "lucide:id-card"
+        Span "Verifica tu documento de identidad antes del {date(auth.identidadGracia)} para seguir usando DevDogs."
+        Link "Verificar" -> "/verificar-documento" class("dd-polbar-link")
+      }
+    }
+    # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
+    when auth.loggedIn and auth.politicaPendiente != "" {
+      Stack class("dd-polbar") {
+        Icon "lucide:file-text"
+        Span "Actualizamos los Términos y la Política de tratamiento de datos. Revisa los cambios."
+        Link "Revisar" -> "/politicas" class("dd-polbar-link")
+        Button "Entendido" -> auth.politicaEntendida class("dd-polbar-ok")
       }
     }
     when net.online and net.pending > 0 {

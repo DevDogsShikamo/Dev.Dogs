@@ -1,0 +1,12 @@
+# Verification page illustration (SDD-6): the product owner's own three drawings of a dog in a turtleneck holding a mug
+# (public/verificar/perro-*.svg), shown like a lenticular card. `vista` ("l", "c", "r", from the phone tilt or the mouse)
+# picks the drawing: looking left (perro-3), front (perro-2) or looking right (perro-1), with a quick fade; `tilt`
+# (-1..1) sets --t for a slight perspective turn. Decorative: the container is hidden from screen readers.
+part Personaje(vista: text, tilt: number) {
+  Stack class("vf-char") aria(hidden: true) style(t: "{$tilt}") {
+    # Image does not take a reactive class: each drawing sits in a Stack that does.
+    Stack class("vf-frame") class("vf-frame-on" when $vista == "l") { Image "/verificar/perro-3.svg" alt("") }
+    Stack class("vf-frame") class("vf-frame-on" when $vista == "c") { Image "/verificar/perro-2.svg" alt("") }
+    Stack class("vf-frame") class("vf-frame-on" when $vista == "r") { Image "/verificar/perro-1.svg" alt("") }
+  }
+}

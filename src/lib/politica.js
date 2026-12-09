@@ -3,7 +3,7 @@
 // The consent pages pass it to provision_negocio / redeem_invite, the policy pages show it, and the
 // migration seeds the same string into `politicas` (tests/security/consent.test.mjs fails if they drift).
 // DRAFT: pending legal review. Bump the version (and add a `politicas` row) whenever the text changes.
-export const POLITICA_VERSION = "2026-11-03b-borrador";
+export const POLITICA_VERSION = "2026-11-26-borrador";
 
 // Current versions of the role notice (clients) and of the Términos para negocios (business owners), the
 // acceptances the /aceptar-condiciones gate records in `aceptaciones`. Mirrors public.version_vigente()
@@ -12,6 +12,9 @@ export const POLITICA_VERSION = "2026-11-03b-borrador";
 // DRAFT: bump the constant AND the SQL function together whenever the text of AvisoRol or TerminosNegocio changes.
 export const AVISO_ROL_VERSION = "2026-10-22-borrador";
 export const TERMINOS_NEGOCIO_VERSION = "2026-10-26b-borrador";
+// Authorization to use the identity document (public.autorizacion_doc_vigente(), 20261125100002_identidad_persona.sql).
+export const AUTORIZACION_DOC_VERSION = "2026-12-08-borrador";
+export function autorizacionDocVersion() { return AUTORIZACION_DOC_VERSION; }
 
 // The version of the pending document of the gate ("aviso_rol" | "terminos_negocio").
 export function condicionesVersion(tipo) {
@@ -41,4 +44,11 @@ export function alFinal(id) {
 export function irAlAncla() {
   const id = location.hash.slice(1);
   if (id) requestAnimationFrame(() => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "instant", block: "start" }), 0));
+}
+
+// The user dismissed the notice of a new policy version ("Entendido"): record that version (consentimiento_aceptar;
+// registro_legal logs it with the time). Fire and forget: if it fails, the notice comes back at the next sign-in.
+export function politicaVista(v) {
+  var supa = globalThis.__supa;
+  if (supa && v) supa.rpc("consentimiento_aceptar", { p_politica: v }).then(function () {}, function () {});
 }

@@ -40,6 +40,7 @@ part PoliticaTexto(version: text) {
         Text "Registrar y revisar los datos que pide la Ley 2480 de 2025: si un perro está en celo, si tiene una enfermedad contagiosa y la fecha de expedición de su certificado de salud."
         Text "Registrar los incidentes de los perros (pérdida, lesión, problema de salud, pelea o fallecimiento), avisarlos a sus dueños y conservar como evidencia las fotos del paseo en que ocurrieron (artículos 15 y 16 de la Ley 2480 de 2025)."
         Text "Atender los reportes de fotos en las que aparecen personas o menores de edad."
+        Text "Verificar la identidad de cada persona con su tipo y número de documento, y dejar constancia de quién acepta esta política, los términos y los demás documentos, y prevenir fraudes y suplantaciones de identidad."
         Text "Registrar la aceptación de esta política, de los términos y de los demás documentos que se aceptan en la aplicación."
         Text "Atender las consultas, solicitudes y reclamos de los titulares, incluidos los que se presentan desde “Mis datos”."
         Text "Proteger la seguridad de las cuentas, prevenir fraudes y auditar los accesos."
@@ -65,11 +66,14 @@ part PoliticaTexto(version: text) {
         Text "Reportes de fotos: la foto reportada, el motivo (aparece una persona, aparece un menor de edad u otro), quién la reportó y la fecha y hora registradas por el servidor. El reporte se conserva aunque la foto se borre."
         Text "Verificación del paseador: si el jefe del negocio revisa en persona el documento de identidad de un paseador, la aplicación guarda que lo verificó, quién lo hizo y cuándo; no guarda copia ni número del documento."
         Text "Notificaciones del negocio: un resumen corto del aviso (nombre del perro, servicio y fecha; calificación de una reseña; motivo de un reporte de foto) y si cada persona del negocio ya lo leyó."
-        Text "Aceptación de esta política: el registro de la aceptación guarda solo el identificador de usuario, la versión aceptada y la fecha y hora registradas por el servidor."
+        Text "Documento de identidad de cada persona (cédula de ciudadanía, cédula de extranjería, Permiso por Protección Temporal o pasaporte): tipo y número, que se piden al crear la cuenta con una autorización expresa para verificar la identidad. El número se guarda cifrado; solo lo ven la propia persona, en Mis datos, y DevDogs como responsable. DevDogs no guarda foto del documento. Cada documento solo puede estar verificado en una cuenta; si la persona lo escribió mal, la corrección la hace DevDogs a solicitud suya (Rectificación, en Mis datos). Si una cuenta es reportada por fraude o intento de fraude, DevDogs la retiene: no se puede eliminar, sus datos se conservan mientras dure la investigación y se entregan a las autoridades que los pidan, y la huella cifrada del documento se conserva para impedir que se abra otra cuenta con él."
+        Text "Verificación del documento con Didit: para usar DevDogs es obligatorio verificar el documento. La persona toma una foto de su documento en el servicio de Didit, que confirma que es auténtico y lee su número. No se pide selfie ni se tratan datos biométricos. Si el número leído es distinto del que la persona escribió, la cuenta queda con el número leído por Didit, y el cambio queda registrado. DevDogs guarda el resultado (verificado, en revisión, no se pudo leer o rechazado) y el número del documento, cifrado. Didit conserva la sesión de verificación doce (12) meses. Las cuentas creadas antes de esta verificación tienen un plazo para hacerla, que se muestra en la aplicación."
+        Text "Verificación facial (opcional): la persona puede, además, verificar su rostro. Didit toma una prueba de vida y compara el rostro con la foto del documento, solo para confirmar que el documento es de quien lo presenta. Es un dato biométrico, sensible según la Ley 1581 de 2012: se pide con una autorización expresa aparte, nadie está obligado a darlo y quien no lo da verifica solo con el documento y usa DevDogs igual (Decreto 1377 de 2013, art. 6). Didit procesa y conserva las imágenes del rostro fuera de Colombia durante doce (12) meses; DevDogs guarda solo si la verificación facial pasó."
+        Text "Aceptación de esta política y de los demás documentos: el registro guarda el identificador de usuario, el correo, el nombre, el rol, el negocio, el tipo y número de documento (cifrado), el documento y la versión aceptados y la fecha y hora registradas por el servidor. Este registro se conserva aunque la cuenta se elimine, como prueba de la autorización (artículo 8 del Decreto 1377 de 2013), y solo DevDogs puede consultarlo."
         Text "Registros técnicos de acceso: los proveedores de alojamiento y de autenticación (Supabase, en sus registros de auditoría de acceso, y Cloudflare) guardan registros técnicos que pueden incluir la dirección IP y el navegador, con fines de seguridad, durante [COMPLETAR: plazo]."
         Text "Aceptación del aviso sobre quién presta el servicio (clientes) y de los Términos para negocios (jefe del negocio): identificador de usuario, documento aceptado, negocio al que se refiere, versión y fecha y hora registradas por el servidor."
       }
-      Text "Fuera de los datos legales del negocio no se solicita cédula, documento de identidad ni NIT, y no se recogen números de tarjeta ni datos bancarios: los cobros se registran, no se procesan en la plataforma."
+      Text "No se recogen números de tarjeta ni datos bancarios: los cobros se registran, no se procesan en la plataforma."
       Text "Si en una foto aparece una persona o un menor de edad, cualquier dueño de un perro etiquetado puede reportarla desde la Agenda y deja de mostrarse de inmediato."
       Text "[COMPLETAR: el abogado debe indicar si alguna información, por ejemplo fotos en las que aparezcan personas o menores, requiere un tratamiento especial.]"
     }
@@ -106,6 +110,7 @@ part PoliticaTexto(version: text) {
         Text "Fotos guardadas como evidencia de un incidente: las de ese paseo en las que sale el perro se conservan, junto con una copia del archivo, más allá de los 30 días durante [COMPLETAR: plazo de conservación de la evidencia]."
         Text "Una foto reportada que no es evidencia se borra de inmediato de la aplicación; su archivo se elimina del almacenamiento a los 30 días de haberse subido."
         Text "Incidentes y reportes de fotos: [COMPLETAR: plazo de conservación]."
+        Text "Eliminación de la cuenta: un cliente o un paseador empleado puede eliminar su cuenta desde Mis datos, salvo que tenga servicios pendientes de pago o un paseo en curso; el dueño de un negocio lo pide por el canal de la sección 7. Antes debe dejar todo al día: sin servicios por pagar ni servicios programados, salidas fijas o planes mensuales activos, y, si es paseador, sin paseos asignados, que su negocio reasigna. Desde Mis datos puede cancelar sus reservas, retirar a su perro de una salida fija y cancelar su plan mensual; los pagos son por adelantado, así que el plan sigue hasta el fin del mes pagado y lo pagado no se devuelve; si hubo un abuso, puede escribir a soporte para que se abra un caso. Al pedirlo, la cuenta se desactiva y se registra la solicitud de supresión. Si vuelve a entrar dentro de los 30 días siguientes, la cuenta se recupera; si no, se eliminan su cuenta y su perfil. Se conservan, sin su nombre ni sus datos de contacto, los registros contables, de servicios, de incidentes y las reseñas publicadas, y el registro de aceptación de esta política y de los demás documentos indicado en la sección 4. Una cuenta retenida por un reporte de fraude no se puede eliminar mientras dure la investigación."
         Text "Demás datos: mientras la cuenta del negocio o del usuario esté activa."
         Text "Vigencia de las bases de datos: mientras la cuenta esté activa y, después, durante [COMPLETAR: plazo legal], por obligaciones legales o contables."
       }
@@ -138,6 +143,7 @@ part PoliticaTexto(version: text) {
       List {
         Text "Los datos de la cuenta y del negocio se alojan con Supabase, proveedor de base de datos y autenticación, en la región us-west-2 de Estados Unidos. Esto implica enviar los datos fuera de Colombia."
         Text "Las fotos de los paseos y las fotos de perfil de los perros se alojan en Cloudflare R2 y se entregan a través de Cloudflare Workers (Cloudflare, Estados Unidos), en un almacenamiento privado sin enlaces públicos. Cada foto se entrega solo a quien tiene permiso, mediante una solicitud autenticada. Esto implica enviar las fotos fuera de Colombia."
+        Text "La verificación del documento la hace Didit, proveedor de verificación de identidad, que recibe y procesa la imagen del documento fuera de Colombia. [COMPLETAR: país de Didit y su calidad de encargado, que indique el abogado]."
         Text "Proveedor de alojamiento de la aplicación web: [COMPLETAR: proveedor y país]."
       }
       Text "Fundamento de la transferencia internacional: [COMPLETAR: fundamento que indique el abogado]."
@@ -163,8 +169,10 @@ part PoliticaTexto(version: text) {
 
     Section class("pv-sec") {
       Title "11. Cambios en esta política" h2
-      Text "Cada cambio del texto se publica con una nueva versión y una nueva fecha de entrada en vigor. La versión que cada usuario aceptó queda registrada."
-      Text "Forma de comunicar los cambios y de volver a pedir la autorización: [COMPLETAR: mecanismo que defina el abogado]."
+      Text "Al aceptar esta política, el titular acepta su versión vigente y las modificaciones que se publiquen en el futuro."
+      Text "Cada cambio del texto se publica con una nueva versión y una nueva fecha de entrada en vigor. Cada vez que la política cambie, la aplicación avisa a cada usuario al entrar, con un enlace para revisar la nueva versión. Seguir usando DevDogs después del aviso significa aceptar la nueva versión; quien no esté de acuerdo puede revocar su autorización o pedir la supresión de sus datos desde Mis datos."
+      Text "Si un cambio agrega una finalidad nueva para los datos, se pedirá una autorización nueva antes de usarlos para esa finalidad (artículo 5 del Decreto 1377 de 2013)."
+      Text "La versión que cada usuario aceptó y el momento en que vio cada aviso quedan registrados."
     }
   }
 }

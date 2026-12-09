@@ -42,9 +42,11 @@ test('AH-6a/6c: WALKER_CO cannot update any column of its walk, nor delete it', 
       { cuidador_id: u.WALKER_CO2 }, { fecha: hoy(30) }, { perro_id: ids.perros.d3 }, { estado: 'finalizado' }, { detalle: { fotos: ['x'] } },
     ]) {
       const res = await walker.from('prestaciones').update(patch).eq('id', id).select('id')
-      assert.deepEqual(res.data, [], `${Object.keys(patch)[0]}: the update matched the walk`)
+      // Since 20261207130001 the write is refused outright (no UPDATE grant); before, RLS matched no row.
+      assert.ok(res.error || res.data.length === 0, `${Object.keys(patch)[0]}: the update matched the walk`)
     }
-    assert.deepEqual((await walker.from('prestaciones').delete().eq('id', id).select('id')).data, [])
+    const del = await walker.from('prestaciones').delete().eq('id', id).select('id')
+    assert.ok(del.error || del.data.length === 0, 'the delete matched the walk')
     // Price and paid flag live in cobros: the walker neither reads nor changes them.
     assert.equal((await walker.from('cobros').update({ precio_aplicado: 1, cobrado: true }).eq('prestacion_id', id).select('prestacion_id')).error?.code, '42501')
     assert.deepEqual(await row(id), before)

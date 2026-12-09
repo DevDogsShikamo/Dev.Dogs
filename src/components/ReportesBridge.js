@@ -113,7 +113,8 @@ function mount(el, inputs, on) {
         todas(function () {
           return supa.from("cobros")
             .select("precio_aplicado,cobrable,cobrado,prestaciones!inner(fecha,cuidador_id,servicios(nombre))")
-            .eq("negocio_id", neg).gte("prestaciones.fecha", desde).lte("prestaciones.fecha", hasta).order("prestacion_id");
+            .eq("negocio_id", neg).eq("prestaciones.estado", "finalizado")   // only walks that happened, like the month card
+            .gte("prestaciones.fecha", desde).lte("prestaciones.fecha", hasta).order("prestacion_id");
         }).then(function (res) {
             if (res && res.error) return;
             var rows = res.data || [];

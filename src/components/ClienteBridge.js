@@ -122,7 +122,7 @@ function mount(el, inputs, on) {
               var producto = r.tipo === "comida" || r.tipo === "accesorio";
               // A cancelled booking is no longer upcoming; only a scheduled service from today on can be cancelled,
               // and a same-day one only before its hour (the rule of reserva_cancelar).
-              var futuro = !mensual && (r.fecha || "") >= t && estado !== "cancelado";
+              var futuro = !mensual && (r.fecha || "") >= t && estado !== "cancelado" && estado !== "finalizado" && estado !== "no_asistio";
               var hora = /^\d\d:\d\d$/.test(det.hora || "") ? det.hora : "";
               var aTiempo = r.fecha !== t || !hora || hora > ahora;
               return {
@@ -136,6 +136,8 @@ function mount(el, inputs, on) {
                 recibido: det.hora_recibido || "", entrega: det.hora_entrega || ""
               };
             });
+            // Date then hour (the query orders by date only).
+            paseos.sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
             on.misPaseos(paseos);
             // Fotos del paseo: las etiquetas que el RLS me deja ver (solo perros mios, foto subida y vigente).
             // Las novedades usan las etiquetas; las imagenes se piden despues al Worker con mi token.
@@ -183,6 +185,24 @@ function mount(el, inputs, on) {
         });
       }
 
+
+      // Changes the business proposes (TASK-030 D3): pending, from today on. The text says what changes, in plain words.
+      if (on.propuestas) {
+        supa.rpc("propuestas_mias").then(function (pr) {
+          if (pr && pr.error) return;
+          var DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+          function f(d) { return d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : ""; }
+          function salida(x) { return "la salida de las " + (x.hora || "") + (x.zona ? " (" + x.zona + ")" : ""); }
+          on.propuestas((pr.data || []).map(function (x) {
+            var t;
+            if (x.tipo === "reserva") t = "Agendar " + (x.servicio || "un servicio") + " para " + x.perro + " el " + f(x.fecha) + (x.hora ? " a las " + x.hora : "");
+            else if (x.tipo === "reprogramar") t = "Pasar " + (x.servicio || "el servicio") + " de " + x.perro + " del " + f(x.fecha_antes) + " al " + f(x.fecha);
+            else if (x.tipo === "salida") t = "Sumar a " + x.perro + " a " + salida(x) + (x.dias && x.dias.length ? " los " + x.dias.map(function (d) { return DIAS[d - 1]; }).join(", ") : " todos los días");
+            else t = "Pasar a " + x.perro + " a " + salida(x) + (x.modo === "hoy" ? " solo el " + f(x.fecha) : " desde el " + f(x.fecha));
+            return { id: x.id, tipo: x.tipo, texto: t };
+          }));
+        });
+      }
       // Catálogo de servicios del negocio (para pedir baño/guardería/corte/etc.).
       if (on.servicios && s.negocioId) {
         todas(function () { return supa.from("servicios").select("id,nombre,tipo,modelo_cobro,tarifas(precio)").eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id"); }).then(function (svr) {

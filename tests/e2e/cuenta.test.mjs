@@ -1,15 +1,15 @@
 // Account security in a real browser against STAGING (muten dev): forgot password (one neutral answer, no
 // account enumeration), the recovery link -> /nueva-clave -> the normal guard chain, an expired link, the
-// password and email changes in /mis-datos, and the live policy re-check of an open session.
+// password and email changes in /mis-datos, and the live policy re-check of an open session (a bar, not a gate).
 // Staging cannot send real mail (tiny SMTP quota), so links come from the service-role generateLink and
 // the two Auth calls that would send mail are stood in for, the way autoconfirmSignup does for signup.
 // Every test uses a throwaway user: the seeded fixtures never change password or email.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, seed, tempUser } from '../security/_actors.mjs'
+import { admin, aprobar, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
-import { startApp } from './_app.mjs'
+import { policyBar, startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
 
 const NEUTRAL = 'Si existe una cuenta con ese correo, te enviamos un enlace para crear una nueva contraseña.'
@@ -24,10 +24,11 @@ after(async () => { await app?.stop() })
 
 // An independent walker with every document accepted: logging in lands on /app.
 async function walker() {
-  const u = await tempUser()
-  const res = await u.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Ana Cuenta', p_negocio: 'Cuenta E2E', p_politica: POLITICA_VERSION })
+  const u = await tempUser({ verificado: false })
+  const res = await u.client.rpc('provision_negocio', { p_rol: 'paseador', p_nombre: 'Ana Cuenta', p_negocio: 'Cuenta E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
   assert.equal((await admin().from('aceptaciones').insert({ user_id: u.id, tipo: 'terminos_negocio', negocio_id: res.data, version: TERMINOS_NEGOCIO_VERSION })).error, null)
+  aprobar(u.id)
   return u
 }
 
@@ -156,10 +157,13 @@ test('recovery link: /nueva-clave sets the new password and enters the portal; t
   }
 })
 
-test('recovery link: the recovery session does not skip the guard chain (a stale policy still lands on /aceptar-politica)', async () => {
+// A pending policy no longer gates (20261126100001_politica_cambios.sql); the business terms still do, so they are
+// what proves the recovery session does not skip the guard chain.
+test('recovery link: the recovery session does not skip the guard chain (pending terms still land on /aceptar-condiciones)', async () => {
   const u = await walker()
   try {
     assert.equal((await admin().from('consentimientos').delete().eq('user_id', u.id)).error, null)
+    assert.equal((await admin().from('aceptaciones').delete().eq('user_id', u.id).eq('tipo', 'terminos_negocio')).error, null)
     const { data, error } = await admin().auth.admin.generateLink({ type: 'recovery', email: u.email, options: { redirectTo: `${app.url}/nueva-clave` } })
     assert.equal(error, null, error?.message)
     const page = await app.newPage()
@@ -167,11 +171,14 @@ test('recovery link: the recovery session does not skip the guard chain (a stale
     await page.getByPlaceholder('Nueva contraseña', { exact: true }).fill(NEW_PW)
     await page.getByPlaceholder('Repite la nueva contraseña').fill(NEW_PW)
     await page.getByRole('button', { name: 'Guardar contraseña' }).click()
-    await page.waitForURL('**/aceptar-politica', { timeout: 60_000 })
-    for (const target of ['/app', '/mis-datos']) {
-      await page.goto(`${app.url}${target}`)
-      await page.waitForURL('**/aceptar-politica', { timeout: 30_000 })
-    }
+    await page.waitForURL('**/aceptar-condiciones', { timeout: 60_000 })
+    await page.goto(`${app.url}/app`)
+    await page.waitForURL('**/aceptar-condiciones', { timeout: 30_000 })
+    // Mis datos stays open (data rights do not wait for the terms) and the stale policy only shows the bar.
+    await page.goto(`${app.url}/mis-datos`)
+    await page.getByText(`Correo: ${u.email}`).waitFor({ timeout: 30_000 })
+    await policyBar(page).waitFor({ timeout: 30_000 })
+    assert.equal(new URL(page.url()).pathname, '/mis-datos')
     await page.close()
   } finally {
     await u.drop()
@@ -240,14 +247,17 @@ test('change email in /mis-datos: the request carries the return link and the pa
   }
 })
 
-test('live policy re-check: an open session whose accepted version is stale goes to /aceptar-politica on focus, without logging out', async () => {
+test('live policy re-check: an open session whose accepted version is stale shows the policy bar on focus, same page, still signed in', async () => {
   const u = await walker()
   try {
     const page = await login(u)
     await page.waitForLoadState('networkidle')
+    const before = new URL(page.url()).pathname
+    assert.equal(await policyBar(page).count(), 0, 'up to date: no bar')
     assert.equal((await admin().from('consentimientos').delete().eq('user_id', u.id)).error, null)
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await page.waitForURL('**/aceptar-politica', { timeout: 30_000 })
+    await policyBar(page).waitFor({ timeout: 30_000 })
+    assert.equal(new URL(page.url()).pathname, before, 'no redirect')
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('muten:auth:loggedIn') ?? 'false')), true, 'still signed in')
     await page.close()
   } finally {

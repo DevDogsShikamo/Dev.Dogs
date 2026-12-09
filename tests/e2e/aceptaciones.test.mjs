@@ -1,11 +1,12 @@
 // Acceptance gate in a real browser against STAGING (muten dev): a client without the current role notice and
 // an owner without the current Términos para negocios see /aceptar-condiciones after login and cannot reach a
 // portal (not even by URL) until the document is read to the end and "Entiendo y acepto" records it; then they
-// land in their portal. The policy gate (/aceptar-politica) comes first when both are pending.
+// land in their portal. A pending policy no longer gates (20261126100001_politica_cambios.sql): with both pending
+// the chain goes straight to /aceptar-condiciones and the portal shows the policy bar.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, credentials, ids, seed, tempUser } from '../security/_actors.mjs'
-import { acceptConditions, acceptPolicy, conditionsButton, policyDoc, startApp, understandButton } from './_app.mjs'
+import { admin, aprobar, credentials, ids, seed, tempUser, DOC } from '../security/_actors.mjs'
+import { acceptConditions, conditionsButton, policyBar, policyDoc, startApp, understandButton } from './_app.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION, versionVisible } from '../../src/lib/politica.js'
 
 let app
@@ -52,9 +53,10 @@ async function lockedOut(page) {
 
 // A provisioned owner (current policy accepted) of a new business without the business terms.
 async function newOwner() {
-  const o = await tempUser()
-  const res = await o.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Ana Condiciones', p_negocio: 'Condiciones E2E', p_politica: POLITICA_VERSION })
+  const o = await tempUser({ verificado: false })
+  const res = await o.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Ana Condiciones', p_negocio: 'Condiciones E2E', p_politica: POLITICA_VERSION, ...DOC })
   assert.equal(res.error, null, res.error?.message)
+  aprobar(o.id)
   return o
 }
 
@@ -130,18 +132,16 @@ test('owner: "Cerrar sesión" leaves the gate for /login and accepts nothing', a
   }
 })
 
-test('policy and business terms both pending: /aceptar-politica comes first, then /aceptar-condiciones, then the portal', async () => {
+test('policy and business terms both pending: only the terms gate; then the portal shows the policy bar', async () => {
   const o = await newOwner()
   try {
     assert.equal((await admin().from('consentimientos').delete().eq('user_id', o.id)).error, null)
     const page = await login(o)
-    await page.waitForURL('**/aceptar-politica', { timeout: 60_000 })
-    await acceptPolicy(page)
-    await page.getByRole('button', { name: 'Aceptar y continuar' }).click()
-    await acceptConditions(page)
+    await acceptConditions(page) // waits for /aceptar-condiciones: the pending policy does not stop the chain first
     await page.waitForURL('**/empresa', { timeout: 60_000 })
     await settle(page)
     assert.equal(path(page), '/empresa')
+    await policyBar(page).waitFor({ timeout: 30_000 })
     noErrors(page)
     await page.close()
   } finally {

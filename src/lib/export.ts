@@ -73,8 +73,9 @@ function total(filas: Fila[]): number {
 }
 
 function csvEscape(v: string | number): string {
-  const s = String(v);
-  return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  // A cell starting with = + - @ tab or CR runs as a formula in Excel/Sheets (CSV injection); the quote makes it text.
+  const s = typeof v === "string" && /^[=+\-@\t\r]/.test(v) ? "'" + v : String(v);
+  return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
 export function descargarEstadoCuentaCSV(perroId: string, perroNombre: string): void {

@@ -1,0 +1,22 @@
+# Proposals the business sends (TASK-030 D3), shared by the company portal and the independent walker's portal: the
+# "Programar para un cliente" sheet (dog, service, date) and the list of the last 30 days (EmpresaBridge feeds it).
+# The client approves in his portal; nothing is booked before.
+use propuestaReservar from "~/lib/data.ts"
+
+entity PropuestaEnv { id text  texto text  estado text  cuando text }
+
+state {
+  enviadas = [] : list<PropuestaEnv>
+  abierto  = false : bool
+  perro    = "" : text
+  servicio = "" : text
+  fecha    = "" : text
+}
+
+action setEnviadas(rows: list<PropuestaEnv>) mutates enviadas { enviadas.set(rows) }
+action abrir mutates abierto, perro, servicio, fecha { perro.set("")  servicio.set("")  fecha.set("")  abierto.set(true) }
+action cerrar mutates abierto { abierto.set(false) }
+action pickPerro(id: text) mutates perro { perro.set(id) }
+action pickServicio(id: text) mutates servicio { servicio.set(id) }
+action enviar mutates abierto { propuestaReservar(perro, servicio, "", fecha)  abierto.set(false) }
+action limpiar mutates enviadas, abierto { enviadas.reset()  abierto.reset() }

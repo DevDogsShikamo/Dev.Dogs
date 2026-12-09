@@ -4,7 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, as, ids, seed, tempUser } from './_actors.mjs'
+import { admin, as, ids, seed, tempUser, DOC } from './_actors.mjs'
 import { create, denied, only, profileOf, withUser } from './_invites.mjs'
 import { sql } from './_sql.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
@@ -13,8 +13,8 @@ const clean = () => admin().from('invitaciones').delete().in('negocio_id', Objec
 before(async () => { await seed(); await clean() })
 after(clean)
 
-const PROVISION = { p_rol: 'empresa', p_nombre: 'Ana Consent', p_negocio: 'Consent SAS', p_politica: POLITICA_VERSION }
-const consents = async (userId) => (await admin().from('consentimientos').select('*').eq('user_id', userId)).data
+const PROVISION = { p_rol: 'empresa', p_nombre: 'Ana Consent', p_negocio: 'Consent SAS', p_politica: POLITICA_VERSION, ...DOC }
+const consents = async (userId) => (await admin().from('consentimientos').select('*').eq('user_id', userId).order('id')).data
 const tenants = async (userId) => (await admin().from('negocios').select('id').eq('owner_id', userId)).data
 const rpc = (u, fn, args) => u.client.rpc(fn, args)
 const invite = async (email, rol = 'cliente') => {
@@ -100,7 +100,7 @@ for (const rol of ['cliente', 'paseador']) {
     withUser(async (u) => {
       const code = await invite(u.email, rol)
       const t0 = Date.now()
-      const res = await rpc(u, 'redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION })
+      const res = await rpc(u, 'redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION, ...DOC })
       assert.equal(res.error, null, res.error?.message)
       assert.equal(res.data.ok, true)
       assert.equal((await profileOf(u.id)).rol, rol)
@@ -118,7 +118,7 @@ for (const [label, version] of Object.entries(BAD_VERSIONS)) {
   test(`PC-2a: joining with ${label} version is rejected; no profile, no consent, the invitation stays pending`, () =>
     withUser(async (u) => {
       const code = await invite(u.email)
-      const args = { p_codigo: code, p_politica: version }
+      const args = { p_codigo: code, p_politica: version, ...DOC }
       if (version === undefined) delete args.p_politica
       const res = await rpc(u, 'redeem_invite', args)
       assert.ok(res.error, 'redeeming without a valid consent was accepted')
@@ -126,7 +126,7 @@ for (const [label, version] of Object.entries(BAD_VERSIONS)) {
       assert.equal(await profileOf(u.id), null)
       assert.deepEqual(await consents(u.id), [])
       assert.equal((await only(u.email)).estado, 'pendiente')
-      const ok = await rpc(u, 'redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION })
+      const ok = await rpc(u, 'redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION, ...DOC })
       assert.deepEqual(ok.data, { ok: true, negocio_id: ids.negocios.A, rol: 'cliente' })
       assert.equal((await consents(u.id)).length, 1)
     }))
@@ -134,7 +134,7 @@ for (const [label, version] of Object.entries(BAD_VERSIONS)) {
 
 test('PC-2a: a wrong code with a valid version fails as before and stores no consent', () =>
   withUser(async (u) => {
-    const res = await rpc(u, 'redeem_invite', { p_codigo: '0123-4567-89AB-CD', p_politica: POLITICA_VERSION })
+    const res = await rpc(u, 'redeem_invite', { p_codigo: '0123-4567-89AB-CD', p_politica: POLITICA_VERSION, ...DOC })
     assert.deepEqual(res.data, { ok: false, error: 'invalid' })
     assert.equal(await profileOf(u.id), null)
     assert.deepEqual(await consents(u.id), [])
@@ -165,7 +165,7 @@ test('PC-2b: a user reads only its own consent records; OTHER and the tenant own
 test('PC-2b: the business owner does not read a joined client\'s consent record', () =>
   withUser(async (u) => {
     const code = await invite(u.email)
-    assert.equal((await rpc(u, 'redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION })).data.ok, true)
+    assert.equal((await rpc(u, 'redeem_invite', { p_codigo: code, p_politica: POLITICA_VERSION, ...DOC })).data.ok, true)
     assert.equal((await consents(u.id)).length, 1)
     const owner = await (await as('OWNER')).from('consentimientos').select('*').eq('user_id', u.id)
     assert.equal(owner.error, null)

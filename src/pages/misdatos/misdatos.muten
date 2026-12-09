@@ -1,5 +1,7 @@
 screen misdatos
-use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear from "~/lib/data.ts"
+use ajustarCampos from "~/lib/campos.ts"
+use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, recargarDatos, cuentaEliminar, reservaCancelar, clientePlanCancelar, clienteSalidaRetirar from "~/lib/data.ts"
+use cop from "~/lib/money.ts"
 use misDatosDescargar from "~/lib/export.ts"
 use okPhone, okPw from "../../components/validate.js"
 
@@ -12,11 +14,16 @@ meta {
 # solicitud. Todo sale de mis_datos_exportar() (MisDatosBridge) y solo trae datos de quien inició sesión.
 # Las solicitudes las responde el equipo de DevDogs (supabase/README.md); acá no se promete nada inmediato.
 
-entity MisDatos { nombre text  email text  telefono text  rol text  negocio text }
+entity MisDatos { nombre text  email text  telefono text  rol text  negocio text  doc text  verificacion text  facial text }
 entity SolicitudDatos { tipo text  estado text  fecha text  vence text  respuesta text }
+# What is left before the account can be deleted (cuenta_pendientes, 20261207150001).
+entity Pend    { congelada bool  dueno bool  deudaN number  deudaTotal number  enCurso bool  asignados number }
+entity PaseoP  { id text  fecha text  perro text  servicio text  cancelable bool }
+entity SalidaP { grupo text  perroId text  perro text  salida text  hora text }
+entity PlanP   { id text  perro text  servicio text  hasta text }
 
 state {
-  datos       = {} : MisDatos
+  datos       = { nombre: "", email: "", telefono: "", rol: "", negocio: "", doc: "", verificacion: "", facial: "" } : MisDatos
   solicitudes = [] : list<SolicitudDatos>
   nombre      = "" : text
   telefono    = "" : text
@@ -31,6 +38,13 @@ state {
   cuentaAviso = "" : text
   cuentaError = "" : text
   cuentaNonce = 0  : number
+  borrar      = false : bool
+  pend        = { dueno: false, deudaN: 0, deudaTotal: 0, enCurso: false, asignados: 0 } : Pend
+  paseosP     = [] : list<PaseoP>
+  salidasP    = [] : list<SalidaP>
+  planesP     = [] : list<PlanP>
+  planId      = "" : text
+  pendOk      = false : bool
 }
 
 get rolTxt  = datos.rol == "cliente" ? "Cliente" : (datos.rol == "paseador" ? "Paseador" : "Empresa")
@@ -39,17 +53,33 @@ get telOk   = telefono == "" or okPhone(telefono)
 get pwOk    = okPw(pwNueva)
 get claveOk = actual.length > 0 and pwOk and pwNueva == pwNueva2
 get correoOk = correoNuevo.length > 4 and correoNuevo != datos.email
+get limpio  = pendOk and not pend.congelada and not pend.dueno and pend.deudaN == 0 and not pend.enCurso and pend.asignados == 0 and paseosP.length == 0 and salidasP.length == 0 and planesP.length == 0
 
 action cargar(d: MisDatos) mutates datos, nombre, telefono {
   datos.set(d)
-  nombre.set(d.nombre)
-  telefono.set(d.telefono)
+  # Keeps the guards in step after a session opens or Didit answers: an approval opens the portals at once.
+  if d.verificacion != "" { auth.setIdentidad(d.verificacion) }
+  # Fill the fields only while empty: what the person typed before the data arrived wins.
+  if nombre == "" { nombre.set(d.nombre) }
+  if telefono == "" { telefono.set(d.telefono) }
   auth.setUserName(d.nombre)
 }
 action setSolicitudes(rows: list<SolicitudDatos>) mutates solicitudes { solicitudes.set(rows) }
 action guardarNombre { miNombreGuardar(nombre) }
 action guardarTelefono { miTelefonoGuardar(telefono) }
+action actualizar { recargarDatos() }
 action descargar { misDatosDescargar() }
+action borrarPedir mutates borrar { borrar.toggle() }
+action borrarSi mutates borrar { borrar.set(false)  cuentaEliminar() }
+action setPend(p: Pend) mutates pend, pendOk { pend.set(p)  pendOk.set(true) }
+action setPaseosP(rows: list<PaseoP>) mutates paseosP { paseosP.set(rows) }
+action setSalidasP(rows: list<SalidaP>) mutates salidasP { salidasP.set(rows) }
+action setPlanesP(rows: list<PlanP>) mutates planesP { planesP.set(rows) }
+action paseoCancelar(id: text) { reservaCancelar(id) }
+action salidaRetirar(grupo: text, perro: text) { clienteSalidaRetirar(grupo, perro) }
+action planPedir(id: text) mutates planId { planId.set(id) }
+action planNo mutates planId { planId.set("") }
+action planSi mutates planId { clientePlanCancelar(planId)  planId.set("") }
 action pick(t: text) mutates tipo { tipo.set(t) }
 action enviar mutates detalle {
   solicitudDatosCrear(tipo, detalle)
@@ -66,11 +96,24 @@ action cuentaOk(m: text) mutates cuentaAviso, actual, pwNueva, pwNueva2 {
 }
 action cuentaFallo(m: text) mutates cuentaError { cuentaError.set(m) }
 
+# Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
+effect { ajustarCampos(0, false) }
+
 Page class("pv") {
   Stack class("pv-wrap") {
     Link "← Volver" -> "/app" class("glink t-sm")
     Title "Mis datos" h1 class("pv-h1")
     Text "Aquí puedes ver, corregir y descargar tus datos personales, y presentar una solicitud sobre ellos según la Ley 1581 de 2012." class("pv-meta")
+
+    # The guard chain ends here while the document is not verified (auth.debeVerificar): only Mis datos opens.
+    when auth.debeVerificar {
+      Section class("pv-sec") {
+        Title "Verifica tu documento para usar DevDogs" h2
+        Text "Para entrar a tu portal debes verificar tu documento de identidad. Mientras tanto solo puedes ver Mis datos." class("md-dato")
+        Link "Ir a verificar mi identidad" -> "/verificar-documento" class("md-btn")
+        Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+      }
+    }
 
     Section class("pv-sec") {
       Title "Tus datos" h2
@@ -82,13 +125,43 @@ Page class("pv") {
       Text "Negocio: {datos.negocio}" class("md-dato")
     }
 
+    # Identity document and its Didit verification, required to use the portals (20261201100002_documento_unico.sql).
+    when datos.verificacion == "sin_documento" {
+      Section class("pv-sec") {
+        Title "Verificación del documento" h2
+        Text "Tu cuenta no tiene documento registrado." class("md-dato")
+        Link "Ir a verificar mi identidad" -> "/verificar-documento" class("md-btn")
+      }
+    }
+    when datos.doc != "" {
+      Section class("pv-sec") {
+        Title "Verificación del documento" h2
+        Text "Documento: {datos.doc}" class("md-dato")
+        match datos.verificacion {
+          aprobado -> Text "Estado: documento verificado." class("md-dato")
+          en_proceso -> Text "Estado: en revisión. Si cerraste la verificación sin terminar, puedes abrirla de nuevo en unos minutos." class("md-dato")
+          rechazado -> Text "Estado: el documento no se pudo verificar. Puedes intentarlo de nuevo." class("md-dato")
+          no_coincide -> Text "Estado: Didit no pudo leer el número de tu documento. Intenta de nuevo con una foto más clara." class("md-dato")
+          en_uso -> Text "Estado: este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación más abajo." class("md-dato")
+          sin_verificar -> Text "Estado: sin verificar." class("md-dato")
+        }
+        when datos.verificacion == "aprobado" and datos.facial == "si" { Text "Verificación facial: sí." class("md-dato") }
+        when datos.verificacion == "aprobado" and datos.facial != "si" { Text "Verificación facial: no." class("md-dato") }
+        when datos.verificacion == "en_proceso" { Button "Actualizar" -> actualizar class("glink t-sm") }
+        # The verification itself (and its authorization texts) lives in one place: the three-step page.
+        when datos.verificacion != "aprobado" and datos.verificacion != "en_uso" and datos.verificacion != "en_proceso" {
+          Link "Ir a verificar mi identidad" -> "/verificar-documento" class("md-btn")
+        }
+      }
+    }
+
     Section class("pv-sec") {
       Title "Corregir" h2
       Stack class("gfield") {
         Stack class("gfield-ic") { Icon "lucide:user" }
         Stack class("gfield-body") {
           Text "Nombre" class("gfield-label")
-          SearchField bind(nombre) "Tu nombre" class("gfield-input")
+          SearchField bind(nombre) "Tu nombre" class("gfield-input") aria(label: "Nombre")
         }
       }
       Button "Guardar nombre" -> guardarNombre class("md-btn") disabled when not nombreOk
@@ -96,7 +169,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:phone" }
         Stack class("gfield-body") {
           Text "Teléfono" class("gfield-label")
-          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input")
+          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Teléfono")
         }
         when not telOk { Text "Nº inválido" class("gfield-hint") }
       }
@@ -110,14 +183,14 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Contraseña actual" class("gfield-label")
-          Password bind(actual) "Contraseña actual" class("gfield-input")
+          Password bind(actual) "Contraseña actual" class("gfield-input") aria(label: "Contraseña actual")
         }
       }
       Stack class("gfield") class("gfield-err" when pwNueva.length > 0 and not pwOk) {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Nueva contraseña" class("gfield-label")
-          Password bind(pwNueva) "Nueva contraseña" class("gfield-input")
+          Password bind(pwNueva) "Nueva contraseña" class("gfield-input") aria(label: "Nueva contraseña")
         }
         when pwNueva.length > 0 and not pwOk { Text "Usa mayúscula y número" class("gfield-hint") }
       }
@@ -125,7 +198,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Confirmar contraseña" class("gfield-label")
-          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input")
+          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input") aria(label: "Confirmar contraseña")
         }
         when pwNueva2.length > 0 and pwNueva != pwNueva2 { Text "No coincide" class("gfield-hint") }
       }
@@ -138,7 +211,7 @@ Page class("pv") {
         Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
           Text "Nuevo correo" class("gfield-label")
-          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input")
+          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input") aria(label: "Nuevo correo")
         }
       }
       Button "Cambiar correo" -> cambiarCorreo class("md-btn") disabled when not correoOk
@@ -150,6 +223,67 @@ Page class("pv") {
       Title "Descargar mis datos" h2
       Text "Un archivo JSON con tu cuenta, tu perfil, tus autorizaciones, tus reseñas y tus solicitudes; si eres cliente, también tus perros y sus servicios. No incluye datos de otras personas."
       Button -> descargar class("md-btn") { Icon "lucide:download"  Span "Descargar mis datos" }
+    }
+
+    # Account deletion (cuenta_eliminar): only from a clean account. The checklist below is cuenta_pendientes; the
+    # server re-checks it. A business owner closes the account through support.
+    Section class("pv-sec") {
+      Title "Eliminar mi cuenta" h2
+      when pend.congelada {
+        Text "Tu cuenta está retenida por un reporte que se está investigando: no se puede eliminar mientras tanto. Si tienes dudas, escríbenos con una solicitud más abajo." class("md-dato")
+      }
+      when pend.dueno and not pend.congelada {
+        Text "Eres dueño de un negocio: el cierre de tu cuenta se hace por soporte. Envía una solicitud de Supresión más abajo." class("md-dato")
+      }
+      when pendOk and not pend.congelada and not pend.dueno and not limpio {
+        Text "Para eliminar tu cuenta primero deja todo al día:" class("md-dato")
+        when pend.deudaN > 0 {
+          Stack class("md-sol") {
+            Text "Servicios sin pagar: {pend.deudaN} ({cop(pend.deudaTotal)}). Págalos a tu negocio; cuando los marque como pagados podrás seguir."
+          }
+        }
+        when pend.enCurso { Stack class("md-sol") { Text "Hay un paseo en curso. Espera a que termine." } }
+        when pend.asignados > 0 {
+          Stack class("md-sol") {
+            Text "Paseos o salidas asignados a ti: {pend.asignados}. Pide a tu jefe que se los pase a otro paseador."
+          }
+        }
+        each paseosP as p {
+          Stack class("md-sol") {
+            Text "{p.servicio} de {p.perro} el {p.fecha}"
+            when p.cancelable { Button "Cancelar reserva" -> paseoCancelar(p.id) class("glink t-sm") }
+            when not p.cancelable { Text "Ya no se puede cancelar desde la app: espera a que pase o habla con tu negocio." class("pv-meta") }
+          }
+        }
+        each salidasP as s {
+          Stack class("md-sol") {
+            Text "{s.perro} está en la salida fija {s.salida} ({s.hora})"
+            Button "Retirar de la salida" -> salidaRetirar(s.grupo, s.perroId) class("glink t-sm")
+          }
+        }
+        each planesP as pl {
+          Stack class("md-sol") {
+            Text "Plan mensual de {pl.servicio} para {pl.perro}"
+            when planId != pl.id { Button "Cancelar plan" -> planPedir(pl.id) class("glink t-sm") }
+            when planId == pl.id {
+              Text "Los pagos son por adelantado: lo pagado de este mes no se devuelve. El plan sigue hasta el {pl.hasta} y no se renueva; te conviene esperar a que termine."
+              Text "Si hubo un abuso o un servicio mal prestado, escríbenos con una solicitud más abajo para abrir un caso." class("pv-meta")
+              Button "Sí, cancelar el plan" -> planSi class("md-btn")
+              Button "No, mantenerlo" -> planNo class("glink t-sm")
+            }
+          }
+        }
+      }
+      when limpio and not borrar { Button "Eliminar mi cuenta" -> borrarPedir class("md-btn") }
+      when limpio and borrar {
+        Stack class("md-sol") {
+          Text "Tu cuenta se desactiva ahora y se elimina en 30 días. Si vuelves a entrar antes, la recuperas."
+          Text "Al confirmar se cierran tus sesiones en todos tus dispositivos."
+          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley." class("pv-meta")
+          Button "Sí, eliminar mi cuenta" -> borrarSi class("md-btn")
+          Button "Cancelar" -> borrarPedir class("glink t-sm")
+        }
+      }
     }
 
     Section class("pv-sec") {
@@ -185,8 +319,8 @@ Page class("pv") {
       }
     }
   }
-  Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes)
+  Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes, pendientes: setPend, paseosP: setPaseosP, salidasP: setSalidasP, planesP: setPlanesP)
   Custom SupaAuthForm inputs(mode: "cuenta", accion: @accion, actual: @actual, pw: @pwNueva, email: @correoNuevo, nonce: @cuentaNonce) on(failed: cuentaFallo, aviso: cuentaOk)
-  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica)
+  Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
   Custom Toast
 }

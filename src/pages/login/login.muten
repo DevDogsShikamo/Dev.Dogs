@@ -1,4 +1,5 @@
 screen login
+use ajustarCampos from "~/lib/campos.ts"
 # OAuth sign-in (Google/Apple/Microsoft) is commented out until the providers are enabled.
 # use entrarCon from "~/lib/authActions.ts"
 
@@ -18,6 +19,9 @@ action abrirOlvido  mutates olvido, aviso { olvido.set(true) aviso.set("") auth.
 action cerrarOlvido mutates olvido, aviso { olvido.set(false) aviso.set("") auth.setError("") }
 action setAviso(m: text) mutates aviso { aviso.set(m) auth.setError("") }
 # action social(p: text) { entrarCon(p) }
+
+# Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
+effect { ajustarCampos(olvido, false) }
 
 Page class("glogin") {
 
@@ -62,7 +66,7 @@ Page class("glogin") {
         Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
           Text "Correo" class("gfield-label")
-          SearchField bind(email) "tu@correo.com" class("gfield-input")
+          SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo")
         }
         when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: "Borrar correo") { Icon "lucide:x" } }
       }
@@ -72,7 +76,7 @@ Page class("glogin") {
           Stack class("gfield-ic") { Icon "lucide:lock" }
           Stack class("gfield-body") {
             Text "Contraseña" class("gfield-label")
-            Password bind(pw) "••••••••" class("gfield-input")
+            Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
           }
           when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: "Borrar contraseña") { Icon "lucide:x" } }
         }

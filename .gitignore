@@ -45,3 +45,6 @@ test-results/
 # Photo Worker local state
 worker/.wrangler/
 worker/.dev.vars
+
+# playwright-cli snapshots and logs
+.playwright-cli/

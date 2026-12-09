@@ -4,7 +4,7 @@
 import { before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { admin, as, ids, seed, tempUser } from './_actors.mjs'
+import { admin, aprobar, as, ids, seed, tempUser, DOC } from './_actors.mjs'
 import { sql } from './_sql.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 
@@ -12,11 +12,11 @@ before(() => seed())
 
 const { A, B } = ids.negocios
 const profileOf = async (id) => (await admin().from('profiles').select('*').eq('id', id).maybeSingle()).data
-const PROVISION = { p_rol: 'empresa', p_nombre: 'Ana Prueba', p_negocio: 'Peludos SAS', p_telefono: '3001234567', p_politica: POLITICA_VERSION }
+const PROVISION = { p_rol: 'empresa', p_nombre: 'Ana Prueba', p_negocio: 'Peludos SAS', p_telefono: '3001234567', p_politica: POLITICA_VERSION, ...DOC }
 
 // Runs `fn` with a fresh auth user without a profile, then deletes it.
 async function withUser(fn) {
-  const u = await tempUser()
+  const u = await tempUser({ verificado: false })
   try {
     return await fn(u)
   } finally {
@@ -50,6 +50,7 @@ for (const [p_rol, tipo] of [['empresa', 'empresa'], ['paseador', 'independiente
       assert.equal(profile.nombre, 'Ana Prueba')
       const negocio = (await admin().from('negocios').select('owner_id, tipo, nombre').eq('id', res.data).single()).data
       assert.deepEqual(negocio, { owner_id: u.id, tipo, nombre: 'Peludos SAS' })
+      aprobar(u.id) // the portal opens once Didit approves the identity (20261208130001)
       assert.deepEqual((await u.client.from('negocios').select('id')).data.map((n) => n.id), [res.data])
       assert.equal((await u.client.from('perros').select('id').eq('negocio_id', A)).data.length, 0)
     }))
@@ -150,23 +151,30 @@ test('TI-5a: retired columns are gone from the schema', () => {
   }
 })
 
-test('PC-1b: no column or provisioning parameter stores a national ID or NIT', () => {
+// Since 20261125100002_identidad_persona.sql every account gives its identity document, but the number is stored
+// only encrypted (bytea): no plain-text ID column in negocios / profiles, identidad_personas or registro_legal.
+test('PC-1b: the identity document is stored only encrypted (plus its keyed HMAC fingerprint); negocios and profiles hold no ID', () => {
   const args = sql(`select pg_get_function_arguments(oid) as a from pg_proc
                     where pronamespace = 'public'::regnamespace and proname = 'provision_negocio'`)
   assert.equal(args.length, 1, 'provision_negocio does not exist')
+  assert.match(args[0].a, /p_doc_numero text/)
   const idLike = /nit|doc|cedula|identific/i
-  assert.ok(!idLike.test(args[0].a), `provision_negocio takes ${args[0].a}`)
   assert.deepEqual([...columns()].filter((c) => idLike.test(c)), [])
+  const doc = sql(`select table_name || '.' || column_name || ':' || data_type as c from information_schema.columns
+                   where table_schema = 'public' and table_name in ('identidad_personas', 'registro_legal')
+                     and column_name ~ 'doc'`).map((r) => r.c).sort()
+  assert.deepEqual(doc, ['identidad_personas.doc_cifrado:bytea', 'identidad_personas.doc_huella:bytea', 'identidad_personas.doc_tipo:text',
+                         'registro_legal.doc_cifrado:bytea', 'registro_legal.doc_tipo:text', 'registro_legal.documento:text'])
 })
 
 // ---- R2-6 anonymous surface closed -------------------------------------------
 // The one deliberate exception is the public reviews aggregate of the landing (resenas.test.mjs).
-test('TI-6b: the set of functions executable by anon is only resenas_publicas', () => {
+test('TI-6b: the set of functions executable by anon is only resenas_publicas and the public audit seal', () => {
   const total = sql(`select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace`)[0].n
   assert.ok(total > 10, 'introspection returned too few functions')
   const open = sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace
                     and has_function_privilege('anon', oid, 'execute') order by 1`)
-  assert.deepEqual(open.map((r) => r.proname), ['resenas_publicas'])
+  assert.deepEqual(open.map((r) => r.proname), ['auditoria_sello_publico', 'resenas_publicas']) // the audit seal is public by design
 })
 
 test('TI-6b: anon holds no privilege on any table of the exposed schema', () => {

@@ -1,0 +1,59 @@
+# Reportes of the picked month for the owner (company and independent walker, TASK-030 D4): the month chips, its
+# KPIs and per-service summary, the CSV/Excel export, the finished walks still to charge ("Cobrado") and the charts.
+# State lives in reportes.store (ReportesBridge feeds it); the business lists in empresa.store.
+# onCobrar(id): the page's action that marks a charge paid (it also updates empresa.pendientes).
+part ReportesMes(onCobrar: action) {
+  Stack class("dd-rep-body") {
+    Stack class("dd-gsvc") aria(role: "group", label: "Mes del reporte") {
+      each reportes.meses as m { Button "{m.label}" -> reportes.mesSet(m.mes) class("dd-gchip") class("on" when reportes.repMes == m.mes) }
+    }
+    Stack class("dd-emp-kpis") {
+      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:wallet"        Span "{cop(reportes.mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
+      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:circle-check"  Span "{cop(reportes.mesCobrado)}" class("v")    Span "Cobrado" class("l") }
+      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:clock"         Span "{cop(reportes.mesPendiente)}" class("v")  Span "Pendiente" class("l") }
+    }
+    Span "Por servicio" class("dd-emp-lbl")
+    when reportes.mesServ.length == 0 { Text "Sin servicios realizados en este mes." class("dd-cli-empty") }
+    Stack class("dd-cat-list") {
+      each reportes.mesServ as ms {
+        Stack class("dd-cat-item") {
+          Stack class("dd-sv-ic") { Icon "lucide:tag" }
+          Stack class("dd-cat-info") {
+            Stack class("nmline") { Span "{ms.servicio}" class("nm") }
+            Span "Cobrado {cop(ms.cobrado)} · pendiente {cop(ms.pendiente)}" class("meta")
+          }
+          Span "{cop(ms.realizado)}" class("dd-rep-monto")
+        }
+      }
+    }
+    Stack class("dd-rep-export") aria(role: "group", label: "Exportar mes") {
+      Span "Exportar mes" class("dd-emp-lbl")
+      Stack class("dd-fac-actions") {
+        Button -> reportes.mesCSV class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
+        Button -> reportes.mesXLS class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
+      }
+      Text "Este documento no es una factura electrónica." class("dd-fac-legal")
+    }
+    # Pendientes de cobro (paseos realizados sin cobrar) — el jefe marca cobrado.
+    Span "Pendientes de cobro · {cop(empresa.pendienteTotal)}" class("dd-emp-lbl")
+    when empresa.nPendientes == 0 { Text "Todo al día — nada por cobrar." class("dd-cli-empty") }
+    Stack class("dd-cat-list") {
+      each empresa.pendientes as pe {
+        Stack class("dd-cat-item") {
+          Stack class("dd-sv-ic") { Icon "lucide:wallet" }
+          Stack class("dd-cat-info") {
+            Stack class("nmline") { Span "{pe.perro}" class("nm")  Span "{pe.servicio}" class("cd") }
+            Span "{pe.fecha} · {cop(pe.monto)}" class("meta")
+          }
+          Stack class("acts") {
+            Button "Cobrado" -> $onCobrar(pe.id) class("dd-cat-add dd-cobrar-btn")
+          }
+        }
+      }
+    }
+
+    Stack class("dd-rep-card") { Chart @empresa.ingresosDia "Ingresos por día (7d)" kind(bar) x(dia) y(monto) }
+    when empresa.topServicios.length > 0 { Stack class("dd-rep-card") { Chart @empresa.topServicios "Top servicios (30d)" kind(donut) x(servicio) y(monto) } }
+    when empresa.topServicios.length == 0 { Stack class("dd-rep-card") { Text "Top servicios (30d)" class("nm")  Text "Aún no hay servicios realizados en los últimos 30 días." class("dd-cli-hint") } }
+  }
+}

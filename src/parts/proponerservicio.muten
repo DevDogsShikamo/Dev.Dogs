@@ -1,0 +1,45 @@
+# "Programar para un cliente" (TASK-030 D3): the business picks a dog, a service and a date and sends it to the dog's
+# owner, who approves it in his portal; then the list of what it sent (last 30 days) with its state. State in
+# propuestas.store; the dogs (catalogo) and services (servicios) are the business's.
+part ProponerServicio() {
+  Stack class("dd-agrp") aria(role: "group", label: "Programar para un cliente") {
+    Stack class("dd-cat-head") {
+      Span "Programar para un cliente" class("dd-agrp-h")
+      Button -> propuestas.abrir class("dd-cat-add") { Icon "lucide:send"  Span "Proponer servicio" }
+    }
+    Text "El cliente recibe la propuesta en su portal y el servicio se agenda solo cuando la aprueba." class("dd-cli-hint")
+    when propuestas.abierto {
+      Stack class("dd-gform") {
+        Span "Perro" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          each catalogo.perros as p { Button "{p.nombre}" -> propuestas.pickPerro(p.id) class("dd-gchip") class("on" when propuestas.perro == p.id) }
+        }
+        Span "Servicio" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          each servicios.servicios as sv where sv.modelo != "mensual" {
+            Button "{sv.nombre}" -> propuestas.pickServicio(sv.id) class("dd-gchip") class("on" when propuestas.servicio == sv.id)
+          }
+        }
+        Span "Fecha" class("dd-hor-lbl")
+        Date bind(propuestas.fecha) class("dd-in")
+        Stack class("acts") {
+          Button "Enviar al cliente" -> propuestas.enviar class("dd-cat-add dd-hor-save") disabled when propuestas.perro == "" or propuestas.servicio == "" or propuestas.fecha == ""
+          Button "Cancelar" -> propuestas.cerrar class("dd-cat-add")
+        }
+      }
+    }
+    when propuestas.enviadas.length > 0 {
+      Stack class("dd-cat-list") {
+        each propuestas.enviadas as e {
+          Stack class("dd-cat-item") {
+            Stack class("dd-cat-info") {
+              Span "{e.texto}" class("nm")
+              Span "{e.cuando}" class("meta")
+            }
+            Span "{e.estado}" class("cd")
+          }
+        }
+      }
+    }
+  }
+}

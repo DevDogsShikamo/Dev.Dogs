@@ -1,0 +1,18 @@
+screen manual
+
+meta {
+  title "Manual de uso | DevDogs"
+  lang  "es"
+}
+
+# The DevDogs user manual, a book you leaf through (the owner's <devdogs-manual>, public/manual/), full screen.
+# Public like /politicas: it also holds the terms and the data policy. Signed in, it shows the pages of the role:
+# a client sees the owner's pages ("dueno"), a walker the walker's ("paseador"), a business every page.
+get rolManual = auth.isCliente ? "dueno" : (auth.isPaseador ? "paseador" : "")
+
+Page class("mn") {
+  Header class("mn-top") {
+    Link "← Volver" -> "/app" class("glink t-sm")
+  }
+  Custom Manual inputs(rol: @rolManual)
+}

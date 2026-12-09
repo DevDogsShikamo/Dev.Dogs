@@ -38,9 +38,11 @@ for (const actor of ['COOWNER', 'CLIENT']) {
     try {
       for (const patch of [{ estado: 'cancelado' }, { fecha: '2099-01-01' }, { servicio_id: ids.servicios.paseoA }, { detalle: { x: 1 } }]) {
         const res = await client.from('prestaciones').update(patch).eq('id', p.nonWalk).select('id')
-        assert.deepEqual(res.data, [], `${Object.keys(patch)[0]}: the update matched the booking`)
+        // Since 20261207130001 the write is refused outright (no UPDATE grant); before, RLS matched no row.
+        assert.ok(res.error || res.data.length === 0, `${Object.keys(patch)[0]}: the update matched the booking`)
       }
-      assert.deepEqual((await client.from('prestaciones').delete().eq('id', p.nonWalk).select('id')).data, [])
+      const del = await client.from('prestaciones').delete().eq('id', p.nonWalk).select('id')
+      assert.ok(del.error || del.data.length === 0, 'the delete matched the booking')
     } finally {
       await admin().from('prestaciones').upsert(before)
     }

@@ -122,12 +122,27 @@ function mount(el, inputs, on) {
         });
       }
 
+
+      // Proposals the business sent in the last 30 days (TASK-030 D3): what, and the client's answer.
+      if (on.propuestas) {
+        supa.rpc("propuestas_negocio").then(function (pr) {
+          if (pr && pr.error) return;
+          var EST = { pendiente: "Esperando al cliente", aprobada: "Aprobada", rechazada: "Rechazada", aplicada: "Aplicada" };
+          var QUE = { reserva: "Agendar", reprogramar: "Cambiar fecha de", salida: "Sumar a la salida", mover: "Cambiar de salida" };
+          function f(d) { return d ? d.slice(8, 10) + "/" + d.slice(5, 7) : ""; }
+          on.propuestas((pr.data || []).map(function (x) {
+            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] + " " + (x.servicio || "servicio")) : (QUE[x.tipo] + (x.grupo ? " " + x.grupo : ""));
+            return { id: x.id, texto: x.perro + " · " + que + (x.fecha ? " · " + f(x.fecha) : ""), estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
+          }));
+        });
+      }
       // Zonas del negocio (para el picker de zona al crear/editar una salida/grupo) and its stored name (a rename shows
       // without a new login).
-      if (on.zonas || on.negocio) {
-        supa.from("negocios").select("zonas,nombre").eq("id", neg).single().then(function (nr) {
+      if (on.zonas || on.negocio || on.cierres) {
+        supa.from("negocios").select("zonas,nombre,cierres").eq("id", neg).single().then(function (nr) {
           if (nr && nr.error) return;
           if (on.zonas) on.zonas((nr.data && nr.data.zonas) || []);
+          if (on.cierres) on.cierres((nr.data && nr.data.cierres) || []);
           if (on.negocio && nr.data && nr.data.nombre) on.negocio(nr.data.nombre);
         });
       }

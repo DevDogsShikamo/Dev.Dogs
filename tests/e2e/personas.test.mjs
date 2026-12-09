@@ -4,7 +4,7 @@
 // Throwaway rows: a dog and a product of tenant A, and a walker (tempUser) with its profile.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, credentials, ids, seed, tempUser } from '../security/_actors.mjs'
+import { admin, aprobar, credentials, ids, seed, tempUser } from '../security/_actors.mjs'
 import { dropDog } from '../security/_attacks.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 import { startApp } from './_app.mjs'
@@ -85,11 +85,12 @@ test('the owner picks the principal owner of a business dog; that client buys fo
 })
 
 test('the owner removes a walker: next time the walker lands on /completar-registro, not on the tenant', async () => {
-  const walker = await tempUser()
+  const walker = await tempUser({ verificado: false })
   try {
     const db = admin()
     assert.equal((await db.from('profiles').insert({ id: walker.id, negocio_id: A, rol: 'paseador', nombre: 'Temp F2 walker' })).error, null)
     assert.equal((await db.from('consentimientos').insert({ user_id: walker.id, policy_version: POLITICA_VERSION })).error, null)
+    aprobar(walker.id)
     const before = await login(walker, 'app')
     await before.close()
 
