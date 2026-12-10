@@ -24,7 +24,7 @@ test('RSK-1: no API role reads the risk tables or runs the job, not even the ser
   }
   assert.ok((await admin().schema('riesgo').from('senales').select('*')).error, 'the service key read the signals')
   const [p] = sql(`select bool_or(has_schema_privilege(r, 'riesgo', 'usage')) esquema,
-    bool_or(has_table_privilege(r, 'riesgo.senales', 'select') or has_table_privilege(r, 'riesgo.alertas', 'select')) tablas,
+    bool_or(has_table_privilege(r, 'riesgo.senales', 'select') or has_table_privilege(r, 'riesgo.alertas', 'select') or has_table_privilege(r, 'riesgo.historial', 'select')) tablas,
     bool_or(has_function_privilege(r, 'riesgo.calcular()', 'execute')) job
     from unnest(array['anon', 'authenticated', 'service_role']) r`)
   assert.deepEqual([p.esquema, p.tablas, p.job], [false, false, false])
@@ -69,4 +69,15 @@ test('RSK-3: a password change followed by sensitive writes from a never-seen IP
   assert.equal(rows[0].revisada_at, null, 'waits for a person to review it')
   sql('select riesgo.calcular()')
   assert.equal(sql(`select count(*)::int n from riesgo.alertas where actor = '${nuevo}'`)[0].n, 1, 'the nightly rerun duplicated the alert')
+})
+
+test('RSK-4: each night is kept in the history, and a deleted person leaves no history behind', () => {
+  const ido = randomUUID()
+  sql(`insert into riesgo.historial (dia, tipo, negocio_id, sujeto, nivel, puntaje) values (current_date - 1, 'pago', '${ids.negocios.A}', '${ido}', 'alto', 90)`)
+  sql('select riesgo.calcular()')
+  const [h] = sql(`select (select count(*)::int from riesgo.senales) senales,
+    (select count(*)::int from riesgo.historial where dia = (now() at time zone 'America/Bogota')::date) hoy,
+    (select count(*)::int from riesgo.historial where sujeto = '${ido}') borrado`)
+  assert.equal(h.hoy, h.senales, 'tonight was not kept whole')
+  assert.equal(h.borrado, 0, 'the history of a deleted person stayed')
 })

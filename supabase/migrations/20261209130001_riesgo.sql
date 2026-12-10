@@ -33,9 +33,22 @@ create table riesgo.alertas (
   nota         text,
   unique (tipo, actor, dia)
 );
+-- One row per signal per night, to see how a risk moves over time. Kept 24 months, and a person's rows go as soon
+-- as the account is deleted.
+-- shortcut: 24 months is a default the owner has not chosen yet; confirm it with the lawyer before production.
+create table riesgo.historial (
+  dia        date not null,
+  tipo       text not null,
+  negocio_id uuid not null,
+  sujeto     uuid not null,
+  nivel      text,
+  puntaje    numeric(5, 1) not null,
+  primary key (tipo, negocio_id, sujeto, dia)
+);
 alter table riesgo.senales enable row level security;
 alter table riesgo.alertas enable row level security;
-revoke all on riesgo.senales, riesgo.alertas from public, anon, authenticated, service_role;
+alter table riesgo.historial enable row level security;
+revoke all on riesgo.senales, riesgo.alertas, riesgo.historial from public, anon, authenticated, service_role;
 
 create function riesgo.calcular() returns void language plpgsql set search_path = '' as
 $$
@@ -191,6 +204,13 @@ begin
                         and extract(hour from h.at at time zone 'America/Bogota') < 5)
    group by a.actor, (a.at at time zone 'America/Bogota')::date
   on conflict do nothing;
+
+  insert into riesgo.historial (dia, tipo, negocio_id, sujeto, nivel, puntaje)
+  select v_hoy, tipo, negocio_id, sujeto, nivel, puntaje from riesgo.senales
+  on conflict (tipo, negocio_id, sujeto, dia) do update set nivel = excluded.nivel, puntaje = excluded.puntaje;
+  delete from riesgo.historial where dia < v_hoy - interval '24 months';
+  delete from riesgo.historial h
+   where h.tipo <> 'negocio' and not exists (select 1 from auth.users u where u.id = h.sujeto);
 end;
 $$;
 revoke execute on function riesgo.calcular() from public, anon, authenticated, service_role;

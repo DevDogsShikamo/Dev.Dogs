@@ -1687,7 +1687,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-cat-item .dd-rs-txt{font-size:0.82rem;color:var(--ink);line-height:1.4}
 .dd-app .dd-grow{display:flex;flex-direction:row;gap:0.8rem}
 .dd-app .dd-gcol{display:flex;flex-direction:column;gap:0.3rem;flex:1 1 auto}
-.dd-app .dd-in{width:100%;box-sizing:border-box;min-height:2.75rem;padding:0.6rem 0.8rem;border:0.0625rem solid var(--color-border);border-radius:0.75rem;background:var(--panel, #fff);color:inherit;font:inherit;font-size:1rem}
+.dd-app .dd-in, .dd-confirm .dd-in{width:100%;box-sizing:border-box;min-height:2.75rem;padding:0.6rem 0.8rem;border:0.0625rem solid var(--color-border);border-radius:0.75rem;background:var(--panel, #fff);color:inherit;font:inherit;font-size:1rem}
 .dd-app .dd-in:focus-visible{outline:0.125rem solid var(--color-violet);outline-offset:0.0625rem}
 .dd-app .dd-gcol:has(> .dd-in){min-width:0;flex-basis:0}
 .dd-app .dd-gsvc{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem}
@@ -1727,9 +1727,9 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-va-item .n{font-size:0.75rem;color:var(--dim)}
 
 /* ===================== TOAST (avisos de escritura) ===================== */
-.dd-app .dd-toast-host{position:fixed;left:50%;bottom:5.5rem;transform:translate(-50%,1rem);z-index:80;max-width:90vw;background:#2b2536;color:#fff;font-size:0.9rem;font-weight:700;padding:0.7rem 1.1rem;border-radius:0.9rem;box-shadow:0 0.8rem 1.8rem -0.6rem rgba(18,16,28,.55);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
-.dd-app .dd-toast-host.on{opacity:1;transform:translate(-50%,0)}
-@media (min-width:760px){ .dd-app .dd-toast-host{bottom:1.5rem} }
+.dd-toast-host{position:fixed;left:50%;bottom:5.5rem;transform:translate(-50%,1rem);z-index:80;width:max-content;max-width:90vw;box-sizing:border-box;background:#2b2536;color:#fff;font-size:0.9rem;font-weight:700;padding:0.7rem 1.1rem;border-radius:0.9rem;box-shadow:0 0.8rem 1.8rem -0.6rem rgba(18,16,28,.55);opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.dd-toast-host.on{opacity:1;transform:translate(-50%,0)}
+@media (min-width:760px){ .dd-toast-host{bottom:1.5rem} }
 
 /* Aviso de red (O4). Barra fina y pegajosa arriba de todo el portal. */
 .dd-netbar{position:sticky;top:0;z-index:90;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.5rem;flex-wrap:wrap;padding:0.5rem 1rem;font-size:0.85rem;font-weight:700;line-height:1.25}
@@ -2049,6 +2049,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-confirm{ max-width:26rem; }
 .dd-confirm-body{ display:flex; flex-direction:column; gap:0.75rem; }
 .dd-confirm-in{ font-size:1.25rem; letter-spacing:0.3em; text-align:center; }
+.dd-confirm-in::placeholder{ letter-spacing:normal; font-size:1rem; }
 .dd-confirm-err{ color:var(--color-coral); font-size:0.875rem; }
 .dd-confirm-sec{ width:100%; padding:0.625rem 1rem; border:0.0625rem solid var(--color-border); border-radius:var(--radius-pill);
-  background:none; color:var(--color-ink); cursor:pointer; }
+  background:none; color:var(--color-ink); font:inherit; cursor:pointer; }

@@ -772,7 +772,8 @@ export function verificarIdentidad(facial: boolean): void {
 // The selfie before deleting the account: Didit document + liveness + face match, back to /mis-datos.
 function reverificarIdentidad(): void {
   supa.functions.invoke("didit-sesion", { method: "POST", body: { reverificar: true } }).then(async function (r) {
-    if (r.data && r.data.url) { window.location.assign(r.data.url); return; }
+    // A moment to read the toast before leaving for Didit.
+    if (r.data && r.data.url) { const url = r.data.url; setTimeout(function () { window.location.assign(url); }, 2500); return; }
     let code = "";
     try { code = (await (r.error as { context?: Response })?.context?.json())?.error ?? ""; } catch { code = ""; }
     toast(code === "en_curso" ? "Ya abriste una selfie hace unos minutos. Termínala o intenta de nuevo en un rato." : DIDIT_ERR[code] ?? "No pudimos abrir la verificación. Intenta de nuevo.");
