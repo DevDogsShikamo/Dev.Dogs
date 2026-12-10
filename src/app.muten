@@ -76,6 +76,26 @@ shell {
         Button "Descartar" -> net.descartar(f.id) class("dd-netbar-x")
       }
     }
+    # Confirmación con código (src/lib/confirmar.ts): dinero, personas y datos legales piden un código enviado al correo.
+    when confirmacion.abierto {
+      Stack class("pm-overlay") {
+        Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: "Confirma que eres tú") {
+          Stack class("pm-head") {
+            Span "Confirma que eres tú" class("pm-title")
+            Button "" -> confirmacion.cancelar class("pm-x") aria(label: "Cancelar") { Icon "lucide:x" }
+          }
+          Stack class("pm-body dd-confirm-body") {
+            Text "Por seguridad, esta acción pide un código. Te lo enviamos a {confirmacion.correo}." class("muted t-sm")
+            SearchField bind(confirmacion.codigo) "Código del correo" class("dd-in dd-confirm-in") aria(label: "Código del correo") on(enter: confirmacion.enviar)
+            when confirmacion.error != "" { Text "{confirmacion.error}" class("dd-confirm-err") aria(role: "alert") }
+          }
+          Stack class("pm-foot") {
+            Button "Confirmar" -> confirmacion.enviar disabled when confirmacion.enviando class("pm-ok")
+            Button "Enviar otro código" -> confirmacion.reenviar disabled when confirmacion.enviando class("dd-confirm-sec")
+          }
+        }
+      }
+    }
     slot
   }
 }

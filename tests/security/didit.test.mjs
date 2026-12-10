@@ -197,3 +197,25 @@ test('S2.11 a storage failure answers 500 so Didit retries', async () => {
 test('only POST', async () => {
   assert.equal((await webhook(new Request('https://fn/x', { method: 'GET' }), wdeps())).status, 405)
 })
+
+test('SDD-6: { reverificar: true } opens a face session back to /mis-datos only for an approved identity, once per 10 min, 3 a day', async () => {
+  const body = '{"reverificar":true}'
+  const h = { origin: APP, authorization: 'Bearer ok', 'content-type': 'application/json' }
+  const run = async (r) => {
+    const saved = []
+    const d = deps({ getReverificacion: async () => r, saveReverificacion: async (u, s) => { saved.push([u, s]); return {} } })
+    const res = await sesion(req(h, 'POST', body), d)
+    return { status: res.status, body: await res.json(), d, saved }
+  }
+  const okRun = await run({ aprobada: true, intentos: 0, minutos: null })
+  assert.equal(okRun.status, 200)
+  assert.deepEqual(okRun.d.calls.created, [{ vendorData: 'u1', callback: `${APP}/mis-datos`, facial: true }])
+  assert.deepEqual(okRun.saved, [['u1', 's1']])
+  assert.deepEqual(okRun.d.calls.saved, [], 'the first-verification table is not touched')
+  for (const [r, status, error] of [[{ aprobada: false, intentos: 0 }, 409, 'sin_verificar'], [{ aprobada: true, intentos: 1, minutos: 3 }, 409, 'en_curso'],
+    [{ aprobada: true, intentos: 3, minutos: 60 }, 429, 'limite']]) {
+    const x = await run(r)
+    assert.deepEqual([x.status, x.body.error], [status, error], JSON.stringify(r))
+    assert.equal(x.d.calls.created.length, 0, 'reached Didit')
+  }
+})

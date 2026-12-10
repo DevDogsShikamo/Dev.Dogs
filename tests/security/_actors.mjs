@@ -63,7 +63,17 @@ const email = (name) => `dd-${name.toLowerCase().replaceAll('_', '-')}@example.c
 // Login credentials of a seeded actor (the browser E2E types them into the login form).
 export const credentials = (name) => ({ email: email(name), password: password(name) })
 
+// Money, people and legal-data RPCs need a session that confirmed an emailed code in the last 15 minutes
+// (20261209110001). A test confirms the way a person does, with a one-time code the admin API issues instead
+// of the mailbox; the session that results carries amr otp.
+export async function confirmar(client, address) {
+  const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email: address })
+  if (error) throw new Error(`confirm ${address}: ${error.message}`)
+  ok(await client.auth.verifyOtp({ token_hash: data.properties.hashed_token, type: 'magiclink' }), `confirm ${address}`)
+}
+
 const sessions = new Map()
+const confirmedAt = new Map()
 export function as(name) {
   if (!sessions.has(name)) {
     sessions.set(
@@ -73,9 +83,14 @@ export function as(name) {
         if (name === 'ANON') return client
         const res = await client.auth.signInWithPassword({ email: email(name), password: password(name) })
         ok(res, `sign in ${name}`)
+        await confirmar(client, email(name))
+        confirmedAt.set(name, Date.now())
         return client
       })(),
     )
+  } else if (confirmedAt.has(name) && Date.now() - confirmedAt.get(name) > 10 * 60e3) {
+    confirmedAt.set(name, Date.now()) // the window is 15 minutes: confirm again well before it closes
+    sessions.set(name, sessions.get(name).then(async (client) => { await confirmar(client, email(name)); return client }))
   }
   return sessions.get(name)
 }
@@ -83,13 +98,15 @@ export function as(name) {
 // A throwaway confirmed auth user with a session and no profile. `drop()` deletes
 // it; profiles and negocios it owns cascade away with the auth row.
 // verificado: an approved identity, which my_negocio() requires since 20261208130001; opt out to test the unverified flow.
-export async function tempUser({ verificado = true } = {}) {
+// confirmado: the session confirmed an emailed code (see confirmar); opt out to test a password-only session.
+export async function tempUser({ verificado = true, confirmado = true } = {}) {
   const name = `tmp-${randomUUID().slice(0, 8)}`
   const created = await admin().auth.admin.createUser({ email: email(name), password: password(name), email_confirm: true })
   ok(created, `create ${name}`)
   if (verificado) aprobar(created.data.user.id)
   const client = createClient(cfg().url, cfg().publishableKey, quiet)
   ok(await client.auth.signInWithPassword({ email: email(name), password: password(name) }), `sign in ${name}`)
+  if (confirmado) await confirmar(client, email(name))
   return {
     id: created.data.user.id, email: email(name), password: password(name), client,
     drop: () => admin().auth.admin.deleteUser(created.data.user.id),
@@ -289,3 +306,15 @@ export const seed = () => (seeded ??= users().then(data).then((r) => {
   aprobar(...Object.keys(ACTORS).filter((n) => n !== 'NOPROFILE').map((n) => ids.users[n]))
   return r
 }))
+
+// The selfie before deleting an account (20261209120001), as the signed Didit webhook delivers it: a
+// re-verification session is opened and decided Approved, liveness and face match passed, on the person's own
+// document. Valid 15 minutes.
+export function selfie(...userIds) {
+  for (const u of userIds) {
+    sql(`do $$ declare s text := 'test-' || gen_random_uuid(); begin
+      perform public.didit_reverificacion_guardar('${u}', s);
+      perform public.didit_resultado(s, 'Approved', array[(select public.identidad_descifrar(doc_cifrado) from public.identidad_personas where user_id = '${u}'), null], '${u}', 'CC', true);
+    end $$`)
+  }
+}

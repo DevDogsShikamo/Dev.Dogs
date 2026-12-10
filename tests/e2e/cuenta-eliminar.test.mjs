@@ -3,7 +3,7 @@
 // account back with a notice; a fresh client cancels his walk and plan from the checklist and then deletes the account.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, aprobar, credentials, day, ids, seed, tempUser, writePrestaciones } from '../security/_actors.mjs'
+import { admin, aprobar, credentials, day, ids, seed, selfie, tempUser, writePrestaciones } from '../security/_actors.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION } from '../../src/lib/politica.js'
 import { startApp } from './_app.mjs'
 
@@ -74,6 +74,7 @@ test('a client cancels his walk and plan from the checklist, then deletes the ac
     assert.equal((await db.from('consentimientos').insert({ user_id: c.id, policy_version: POLITICA_VERSION })).error, null)
     assert.equal((await db.from('aceptaciones').insert({ user_id: c.id, tipo: 'aviso_rol', negocio_id: A, version: AVISO_ROL_VERSION })).error, null)
     aprobar(c.id)
+    selfie(c.id)
     dog = (await db.from('perros').insert({ negocio_id: A, nombre: 'Perro E2E se va' }).select('id').single()).data.id
     assert.equal((await db.from('perro_duenos').insert({ perro_id: dog, dueno_id: c.id, rol: 'principal', estado: 'activo' })).error, null)
     const [walk] = (await writePrestaciones({ negocio_id: A, perro_id: dog, tipo: 'paseo', servicio_id: ids.servicios.paseoA, grupo_id: null,

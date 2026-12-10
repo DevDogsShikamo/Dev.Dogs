@@ -12,7 +12,7 @@ let app
 before(async () => { await seed(); app = await startApp() }, { timeout: 120_000 })
 after(async () => { await app?.stop() })
 
-test('ATK-13: a link carrying someone else\'s session in the URL fragment does not sign the visitor in', { todo: 'needs the PKCE flow, which changes login: waiting on the owner' }, async () => {
+test('ATK-13: a link carrying someone else\'s session in the URL fragment does not sign the visitor in', async () => {
   const cfg = loadConfig()
   const attacker = createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { transport: class {} } })
   const { data, error } = await attacker.auth.signInWithPassword(credentials('CLIENT2'))
@@ -25,5 +25,15 @@ test('ATK-13: a link carrying someone else\'s session in the URL fragment does n
     await page.waitForTimeout(3000)
     const stored = await page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token/.test(k)).map((k) => localStorage.getItem(k)).join(''))
     assert.ok(!stored.includes(ids.users.CLIENT2), `the visitor is now signed in as the attacker (at ${new URL(page.url()).pathname})`)
+  } finally { await page.close() }
+})
+
+test('ATK-13b: a recovery link opened in another browser (no PKCE secret here) is refused, with the reason', async () => {
+  const page = await app.newPage()
+  try {
+    await page.goto(`${app.url}/nueva-clave?code=00000000-0000-4000-8000-000000000000`)
+    await page.getByText('El enlace no es válido o ya venció.').waitFor({ timeout: 30_000 })
+    await page.getByText('se abre en el mismo navegador donde lo pediste').waitFor()
+    assert.equal(await page.getByPlaceholder('Nueva contraseña', { exact: true }).count(), 0)
   } finally { await page.close() }
 })

@@ -320,6 +320,7 @@ Page class("pv") {
     }
   }
   Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes, pendientes: setPend, paseosP: setPaseosP, salidasP: setSalidasP, planesP: setPlanesP)
+  Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, correo: confirmacion.setCorreo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Custom SupaAuthForm inputs(mode: "cuenta", accion: @accion, actual: @actual, pw: @pwNueva, email: @correoNuevo, nonce: @cuentaNonce) on(failed: cuentaFallo, aviso: cuentaOk)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
   Custom Toast

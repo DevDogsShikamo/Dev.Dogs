@@ -5,6 +5,7 @@ import { supa, toast, resolveSesion, signOut } from "./authActions";
 import { onSynced, rpcOrQueue } from "./outbox";
 import { copiarCodigo } from "./share";
 import { politicaPayload } from "./politicaNegocio.js";
+import { exigeConfirmacion, pedirConfirmacion } from "./confirmar";
 
 function refresh(): void {
   if (typeof window !== "undefined") {
@@ -53,6 +54,16 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("hora_invalida") >= 0) return "Revisa la hora: usa el formato HH:MM.";
   if (m.indexOf("incidente_invalido") >= 0) return "Elige el tipo de incidente y descríbelo con al menos 10 caracteres (máximo 2000).";
   return msg;
+}
+
+// Money, people and legal-data RPCs answer confirmacion_requerida until the session confirms an emailed code
+// (confirmar.ts): the dialog asks for it and the same call runs again; cancelling re-reads the truth.
+type Res = { error: unknown };
+function conConfirmacion(llamar: () => PromiseLike<Res>, handler: (res: Res) => void): void {
+  llamar().then(function (res) {
+    if (res.error && exigeConfirmacion(res.error)) { pedirConfirmacion(function () { conConfirmacion(llamar, handler); }, refresh); return; }
+    handler(res);
+  });
 }
 
 // Handler de .then para escrituras: en ERROR avisa (toast) + revierte (refresh);
@@ -168,11 +179,11 @@ export function verEnMapa(lat: string, lng: string): void {
 // Co-dueños (solo el jefe): el RPC valida que el perro y el cliente sean del negocio.
 export function coduenioAgregar(perroId: string, duenoId: string): void {
   if (!perroId || !duenoId) return;
-  supa.rpc("coduenio_agregar", { p_perro: perroId, p_dueno: duenoId }).then(done("No se pudo agregar el co-dueño", refresh));
+  conConfirmacion(() => supa.rpc("coduenio_agregar", { p_perro: perroId, p_dueno: duenoId }), done("No se pudo agregar el co-dueño", refresh));
 }
 export function coduenioQuitar(perroId: string, duenoId: string): void {
   if (!perroId || !duenoId) return;
-  supa.rpc("coduenio_quitar", { p_perro: perroId, p_dueno: duenoId }).then(done("No se pudo quitar el co-dueño", refresh));
+  conConfirmacion(() => supa.rpc("coduenio_quitar", { p_perro: perroId, p_dueno: duenoId }), done("No se pudo quitar el co-dueño", refresh));
 }
 
 // ---- People (F2): principal owner, removing people, leaving the business ----------------------
@@ -180,18 +191,27 @@ export function coduenioQuitar(perroId: string, duenoId: string): void {
 // stays as co-owner. Only the principal buys in the Tienda (comprar_producto).
 export function perroPrincipal(perroId: string, clienteId: string): void {
   if (!perroId || !clienteId) return;
-  supa.rpc("perro_dueno_principal", { p_perro: perroId, p_cliente: clienteId }).then(done("No se pudo cambiar el dueño principal", refresh));
+  conConfirmacion(() => supa.rpc("perro_dueno_principal", { p_perro: perroId, p_cliente: clienteId }), done("No se pudo cambiar el dueño principal", refresh));
 }
 // The owner removes a walker, office employee or client: it loses the access, its history stays.
 export function miembroBaja(userId: string): void {
   if (!userId) return;
-  supa.rpc("miembro_dar_de_baja", { p_usuario: userId })
-    .then(done("No se pudo dar de baja", function () { toast("Listo: ya no tiene acceso a tu negocio. Su historial se conserva."); refresh(); }));
+  conConfirmacion(() => supa.rpc("miembro_dar_de_baja", { p_usuario: userId }),
+    done("No se pudo dar de baja", function () { toast("Listo: ya no tiene acceso a tu negocio. Su historial se conserva."); refresh(); }));
 }
 // Account deletion (cuenta_eliminar): only from a clean account (cuenta_pendientes); a business owner goes through
 // support. Accepted, the account is deactivated for 30 days and every session closes (signOut defaults to scope global).
 export function cuentaEliminar(): void {
   supa.rpc("cuenta_eliminar").then(function (res) {
+    const m = String((res.error && res.error.message) || "");
+    // 20261209120001: a verified identity confirms with a selfie, an unverified one with an emailed code.
+    if (m.indexOf("reverificacion_pendiente") >= 0) { toast("Estamos revisando tu selfie. Intenta de nuevo en un minuto."); return; }
+    if (m.indexOf("reverificacion_requerida") >= 0) {
+      toast("Para eliminar tu cuenta, confirma que eres tú con una selfie. Al volver, pulsa Eliminar de nuevo.");
+      reverificarIdentidad();
+      return;
+    }
+    if (res.error && exigeConfirmacion(res.error)) { pedirConfirmacion(cuentaEliminar, refresh); return; }
     if (res.error) { toast(errMsg(res.error, "No se pudo eliminar la cuenta")); refresh(); return; }
     toast("Tu cuenta se eliminará en 30 días. Si vuelves a entrar antes, la recuperas.");
     signOut();
@@ -441,10 +461,10 @@ export function perroNoSalio(presId: string, motivo: string): void {
 // Legal identity of the business (Ley 1480 art. 50 lit. a and art. 53): owner only; the RPC validates and
 // upserts the caller's own business. Clients read it in their portal.
 export function negocioIdentidadGuardar(razon: string, tipo: string, numero: string, direccion: string, telefono: string, correo: string): void {
-  supa.rpc("negocio_identidad_guardar", {
+  conConfirmacion(() => supa.rpc("negocio_identidad_guardar", {
     p_razon_social: razon || "", p_doc_tipo: tipo || "", p_doc_numero: numero || "",
     p_direccion: direccion || "", p_telefono: telefono || "", p_correo: correo || "",
-  }).then(done("No se pudieron guardar los datos legales", function () { toast("Datos legales guardados"); refresh(); }));
+  }), done("No se pudieron guardar los datos legales", function () { toast("Datos legales guardados"); refresh(); }));
 }
 
 // Policies of the business for its clients (owner only; the RPC validates and publishes version n+1, which its
@@ -465,7 +485,7 @@ export function paseadorSalario(id: string, salario: number): void {
 // Permiso de finanzas de un empleado de gestión (optimista: finanzasSet ya lo reflejó). Solo el dueño.
 export function permisoFinanzas(userId: string, on: boolean): void {
   if (!userId) return;
-  supa.rpc("permiso_finanzas_set", { p_user: userId, p_on: !!on }).then(done("No se pudo cambiar el permiso", refresh));
+  conConfirmacion(() => supa.rpc("permiso_finanzas_set", { p_user: userId, p_on: !!on }), done("No se pudo cambiar el permiso", refresh));
 }
 
 // Crea una invitación por RPC: el servidor genera el código (14 símbolos, solo se guarda su hash) y lo
@@ -514,7 +534,7 @@ export function grupoAsignar(grupoId: string, cuidadorId: string): void {
 // RPC cobro_marcar: solo el dueño; el server fija quién y cuándo (auth.uid() / now()).
 export function cobroMarcar(id: string): void {
   if (!id) return;
-  supa.rpc("cobro_marcar", { p_prestacion: id }).then(done("No se pudo marcar cobrado"));
+  conConfirmacion(() => supa.rpc("cobro_marcar", { p_prestacion: id }), done("No se pudo marcar cobrado"));
 }
 
 // ---- Monthly plans (owner or finance office; RPCs in 20261029110001_mensualidades.sql) -----------------
@@ -746,6 +766,16 @@ export function verificarIdentidad(facial: boolean): void {
     let code = "";
     try { code = (await (r.error as { context?: Response })?.context?.json())?.error ?? ""; } catch { code = ""; }
     toast(DIDIT_ERR[code] ?? "No pudimos iniciar la verificación. Intenta de nuevo.");
+  });
+}
+
+// The selfie before deleting the account: Didit document + liveness + face match, back to /mis-datos.
+function reverificarIdentidad(): void {
+  supa.functions.invoke("didit-sesion", { method: "POST", body: { reverificar: true } }).then(async function (r) {
+    if (r.data && r.data.url) { window.location.assign(r.data.url); return; }
+    let code = "";
+    try { code = (await (r.error as { context?: Response })?.context?.json())?.error ?? ""; } catch { code = ""; }
+    toast(code === "en_curso" ? "Ya abriste una selfie hace unos minutos. Termínala o intenta de nuevo en un rato." : DIDIT_ERR[code] ?? "No pudimos abrir la verificación. Intenta de nuevo.");
   });
 }
 

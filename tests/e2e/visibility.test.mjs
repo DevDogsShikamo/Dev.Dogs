@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { startApp } from './_app.mjs'
+import { confirmByCode, startApp } from './_app.mjs'
 
 const PHONE = { WALKER_CO: '+57 300 111 0001', CLIENT: '+57 300 222 0002' }
 const MONEY = /"(?:precio_aplicado|precio_mensual|salario_fijo)":\s*\d|"precio":\s*\d/
@@ -136,6 +136,7 @@ test('D5: the owner toggles the finance permission in the management team and th
   await box.waitFor()
   assert.equal(await box.isChecked(), false)
   await box.click()
+  await confirmByCode(owner, credentials('OWNER').email) // a finance permission asks for a code
   assert.equal(await waitFlag(true), true, 'the grant reached the database')
   const office = await loginAs('OFFICE', 'empresa', 'Paseadores')
   assert.ok(await shown(office.getByRole('button', { name: 'Reportes', exact: true })), 'office sees Reportes after the grant')

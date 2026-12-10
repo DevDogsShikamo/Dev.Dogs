@@ -1,0 +1,21 @@
+# Step-up confirmation dialog (src/lib/confirmar.ts). Fed by the ConfirmarBridge Custom mounted in each portal
+# (the shell's Customs do not mount); the shell draws the dialog from here.
+use confirmarCodigo from "~/lib/confirmar.ts"
+use confirmarReenviar from "~/lib/confirmar.ts"
+use confirmarCancelar from "~/lib/confirmar.ts"
+
+state {
+  abierto  = false : bool
+  correo   = "" : text
+  codigo   = "" : text
+  enviando = false : bool
+  error    = "" : text
+}
+
+action setAbierto(v: bool) mutates abierto, codigo { abierto.set(v)  codigo.set("") }
+action setCorreo(v: text) mutates correo { correo.set(v) }
+action setEnviando(v: bool) mutates enviando { enviando.set(v) }
+action setError(v: text) mutates error { error.set(v) }
+action enviar mutates error { confirmarCodigo(codigo) }
+action reenviar mutates error { confirmarReenviar() }
+action cancelar mutates abierto { confirmarCancelar() }

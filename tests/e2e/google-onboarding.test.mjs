@@ -46,12 +46,15 @@ const finish = (page) => page.getByRole('button', { name: 'Completar registro' }
 // The browser comes back from Google with a session for a user that has no profile.
 async function googleReturn(u) {
   const { data: { session: s } } = await u.client.auth.getSession()
-  const hash = new URLSearchParams({ access_token: s.access_token, expires_at: String(s.expires_at), expires_in: String(s.expires_in), refresh_token: s.refresh_token, token_type: 'bearer' })
   const page = await app.newPage()
+  // The app uses PKCE: Google returns to /login?code=… and supabase-js stores the exchanged session. A test cannot
+  // run Google, so the session is stored the way that exchange leaves it, before the app loads (once).
+  const sbKey = `sb-${new URL(loadConfig().url).host.split('.')[0]}-auth-token`
+  await page.addInitScript(([k, v]) => { if (!sessionStorage.getItem('dd_test_google')) { sessionStorage.setItem('dd_test_google', '1'); localStorage.setItem(k, v) } }, [sbKey, JSON.stringify(s)])
   page.errors = []
   page.on('pageerror', (e) => page.errors.push(`pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error' && /Maximum call stack|RangeError/.test(m.text())) page.errors.push(`console: ${m.text()}`) })
-  await page.goto(`${app.url}/login#${hash}`)
+  await page.goto(`${app.url}/login`)
   await page.waitForURL('**/completar-registro', { timeout: 60_000 })
   await page.getByRole('heading', { name: 'Completar registro' }).waitFor()
   return page

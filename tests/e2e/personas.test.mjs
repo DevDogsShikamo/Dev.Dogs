@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { admin, aprobar, credentials, ids, seed, tempUser } from '../security/_actors.mjs'
 import { dropDog } from '../security/_attacks.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
-import { startApp } from './_app.mjs'
+import { confirmByCode, startApp } from './_app.mjs'
 
 const A = ids.negocios.A
 const PERRO = 'Bimba F2'
@@ -68,6 +68,7 @@ test('the owner picks the principal owner of a business dog; that client buys fo
   const dialog = owner.getByRole('dialog')
   assert.ok(await shown(dialog.getByText('Este perro aún no tiene dueño principal', { exact: false })), 'no principal yet')
   await dialog.getByRole('group', { name: 'Dueño principal' }).getByRole('button', { name: 'Client3', exact: true }).click()
+  await confirmByCode(owner, credentials('OWNER').email) // changing the principal owner asks for a code
   const principal = async () => (await admin().from('perro_duenos').select('dueno_id').eq('perro_id', dog).eq('rol', 'principal').eq('estado', 'activo')).data
   assert.ok(await until(async () => (await principal()).some((l) => l.dueno_id === ids.users.CLIENT3)), 'CLIENT3 is not the principal')
   assert.ok(await shown(dialog.locator('.dd-cat-item', { hasText: 'Client3' }).getByText('Principal', { exact: true })), 'the dialog shows the principal')
@@ -98,6 +99,7 @@ test('the owner removes a walker: next time the walker lands on /completar-regis
     await go(owner, 'Paseadores')
     await owner.locator('.dd-cat-item', { hasText: 'Temp F2 walker' }).getByRole('button', { name: 'Dar de baja' }).click()
     await owner.getByRole('group', { name: 'Confirmar la baja' }).getByRole('button', { name: 'Sí, dar de baja' }).click()
+    await confirmByCode(owner, credentials('OWNER').email) // removing a person asks for a code
     const gone = async () => (await db.from('profiles').select('negocio_id').eq('id', walker.id).single()).data.negocio_id === null
     assert.ok(await until(gone), 'the walker was not removed')
     assert.ok(await until(async () => (await owner.getByText('Temp F2 walker', { exact: true }).count()) === 0), 'still listed')
