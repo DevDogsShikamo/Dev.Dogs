@@ -304,15 +304,21 @@ test('ATK-20: changing or removing an audit row breaks the chain, and the check 
   for (const [nombre, cambio] of [['altered', `update public.auditoria set rol = rol || '-x' where id = v_id`], ['removed', `delete from public.auditoria where id = v_id`]]) {
     let msg = ''
     try {
-      sql(`do $$ declare v_id bigint; begin
+      sql(`do $$ declare v_id bigint; v_mas bigint; begin
         select id into v_id from public.auditoria order by id desc offset 3 limit 1;
+        -- ids can skip (rolled-back writes): the second real row after v_id.
+        select id into v_mas from public.auditoria where id > v_id order by id offset 1 limit 1;
         alter table public.auditoria disable trigger trg_auditoria_inmutable;
         ${cambio};
-        raise exception 'ATK20 roto=% esperado=%', public.auditoria_verificar(), v_id; end $$`)
+        raise exception 'ATK20 roto=% esperado=% tramo=% fuera=%', public.auditoria_verificar(), v_id,
+          public.auditoria_verificar(v_id - 10, v_mas), coalesce(public.auditoria_verificar(v_mas, null)::text, 'intacto'); end $$`)
     } catch (e) { msg = String(e.message) } // the raise rolls the tampering back
-    const m = msg.match(/ATK20 roto=(\d+) esperado=(\d+)/)
+    const m = msg.match(/ATK20 roto=(\d+) esperado=(\d+) tramo=(\d+) fuera=(\w+)/)
     assert.ok(m, `${nombre}: ${msg.slice(-300)}`)
     assert.ok(Number(m[1]) >= Number(m[2]), `${nombre}: the check did not flag the row`)
+    // A stretch around the row sees it; a stretch after it does not (each row is checked against its predecessor).
+    assert.equal(m[3], m[1], `${nombre}: the stretch check missed the row`)
+    assert.equal(m[4], 'intacto', `${nombre}: a stretch after the row was flagged`)
   }
 })
 

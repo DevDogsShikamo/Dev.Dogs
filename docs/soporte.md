@@ -44,6 +44,12 @@ Revisar toda la cadena de la bitácora: devuelve `null` si está íntegra, o el 
 select public.auditoria_verificar();
 ```
 
+Con los años la cadena completa tarda. Para revisar solo un tramo, pasa el primer y el último id (el paquete de evidencia ya revisa solo el tramo de su período):
+
+```sql
+select public.auditoria_verificar(<id desde>, <id hasta>);
+```
+
 ## Señales de riesgo (solo DevDogs)
 
 Se recalculan cada noche a las 5:10. **No se muestran a negocios ni paseadores y no deciden nada solas**: son
@@ -90,3 +96,37 @@ Si una alerta resulta ser fraude, el congelamiento lo decide una persona:
 ```sql
 select public.cuenta_congelar('<user_id>', 'Toma de cuenta confirmada, alerta #<id>', 'Ana (soporte)');
 ```
+
+## Eliminar una cuenta por solicitud (sin selfie)
+
+Para eliminar una cuenta con documento verificado, la app pide una selfie. Es un dato biométrico y nadie está obligado a darlo, así que quien no quiera hacerla pide la **Supresión de la cuenta** desde Mis datos, y soporte la ejecuta. Antes de ejecutarla, confirma por el correo de la cuenta que la pidió esa persona: la selfie existía para frenar una sesión robada.
+
+Busca la solicitud y ejecútala. Hace lo mismo que el botón de la app: revisa que no tenga pendientes, rechaza sus propuestas, responde la solicitud, deja la cuenta 30 días en espera y cierra sus sesiones.
+
+```sql
+select id, user_id, detalle, created_at from public.solicitudes_datos
+ where tipo = 'supresion' and estado <> 'respondida' order by created_at;
+
+do $$
+declare
+  v_uid    uuid := '<user_id>';
+  v_sol    uuid := '<id de la solicitud>';
+  v_motivo text := public.cuenta_bloqueo(v_uid);
+  v_cuando timestamptz := now() + interval '30 days';
+begin
+  if v_motivo is not null then raise exception 'cuenta_pendiente:%', v_motivo; end if;
+  if not exists (select 1 from public.solicitudes_datos where id = v_sol and user_id = v_uid and tipo = 'supresion') then
+    raise exception 'la solicitud no es de esa cuenta';
+  end if;
+  update public.propuestas set estado = 'rechazada'
+   where estado = 'pendiente' and perro_id in (select public.perros_solo_mios(v_uid));
+  update public.solicitudes_datos set estado = 'respondida', respondida_at = now(),
+         respuesta = 'Cuenta desactivada: se elimina el ' || to_char(v_cuando at time zone 'America/Bogota', 'DD/MM/YYYY')
+                     || ' si no vuelves a entrar.'
+   where id = v_sol;
+  insert into public.cuenta_eliminaciones (user_id, eliminar_at, solicitud_id) values (v_uid, v_cuando, v_sol);
+  delete from auth.sessions where user_id = v_uid;
+end $$;
+```
+
+Si sale `cuenta_pendiente:<motivo>`, la persona tiene deuda, paseos o es dueña de un negocio; respóndele qué falta. El cierre de un negocio no entra en este paso.
