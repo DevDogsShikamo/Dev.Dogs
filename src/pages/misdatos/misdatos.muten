@@ -279,7 +279,12 @@ Page class("pv") {
         Stack class("md-sol") {
           Text "Tu cuenta se desactiva ahora y se elimina en 30 días. Si vuelves a entrar antes, la recuperas."
           Text "Al confirmar se cierran tus sesiones en todos tus dispositivos."
-          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley." class("pv-meta")
+          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley. Tu nombre, tu correo y tu documento quedan en un expediente cifrado que solo DevDogs abre, con un motivo registrado, ante un reclamo o una autoridad." class("pv-meta")
+          # The selfie is biometric (sensitive): express consent here, and a way out without it (Decreto 1377 art. 6).
+          when datos.verificacion == "aprobado" {
+            Text "Para confirmar que eres tú, Didit te pedirá una selfie con prueba de vida y la comparará con tu documento. Es un dato biométrico (sensible): al pulsar «Sí, eliminar mi cuenta» autorizas, de forma expresa y voluntaria, ese uso. Didit procesa las imágenes fuera de Colombia y las conserva doce (12) meses; DevDogs guarda solo si la selfie pasó."
+            Text "No estás obligado a darla: si prefieres no hacerlo, pide la Supresión de la cuenta con una solicitud más abajo." class("pv-meta")
+          }
           Button "Sí, eliminar mi cuenta" -> borrarSi class("md-btn")
           Button "Cancelar" -> borrarPedir class("glink t-sm")
         }
@@ -320,6 +325,7 @@ Page class("pv") {
     }
   }
   Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes, pendientes: setPend, paseosP: setPaseosP, salidasP: setSalidasP, planesP: setPlanesP)
+  Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, correo: confirmacion.setCorreo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Custom SupaAuthForm inputs(mode: "cuenta", accion: @accion, actual: @actual, pw: @pwNueva, email: @correoNuevo, nonce: @cuentaNonce) on(failed: cuentaFallo, aviso: cuentaOk)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
   Custom Toast

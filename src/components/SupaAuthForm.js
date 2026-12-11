@@ -235,13 +235,16 @@ function mount(el, inputs, on) {
     });
   }
 
-  // /nueva-clave opens its form only for a session that came from the recovery link in the URL (kept by
-  // authActions.ts as __ddAuthHash); a used or expired link (#error_code=otp_expired) or no link at all is refused.
+  // /nueva-clave opens its form only after the recovery link was exchanged in this page load (PASSWORD_RECOVERY,
+  // see authActions.ts); a used or expired link, a link opened in another browser, or no link at all is refused.
   if (supa && inputs.mode === "nueva") {
-    var h = new URLSearchParams(String(globalThis.__ddAuthHash || "").replace(/^#/, ""));
+    globalThis.__ddOnRecovery = function () { on.estado("listo"); };
+    var conCodigo = /[?&]code=/.test(location.search);
     supa.auth.getSession().then(function (g) {
       var s = g.data && g.data.session;
-      on.estado(h.get("type") === "recovery" && s && s.access_token === h.get("access_token") ? "listo" : "invalido");
+      if (globalThis.__ddRecovery && s) return on.estado("listo");
+      // The exchange announces itself just after the session is stored: give a fresh link a moment.
+      setTimeout(function () { if (!globalThis.__ddRecovery) on.estado("invalido"); }, conCodigo ? 3000 : 0);
     });
   }
 

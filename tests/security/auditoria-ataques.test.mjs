@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { admin, as, day, ids, seed, tempUser, writePrestaciones } from './_actors.mjs'
+import { admin, as, day, ids, seed, selfie, tempUser, writePrestaciones } from './_actors.mjs'
 import { sql } from './_sql.mjs'
 import { AUTORIZACION_DOC_VERSION, AVISO_ROL_VERSION, POLITICA_VERSION } from '../../src/lib/politica.js'
 
@@ -71,6 +71,7 @@ test('ATK-2: a client whose dog has a photo must not stop the nightly purge of e
   const db = admin()
   const c = await persona()
   ok(await db.from('perros').update({ foto_at: new Date().toISOString() }).eq('id', c.dog), 'photo (as the Worker sets it)')
+  selfie(c.id)
   ok(await c.client.rpc('cuenta_eliminar'), 'cuenta_eliminar')
   ok(await db.from('cuenta_eliminaciones').update({ eliminar_at: new Date(Date.now() - 6e4).toISOString() }).eq('user_id', c.id), 'due')
   try {
@@ -195,6 +196,7 @@ test('ATK-9: a former co-owner is not blocked from deleting his account by a deb
   ok(await admin().from('perro_duenos').insert({ perro_id: principal.dog, dueno_id: ex.id, rol: 'co', estado: 'inactivo' }), 'old link')
   await writePrestaciones({ negocio_id: A, perro_id: principal.dog, tipo: 'paseo', servicio_id: paseoA, grupo_id: null, cuidador_id: u.WALKER_CO,
     precio_aplicado: 20000, cobrable: true, cobrado: false, detalle: { hora: '07:00' }, fecha: day(-1), estado: 'finalizado' })
+  selfie(ex.id)
   const res = await ex.client.rpc('cuenta_eliminar')
   assert.equal(res.error?.message ?? null, null, 'blocked by a debt he did not incur')
 })
@@ -260,7 +262,7 @@ test('ATK-17: a sign-in is logged with its session, and an action through the AP
   const [accion] = sql(`select actor, sesion, metodo, aal from public.auditoria
     where tabla = 'perro_duenos' and operacion = 'UPDATE' and actor = '${c.id}' order by id desc limit 1`)
   assert.ok(accion, 'leaving left no audit row')
-  assert.deepEqual([accion.sesion, accion.metodo, accion.aal], [sesion, 'password', 'aal1'])
+  assert.deepEqual([accion.sesion, accion.metodo, accion.aal], [sesion, 'otp', 'aal1']) // the test session confirmed an emailed code
 })
 
 test('ATK-18: a password or email change is logged, so a takeover shows before the actions that follow it', async () => {
@@ -302,15 +304,21 @@ test('ATK-20: changing or removing an audit row breaks the chain, and the check 
   for (const [nombre, cambio] of [['altered', `update public.auditoria set rol = rol || '-x' where id = v_id`], ['removed', `delete from public.auditoria where id = v_id`]]) {
     let msg = ''
     try {
-      sql(`do $$ declare v_id bigint; begin
+      sql(`do $$ declare v_id bigint; v_mas bigint; begin
         select id into v_id from public.auditoria order by id desc offset 3 limit 1;
+        -- ids can skip (rolled-back writes): the second real row after v_id.
+        select id into v_mas from public.auditoria where id > v_id order by id offset 1 limit 1;
         alter table public.auditoria disable trigger trg_auditoria_inmutable;
         ${cambio};
-        raise exception 'ATK20 roto=% esperado=%', public.auditoria_verificar(), v_id; end $$`)
+        raise exception 'ATK20 roto=% esperado=% tramo=% fuera=%', public.auditoria_verificar(), v_id,
+          public.auditoria_verificar(v_id - 10, v_mas), coalesce(public.auditoria_verificar(v_mas, null)::text, 'intacto'); end $$`)
     } catch (e) { msg = String(e.message) } // the raise rolls the tampering back
-    const m = msg.match(/ATK20 roto=(\d+) esperado=(\d+)/)
+    const m = msg.match(/ATK20 roto=(\d+) esperado=(\d+) tramo=(\d+) fuera=(\w+)/)
     assert.ok(m, `${nombre}: ${msg.slice(-300)}`)
     assert.ok(Number(m[1]) >= Number(m[2]), `${nombre}: the check did not flag the row`)
+    // A stretch around the row sees it; a stretch after it does not (each row is checked against its predecessor).
+    assert.equal(m[3], m[1], `${nombre}: the stretch check missed the row`)
+    assert.equal(m[4], 'intacto', `${nombre}: a stretch after the row was flagged`)
   }
 })
 
@@ -333,4 +341,85 @@ test('ATK-21: the public seal shows only a day and a hash, and a copy of it expo
       raise exception 'ATK21 confirma=%', public.auditoria_sello_confirmar('${data[0].hash}'); end $$`)
   } catch (e) { msg = String(e.message) }
   assert.match(msg, /ATK21 confirma=f/, msg.slice(-300))
+})
+
+test('ATK-22: support finds a deleted person by document or email, sees the timeline and gets an evidence package', async () => {
+  const c = await persona()
+  const [{ numero }] = sql(`select public.identidad_descifrar(doc_cifrado) numero from public.identidad_personas where user_id = '${c.id}'`)
+  ok(await c.client.rpc('miembro_salir'), 'an action before leaving')
+  const desde = new Date(Date.now() - 36e5).toISOString()
+  assert.equal((await admin().auth.admin.deleteUser(c.id)).error, null)
+  made.users.splice(made.users.indexOf(c.id), 1)
+  const motivo = { p_motivo: 'Prueba ATK-22: requerimiento simulado', p_por: 'Auditoría' }
+  try {
+    const porDoc = await admin().rpc('caso_buscar', { p_doc_tipo: 'CC', p_doc_numero: numero, p_correo: null, p_user: null, ...motivo })
+    assert.equal(porDoc.error, null, porDoc.error?.message)
+    assert.deepEqual(porDoc.data.map((r) => [r.user_id, r.estado]), [[c.id, 'borrada']])
+    const porCorreo = await admin().rpc('caso_buscar', { p_doc_tipo: null, p_doc_numero: null, p_correo: c.email.toUpperCase(), p_user: null, ...motivo })
+    assert.deepEqual(porCorreo.data?.map((r) => r.user_id), [c.id], porCorreo.error?.message)
+    assert.match((await admin().rpc('caso_buscar', { p_doc_tipo: 'CC', p_doc_numero: numero, p_correo: null, p_user: null, p_motivo: '', p_por: 'x' })).error?.message ?? '', /motivo_requerido/)
+    const hasta = new Date(Date.now() + 6e4).toISOString()
+    const linea = await admin().rpc('caso_linea_tiempo', { p_users: [c.id], p_desde: desde, p_hasta: hasta, ...motivo })
+    const ops = new Set(linea.data.map((r) => `${r.operacion}:${r.tabla}`))
+    for (const e of ['INGRESO:auth.sessions', 'UPDATE:perro_duenos', 'DELETE:auth.users']) assert.ok(ops.has(e), `the timeline misses ${e}`)
+    const pkg = await admin().rpc('caso_evidencia', { p_users: [c.id], p_desde: desde, p_hasta: hasta, ...motivo })
+    assert.equal(pkg.error, null, pkg.error?.message)
+    assert.equal(pkg.data.cadena_integra, true)
+    assert.ok(pkg.data.filas.length >= 3 && pkg.data.filas.every((f) => /^[0-9a-f]{64}$/.test(f.hash)))
+    assert.ok(!JSON.stringify(pkg.data).includes(numero), 'the package carries the document number') // never print it
+    const owner = await as('OWNER')
+    assert.ok((await owner.rpc('caso_buscar', { p_doc_tipo: 'CC', p_doc_numero: numero, p_correo: null, p_user: null, ...motivo })).error, 'a signed-in user searched cases')
+  } finally {
+    sql(`delete from public.expedientes where user_id = '${c.id}'`)
+  }
+})
+
+test('ATK-23: money, people and legal-data actions need a code confirmed in the last 15 minutes, not just the password', async () => {
+  const { createClient } = await import('@supabase/supabase-js')
+  const { loadConfig } = await import('./_env.mjs')
+  const { confirmar, credentials } = await import('./_actors.mjs')
+  const cfg = loadConfig()
+  const owner = createClient(cfg.url, cfg.publishableKey, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { transport: class {} } })
+  ok(await owner.auth.signInWithPassword(credentials('OWNER')), 'password sign-in')
+  const pide = await owner.rpc('cobro_marcar', { p_prestacion: ids.prestaciones.unpaid })
+  assert.match(pide.error?.message ?? '', /confirmacion_requerida/, 'a password-only session marked a charge as paid')
+  for (const [fn, args] of [['miembro_dar_de_baja', { p_usuario: ids.users.OFFICE }], ['permiso_finanzas_set', { p_user: ids.users.OFFICE, p_on: true }],
+    ['coduenio_quitar', { p_perro: ids.perros.d1, p_dueno: ids.users.COOWNER }]]) {
+    assert.match((await owner.rpc(fn, args)).error?.message ?? '', /confirmacion_requerida/, `${fn} without a code`)
+  }
+  await confirmar(owner, credentials('OWNER').email)
+  const res = await owner.rpc('cobro_marcar', { p_prestacion: ids.prestaciones.unpaid })
+  assert.doesNotMatch(res.error?.message ?? '', /confirmacion_requerida/, 'a confirmed session is still asked')
+  await admin().from('cobros').update({ cobrado: false, confirmado_por: null, confirmado_at: null }).eq('prestacion_id', ids.prestaciones.unpaid)
+  // A code confirmed 16 minutes ago no longer counts.
+  let msg = ''
+  try {
+    sql(`do $$ begin perform set_config('request.jwt.claims', json_build_object('role', 'authenticated',
+      'amr', json_build_array(json_build_object('method', 'otp', 'timestamp', extract(epoch from now())::bigint - 960)))::text, true);
+      perform public.confirmacion_exigir(); end $$`)
+  } catch (e) { msg = String(e.message) }
+  assert.match(msg, /confirmacion_requerida/, 'a stale confirmation was accepted')
+})
+
+test('ATK-24: deleting a verified account needs a fresh selfie on the same document; the browser cannot fake one', async () => {
+  const c = await persona({ perro: false })
+  assert.match((await c.client.rpc('cuenta_eliminar')).error?.message ?? '', /reverificacion_requerida/, 'deleted without a selfie')
+  for (const [fn, args] of [['didit_reverificacion_guardar', { p_user: c.id, p_sesion: 'x' }], ['didit_reverificacion_estado', { p_user: c.id }],
+    ['reverificacion_resultado', { p_sesion: 'x', p_status: 'Approved', p_docs: ['1'], p_vendor: c.id, p_facial: true }]]) {
+    assert.match((await c.client.rpc(fn, args)).error?.message ?? '', /permission denied/, `the browser called ${fn}`)
+  }
+  // Approved by Didit but without liveness/face match, or on someone else's document: still refused.
+  const fake = (facial, doc) => sql(`do $$ declare s text := 'test-' || gen_random_uuid(); begin
+    perform public.didit_reverificacion_guardar('${c.id}', s);
+    perform public.didit_resultado(s, 'Approved', array['${doc}', null], '${c.id}', 'CC', ${facial});
+    update public.reverificaciones set creada_at = now() - interval '11 minutes' where sesion = s; end $$`)
+  const mine = sql(`select public.identidad_descifrar(doc_cifrado) d from public.identidad_personas where user_id = '${c.id}'`)[0].d
+  fake(false, mine)
+  fake(true, String(randomInt(1e9, 1e10)))
+  assert.match((await c.client.rpc('cuenta_eliminar')).error?.message ?? '', /reverificacion_requerida/, 'a selfie without face match or on another document counted')
+  // A session opened minutes ago and not decided yet: wait, not a new one.
+  sql(`select public.didit_reverificacion_guardar('${c.id}', 'test-' || gen_random_uuid())`)
+  assert.match((await c.client.rpc('cuenta_eliminar')).error?.message ?? '', /reverificacion_pendiente/)
+  selfie(c.id)
+  ok(await c.client.rpc('cuenta_eliminar'), 'a valid selfie lets the person delete the account')
 })

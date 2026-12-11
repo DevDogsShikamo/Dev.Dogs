@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomInt } from 'node:crypto'
-import { admin, as, day, ids, seed, tempUser, writePrestaciones } from './_actors.mjs'
+import { admin, as, day, ids, seed, selfie, tempUser, writePrestaciones } from './_actors.mjs'
 import { sql } from './_sql.mjs'
 import { AUTORIZACION_DOC_VERSION, POLITICA_VERSION, AVISO_ROL_VERSION } from '../../src/lib/politica.js'
 
@@ -37,6 +37,7 @@ const ok = (res, label) => assert.equal(res.error ?? null, null, `${label}: ${re
 // A client of tenant A with one dog of his own (principal) and, optionally, a co-owner.
 async function cliente({ coOwner = false, verificado = true } = {}) {
   const u = await tempUser({ verificado })
+  if (verificado) selfie(u.id)
   made.users.push(u.id)
   const db = admin()
   ok(await db.from('profiles').insert({ id: u.id, negocio_id: A, rol: 'cliente', nombre: 'Cliente que se va' }), 'profile')
@@ -150,6 +151,7 @@ test('CE-7: the purge re-checks: debt that appeared meanwhile keeps the account'
 
 test('CE-8: an employee walker with walks assigned cannot leave until the business reassigns them', async () => {
   const w = await tempUser()
+  selfie(w.id)
   made.users.push(w.id)
   ok(await admin().from('profiles').insert({ id: w.id, negocio_id: A, rol: 'paseador', nombre: 'Paseador que se va' }), 'profile')
   const { data: dog } = await admin().from('perros').insert({ negocio_id: A, nombre: 'Perro del paseo' }).select('id').single()
@@ -164,6 +166,7 @@ test('CE-8: an employee walker with walks assigned cannot leave until the busine
 
 test('CE-11: purging a walker keeps the photos of the walks he did, without his link', async () => {
   const w = await tempUser()
+  selfie(w.id)
   made.users.push(w.id)
   const db = admin()
   ok(await db.from('profiles').insert({ id: w.id, negocio_id: A, rol: 'paseador', nombre: 'Paseador con fotos' }), 'profile')

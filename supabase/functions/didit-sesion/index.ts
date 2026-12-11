@@ -42,4 +42,15 @@ async function saveSession(userId: string, sessionId: string, facial: boolean) {
   return r.ok ? {} : { error: await r.text() };
 }
 
-Deno.serve((req) => handle(req, { origins, getUser, getEstado, createSession, saveSession }));
+async function getReverificacion(userId: string) {
+  const r = await rpc("didit_reverificacion_estado", { p_user: userId });
+  if (!r.ok) throw new Error(await r.text());
+  return await r.json();
+}
+
+async function saveReverificacion(userId: string, sessionId: string) {
+  const r = await rpc("didit_reverificacion_guardar", { p_user: userId, p_sesion: sessionId });
+  return r.ok ? {} : { error: await r.text() };
+}
+
+Deno.serve((req) => handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion }));

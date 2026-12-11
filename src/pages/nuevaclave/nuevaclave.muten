@@ -74,7 +74,7 @@ Page class("glogin") {
       when invalido {
         Stack class("gform-intro") {
           Title "El enlace no es válido o ya venció." h2 class("pv-h1")
-          Text "Cada enlace sirve una sola vez y vence pronto. Escribe el correo de tu cuenta y te enviaremos uno nuevo." class("muted t-sm")
+          Text "Cada enlace sirve una sola vez, vence pronto y se abre en el mismo navegador donde lo pediste. Escribe el correo de tu cuenta y te enviaremos uno nuevo." class("muted t-sm")
           Stack class("gfield") {
             Stack class("gfield-ic") { Icon "lucide:mail" }
             Stack class("gfield-body") {

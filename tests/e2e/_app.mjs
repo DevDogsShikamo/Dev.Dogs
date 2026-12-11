@@ -68,6 +68,11 @@ export async function startApp({ bundle = false } = {}) {
     async newPage({ csp = false } = {}) {
       const context = await browser.newContext({ bypassCSP: !csp })
       await context.addInitScript(({ url, key, fotos }) => { window.__DD_CFG = { url, key, fotos } }, { url: cfg.url, key: cfg.publishableKey, fotos: cfg.fotosUrl })
+      // The step-up dialog asks Supabase to email a code (POST /auth/v1/otp): no real mail from tests; confirmByCode
+      // types a code the admin API issues instead.
+      await context.route('**/auth/v1/otp*', (route) => route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' } })
+        : route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, json: {} }))
       if (csp) {
         const stagingHost = new URL(cfg.url).host
         await context.route(/^https?:\/\/(localhost|127\.0\.0\.1)[:/][^?]*$/, async (route) => {
@@ -166,4 +171,16 @@ export async function acceptConditions(page) {
   await policyDoc(page).hover()
   await understandButton(page).click()
   await policyDoc(page).waitFor({ state: 'detached' })
+}
+
+// The step-up dialog (src/lib/confirmar.ts) is open: type the one-time code the admin API issues for `email`
+// (the mail is stubbed in newPage) and confirm; the refused action then runs again on its own.
+export async function confirmByCode(page, email) {
+  const dialog = page.getByRole('dialog', { name: 'Confirma que eres tú' })
+  await dialog.waitFor({ timeout: 30_000 })
+  const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email })
+  if (error) throw new Error(`code for ${email}: ${error.message}`)
+  await dialog.getByPlaceholder('Código del correo').fill(data.properties.email_otp)
+  await dialog.getByRole('button', { name: 'Confirmar' }).click()
+  await dialog.waitFor({ state: 'detached', timeout: 30_000 })
 }

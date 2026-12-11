@@ -7,7 +7,7 @@ const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
 const MAX_SESIONES_DIA = 3
 const json = (body, status, headers) => Response.json(body, { status, headers })
 
-export async function handle(req, { origins, getUser, getEstado, createSession, saveSession }) {
+export async function handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion }) {
   const origin = req.headers.get('origin') || ''
   if (!origins.includes(origin) && !LOCAL.test(origin)) return json({ error: 'origin' }, 403, { Vary: 'Origin' })
   const headers = {
@@ -22,6 +22,22 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '')
   const user = token ? await getUser(token).catch(() => null) : null
   if (!user?.id) return json({ error: 'no_autenticado' }, 401, headers)
+  const body = await req.json().catch(() => null)
+
+  // Re-verification before deleting the account (20261209120001): a verified person proves with a selfie (document
+  // + liveness + face match) that they hold it. The webhook decides; this only opens the session.
+  if (body?.reverificar === true) {
+    const r = await getReverificacion(user.id).catch(() => undefined)
+    if (r === undefined) return json({ error: 'no_guardado' }, 500, headers)
+    if (!r?.aprobada) return json({ error: 'sin_verificar' }, 409, headers)
+    if (r.minutos != null && r.minutos < 10) return json({ error: 'en_curso' }, 409, headers)
+    if ((r.intentos ?? 0) >= MAX_SESIONES_DIA) return json({ error: 'limite' }, 429, headers)
+    const s = await createSession({ vendorData: user.id, callback: `${origin}/mis-datos`, facial: true }).catch(() => null)
+    if (!s?.session_id || !s?.url) return json({ error: 'didit_no_disponible' }, 502, headers)
+    const ok = await saveReverificacion(user.id, s.session_id)
+    if (ok?.error) return json({ error: 'no_guardado' }, 500, headers)
+    return json({ url: s.url }, 200, headers)
+  }
 
   // Checked BEFORE opening a Didit session, so no orphan session is created (and paid): no document, already
   // approved, a session opened less than 10 minutes ago (double click, two tabs), the case only support can solve
@@ -35,7 +51,7 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
   if ((e.intentos ?? 0) >= MAX_SESIONES_DIA) return json({ error: 'limite' }, 429, headers)
 
   // Optional face verification (liveness + face match, SDD-5): only an explicit { facial: true } picks that workflow.
-  const facial = (await req.json().catch(() => null))?.facial === true
+  const facial = body?.facial === true
   // Didit sends the person back to the gate route: once approved its guard turns false and the chain opens the portal.
   const session = await createSession({ vendorData: user.id, callback: `${origin}/verificar-documento`, facial }).catch(() => null)
   if (!session?.session_id || !session?.url) return json({ error: 'didit_no_disponible' }, 502, headers)

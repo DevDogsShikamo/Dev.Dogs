@@ -52,11 +52,13 @@ const canSignIn = async (email, password) => {
   return res.ok
 }
 
-// Follows a generated action link the way the mail client would and returns the hash Supabase redirects
-// with (#access_token=…&type=recovery, or #error=…&error_code=otp_expired once the link is used).
-async function follow(link) {
-  const res = await fetch(link, { redirect: 'manual' })
-  return new URL(res.headers.get('location')).hash
+// Stands in for the mail link. The real link returns to /nueva-clave?code=… and supabase-js exchanges it with the
+// PKCE secret of the browser that asked (admin links carry no PKCE challenge); here the page redeems the same
+// one-time recovery token, which ends in the same PASSWORD_RECOVERY event. Resolves to the error, or null.
+async function redeem(page, tokenHash) {
+  await page.goto(`${app.url}/nueva-clave`)
+  await page.waitForFunction(() => globalThis.__supa)
+  return page.evaluate((t) => globalThis.__supa.auth.verifyOtp({ token_hash: t, type: 'recovery' }).then((r) => r.error?.message ?? null), tokenHash)
 }
 
 // Stands in for POST /auth/v1/recover (it would mail the link); records what the app sent.
@@ -115,11 +117,8 @@ test('recovery link: /nueva-clave sets the new password and enters the portal; t
   try {
     const { data, error } = await admin().auth.admin.generateLink({ type: 'recovery', email: u.email, options: { redirectTo: `${app.url}/nueva-clave` } })
     assert.equal(error, null, error?.message)
-    const hash = await follow(data.properties.action_link)
-    assert.match(hash, /type=recovery/)
-
     const page = await app.newPage()
-    await page.goto(`${app.url}/nueva-clave${hash}`)
+    assert.equal(await redeem(page, data.properties.hashed_token), null)
     await page.getByPlaceholder('Nueva contraseña', { exact: true }).fill('corta')
     await page.getByPlaceholder('Repite la nueva contraseña').fill('corta')
     assert.equal(await page.getByRole('button', { name: 'Guardar contraseña' }).isDisabled(), true, 'a weak password is not sent')
@@ -134,9 +133,9 @@ test('recovery link: /nueva-clave sets the new password and enters the portal; t
     assert.equal(await canSignIn(u.email, NEW_PW), true, 'the new password works')
     assert.equal(await canSignIn(u.email, u.password), false, 'the old password fails')
 
-    // The same link again: Supabase redirects with otp_expired and the page offers a new one.
+    // The same link again: the token is spent, no recovery happens and the page offers a new one.
     const again = await app.newPage()
-    await again.goto(`${app.url}/nueva-clave${await follow(data.properties.action_link)}`)
+    assert.ok(await redeem(again, data.properties.hashed_token), 'a used recovery token was accepted')
     await again.getByText('El enlace no es válido o ya venció.').waitFor({ timeout: 30_000 })
     assert.equal(await again.getByPlaceholder('Nueva contraseña', { exact: true }).count(), 0)
     const sent = await standInRecover(again)
@@ -167,7 +166,7 @@ test('recovery link: the recovery session does not skip the guard chain (pending
     const { data, error } = await admin().auth.admin.generateLink({ type: 'recovery', email: u.email, options: { redirectTo: `${app.url}/nueva-clave` } })
     assert.equal(error, null, error?.message)
     const page = await app.newPage()
-    await page.goto(`${app.url}/nueva-clave${await follow(data.properties.action_link)}`)
+    assert.equal(await redeem(page, data.properties.hashed_token), null)
     await page.getByPlaceholder('Nueva contraseña', { exact: true }).fill(NEW_PW)
     await page.getByPlaceholder('Repite la nueva contraseña').fill(NEW_PW)
     await page.getByRole('button', { name: 'Guardar contraseña' }).click()

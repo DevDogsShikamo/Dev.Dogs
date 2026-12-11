@@ -20,15 +20,21 @@ const cfg: Cfg = {
   fotos: (override && override.fotos) || base.fotos,
 };
 
-// The URL hash an auth link lands with (#access_token=…&type=recovery, or #error_code=otp_expired), read
-// before supabase-js consumes and clears it: /nueva-clave (SupaAuthForm "nueva") checks its session came from it.
-const authHash = typeof location !== "undefined" ? location.hash : "";
-
-export const supa: SupabaseClient = createClient(cfg.url, cfg.key);
+// PKCE: an auth link (Google, recovery, email confirmation) returns with ?code=…, exchanged with a secret only
+// this browser holds, so a link carrying someone else's session cannot sign the visitor in (ATK-13). The price:
+// the link works only in the browser where it was asked for.
+export const supa: SupabaseClient = createClient(cfg.url, cfg.key, { auth: { flowType: "pkce" } });
 
 // Bridge to the Custom (.js) files, which run inlined and cannot import.
 const g = globalThis as Record<string, unknown>;
-g.__ddAuthHash = authHash;
+// A recovery exchange in this page load: /nueva-clave (SupaAuthForm "nueva") opens its form only after it.
+g.__ddRecovery = false;
+supa.auth.onAuthStateChange((event) => {
+  if (event !== "PASSWORD_RECOVERY") return;
+  g.__ddRecovery = true;
+  const avisar = g.__ddOnRecovery as (() => void) | undefined;
+  if (avisar) avisar();
+});
 g.__supa = supa;
 g.__ddCfg = cfg; // Custom files read the effective url/key here instead of duplicating them
 g.__ddFotos = cfg.fotos; // FotoUpload.js / ClienteBridge.js talk to the photo Worker at this origin

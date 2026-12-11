@@ -1,0 +1,132 @@
+# Soporte: buscar casos, evidencia y señales de riesgo
+
+Todo esto se corre en el **SQL Editor del panel de Supabase**. Ninguna clave de la API puede leer estos datos, a
+propósito: no hay pantalla en la app. Cada búsqueda pide un **motivo** y **quién la hace**; los dos quedan en la
+bitácora (auditoría, operación `LECTURA`), así que escribe el motivo real.
+
+## Encontrar a una persona
+
+Por documento, correo o id de cuenta. Deja en `null` lo que no tengas. Encuentra también cuentas ya borradas,
+por su expediente.
+
+```sql
+select * from public.caso_buscar('CC', '1234567890', null, null, 'Reclamo de cobro #123', 'Ana (soporte)');
+select * from public.caso_buscar(null, null, 'persona@correo.com', null, 'Solicitud de la Fiscalía', 'Ana (soporte)');
+```
+
+`estado` es `activa`, `congelada` o `borrada`.
+
+## Qué hizo en el tiempo
+
+```sql
+select at, operacion, tabla, fila, columnas, valores, ip, sesion
+  from public.caso_linea_tiempo(array['<user_id>']::uuid[], '2026-01-01', now(), 'Reclamo de cobro #123', 'Ana (soporte)');
+```
+
+## Paquete de evidencia
+
+Las filas con su hash, si la cadena está íntegra (`cadena_integra`), el primer eslabón roto si lo hay y los sellos
+diarios del periodo. Guárdalo como archivo `.json` y entrégalo tal cual.
+
+```sql
+select public.caso_evidencia(array['<user_id>']::uuid[], '2026-01-01', now(), 'Solicitud de la Fiscalía', 'Ana (soporte)');
+```
+
+Abrir los datos personales del expediente de una cuenta borrada (documento, nombre, correo descifrados):
+
+```sql
+select * from public.expediente_abrir('<user_id>', 'Solicitud de la Fiscalía', 'Ana (soporte)');
+```
+
+Revisar toda la cadena de la bitácora: devuelve `null` si está íntegra, o el id de la primera fila alterada.
+
+```sql
+select public.auditoria_verificar();
+```
+
+Con los años la cadena completa tarda. Para revisar solo un tramo, pasa el primer y el último id (el paquete de evidencia ya revisa solo el tramo de su período):
+
+```sql
+select public.auditoria_verificar(<id desde>, <id hasta>);
+```
+
+## Señales de riesgo (solo DevDogs)
+
+Se recalculan cada noche a las 5:10. **No se muestran a negocios ni paseadores y no deciden nada solas**: son
+para que una persona mire con cuidado. Una señal puede estar equivocada; lee siempre la `explicacion`.
+
+```sql
+-- Lo más alto de hoy
+select tipo, nivel, puntaje, explicacion, negocio_id, sujeto
+  from riesgo.senales where nivel = 'alto' order by puntaje desc limit 50;
+
+-- Todo lo de una persona
+select tipo, nivel, puntaje, explicacion from riesgo.senales where sujeto = '<user_id>';
+
+-- Cómo ha cambiado (24 meses de historia)
+select dia, tipo, nivel, puntaje from riesgo.historial where sujeto = '<user_id>' order by dia desc;
+
+-- Segmentos de clientes de un negocio
+select datos ->> 'segmento' segmento, count(*) from riesgo.senales
+ where tipo = 'segmento' and negocio_id = '<negocio_id>' group by 1;
+```
+
+| tipo | qué mira |
+|---|---|
+| `pago` | servicios cobrables sin pagar y la antigüedad del más viejo (180 días) |
+| `cuidado` | inasistencias e incidentes de pelea o lesión con sus perros (180 días) |
+| `abandono` | días sin servicio frente a su ritmo habitual |
+| `segmento` | grupo del cliente dentro del negocio: `fiel`, `nuevo`, `en_riesgo`, `ocasional` (90 días) |
+| `paseador` | incidentes graves por cada 100 servicios; no prueba culpa (180 días) |
+| `negocio` | caída de perros atendidos y parte sin pagar (90 días) |
+
+## Alertas de seguridad
+
+Posible toma de cuenta, borrado masivo y horario inusual. Revisa las pendientes y márcalas al terminar:
+
+```sql
+select id, tipo, actor, dia, explicacion, datos from riesgo.alertas where revisada_at is null order by creada_at desc;
+
+update riesgo.alertas set revisada_por = 'Ana (soporte)', revisada_at = now(), nota = 'Era la persona: cambió de celular'
+ where id = <id>;
+```
+
+Si una alerta resulta ser fraude, el congelamiento lo decide una persona:
+
+```sql
+select public.cuenta_congelar('<user_id>', 'Toma de cuenta confirmada, alerta #<id>', 'Ana (soporte)');
+```
+
+## Eliminar una cuenta por solicitud (sin selfie)
+
+Para eliminar una cuenta con documento verificado, la app pide una selfie. Es un dato biométrico y nadie está obligado a darlo, así que quien no quiera hacerla pide la **Supresión de la cuenta** desde Mis datos, y soporte la ejecuta. Antes de ejecutarla, confirma por el correo de la cuenta que la pidió esa persona: la selfie existía para frenar una sesión robada.
+
+Busca la solicitud y ejecútala. Hace lo mismo que el botón de la app: revisa que no tenga pendientes, rechaza sus propuestas, responde la solicitud, deja la cuenta 30 días en espera y cierra sus sesiones.
+
+```sql
+select id, user_id, detalle, created_at from public.solicitudes_datos
+ where tipo = 'supresion' and estado <> 'respondida' order by created_at;
+
+do $$
+declare
+  v_uid    uuid := '<user_id>';
+  v_sol    uuid := '<id de la solicitud>';
+  v_motivo text := public.cuenta_bloqueo(v_uid);
+  v_cuando timestamptz := now() + interval '30 days';
+begin
+  if v_motivo is not null then raise exception 'cuenta_pendiente:%', v_motivo; end if;
+  if not exists (select 1 from public.solicitudes_datos where id = v_sol and user_id = v_uid and tipo = 'supresion') then
+    raise exception 'la solicitud no es de esa cuenta';
+  end if;
+  update public.propuestas set estado = 'rechazada'
+   where estado = 'pendiente' and perro_id in (select public.perros_solo_mios(v_uid));
+  update public.solicitudes_datos set estado = 'respondida', respondida_at = now(),
+         respuesta = 'Cuenta desactivada: se elimina el ' || to_char(v_cuando at time zone 'America/Bogota', 'DD/MM/YYYY')
+                     || ' si no vuelves a entrar.'
+   where id = v_sol;
+  insert into public.cuenta_eliminaciones (user_id, eliminar_at, solicitud_id) values (v_uid, v_cuando, v_sol);
+  delete from auth.sessions where user_id = v_uid;
+end $$;
+```
+
+Si sale `cuenta_pendiente:<motivo>`, la persona tiene deuda, paseos o es dueña de un negocio; respóndele qué falta. El cierre de un negocio no entra en este paso.
