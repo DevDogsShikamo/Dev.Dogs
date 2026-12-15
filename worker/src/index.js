@@ -198,7 +198,36 @@ export async function sellar(env, fetchImpl = fetch) {
   return { dia: sello.dia, nuevo: put !== null }
 }
 
+// Daily drain of r2_por_borrar (20261215100001): profile photos of dogs removed by the account purge. Only keys
+// shaped p/<negocio>/<perro>.jpg are deleted, so a forged queue row cannot touch r/ evidence or sellos/.
+const CLAVE_PERRO = /^p\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/
+export async function drenar(env, fetchImpl = fetch) {
+  if (!env.R2_DRENAR_SECRETO) return { omitido: true }
+  const rpc = async (fn, body) => {
+    const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: 'POST', body: JSON.stringify(body), headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+    })
+    if (!res.ok) throw new Error(`drenar: supabase ${res.status}`)
+    return res.json()
+  }
+  const claves = await rpc('r2_por_borrar_tomar', { p_secreto: env.R2_DRENAR_SECRETO })
+  const validas = claves.filter((c) => CLAVE_PERRO.test(c))
+  if (validas.length) {
+    await env.BUCKET.delete(validas)
+    await rpc('r2_por_borrar_hecho', { p_secreto: env.R2_DRENAR_SECRETO, p_claves: validas })
+  }
+  return { borradas: validas.length, rechazadas: claves.length - validas.length }
+}
+
+// Both jobs run even if one fails; a failure still fails the cron run so it shows in the Worker logs.
+export async function diario(env, fetchImpl = fetch) {
+  const r = await Promise.allSettled([sellar(env, fetchImpl), drenar(env, fetchImpl)])
+  const fallo = r.find((x) => x.status === 'rejected')
+  if (fallo) throw fallo.reason
+  return r.map((x) => x.value)
+}
+
 export default {
   fetch: (request, env) => handle(request, env),
-  scheduled: (event, env, ctx) => ctx.waitUntil(sellar(env)),
+  scheduled: (event, env, ctx) => ctx.waitUntil(diario(env)),
 }
