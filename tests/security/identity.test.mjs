@@ -169,12 +169,12 @@ test('PC-1b: the identity document is stored only encrypted (plus its keyed HMAC
 
 // ---- R2-6 anonymous surface closed -------------------------------------------
 // The one deliberate exception is the public reviews aggregate of the landing (resenas.test.mjs).
-test('TI-6b: the set of functions executable by anon is only resenas_publicas and the public audit seal', () => {
+test('TI-6b: the set of functions executable by anon is resenas_publicas, the public audit seal and the secret-gated photo drain', () => {
   const total = sql(`select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace`)[0].n
   assert.ok(total > 10, 'introspection returned too few functions')
   const open = sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace
                     and has_function_privilege('anon', oid, 'execute') order by 1`)
-  assert.deepEqual(open.map((r) => r.proname), ['auditoria_sello_publico', 'resenas_publicas']) // the audit seal is public by design
+  assert.deepEqual(open.map((r) => r.proname), ['auditoria_sello_publico', 'r2_por_borrar_hecho', 'r2_por_borrar_tomar', 'resenas_publicas']) // the audit seal is public by design; the r2_por_borrar pair answers only to the Worker's Vault secret
 })
 
 test('TI-6b: anon holds no privilege on any table of the exposed schema', () => {

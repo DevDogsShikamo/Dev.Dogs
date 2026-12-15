@@ -68,5 +68,5 @@ test('AH-1a: every SECURITY DEFINER function in public pins search_path to empty
   const definers = sql(`select proname, coalesce(proconfig @> array['search_path=""'], false) as pinned from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and prosecdef`)
   assert.ok(definers.length > 30, `scan sanity: ${definers.length} definers`)
   assert.deepEqual(definers.filter((d) => !d.pinned).map((d) => d.proname), [])
-  assert.deepEqual(sql(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1`), [{ proname: 'auditoria_sello_publico' }, { proname: 'resenas_publicas' }])
+  assert.deepEqual(sql(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute') order by 1`), [{ proname: 'auditoria_sello_publico' }, { proname: 'r2_por_borrar_hecho' }, { proname: 'r2_por_borrar_tomar' }, { proname: 'resenas_publicas' }])
 })

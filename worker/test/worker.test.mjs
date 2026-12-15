@@ -410,3 +410,32 @@ test('sellar copies the latest seal to sellos/<dia>.json and never replaces an e
   await assert.rejects(sellar(env, async () => json(200, [{ dia: '2026-12-08', hash: '../x' }])), /respuesta invalida/)
   await assert.rejects(sellar(env, async () => json(500, {})), /supabase 500/)
 })
+
+// ---- daily drain of r2_por_borrar (20261215100001) ---------------------------------------------------------
+test('drenar deletes only dog-photo keys, reports them done, and is skipped without its secret', async () => {
+  const { drenar, diario } = await import('../src/index.js')
+  const borradas = []
+  const BUCKET = { delete: async (keys) => { borradas.push(...keys) } }
+  const perro = 'p/0d0d0d02-0000-4000-8000-000000000001/0d0d0d03-0000-4000-8000-000000000001.jpg'
+  const llamadas = []
+  const fake = async (url, init) => {
+    const body = JSON.parse(init.body)
+    llamadas.push([url.split('/rpc/')[1], body])
+    assert.equal(body.p_secreto, 's3cr3t')
+    if (url.endsWith('/r2_por_borrar_tomar')) return json(200, [perro, 'r/evidencia.jpg', 'sellos/2026-12-08.json', 'p/../x.jpg'])
+    return json(200, 1)
+  }
+  const env = { BUCKET, SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'pk', R2_DRENAR_SECRETO: 's3cr3t' }
+  assert.deepEqual(await drenar(env, fake), { borradas: 1, rechazadas: 3 })
+  assert.deepEqual(borradas, [perro], 'a key outside p/<negocio>/<perro>.jpg was deleted')
+  assert.deepEqual(llamadas[1], ['r2_por_borrar_hecho', { p_secreto: 's3cr3t', p_claves: [perro] }])
+  assert.deepEqual(await drenar({ ...env, R2_DRENAR_SECRETO: '' }, fake), { omitido: true })
+  await assert.rejects(drenar(env, async () => json(401, {})), /supabase 401/)
+  // One job failing does not stop the other, and the run still fails.
+  let sellado = false
+  const sinSello = async (url, init) => url.endsWith('auditoria_sello_publico') ? json(500, {}) : fake(url, init)
+  borradas.length = 0
+  await assert.rejects(diario({ ...env, BUCKET: { ...BUCKET, put: async () => { sellado = true } } }, sinSello), /supabase 500/)
+  assert.deepEqual(borradas, [perro], 'the drain did not run when the seal failed')
+  assert.equal(sellado, false)
+})
