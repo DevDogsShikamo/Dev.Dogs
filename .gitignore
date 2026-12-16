@@ -48,3 +48,4 @@ worker/.dev.vars
 
 # playwright-cli snapshots and logs
 .playwright-cli/
+respaldos.log

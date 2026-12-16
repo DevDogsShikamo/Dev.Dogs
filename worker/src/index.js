@@ -200,7 +200,7 @@ export async function sellar(env, fetchImpl = fetch) {
   return { dia: sello.dia, nuevo: put !== null }
 }
 
-// Daily database backup (.github/workflows/respaldo.yml): the job sends the dump already encrypted with a passphrase
+// Daily database backup (scripts/respaldo.mjs, run on the owner's PC): the script sends the dump already encrypted with a passphrase
 // the Worker never sees; it lands in respaldos/<dia>.gpg and a day already stored is never replaced. Only the holder
 // of RESPALDO_SECRETO may write; nothing here reads a backup back.
 // shortcut: the body must fit one request (95 MB, under the 100 MB Workers limit); switch to multipart past that.
