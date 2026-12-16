@@ -439,3 +439,26 @@ test('drenar deletes only dog-photo keys, reports them done, and is skipped with
   assert.deepEqual(borradas, [perro], 'the drain did not run when the seal failed')
   assert.equal(sellado, false)
 })
+
+// ---- daily database backup (respaldo.yml) ------------------------------------------------------------------
+test('respaldo: only the holder of the secret stores a day, once, within the size limit', async () => {
+  const objetos = new Map()
+  const BUCKET = { put: async (key, body, opts) => {
+    if (opts?.onlyIf?.etagDoesNotMatch === '*' && objetos.has(key)) return null
+    objetos.set(key, body); return { key }
+  } }
+  const env = { BUCKET, SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'pk', RESPALDO_SECRETO: 'x'.repeat(64) }
+  const put = (headers, dia = '2026-12-16', method = 'PUT') =>
+    handle(new Request(`https://w/respaldo/${dia}`, { method, headers: { 'content-length': '3', ...headers }, body: method === 'PUT' ? 'abc' : undefined }), env)
+  const ok = { 'x-respaldo-secreto': 'x'.repeat(64) }
+  assert.equal((await put({})).status, 401)
+  assert.equal((await put({ 'x-respaldo-secreto': 'y'.repeat(64) })).status, 401)
+  assert.equal((await put({ 'x-respaldo-secreto': 'x' })).status, 401)
+  assert.equal((await handle(new Request('https://w/respaldo/2026-12-16', { method: 'PUT', headers: ok, body: 'abc' }), { ...env, RESPALDO_SECRETO: '' })).status, 401, 'no secret configured must refuse')
+  assert.equal((await put({ ...ok, 'content-length': '95000001' })).status, 413)
+  assert.equal((await put(ok)).status, 201)
+  assert.ok(objetos.has('respaldos/2026-12-16.gpg'))
+  assert.equal((await put(ok)).status, 409, 'a stored day was replaced')
+  assert.equal((await put(ok, '2026-12-16/../x')).status, 404)
+  assert.equal((await put(ok, '2026-12-17', 'GET')).status, 405)
+})

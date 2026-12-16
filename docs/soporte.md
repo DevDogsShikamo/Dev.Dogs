@@ -130,3 +130,18 @@ end $$;
 ```
 
 Si sale `cuenta_pendiente:<motivo>`, la persona tiene deuda, paseos o es dueña de un negocio; respóndele qué falta. El cierre de un negocio no entra en este paso.
+
+## Restaurar una copia de seguridad
+
+Cada día a las 9:00 p. m., una tarea programada de Windows en tu PC ("DevDogs respaldo diario", creada con `scripts/respaldo-tarea.ps1`) corre `scripts/respaldo.mjs`, que guarda una copia cifrada de la base en R2, en `respaldos/<día>.gpg`. Si el PC estaba apagado a esa hora, la copia corre apenas se enciende. Cada copia deja una línea en `respaldos.log`; las copias se borran solas a los 30 días. La contraseña de la base no sale de tu PC. Incluye los secretos del Vault: sin ellos no se podrían leer los documentos cifrados después de restaurar.
+
+Para abrirla hace falta `RESPALDO_CLAVE`, que está en tu gestor de contraseñas. Sin esa clave la copia no se puede abrir.
+
+```bash
+npx wrangler@4 r2 object get devdogs/respaldos/<día>.gpg --remote --file respaldo.gpg
+gpg --decrypt respaldo.gpg > respaldo.tar      # pide la clave
+tar -xf respaldo.tar                            # base.dump y vault.json
+pg_restore --list base.dump | head              # revisar antes de restaurar
+```
+
+Restaura en un proyecto nuevo, nunca encima de producción. Después, crea en su Vault los secretos de `vault.json` con los mismos nombres (`vault.create_secret(<secreto>, <nombre>)`). Borra `respaldo.tar`, `base.dump` y `vault.json` al terminar: contienen los documentos y las claves.
