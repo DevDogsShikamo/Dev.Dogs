@@ -53,4 +53,10 @@ async function saveReverificacion(userId: string, sessionId: string) {
   return r.ok ? {} : { error: await r.text() };
 }
 
-Deno.serve((req) => handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion }));
+async function getCupo(facial: boolean) {
+  const r = await rpc("didit_cupo", { p_facial: facial });
+  if (!r.ok) throw new Error(await r.text());
+  return (await r.json()) === true;
+}
+
+Deno.serve((req) => handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion, getCupo }));

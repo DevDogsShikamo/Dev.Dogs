@@ -19,6 +19,7 @@ const deps = (over = {}) => {
     getEstado: async () => ({ estado: 'sin_verificar', minutos: null }),
     createSession: async (a) => { calls.created.push(a); return { session_id: 's1', url: 'https://verify.didit.me/s1' } },
     saveSession: async (u, s, f) => { calls.saved.push([u, s, f]); return {} },
+    getCupo: async (f) => { (calls.cupo ??= []).push(f); return true },
     ...over,
   }
 }
@@ -217,5 +218,22 @@ test('SDD-6: { reverificar: true } opens a face session back to /mis-datos only 
     const x = await run(r)
     assert.deepEqual([x.status, x.body.error], [status, error], JSON.stringify(r))
     assert.equal(x.d.calls.created.length, 0, 'reached Didit')
+  }
+})
+
+test('SDD-7: with this month\'s Didit budget spent, or no answer from the check, no paid session is opened', async () => {
+  const h = { origin: APP, authorization: 'Bearer ok', 'content-type': 'application/json' }
+  const reverificacion = { getReverificacion: async () => ({ aprobada: true, intentos: 0, minutos: null }), saveReverificacion: async () => ({}) }
+  for (const [body, extra, facial] of [[undefined, {}, false], ['{"facial":true}', {}, true], ['{"reverificar":true}', reverificacion, true]]) {
+    for (const getCupo of [async () => false, async () => { throw new Error('rpc caida') }]) {
+      const d = deps({ ...extra, getCupo })
+      const res = await sesion(req(h, 'POST', body), d)
+      assert.deepEqual([res.status, (await res.json()).error], [503, 'cupo_agotado'], body ?? 'document')
+      assert.equal(d.calls.created.length, 0, 'reached Didit without budget')
+    }
+    // The check is asked for the kind of session about to open (the face costs more).
+    const d = deps(extra)
+    await sesion(req(h, 'POST', body), d)
+    assert.deepEqual(d.calls.cupo, [facial], body ?? 'document')
   }
 })

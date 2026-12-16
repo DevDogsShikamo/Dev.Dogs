@@ -4,6 +4,9 @@
 //   • Arrastrar un GRUPO (por su cabecera) a otro carril → on.moverGrupo (cambia la hora).
 //   • "Sin grupo" lists the active dogs in no group: dragging one into a group → on.mover with desde "".
 // Auto-fetch de grupos + membresías; re-lee en supa:refresh.
+// Why a Custom and not native draggable/droptarget: in @muten/core 0.0.43 a droptarget name is a compile-time
+// literal (no {expr}), so the zones of an `each` over groups cannot tell one group from another, and the drop
+// gives no pointer position for the "Solo hoy / Siempre" menu. Revisit if droptarget gains interpolation.
 function mount(el, inputs, on) {
   var grupos = (inputs && inputs.grupos) || [];
   var sueltos = [];

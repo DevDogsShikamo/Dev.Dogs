@@ -6,8 +6,10 @@ const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
 // Each Didit session is paid. shortcut: 3 per person per 24 h is our own default, not a Didit rule; tune it with real use.
 const MAX_SESIONES_DIA = 3
 const json = (body, status, headers) => Response.json(body, { status, headers })
+// The monthly Didit budget (20261216100001): no cap left, or no answer from the check, means no paid session.
+const sinCupo = async (getCupo, facial) => !(await getCupo(facial).catch(() => false))
 
-export async function handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion }) {
+export async function handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion, getCupo }) {
   const origin = req.headers.get('origin') || ''
   if (!origins.includes(origin) && !LOCAL.test(origin)) return json({ error: 'origin' }, 403, { Vary: 'Origin' })
   const headers = {
@@ -32,6 +34,7 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
     if (!r?.aprobada) return json({ error: 'sin_verificar' }, 409, headers)
     if (r.minutos != null && r.minutos < 10) return json({ error: 'en_curso' }, 409, headers)
     if ((r.intentos ?? 0) >= MAX_SESIONES_DIA) return json({ error: 'limite' }, 429, headers)
+    if (await sinCupo(getCupo, true)) return json({ error: 'cupo_agotado' }, 503, headers)
     const s = await createSession({ vendorData: user.id, callback: `${origin}/mis-datos`, facial: true }).catch(() => null)
     if (!s?.session_id || !s?.url) return json({ error: 'didit_no_disponible' }, 502, headers)
     const ok = await saveReverificacion(user.id, s.session_id)
@@ -52,6 +55,7 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
 
   // Optional face verification (liveness + face match, SDD-5): only an explicit { facial: true } picks that workflow.
   const facial = body?.facial === true
+  if (await sinCupo(getCupo, facial)) return json({ error: 'cupo_agotado' }, 503, headers)
   // Didit sends the person back to the gate route: once approved its guard turns false and the chain opens the portal.
   const session = await createSession({ vendorData: user.id, callback: `${origin}/verificar-documento`, facial }).catch(() => null)
   if (!session?.session_id || !session?.url) return json({ error: 'didit_no_disponible' }, 502, headers)
