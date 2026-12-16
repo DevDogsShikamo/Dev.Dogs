@@ -744,6 +744,7 @@ const DIDIT_ERR: Record<string, string> = {
   didit_no_disponible: "El servicio de verificación no responde. Intenta más tarde.",
   soporte: "Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos.",
   limite: "Llegaste al máximo de verificaciones por hoy. Intenta de nuevo mañana.",
+  cupo_agotado: "Por este mes no hay más verificaciones disponibles. Intenta de nuevo a partir del día 1 del próximo mes.",
 };
 // Mis datos: an account without a document (created before it was asked, or released by support) gives it here.
 const DOC_ERR: Record<string, string> = {
@@ -776,7 +777,9 @@ function reverificarIdentidad(): void {
     if (r.data && r.data.url) { const url = r.data.url; setTimeout(function () { window.location.assign(url); }, 2500); return; }
     let code = "";
     try { code = (await (r.error as { context?: Response })?.context?.json())?.error ?? ""; } catch { code = ""; }
-    toast(code === "en_curso" ? "Ya abriste una selfie hace unos minutos. Termínala o intenta de nuevo en un rato." : DIDIT_ERR[code] ?? "No pudimos abrir la verificación. Intenta de nuevo.");
+    toast(code === "en_curso" ? "Ya abriste una selfie hace unos minutos. Termínala o intenta de nuevo en un rato."
+      : code === "cupo_agotado" ? "Por este mes no hay más selfies disponibles. Puedes pedir la Supresión de la cuenta con una solicitud, sin selfie."
+      : DIDIT_ERR[code] ?? "No pudimos abrir la verificación. Intenta de nuevo.");
   });
 }
 
