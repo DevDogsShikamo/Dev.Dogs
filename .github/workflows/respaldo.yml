@@ -1,0 +1,49 @@
+# Daily backup of the database (the Supabase Free plan has none). The dump and the Vault secrets (without them the
+# encrypted documents could not be read after a restore) are encrypted here with RESPALDO_CLAVE, so the file that
+# leaves the runner is unreadable without it, and sent to the photo Worker, which stores it in R2 as
+# respaldos/<dia>.gpg and never replaces a day. The repo is public: nothing readable is kept as an artifact or log.
+# Secrets: RESPALDO_DB_URL (session pooler, port 5432), RESPALDO_CLAVE, RESPALDO_SECRETO, RESPALDO_URL (the Worker).
+# How to restore: docs/soporte.md.
+name: Respaldo diario
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [feat/respaldo-diario]
+
+permissions: {}
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Cliente de Postgres 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17 > /dev/null
+
+      - name: Volcar, cifrar y enviar
+        env:
+          DB_URL: ${{ secrets.RESPALDO_DB_URL }}
+          CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+          SECRETO: ${{ secrets.RESPALDO_SECRETO }}
+          DESTINO: ${{ secrets.RESPALDO_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+          bin=/usr/lib/postgresql/17/bin
+          "$bin/pg_dump" "$DB_URL" -Fc -f "$d/base.dump"
+          "$bin/psql" "$DB_URL" -At -v ON_ERROR_STOP=1 \
+            -c "select coalesce(json_agg(json_build_object('name', name, 'secret', decrypted_secret)), '[]') from vault.decrypted_secrets" > "$d/vault.json"
+          tar -C "$d" -cf "$d/respaldo.tar" base.dump vault.json
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            -o "$d/respaldo.gpg" "$d/respaldo.tar" 3<<< "$CLAVE"
+          echo "tamano cifrado: $(stat -c %s "$d/respaldo.gpg") bytes"
+          curl -fsS -X PUT --data-binary @"$d/respaldo.gpg" -H "x-respaldo-secreto: $SECRETO" "$DESTINO/respaldo/$(date -u +%F)"
+          echo "respaldo enviado"

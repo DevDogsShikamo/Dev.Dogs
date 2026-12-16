@@ -111,6 +111,8 @@ export async function handle(request, env, fetchImpl = fetch) {
   if (request.method === 'OPTIONS') return reply(204)
   const mapa = /^\/m\/([a-z0-9][a-z0-9-]{0,63}\.pmtiles)$/.exec(new URL(request.url).pathname)?.[1]
   if (mapa) return serveMap(request, env, fetchImpl, `m/${mapa}`, reply, fail)
+  const dia = /^\/respaldo\/(\d{4}-\d{2}-\d{2})$/.exec(new URL(request.url).pathname)?.[1]
+  if (dia) return guardarRespaldo(request, env, dia, reply, fail)
   const [, ruta, raw] = new RegExp(`^/(f|p|retener)/(${UUID})$`, 'i').exec(new URL(request.url).pathname) ?? []
   const id = raw?.toLowerCase()
   if (!id) return fail(404, 'no_encontrado')
@@ -196,6 +198,26 @@ export async function sellar(env, fetchImpl = fetch) {
   const body = JSON.stringify({ dia: sello.dia, hash: sello.hash, copiado_at: new Date().toISOString() })
   const put = await env.BUCKET.put(`sellos/${sello.dia}.json`, body, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/json' } })
   return { dia: sello.dia, nuevo: put !== null }
+}
+
+// Daily database backup (.github/workflows/respaldo.yml): the job sends the dump already encrypted with a passphrase
+// the Worker never sees; it lands in respaldos/<dia>.gpg and a day already stored is never replaced. Only the holder
+// of RESPALDO_SECRETO may write; nothing here reads a backup back.
+// shortcut: the body must fit one request (95 MB, under the 100 MB Workers limit); switch to multipart past that.
+const MAX_RESPALDO = 95_000_000
+const mismo = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+  let d = 0
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return d === 0
+}
+async function guardarRespaldo(request, env, dia, reply, fail) {
+  if (!env.RESPALDO_SECRETO || !mismo(request.headers.get('x-respaldo-secreto') ?? '', env.RESPALDO_SECRETO)) return fail(401, 'no_autenticado')
+  if (request.method !== 'PUT') return fail(405, 'metodo_no_permitido')
+  const largo = Number(request.headers.get('content-length'))
+  if (!largo || largo > MAX_RESPALDO) return fail(413, 'tamano_invalido')
+  const put = await env.BUCKET.put(`respaldos/${dia}.gpg`, request.body, { onlyIf: { etagDoesNotMatch: '*' }, httpMetadata: { contentType: 'application/octet-stream' } })
+  return put === null ? fail(409, 'ya_existe') : reply(201)
 }
 
 // Daily drain of r2_por_borrar (20261215100001): profile photos of dogs removed by the account purge. Only keys
