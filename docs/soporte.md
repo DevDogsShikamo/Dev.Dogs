@@ -145,3 +145,16 @@ pg_restore --list base.dump | head              # revisar antes de restaurar
 ```
 
 Restaura en un proyecto nuevo, nunca encima de producción. Después, crea en su Vault los secretos de `vault.json` con los mismos nombres (`vault.create_secret(<secreto>, <nombre>)`). Borra `respaldo.tar`, `base.dump` y `vault.json` al terminar: contienen los documentos y las claves.
+
+## Conectar el WhatsApp de un negocio (bot de asistencia y programación)
+
+Qué hace y sus reglas: `docs/sdd/TASK-031.md`. Lo hace soporte, una vez por negocio.
+
+1. El negocio tiene WhatsApp Business (app 2.24.17 o más nueva) y una cuenta de Meta Business. En developers.facebook.com: crear una app tipo Business, agregar el producto WhatsApp y conectar el número **con la app de WhatsApp Business** (coexistencia: el número sigue en el celular). El celular debe abrir WhatsApp al menos cada 14 días o Meta desconecta el número.
+2. Crear un usuario del sistema con permiso `whatsapp_business_messaging` y generar su token. Poner los secretos de la función sin imprimirlos: `supabase secrets set WHATSAPP_APP_SECRET=… WHATSAPP_VERIFY_TOKEN=… WHATSAPP_TOKEN=…` y `supabase functions deploy whatsapp-webhook --no-verify-jwt`.
+3. En la app de Meta > WhatsApp > Configuración: URL `https://<ref>.supabase.co/functions/v1/whatsapp-webhook`, el mismo token de verificación, y suscribir `messages` y `smb_message_echoes`.
+4. Ligar el número al negocio (el phone_number_id lo muestra Meta en "Configuración de la API"):
+   `insert into public.whatsapp_numeros (phone_number_id, negocio_id) values ('<phone_number_id>', '<negocio_id>');`
+5. Cada cliente, paseador y persona de oficina debe tener en Mis datos el mismo teléfono con el que escribe por WhatsApp. Si dos personas del negocio tienen el mismo número, el bot no reconoce a ninguna.
+
+Probar: el paseador escribe al número `Grupo 1: <perro de hoy>` y recibe "Registré 1 paseo hecho…"; la campana del negocio muestra el aviso de WhatsApp.

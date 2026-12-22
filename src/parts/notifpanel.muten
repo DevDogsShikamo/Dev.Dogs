@@ -25,6 +25,7 @@ part NotifPanel(onIr: action) {
                 perro_nuevo  -> Icon "lucide:dog"
                 foto_reporte -> Icon "lucide:image-off"
                 reprogramacion -> Icon "lucide:calendar-sync"
+                whatsapp -> Icon "lucide:message-circle"
               }
             }
             Stack class("dd-cat-info") {
