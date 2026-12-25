@@ -133,7 +133,7 @@ Si sale `cuenta_pendiente:<motivo>`, la persona tiene deuda, paseos o es dueña 
 
 ## Restaurar una copia de seguridad
 
-Cada día a las 9:00 p. m., una tarea programada de Windows en tu PC ("DevDogs respaldo diario", creada con `scripts/respaldo-tarea.ps1`) corre `scripts/respaldo.mjs`, que guarda una copia cifrada de la base en R2, en `respaldos/<día>.gpg`. Si el PC estaba apagado a esa hora, la copia corre apenas se enciende. Cada copia deja una línea en `respaldos.log`; las copias se borran solas a los 30 días. La contraseña de la base no sale de tu PC. Incluye los secretos del Vault: sin ellos no se podrían leer los documentos cifrados después de restaurar.
+Cada día a las 9:00 p. m., una tarea programada de Windows en tu PC ("DevDogs respaldo diario", creada con `scripts/respaldo-tarea.ps1`) corre `scripts/respaldo.mjs`, que guarda una copia cifrada de la base en R2, en `respaldos/<día>.gpg`. Si el PC estaba apagado a esa hora, la copia corre apenas se enciende. Corre sin abrir ninguna ventana. Cada copia deja una línea en `respaldos.log`: `ok`, `ERROR` con el motivo, o `CORTADO` si una copia anterior no alcanzó a terminar (por ejemplo, porque se apagó el PC). Conviene mirarlo de vez en cuando: nada avisa si faltan días. Las copias se borran solas a los 30 días. La contraseña de la base no sale de tu PC. Incluye los secretos del Vault: sin ellos no se podrían leer los documentos cifrados después de restaurar.
 
 Para abrirla hace falta `RESPALDO_CLAVE`, que está en tu gestor de contraseñas. Sin esa clave la copia no se puede abrir.
 
