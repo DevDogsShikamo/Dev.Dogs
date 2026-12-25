@@ -53,6 +53,8 @@
 - tests/security/whatsapp-db.test.mjs — staging: API callers refused, walker limited to his walks, strangers / clients /
   shared phones / old messages change nothing, request + confirmation schedule, no request / another client's / extra
   days refused, no guessing of the outing, plan sanitised.
+- Live, 2026-12-25: staging, Meta's test number, app not published. A real message from a registered phone marked four
+  walks done and one not done with its reason, and rang the bell. Scheduling (echoes) has never run against real Meta.
 
 ## 6. Out of scope / next
 - Edits and deletions of a WhatsApp message (`edit` / `revoke` echoes) are ignored.
