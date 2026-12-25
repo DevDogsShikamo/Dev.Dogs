@@ -145,3 +145,40 @@ pg_restore --list base.dump | head              # revisar antes de restaurar
 ```
 
 Restaura en un proyecto nuevo, nunca encima de producción. Después, crea en su Vault los secretos de `vault.json` con los mismos nombres (`vault.create_secret(<secreto>, <nombre>)`). Borra `respaldo.tar`, `base.dump` y `vault.json` al terminar: contienen los documentos y las claves.
+
+## Conectar el WhatsApp de un negocio (bot de asistencia y programación)
+
+Qué hace y sus reglas: `docs/sdd/TASK-031.md`. Lo hace soporte, una vez por negocio.
+
+### Qué número se puede usar
+
+| Número | Asistencia | Programar desde el chat | Qué exige Meta |
+|---|---|---|---|
+| De prueba, lo da Meta al crear la app | Sí | No | Nada. Es gratis y habla con hasta 5 teléfonos registrados ([Meta](https://developers.facebook.com/docs/whatsapp/cloud-api/get-started/)) |
+| Uno solo para el bot | Sí | No | Que no esté en uso en WhatsApp ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers)) |
+| El que el negocio ya usa en la app WhatsApp Business (coexistencia) | Sí | Sí | Que lo conecte un Tech Provider o Solution Partner ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users)) |
+
+Programar desde el chat necesita coexistencia porque el bot tiene que ver lo que el negocio escribe en su propia app. DevDogs todavía no es Tech Provider: hay que verificar la empresa con sus documentos, pasar la revisión de la app con dos videos ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers)) y construir el botón de conexión (Embedded Signup). Meta no dice si un Tech Provider puede conectar su propio número: hay que preguntarlo antes de empezar el trámite.
+
+### Qué cuesta
+
+Nada, mientras no se registre una tarjeta en Meta. Recibir mensajes es gratis y cada número tiene 1.000 respuestas gratis al mes; sin tarjeta, al pasar ese tope Meta deja de entregar las respuestas en vez de cobrarlas ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). El bot manda una sola respuesta por cada lista de asistencia, y la lista queda registrada aunque la respuesta no se entregue.
+
+### Pasos con el número de prueba o uno solo para el bot
+
+Los nombres de los menús son los del panel de Meta de diciembre de 2026, en inglés, según guías de terceros ([Appwrite](https://appwrite.io/blog/post/whatsapp-ai-agent-appwrite-functions), [Mingleego](https://mingleego.com/docs/guides/whatsapp), [PinegrapCMS](https://github.com/kodpen/PinegrapCMS/issues/13077)). La pantalla puede salir en español.
+
+1. En https://developers.facebook.com/apps: "Create App", caso de uso "Connect with customers through WhatsApp", y elegir o crear el portafolio del negocio.
+2. En "Use cases" (lápiz) > "Customize" > "Step 1. Try it out" están el token ("Generate token"; el nuestro vencía en menos de una hora), el "Phone Number ID" del número de prueba y el "Messaging account ID", que es la cuenta de WhatsApp. En "Manage phone number list" se registran los teléfonos que van a probar; WhatsApp le manda un código a cada uno. Un número propio se registra en "Step 2. Production setup".
+3. En "App settings > Basic" están el "App ID" y el "App secret" (botón "Show").
+4. Token para dejarlo fijo: https://business.facebook.com/settings > "System users", con la app y la cuenta de WhatsApp asignadas y los permisos `whatsapp_business_messaging` y `whatsapp_business_management`. La guía de Meta usa una vigencia de 60 días: hay que renovarlo antes. Para pruebas basta cambiar el del paso 2 por uno de 60 días: `POST https://graph.facebook.com/v23.0/oauth/access_token` con `grant_type=fb_exchange_token`, `client_id` (App ID), `client_secret` (App secret) y `fb_exchange_token` (el token).
+5. Poner los secretos sin imprimirlos y desplegar: `supabase secrets set WHATSAPP_APP_SECRET=… WHATSAPP_VERIFY_TOKEN=… WHATSAPP_TOKEN=… --project-ref <ref>` y `supabase functions deploy whatsapp-webhook --no-verify-jwt --project-ref <ref>`. Siempre con el `--project-ref`: sin él, el CLI apunta a producción.
+6. En "Step 2. Production setup > Configure Webhooks": en "Callback URL", `https://<ref>.supabase.co/functions/v1/whatsapp-webhook`; en "Verify token", el mismo token de verificación; "Verify and save", y revisar que `messages` diga "Subscribed". Con coexistencia, también `smb_message_echoes`. Lo mismo se puede hacer con `POST https://graph.facebook.com/v23.0/<App ID>/subscriptions`, usando `<App ID>|<App secret>` como token.
+7. Suscribir la cuenta de WhatsApp a la app: `POST https://graph.facebook.com/v23.0/<id de la cuenta de WhatsApp>/subscribed_apps` con el token. Sin esto pueden no llegar mensajes aunque el webhook esté verificado.
+8. Para probar no hace falta publicar la app: los mensajes de un teléfono de prueba registrado llegan (comprobado el 2026-12-25 con el número de prueba). Para usar un número propio sí hay que publicarla, según las guías ([Mingleego](https://mingleego.com/docs/guides/whatsapp)). Pide llenar "Privacy Policy URL", "User data deletion" y "Category" en "App settings > Basic", con enlaces públicos que abran; después, "Publish" en el menú izquierdo.
+9. Ligar el número al negocio: `insert into public.whatsapp_numeros (phone_number_id, negocio_id) values ('<phone_number_id>', '<negocio_id>');`
+10. Cada cliente, paseador y persona de oficina debe tener en Mis datos el mismo teléfono con el que escribe por WhatsApp. Si dos personas del negocio tienen el mismo número, el bot no reconoce a ninguna.
+
+Con coexistencia, además: la app WhatsApp Business debe ser la versión 2.24.17 o más nueva y abrirse al menos cada 13 días ([360dialog](https://docs.360dialog.com/docs/hub/embedded-signup/whatsapp-coexistence)), o Meta desconecta el número.
+
+Probar: el paseador escribe al número `Grupo 1: <perro de hoy>` y recibe "Registré 1 paseo hecho…"; la campana del negocio muestra el aviso de WhatsApp.
