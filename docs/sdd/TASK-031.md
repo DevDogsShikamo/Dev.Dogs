@@ -16,8 +16,10 @@
 - W3 Scheduling: the client asks in the chat ("me sacas a Ruffo lunes y martes en la mañana") and the business
   confirms with a key phrase ("de una, ya te programo esos días a las 8am"). Only both together schedule. This counts
   as the client's approval that TASK-030 D3 asks for.
-- W4 Cost 0: the bot only reads and replies inside the 24-hour window the sender opened (no templates). Reminders
-  are not sent by the bot (the owner: "los avisos puede hacerlos la desktop de byte").
+- W4 Cost 0: the bot only reads and replies inside the 24-hour window the sender opened (no templates), once per
+  attendance list. Meta gives each number 1,000 free replies a month and, with no card on file, drops the rest instead
+  of billing them (docs/soporte.md, "Qué cuesta"); a dropped reply does not undo the record. Reminders are not sent
+  by the bot (the owner: "los avisos puede hacerlos la desktop de byte").
 
 ## 3. Rules (fixed, no AI; supabase/functions/whatsapp-webhook/parser.js)
 - Attendance: every section (split on new line or "/", not inside parentheses) starts with `Grupo <x>:`,

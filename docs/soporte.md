@@ -160,18 +160,22 @@ Qué hace y sus reglas: `docs/sdd/TASK-031.md`. Lo hace soporte, una vez por neg
 
 Programar desde el chat necesita coexistencia porque el bot tiene que ver lo que el negocio escribe en su propia app. DevDogs todavía no es Tech Provider: hay que verificar la empresa con sus documentos, pasar la revisión de la app con dos videos ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/solution-providers/get-started-for-tech-providers)) y construir el botón de conexión (Embedded Signup). Meta no dice si un Tech Provider puede conectar su propio número: hay que preguntarlo antes de empezar el trámite.
 
+### Qué cuesta
+
+Nada, mientras no se registre una tarjeta en Meta. Recibir mensajes es gratis y cada número tiene 1.000 respuestas gratis al mes; sin tarjeta, al pasar ese tope Meta deja de entregar las respuestas en vez de cobrarlas ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)). El bot manda una sola respuesta por cada lista de asistencia, y la lista queda registrada aunque la respuesta no se entregue.
+
 ### Pasos con el número de prueba o uno solo para el bot
 
-Los nombres de los menús son los de la documentación de Meta, en inglés; la pantalla puede salir en español.
+Los nombres de los menús son los del panel de Meta de diciembre de 2026, en inglés, según guías de terceros ([Appwrite](https://appwrite.io/blog/post/whatsapp-ai-agent-appwrite-functions), [Mingleego](https://mingleego.com/docs/guides/whatsapp), [PinegrapCMS](https://github.com/kodpen/PinegrapCMS/issues/13077)). La pantalla puede salir en español.
 
 1. En https://developers.facebook.com/apps: "Create App", caso de uso "Connect with customers through WhatsApp", y elegir o crear el portafolio del negocio.
-2. "Start using the API" abre "API Setup". De ahí salen el token ("Generate access token", dura pocas horas), el identificador del número de prueba y el de la cuenta de WhatsApp. En "To" se registran los teléfonos que van a probar. Un número propio se agrega en esa misma pantalla y se verifica por SMS o llamada.
-3. En "Settings > Basic" están el "App ID" y el "App Secret".
+2. En "Use cases" (lápiz) > "Customize" > "Step 1. Try it out" están el token ("Generate token", dura unas 24 horas), el "Phone Number ID" del número de prueba y el "Messaging account ID", que es la cuenta de WhatsApp. En "Manage phone number list" se registran los teléfonos que van a probar; WhatsApp le manda un código a cada uno. Un número propio se registra en "Step 2. Production setup".
+3. En "App settings > Basic" están el "App ID" y el "App secret" (botón "Show").
 4. Token para dejarlo fijo: https://business.facebook.com/settings > "System users", con la app y la cuenta de WhatsApp asignadas y los permisos `whatsapp_business_messaging` y `whatsapp_business_management`. La guía de Meta usa una vigencia de 60 días: hay que renovarlo antes.
 5. Poner los secretos sin imprimirlos y desplegar: `supabase secrets set WHATSAPP_APP_SECRET=… WHATSAPP_VERIFY_TOKEN=… WHATSAPP_TOKEN=…` y `supabase functions deploy whatsapp-webhook --no-verify-jwt`.
-6. En "Use cases > Customize > Configuration": URL `https://<ref>.supabase.co/functions/v1/whatsapp-webhook`, el mismo token de verificación, y suscribir `messages`. Con coexistencia, también `smb_message_echoes`.
+6. En "Step 2. Production setup > Configure Webhooks": en "Callback URL", `https://<ref>.supabase.co/functions/v1/whatsapp-webhook`; en "Verify token", el mismo token de verificación; "Verify and save", y revisar que `messages` diga "Subscribed". Con coexistencia, también `smb_message_echoes`.
 7. Suscribir la cuenta de WhatsApp a la app: `POST https://graph.facebook.com/v23.0/<id de la cuenta de WhatsApp>/subscribed_apps` con el token. Sin esto pueden no llegar mensajes aunque el webhook esté verificado.
-8. Si solo llegan los eventos de prueba del panel, falta publicar la app ("Publish > Go live"). Meta muestra ahí lo que exige, por ejemplo el icono, la categoría y los enlaces legales.
+8. Publicar la app. Sin publicar, Meta solo manda los eventos de prueba del panel, no los mensajes reales, ni siquiera los de un teléfono de prueba registrado ([caso real](https://dev.to/diegomoreira/shipping-whatsapp-cloud-api-to-production-the-gotchas-the-docs-dont-tell-you-47e6)). Pide llenar "Privacy Policy URL", "User data deletion" y "Category" en "App settings > Basic", con enlaces públicos que abran; después, "Publish" en el menú izquierdo.
 9. Ligar el número al negocio: `insert into public.whatsapp_numeros (phone_number_id, negocio_id) values ('<phone_number_id>', '<negocio_id>');`
 10. Cada cliente, paseador y persona de oficina debe tener en Mis datos el mismo teléfono con el que escribe por WhatsApp. Si dos personas del negocio tienen el mismo número, el bot no reconoce a ninguna.
 

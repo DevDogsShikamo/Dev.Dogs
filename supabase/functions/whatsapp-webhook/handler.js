@@ -23,7 +23,7 @@ function same(a, b) {
   return d === 0
 }
 
-// The reply to whoever sent the attendance list. Free: it answers inside the 24-hour window the sender opened.
+// The reply to whoever sent the attendance list. Meta gives each number 1,000 free ones a month (docs/soporte.md).
 export function resumen(r) {
   const l = [`Registré ${r.salieron} paseo${r.salieron === 1 ? '' : 's'} hecho${r.salieron === 1 ? '' : 's'} y ${r.no_salieron} que no ${r.no_salieron === 1 ? 'salió' : 'salieron'}.`]
   if (r.sin_reconocer?.length) l.push(`No encontré paseo de hoy para: ${r.sin_reconocer.join(', ')}.`)

@@ -163,3 +163,10 @@ test('WA-16 the summary wording', () => {
   assert.equal(resumen({ salieron: 1, no_salieron: 0 }), 'Registré 1 paseo hecho y 0 que no salieron.')
   assert.match(resumen({ salieron: 0, no_salieron: 2, ambiguos: ['toby'] }), /más de un perro con ese nombre \(di el grupo\): toby/)
 })
+
+test('WA-17 a reply Meta refuses (free tier used up, token expired) keeps the record and does not ask for a retry', async () => {
+  const d = deps({ whatsapp_asistencia: { estado: 'ok', salieron: 1, no_salieron: 0 } })
+  const res = await handle(post(inbound('Grupo 1: Nala')), { ...d, sendText: async () => { throw new Error('refused') } })
+  assert.equal(res.status, 200)
+  assert.equal(d.calls.rpc.length, 1)
+})

@@ -1,7 +1,7 @@
 import { handle } from "./handler.js";
 
 // Deployed with --no-verify-jwt: Meta calls it without a Supabase token; Meta's signature is the check.
-// Secrets: WHATSAPP_APP_SECRET (Meta app > Settings > Basic > App Secret), WHATSAPP_VERIFY_TOKEN (any long random text,
+// Secrets: WHATSAPP_APP_SECRET (Meta app > App settings > Basic > App secret), WHATSAPP_VERIFY_TOKEN (any long random text,
 // also typed in the app's Webhooks settings), WHATSAPP_TOKEN (system user token with whatsapp_business_messaging).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
 const env = (k: string) => Deno.env.get(k) ?? "";
