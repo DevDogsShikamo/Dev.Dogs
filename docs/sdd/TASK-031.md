@@ -7,6 +7,9 @@
 ## 2. Decisions (from the owner, 2026-12-22)
 - W1 The business uses its own WhatsApp Business number for the repetitive work of the walks. The number stays in the
   WhatsApp Business app (coexistence) and the bot reads it through Meta's Cloud API.
+  Constraint found on 2026-12-25: Meta lets a number join coexistence only through Embedded Signup run by a Tech
+  Provider or Solution Partner, and DevDogs is neither yet (docs/soporte.md). Until then W2 works on Meta's test
+  number or on a number used only by the bot, and W3 cannot run: the echoes it needs exist only in coexistence.
 - W2 Attendance: the business or its walker writes "Grupo 1: Nala, Ruffo / grupo 2: Gaia / No salieron: Mora (se
   estaban mudando)" and the bot records it in DevDogs (walks done / not done with the reason; the charges follow the
   walks). No Notion: DevDogs is the record, and Reportes already exports Excel/CSV.
@@ -52,4 +55,5 @@
 ## 6. Out of scope / next
 - Edits and deletions of a WhatsApp message (`edit` / `revoke` echoes) are ignored.
 - Groups (Groups API: 8 participants, eligibility): the attendance goes in a direct chat to the number.
-- A business UI to connect its number (support does it now, docs/soporte.md).
+- Coexistence: DevDogs as a Tech Provider (business verification, App Review with two videos) and the Embedded Signup
+  button, which is also how each business will connect its own number.
