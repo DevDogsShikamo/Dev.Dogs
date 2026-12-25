@@ -7,7 +7,7 @@
 // RESPALDO_SECRETO, RESPALDO_URL. Each run appends one line to respaldos.log next to the env file.
 // How to restore: docs/soporte.md.
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
@@ -23,6 +23,12 @@ function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 30, ...opts })
   if (r.status !== 0) throw new Error(`${cmd.split('/').pop()}: ${(r.stderr || r.error || '').toString().slice(-300)}`)
   return r.stdout
+}
+
+// A run that was killed (console closed, PC off) never reaches the finally below: its folder may hold a readable dump.
+for (const f of readdirSync(tmpdir()).filter((x) => x.startsWith('dd-respaldo-'))) {
+  appendFileSync(log, `${new Date().toISOString()} CORTADO la copia que empezo ${statSync(join(tmpdir(), f)).birthtime.toISOString()}\n`)
+  rmSync(join(tmpdir(), f), { recursive: true, force: true })
 }
 
 const d = mkdtempSync(join(tmpdir(), 'dd-respaldo-'))
