@@ -177,8 +177,20 @@ Los nombres de los menús son los del panel de Meta de diciembre de 2026, en ing
 7. Suscribir la cuenta de WhatsApp a la app: `POST https://graph.facebook.com/v23.0/<id de la cuenta de WhatsApp>/subscribed_apps` con el token. Sin esto pueden no llegar mensajes aunque el webhook esté verificado.
 8. Para probar no hace falta publicar la app: los mensajes de un teléfono de prueba registrado llegan (comprobado el 2026-12-25 con el número de prueba). Para usar un número propio sí hay que publicarla, según las guías ([Mingleego](https://mingleego.com/docs/guides/whatsapp)). Pide llenar "Privacy Policy URL", "User data deletion" y "Category" en "App settings > Basic", con enlaces públicos que abran; después, "Publish" en el menú izquierdo.
 9. Ligar el número al negocio: `insert into public.whatsapp_numeros (phone_number_id, negocio_id) values ('<phone_number_id>', '<negocio_id>');`
-10. Cada cliente, paseador y persona de oficina debe tener en Mis datos el mismo teléfono con el que escribe por WhatsApp. Si dos personas del negocio tienen el mismo número, el bot no reconoce a ninguna.
+10. Cada cliente, paseador y persona de oficina debe tener en Mis datos el mismo teléfono con el que escribe por WhatsApp. Si dos personas del negocio tienen el mismo número, el bot no reconoce a ninguna. Tampoco reconoce a quien tiene la cuenta congelada o sin verificar.
 
 Con coexistencia, además: la app WhatsApp Business debe ser la versión 2.24.17 o más nueva y abrirse al menos cada 13 días ([360dialog](https://docs.360dialog.com/docs/hub/embedded-signup/whatsapp-coexistence)), o Meta desconecta el número.
 
-Probar: el paseador escribe al número `Grupo 1: <perro de hoy>` y recibe "Registré 1 paseo hecho…"; la campana del negocio muestra el aviso de WhatsApp.
+Probar: el paseador escribe al número `salió <perro de hoy>` y recibe "✅ Salió hoy: …"; la campana del negocio muestra el aviso de WhatsApp.
+
+### Qué entiende el bot
+
+El equipo escribe como quiera: en lista, en una frase, por grupos, con marcas (✅ ❌), con errores de escritura o con apodos. El bot registra lo que está claro, pregunta el resto con botones y en la misma respuesta dice qué registró y qué falta. Con `hola` explica cómo escribirle.
+
+| Para | Escribir | Límite |
+|---|---|---|
+| Corregir algo | Lo correcto: `Nala no salió, estaba enferma` | No cambia lo que se marcó en la app ni lo ya cobrado: eso se corrige en la app |
+| Enseñar un apodo | `la gorda es Nala` | Del dueño o la oficina, sirve a todo el negocio; de un paseador, solo a él y con los perros que pasea |
+| Registrar lo de ayer | `ayer Nala no salió` | Días anteriores, solo en la app |
+
+Si el bot no contesta: el teléfono no está en Mis datos (paso 10), la cuenta está congelada o sin verificar, el token venció (paso 4) o el mensaje no hablaba de la asistencia. Todavía no entiende notas de voz.
