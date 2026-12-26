@@ -5,7 +5,9 @@
 // outlives the deletion of its author, without the author's id or free text (Ley 1581 art. 17).
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, as, credentials, ids, seed, tempUser } from './_actors.mjs'
+import { randomUUID } from 'node:crypto'
+import { IDENTIDADES, admin, as, credentials, ids, seed, tempUser } from './_actors.mjs'
+import { AVISO_ROL_VERSION } from '../../src/lib/politica.js'
 import { denied, withUser } from './_invites.mjs'
 import { sql } from './_sql.mjs'
 
@@ -163,7 +165,8 @@ test('export (client): own email, phone, dogs and services; nothing of another c
     ok(await crear('CLIENT', 'consulta', 'Quiero saber qué datos tienen'), 'request')
     const d = await exportar('CLIENT')
     assert.deepEqual(Object.keys(d).sort(),
-      ['consentimientos', 'cuenta', 'generado_at', 'negocio', 'perfil', 'perros', 'resenas', 'salario_fijo', 'servicios', 'solicitudes', 'telefono'])
+      ['aceptaciones', 'consentimientos', 'cuenta', 'datos_legales', 'documento', 'fotos_reportadas', 'generado_at', 'incidentes_reportados', 'negocio',
+        'perfil', 'perros', 'planes', 'resenas', 'salario_fijo', 'servicios', 'solicitudes', 'telefono', 'whatsapp'])
     assert.equal(d.cuenta.email, credentials('CLIENT').email)
     assert.deepEqual([d.perfil.nombre, d.perfil.rol, d.telefono], ['Client', 'cliente', '+57 300 111 2233'])
     assert.deepEqual(d.negocio, { nombre: 'Tenant A', tipo: 'empresa', soy_dueno: false })
@@ -202,6 +205,64 @@ test('export (company walker and owner): own data only, no dogs, services or con
   } finally {
     await admin().from('nomina').update({ salario_fijo: 0 }).eq('user_id', u.WALKER_CO)
   }
+})
+
+// 20261226100001: the file carries what the data policy says is kept about the person. Every row has a twin of somebody else,
+// with a marker, and no marker may show up in a file that is not its owner's.
+test('export: document, acceptances, legal data, pickup point, plans, reports and WhatsApp; the twin of another person never shows', async () => {
+  const db = admin(), { A } = ids.negocios, { d1, d3 } = ids.perros, foto = randomUUID()
+  const wa = (autor, tipo, plan = null, usada_por = null) => ({ wamid: `export-${randomUUID()}`, negocio_id: A, tipo, autor, plan, usada_por })
+  const limpia = async () => {
+    await db.from('perro_recogida').delete().in('perro_id', [d1, d3])
+    await db.from('suscripciones').delete().in('perro_id', [d1, d3])
+    await db.from('incidentes').delete().like('descripcion', 'Export: %')
+    await db.from('fotos_reportes').delete().eq('foto_id', foto)
+    await db.from('whatsapp_mensajes').delete().like('wamid', 'export-%')
+    await db.from('whatsapp_apodos').delete().like('apodo', 'export %')
+  }
+  await limpia()
+  try {
+    ok(await db.from('perro_recogida').insert([
+      { perro_id: d1, negocio_id: A, lat: 6.21, lng: -75.57, nota: 'Torre de Rex' }, { perro_id: d3, negocio_id: A, lat: 6.99, lng: -75.99, nota: 'Torre ajena' }]), 'pickup points')
+    ok(await db.from('suscripciones').insert([
+      { negocio_id: A, servicio_id: ids.servicios.paseoA, perro_id: d1, dueno_id: u.CLIENT, precio_mensual: 111111 },
+      { negocio_id: A, servicio_id: ids.servicios.paseoA, perro_id: d3, dueno_id: u.CLIENT2, precio_mensual: 999999 }]), 'plans')
+    ok(await db.from('incidentes').insert([
+      { negocio_id: A, perro_id: d1, tipo: 'otro', descripcion: 'Export: reporte propio', reportado_por: u.WALKER_CO },
+      { negocio_id: A, perro_id: d1, tipo: 'otro', descripcion: 'Export: reporte ajeno', reportado_por: u.WALKER_CO2 }]), 'incidents')
+    ok(await db.from('fotos_reportes').insert([
+      { foto_id: foto, negocio_id: A, reportado_por: u.CLIENT, motivo: 'aparece_menor' }, { foto_id: foto, negocio_id: A, reportado_por: u.CLIENT2, motivo: 'otro' }]), 'photo reports')
+    ok(await db.from('whatsapp_mensajes').insert([
+      wa(u.CLIENT, 'solicitud', { dias: [{ dia: 1, franjas: ['m'] }], hora: '08:00', perros: [d1] }, 'confirmacion-1'),
+      wa(u.CLIENT2, 'solicitud', { dias: [{ dia: 7, franjas: ['t'] }], hora: '19:59', perros: [d3] }),
+      wa(u.WALKER_CO, 'asistencia')]), 'messages')
+    ok(await db.from('whatsapp_apodos').insert([
+      { negocio_id: A, autor: u.WALKER_CO, apodo: 'export mio', perro_id: d1 }, { negocio_id: A, autor: u.WALKER_CO2, apodo: 'export ajeno', perro_id: d3 }]), 'nicknames')
+
+    const c = await exportar('CLIENT'), w = await exportar('WALKER_CO'), o = await exportar('OWNER')
+    assert.deepEqual(c.documento, (await (await as('CLIENT')).rpc('mi_identidad')).data)
+    assert.match(c.documento.doc_numero, /^\d{10}$/)
+    assert.deepEqual(c.aceptaciones.filter((a) => a.version === AVISO_ROL_VERSION).map((a) => [a.documento, a.negocio]), [['aviso_rol', 'Tenant A']])
+    assert.deepEqual(c.perros.map((p) => [p.nombre, p.punto_recogida?.nota ?? null]), [['Luna', null], ['Rex', 'Torre de Rex']])
+    assert.deepEqual(c.planes.map((p) => [p.perro, p.servicio, p.precio_mensual]), [['Rex', 'Paseo', 111111]])
+    assert.deepEqual(c.fotos_reportadas.map((f) => f.motivo), ['aparece_menor'])
+    assert.deepEqual(c.whatsapp.mensajes.map((m) => [m.tipo, m.negocio, m.confirmado, m.entendido]),
+      [['solicitud', 'Tenant A', true, { dias: [{ dia: 1, franjas: ['m'] }], hora: '08:00', perros: ['Rex'] }]])
+    assert.deepEqual([c.incidentes_reportados, c.whatsapp.apodos, c.datos_legales], [[], [], null])
+
+    assert.deepEqual(w.incidentes_reportados.map((i) => i.descripcion), ['Export: reporte propio'])
+    assert.deepEqual(w.whatsapp.mensajes.map((m) => [m.tipo, m.confirmado, m.entendido]), [['asistencia', false, null]])
+    assert.deepEqual([w.whatsapp.apodos.map((a) => a.apodo), w.planes, w.datos_legales], [['export mio'], [], null])
+
+    assert.equal(o.datos_legales.doc_numero, IDENTIDADES.A.doc_numero)
+    assert.deepEqual([o.incidentes_reportados, o.fotos_reportadas, o.whatsapp.mensajes, o.planes], [[], [], [], []])
+    const doc = { CLIENT: c, WALKER_CO: w, OWNER: o }
+    for (const [who, d] of Object.entries(doc)) {
+      const text = JSON.stringify(d)
+      for (const leak of ['Torre ajena', '6.99', '999999', 'reporte ajeno', 'export ajeno', '19:59', 'Toby', d1, d3, foto]) assert.ok(!text.includes(leak), `${who}: ${leak}`)
+      for (const [other, x] of Object.entries(doc)) if (other !== who) assert.ok(!text.includes(x.documento.doc_numero), `${who}: document of ${other}`)
+    }
+  } finally { await limpia() }
 })
 
 test('a signed-in user without a profile can file a request and export their account; anon cannot export', () =>

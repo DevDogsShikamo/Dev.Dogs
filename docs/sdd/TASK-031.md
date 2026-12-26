@@ -98,7 +98,6 @@ How well it reads, on messages written by the author of the rules (real messages
 ## 6. Out of scope / next
 - Voice notes: the bot answers that it does not understand them. Transcribing them means sending the audio to a third party.
 - Single dates ("este lunes") are not scheduled, only weekdays that repeat.
-- The nicknames and requests of WhatsApp are not in the data export of Mis datos.
 - Edits and deletions of a WhatsApp message (`edit` / `revoke` echoes) are ignored.
 - Groups (Groups API: 8 participants, eligibility): the attendance goes in a direct chat to the number.
 - Coexistence: DevDogs as a Tech Provider (business verification, App Review with two videos) and the Embedded Signup
