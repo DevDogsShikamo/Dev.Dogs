@@ -87,7 +87,6 @@ npx wrangler@4 r2 object put devdogs/m/colombia-20261102.pmtiles --remote --file
 - Entorno de producción en `worker/wrangler.toml`: bucket `devdogs`, Supabase de producción, `ALLOWED_ORIGINS = "https://<dominio>"`, `workers_dev = true`, el `cron` diario y `name = "devdogs-fotos"`. Sin ese nombre, Cloudflare le suma el del entorno ([guía](https://developers.cloudflare.com/workers/wrangler/environments/)) y la app no lo encuentra. No lleva `ALLOW_LOCALHOST`.
 - Entorno de producción en `sitio/wrangler.toml`, con `<dominio>` como `custom_domain` ([guía](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)).
 - En el mismo PR se cambian las pruebas que hoy prohíben a propósito esos entornos (`worker-secrets`, `csp-build`) y las que exigen los `[COMPLETAR]` (`policy-photos`, `politicas`, `consent`).
-- `didit-sesion`, `didit-webhook` y `whatsapp-webhook` leen las claves viejas ("legacy") de Supabase, que quedan obsoletas a comienzos de 2027 ([aviso](https://supabase.com/docs/guides/api/api-keys)). Conviene cambiarlas antes de abrir; mientras tanto, no las apagues en [Settings > API Keys](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/settings/api-keys).
 - **Listo si** las pruebas pasan contra el ambiente de pruebas y tú fusionas en `main` este PR y todo lo pendiente: de `main` sale la base del paso 10. **Volver atrás:** revertir el PR.
 
 ## B. El día de la apertura
@@ -150,7 +149,7 @@ Va antes que la página: sin él no se suben fotos ni se puede quitar un perro q
 
 ### 14. Copia diaria · Tú y Claude
 
-- **Tú** creas en la carpeta del proyecto el archivo `.env.produccion.local`, con ese nombre exacto: Git lo ignora, y `.env.produccion` no. Lleva `RESPALDO_DB_URL` (la cadena del paso 10), `RESPALDO_CLAVE` (nueva y guardada en tu gestor de contraseñas: sin ella la copia no se abre), `RESPALDO_SECRETO` (la del paso 12) y `RESPALDO_URL=https://devdogs-fotos.devdogsco.workers.dev`.
+- **Tú** creas en la carpeta del proyecto el archivo `.env.produccion.local`, que Git ignora. Lleva `RESPALDO_DB_URL` (la cadena del paso 10), `RESPALDO_CLAVE` (nueva y guardada en tu gestor de contraseñas: sin ella la copia no se abre), `RESPALDO_SECRETO` (la del paso 12) y `RESPALDO_URL=https://devdogs-fotos.devdogsco.workers.dev`.
 - **Claude** cambia la tarea de Windows: `powershell -ExecutionPolicy Bypass -File scripts/respaldo-tarea.ps1 -Env .env.produccion.local`. Hay una sola tarea: el ambiente de pruebas deja de copiarse.
 - **Listo si** pasa "Copia y restauración" en la parte C. **Volver atrás:** el mismo comando con `-Env .env.test`.
 
@@ -205,9 +204,8 @@ Sin SMTP propio, los correos de este ambiente solo le llegan a tu equipo, y poco
 
 ## F. Por confirmar
 
-- La región de la base de producción, si sus claves "legacy" siguen encendidas y si ya existe el bucket `devdogs`.
+- La región de la base de producción y si ya existe el bucket `devdogs`.
 - Cuánto dura el candado de `sellos/` en pruebas: no está escrito en el repositorio.
-- La política dice que el código del correo vale 15 minutos. Supabase lo deja valer una hora ([guía](https://supabase.com/docs/guides/auth/auth-email-passwordless)) y los 15 minutos cuentan desde que se escribe. O se corrige el texto, o se baja "Email OTP expiration" a 900, que acorta igual los enlaces de registro y de contraseña.
 - Con qué campo y tipo devuelve Didit una cédula real y un PPT: solo se ha probado con datos simulados.
 - El máximo de 3 verificaciones por persona al día (`supabase/functions/didit-sesion/handler.js`): es propuesta nuestra.
 - Si Meta deja crear un token de producción que no venza.
