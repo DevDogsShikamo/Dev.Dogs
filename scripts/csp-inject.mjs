@@ -10,9 +10,13 @@ const HAS_CSP = /<meta\s+http-equiv="Content-Security-Policy"/i
 const MARCA = '\n  <meta name="dd-entorno" content="pruebas">\n  <meta name="robots" content="noindex">'
 const AVISO = '<div style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:9998;pointer-events:none;white-space:nowrap;padding:.15rem .75rem;border-radius:0 0 .5rem .5rem;background:#14161d;color:#fff;font:600 .7rem system-ui,sans-serif">Sitio de prueba: no uses datos reales</div>\n'
 
-// Idempotent: a page that already has the meta is returned as is. Throws when the anchor is missing.
+// Idempotent: a page that already has the meta is returned as is. Throws when the anchor is missing, or when the page
+// was built for the other environment.
 export function injectCsp(html, pruebas = false) {
-  if (HAS_CSP.test(html)) return html
+  if (HAS_CSP.test(html)) {
+    if (html.includes(MARCA) !== pruebas) throw new Error('csp-inject: this page was built for the other environment; build it again')
+    return html
+  }
   if (!html.includes(ANCHOR)) throw new Error(`csp-inject: anchor ${ANCHOR} not found in <head>; the CSP was NOT added`)
   const page = html.replace(ANCHOR, () => `${ANCHOR}\n  <meta http-equiv="Content-Security-Policy" content="${csp(pruebas ? 'pruebas' : 'produccion')}">${pruebas ? MARCA : ''}`)
   return pruebas ? page.replace('</body>', () => `${AVISO}</body>`) : page

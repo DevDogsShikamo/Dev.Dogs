@@ -27,6 +27,11 @@ test('S9: the inject step fails loudly when the head anchor is missing', () => {
   assert.throws(() => injectCsp('<html><body></body></html>'), /anchor/i)
 })
 
+test('a page built for one environment is never passed off as the other', () => {
+  assert.throws(() => injectCsp(injectCsp(sample), true), /other environment/)
+  assert.throws(() => injectCsp(injectCsp(sample, true)), /other environment/)
+})
+
 test('S9: the real source index.html accepts the inject step; npm run build wires it', () => {
   assert.equal(injectCsp(read('index.html')).match(META).length, 1)
   assert.match(JSON.parse(read('package.json')).scripts.build, /^muten bundle && node scripts\/csp-inject\.mjs$/)
@@ -56,9 +61,10 @@ test('the production build allows only production and carries no test mark', () 
   assert.doesNotMatch(page, /dd-entorno|noindex|Sitio de prueba/)
 })
 
-test('the app takes staging from localhost or the mark of the test build, and production otherwise', () => {
+test('the app takes staging from localhost, the dev server or the mark of the test build, and production otherwise', () => {
   const src = read('src/lib/authActions.ts')
-  assert.match(src, /const pruebas = isLocal \|\| .*meta\[name="dd-entorno"\]\[content="pruebas"\]/)
+  assert.match(src, /const enDesarrollo = typeof __MUTEN_DEV__ !== "undefined" && __MUTEN_DEV__;/)
+  assert.match(src, /const pruebas = isLocal \|\| enDesarrollo \|\| .*meta\[name="dd-entorno"\]\[content="pruebas"\]/)
   const [, si, no] = src.match(/const base: Cfg = pruebas\s*\?([^\n]*)\n\s*:([^\n]*)/)
   assert.match(si, STAGING)
   assert.doesNotMatch(si, PROD)
