@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
+import vm from 'node:vm'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const SRC = join(ROOT, 'src')
@@ -129,4 +130,37 @@ test('voseo detector: flags voseo and lets tú, usted, futures and common words 
 test('no user-facing string in src uses voseo', () => {
   const found = all.filter(({ s }) => voseo(s)).map(({ file, s }) => `${file}: "${s.trim().slice(0, 80)}"`)
   assert.deepEqual(found, [])
+})
+
+// The user manual (public/manual/) speaks for the app: it names real buttons, promises nothing the app does not do (a
+// page with the "Próximamente" badge may announce it) and leaves the legal text to the official pages.
+const M = {}
+vm.runInNewContext(readFileSync(join(ROOT, 'public/manual/devdogs-manual-contenido.js'), 'utf8'), { window: M, document: {} })
+const paginas = JSON.parse(JSON.stringify(M.DevDogsManualContenido.paginas)) // plain arrays of this realm, so deepEqual compares them
+const textos = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(textos) : [])
+
+test('every «label» the manual quotes is on a screen of the app', () => {
+  const quoted = [...new Set(textos(paginas).flatMap((s) => [...s.matchAll(/«([^»]+)»/g)].map((m) => m[1])))]
+  assert.ok(quoted.length > 10, `the manual quotes the buttons it talks about (${quoted.length})`)
+  const labels = new Set(all.map(({ s }) => s.trim()))
+  assert.deepEqual(quoted.filter((q) => !labels.has(q)), [])
+})
+
+test('the manual promises nothing the app does not have', () => {
+  const hoy = paginas.filter((p) => p.badge !== 'Próximamente').flatMap(textos)
+  // The data policy says the walker's phone location is never sent; there is no app to download, no payment data in a
+  // profile, no Notion export, no booking request to confirm and no "?" help in each section.
+  const claims = hoy.filter((s) => /tiempo real|en vivo|comparte tu ubicaci[oó]n|descargar la app|app instalada|\bQR\b|la llave|notion|la isla|env[ií]a la solicitud|signo \?|medicaci[oó]n/i.test(s))
+  assert.deepEqual(claims, [])
+  assert.deepEqual(textos(paginas).filter(voseo), [])
+})
+
+test('the legal pages of the manual summarize and link to the official texts', () => {
+  const app = readFileSync(join(SRC, 'app.muten'), 'utf8')
+  for (const [seccion, ruta] of [['terminos', '/politicas'], ['privacidad', '/privacidad']]) {
+    const bloques = paginas.filter((p) => p.seccion === seccion).flatMap((p) => p.bloques)
+    assert.ok(bloques.some((b) => b.tipo === 'enlace' && b.a === ruta), `${seccion} links to ${ruta}`)
+    assert.ok(!bloques.some((b) => b.tipo === 'clausulas'), `${seccion} has no clauses of its own`)
+    assert.ok(app.includes(`"${ruta}" ->`), `${ruta} is a route`)
+  }
 })
