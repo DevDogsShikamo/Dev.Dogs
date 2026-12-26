@@ -127,6 +127,7 @@ function mount(el, inputs, on) {
               var aTiempo = r.fecha !== t || !hora || hora > ahora;
               return {
                 id: r.id, fecha: r.fecha || "", hora: det.hora || "",
+                tipo: r.tipo || "",
                 servicio: mensual ? "Mensualidad " + (svc.nombre || r.tipo || "") + " · " + U.mesLabel(det.mensualidad) : (svc.nombre || r.tipo || ""),
                 estado: estado, perro: (r.perros && r.perros.nombre) || "", perroId: r.perro_id || "",
                 precio: precio, facturable: (estado === "finalizado") ? precio : 0,
@@ -222,4 +223,5 @@ function mount(el, inputs, on) {
 
   load();
   window.addEventListener("supa:refresh", load);
+  window.addEventListener("isla:refresh", load); // Byte's island, before a notice (lib/isla.js)
 }

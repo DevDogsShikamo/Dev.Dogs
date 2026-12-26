@@ -6,6 +6,7 @@ use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
+use islaPuede, islaFijar from "~/lib/isla.js"
 
 # Alta de perro propio del cliente (queda como dueño principal vía RPC crear_mi_perro) y edición de uno suyo
 # (principal o co-dueño, RPC mi_perro_actualizar): los mismos campos.
@@ -138,6 +139,7 @@ get pedHistorial = (cliente.misPaseos.count where perroId == pedit) > 0
 action perroBorrarPedir mutates perroBorrar { perroBorrar.set(pedit) }
 action perroBorrarNo mutates perroBorrar { perroBorrar.set("") }
 action perroBorrarSi mutates perroBorrar, pform { miPerroEliminar(perroBorrar)  perroBorrar.set("")  pform.set(false) }
+action fijarIsla { islaFijar() }
 # Logout: limpia el cache del cliente (dispositivo compartido) y cierra sesión.
 action salir { cliente.limpiar()  incidentes.limpiar()  auth.logout() }
 # Leave the business (confirmed in the page): the client loses its access and its links to the dogs; the session ends.
@@ -277,6 +279,11 @@ Stack class("dd-app") {
                 }
               }
             }
+          }
+          # Byte's island. Its window above the other programs exists only in some computer browsers.
+          Stack class("dd-isla-fila") {
+            Custom ByteIsla
+            when islaPuede() { Button -> fijarIsla class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "Mantener a la vista" } }
           }
           Stack class("dd-h1") aria(role: "heading", level: "1") {
             Span "{cliente.proximos} {plural(cliente.proximos, "paseo", "paseos")}"

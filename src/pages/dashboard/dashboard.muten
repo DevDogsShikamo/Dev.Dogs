@@ -9,6 +9,7 @@ use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
 use estadoCertificado, certificadoVigente from "~/lib/kiara.js"
 use mapaCentrar, mapaPreparar, comoLlegar from "~/lib/mapa.ts"
+use islaPuede, islaFijar from "~/lib/isla.js"
 
 # Panel del paseador — portado FIEL del artifact "Panel DevDogs".
 # Navegación responsive (píldora en móvil, sidebar en escritorio) con cambio de sección.
@@ -157,6 +158,7 @@ action invPedir(id: text) mutates conf, confId { conf.set("inv")  confId.set(id)
 action invBorrar mutates conf { empresa.invitaDel(confId)  invitacionQuitar(confId)  conf.set("") }
 action copCod(c: text) { copiarCodigo(c) }
 action copLink(c: text) { copiarLink(c) }
+action fijarIsla { islaFijar() }
 # Logout: limpia el cache persistido (in-memory + localStorage) y cierra sesión,
 # para no filtrar datos del usuario anterior en dispositivos compartidos.
 action salir mutates salirConfirma {
@@ -571,6 +573,11 @@ Stack class("dd-app") {
                 when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
               }
             }
+          }
+          # Byte's island. Its window above the other programs exists only in some computer browsers.
+          Stack class("dd-isla-fila") {
+            Custom ByteIsla
+            when islaPuede() { Button -> fijarIsla class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "{i18n.d.dash.fijar}" } }
           }
           # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
           when auth.isOwner and lcargado and not lhay {

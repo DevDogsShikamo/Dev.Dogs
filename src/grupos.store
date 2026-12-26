@@ -1,5 +1,7 @@
 # Grupos de HOY (timeline del paseador). Datos in: bridge GruposHoy (Custom) que agrupa
 # las prestaciones de hoy por (hora, tipo, servicio). Solo lectura + navegación.
+use islaPaseador from "~/lib/isla.js"
+
 entity Grupo {
   id      text
   titulo  text
@@ -25,6 +27,10 @@ entity PerroPaseo {
   # The dog itself (id is the prestación): for an incident report.
   perroId text
   gkey   text
+  # Today's date, the booked time ("" when it has none: the group card then says 08:00) and the service type.
+  fecha  text
+  hora   text
+  tipo   text
   nombre text
   estado text
   motivo text
@@ -98,6 +104,9 @@ state {
   modoPresIds = "" : text
   noSalId     = "" : text
 }
+
+# Byte's island. From the store and not from the page: its floating window stays open on other routes.
+effect { islaPaseador(grupos, perrosPaseo) }
 
 get total       = grupos.length
 get totalAdmin  = todos.length
