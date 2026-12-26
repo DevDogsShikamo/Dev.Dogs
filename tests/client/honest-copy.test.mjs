@@ -139,11 +139,18 @@ vm.runInNewContext(readFileSync(join(ROOT, 'public/manual/devdogs-manual-conteni
 const paginas = JSON.parse(JSON.stringify(M.DevDogsManualContenido.paginas)) // plain arrays of this realm, so deepEqual compares them
 const textos = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(textos) : [])
 
-test('every «label» the manual quotes is on a screen of the app', () => {
-  const quoted = [...new Set(textos(paginas).flatMap((s) => [...s.matchAll(/«([^»]+)»/g)].map((m) => m[1])))]
-  assert.ok(quoted.length > 10, `the manual quotes the buttons it talks about (${quoted.length})`)
-  const labels = new Set(all.map(({ s }) => s.trim()))
-  assert.deepEqual(quoted.filter((q) => !labels.has(q)), [])
+// A page for one role may only name what that role finds in its portal; the company office reads the whole book.
+const AJENO = { dueno: /pages\/(dashboard|empresa)\//, paseador: /pages\/(cliente|empresa)\// }
+test('every «label» the manual quotes is on a screen of the reader of that page', () => {
+  let citas = 0
+  const falta = paginas.flatMap((p) => {
+    const labels = new Set(all.filter(({ file }) => !AJENO[p.rol]?.test(file.replace(/\\/g, '/'))).map(({ s }) => s.trim()))
+    const quoted = textos(p).flatMap((s) => [...s.matchAll(/«([^»]+)»/g)].map((m) => m[1]))
+    citas += quoted.length
+    return quoted.filter((q) => !labels.has(q)).map((q) => `${p.titulo} (${p.rol}): «${q}»`)
+  })
+  assert.ok(citas > 10, `the manual quotes the buttons it talks about (${citas})`)
+  assert.deepEqual(falta, [])
 })
 
 test('the manual promises nothing the app does not have', () => {
