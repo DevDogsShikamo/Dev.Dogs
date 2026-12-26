@@ -1,2 +1,4 @@
 # Vendored MapLibre files: must stay byte-identical to node_modules/maplibre-gl/dist (tests/client/mapa.test.mjs)
 public/map/** -text
+# Migrations stay LF: some patch a function by searching its text, and a database built from zero on Windows stopped there.
+supabase/migrations/*.sql text eol=lf

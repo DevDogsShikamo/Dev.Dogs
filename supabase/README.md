@@ -139,14 +139,20 @@ Auth note: the E2E signup spec simulates `auth.signUp` because staging has email
 
 ## Production reset (human task H6)
 
-Valid only while there are no real users (decision D12). The reset **deletes every auth user**.
+Valid only while there are no real users (decision D12). The reset **deletes every auth user**. The whole opening day, step by
+step, is in [docs/produccion.md](../docs/produccion.md).
+
+Rehearse it first on your PC: it applies every migration to an empty database, which `staging.mjs push` never does. On 2026-12-26 it found
+a migration that failed only from zero (Windows line endings; `.gitattributes` now keeps the migrations in LF). With Docker running, in an
+empty folder: `npx supabase@3 init`, copy `supabase/migrations/` into its `supabase/`, and `npx supabase@3 db start`.
 
 1. Confirm the chain of slice PRs is reviewed and merged, and that no real user exists.
 2. Take the production connection string from the Supabase dashboard (Project settings, Database).
    Do not rely on the CLI link.
 3. `npx supabase db reset --db-url "<production URL>" --no-seed` and answer `y` only after
    re-reading the ref in the URL. Do not add `--yes`.
-4. Delete leftover test auth users in the dashboard; remove the legacy `paseos` bucket objects.
+4. Remove the legacy `paseos` bucket objects. The reset already empties `auth.users`; a user deleted by hand afterwards leaves a sealed
+   file for 10 years.
 5. Deploy functions with an explicit `--project-ref agutaluxzruuthbbagkh`; deploy the production
    Worker and set the R2 lifecycle rule (see the later slices).
 6. Check production Auth settings (email confirmation, password policy).
@@ -178,7 +184,7 @@ update public.solicitudes_datos
  where id = '<id>';
 ```
 
-The user's own data for a `consulta` is what "Descargar mis datos" returns (`mis_datos_exportar()`). A `supresion` of the account is done by deleting the auth user in the dashboard after answering: the profile and every row that references it cascade, except the request rows, which stay as the proof that the request was attended (Ley 1581 art. 17) with `user_id` and `detalle` set to null (`20261025110003_solicitudes_conservar.sql`); `tipo`, `estado`, the dates and `respuesta` remain, so do not write personal data in `respuesta`. Note the requester's email elsewhere if the lawyer requires it before deleting.
+The user's own data for a `consulta` is what "Descargar mis datos" returns (`mis_datos_exportar()`). A `supresion` of the account follows [docs/soporte.md](../docs/soporte.md) ("Eliminar una cuenta por solicitud"), never a delete by hand in the dashboard: the profile and every row that references it cascade, except the request rows, which stay as the proof that the request was attended (Ley 1581 art. 17) with `user_id` and `detalle` set to null (`20261025110003_solicitudes_conservar.sql`); `tipo`, `estado`, the dates and `respuesta` remain, so do not write personal data in `respuesta`. Note the requester's email elsewhere if the lawyer requires it before deleting.
 Mis datos policy version (`20261019130002_politica_mis_datos.sql`, data only): marks the previous `politicas` row not current and adds `2026-10-19-borrador`; the re-consent gate asks existing users to accept it. No down script: revert the commit and reset staging.
 Policy precision version (`20261020100001_politica_precisiones.sql`, data only): same pattern, adds `2026-10-20-borrador` after the text was aligned with the app (agenda on the device, no walker notes or microchip, clients do not edit dogs). No down script: revert the commit and reset staging.
 Terms acceptance (`20261020110001_terminos_aceptacion.sql`): adds `politicas.documentos` (which documents a version covers, `{terminos,datos}` from `2026-10-20b-borrador`, older rows `{datos}`), so each consent row is the proof of acceptance of the general conditions that Ley 1480 art. 48 asks for. Down: `alter table public.politicas drop column documentos;` after restoring the previous current row.
@@ -228,3 +234,4 @@ WhatsApp nicknames policy version (`20261225100002_politica_whatsapp_apodos.sql`
 TODO at release (production, not run): the four WhatsApp migrations; deploy `whatsapp-webhook` with its three secrets; in the Meta app set the callback URL `https://<ref>.supabase.co/functions/v1/whatsapp-webhook` with the verify token and subscribe the field `messages`; insert the `whatsapp_numeros` row. Scheduling from the chat also needs the number in coexistence (field `smb_message_echoes`), which Meta allows only through a Tech Provider or Solution Partner (docs/soporte.md).
 Data export (`20261226100001_mis_datos_completo.sql`): `mis_datos_exportar` also returns the identity document, the other acceptances, the owner's legal data, the pickup points, the monthly plans, the incidents and photos the person reported and what the WhatsApp bot understood (no message text; dog ids turned into names). The activity log and the risk signals stay out: the data policy says that only DevDogs reads them. No down script: revert the commit and reset staging.
 Policy version (`20261226100002_politica_copias_didit.sql`, data only): same pattern, adds `2026-12-26-borrador` after the data policy named the daily backups (30 days) and the company behind Didit with its hosting country. No down script.
+Row rules once per query (`20261226100003_reglas_una_vez.sql`): the policies that called `auth.uid()`, `my_negocio()`, `is_owner()`… directly now call them inside `(select …)`, so they run once per query instead of once per row; who sees what does not change. New policies must be written that way (tests/security/visibility.test.mjs checks it). No down script: revert the commit and reset staging.
