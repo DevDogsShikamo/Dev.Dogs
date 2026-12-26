@@ -213,7 +213,7 @@ function mount(el, inputs, on) {
     var label;
     if (view === "dia") label = DIAS[wdIdx(A)] + " " + A.getDate() + " " + MESC[A.getMonth()] + " " + A.getFullYear();
     else if (view === "mes") label = MES[A.getMonth()] + " " + A.getFullYear();
-    else { var mm2 = mondayOf(A), ee2 = addDays(mm2, 6); label = mm2.getDate() + "–" + ee2.getDate() + " " + MESC[mm2.getMonth()] + " " + A.getFullYear(); }
+    else { var mm2 = mondayOf(A), ee2 = addDays(mm2, 6); var otroAno = ee2.getFullYear() !== mm2.getFullYear(), otroMes = ee2.getMonth() !== mm2.getMonth(); label = mm2.getDate() + (otroMes ? " " + MESC[mm2.getMonth()] : "") + (otroAno ? " " + mm2.getFullYear() : "") + "–" + ee2.getDate() + " " + MESC[ee2.getMonth()] + " " + ee2.getFullYear(); }
 
     on.label(label);
     on.mesLabel(MES[A.getMonth()] + " " + A.getFullYear());

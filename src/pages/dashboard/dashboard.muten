@@ -263,7 +263,7 @@ action htoggleF2 mutates hf2on, hsaved { hf2on.toggle()  hsaved.set(false) }
 get hValido = hf1d < hf1h and (not hf2on or (hf2d < hf2h and hf2d >= hf1h))
 action hguardar mutates hsaved { if hValido { horarioGuardar(hdias, hf1d, hf1h, hf2on, hf2d, hf2h)  hsaved.set(true) } }
 
-# Inicializa el ancla del calendario en HOY la primera vez (persist recuerda luego).
+# La agenda abre siempre en hoy (la vista y los servicios ocultos sí se recuerdan).
 effect { calendario.init() }
 effect { semanaEnHoy(section, calendario.view, calendario.anchor) }
 effect { formularioLegible(pform or sform) }
@@ -589,7 +589,7 @@ Stack class("dd-app") {
           when grupos.nConflictos > 0 {
             Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
               Icon "lucide:alert-triangle"
-              Span "{grupos.nConflictos} {i18n.d.al.hoy}"
+              Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
               Icon "lucide:chevron-right" class("chev")
             }
           }
@@ -1033,7 +1033,7 @@ Stack class("dd-app") {
             Button -> go("horario") class("dd-pf-opt") { Icon "lucide:clock"  Span "{i18n.d.pf.miHorario}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:pencil"  Span "{i18n.d.pf.editar}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
-            Button -> i18n.toggle class("dd-pf-opt dd-pf-idioma") aria(label: "Cambiar idioma / Switch language") { Icon "lucide:languages"  Span "{i18n.d.pf.idioma}" }
+            Button -> i18n.toggle class("dd-pf-opt dd-pf-idioma") { Icon "lucide:languages"  Span "{i18n.d.pf.idioma}" }
             Button -> ayudaAbrir class("dd-pf-opt") { Icon "lucide:circle-help"  Span "{i18n.d.pf.ayuda}"  Icon "lucide:chevron-right" class("chev") }
           }
           # Ayuda: who to contact (the business) and the platform terms.
@@ -1332,7 +1332,7 @@ Stack class("dd-app") {
           }
 
           Span "{i18n.d.sv.titulo}" class("dd-hor-lbl")
-          when servicios.total == 0 {
+          when catalogo.loaded and servicios.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:tag" }  Title "{i18n.d.sv.sin}" h2  Text "{i18n.d.sv.sinSub}" }
           }
 
@@ -1375,7 +1375,7 @@ Stack class("dd-app") {
                   Title "{i18n.d.sv.datos}" h3
                   Button -> servicioCerrar class("dd-cal-sheet-x") aria(label: "Cerrar / Close") { Icon "lucide:x" }
                 }
-                Form bind(sdraft) submit(servicioGuardar) "{i18n.d.sv.guardar}"
+                Form bind(sdraft) submit(servicioGuardar) "Guardar servicio"
               }
             }
           }
@@ -1524,7 +1524,7 @@ Stack class("dd-app") {
             when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "{i18n.d.pr.agregar}" } }
           }
 
-          when catalogo.total == 0 {
+          when catalogo.loaded and catalogo.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "{i18n.d.pr.sin}" h2  Text "{i18n.d.pr.sinSub}" }
           }
 
@@ -1707,7 +1707,7 @@ Stack class("dd-app") {
                   Title "{i18n.d.pr.datos}" h3
                   Button -> perroCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
                 }
-                Form bind(pdraft) submit(perroGuardar) "{i18n.d.pr.guardar}"
+                Form bind(pdraft) submit(perroGuardar) "Guardar perro"
                 Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses." class("dd-rel-hint")
                 Text "{i18n.d.pr.relHint}" class("dd-rel-hint")
                 when pedit == "" { Text "Después de guardarlo, ábrelo de nuevo para elegir su dueño principal." class("dd-rel-hint") }

@@ -442,7 +442,7 @@ Stack class("dd-app") {
               InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
             }
           }
-          when empresa.nPaseadores == 0 {
+          when empresa.loaded and empresa.nPaseadores == 0 {
             Stack class("dd-ph") {
               Stack class("dd-pi") { Icon "lucide:users" }
               Title "Sin paseadores" h2
@@ -495,7 +495,7 @@ Stack class("dd-app") {
           each empresa.invitaciones as iv where iv.rol == "cliente" {
             InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
           }
-          when empresa.nClientes == 0 {
+          when empresa.loaded and empresa.nClientes == 0 {
             Stack class("dd-ph") {
               Stack class("dd-pi") { Icon "lucide:user-round" }
               Title "Sin clientes" h2
@@ -533,7 +533,7 @@ Stack class("dd-app") {
               Button -> grupoNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
             }
           }
-          when empresa.salidas.length == 0 {
+          when empresa.loaded and empresa.salidas.length == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:map-pin" }  Title "Sin salidas" h2  Text "No hay salidas configuradas en el negocio." }
           }
           Stack class("dd-cat-list") {
@@ -734,7 +734,7 @@ Stack class("dd-app") {
               }
             }
           }
-          when empresa.nAgenda == 0 {
+          when empresa.loaded and empresa.nAgenda == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:calendar" }  Title "Sin salidas" h2  Text "No hay salidas programadas esta semana." }
           }
           each empresa.agendaDias as day where day.count > 0 {
@@ -861,7 +861,7 @@ Stack class("dd-app") {
             Title "Perros" h2
             Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
           }
-          when catalogo.total == 0 {
+          when empresa.loaded and catalogo.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "Sin perros" h2  Text "Registra los perros del negocio." }
           }
           Stack class("dd-cat-list") {
@@ -989,7 +989,7 @@ Stack class("dd-app") {
             SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" on(enter: zonaAdd)
             Button -> zonaAdd class("dd-cat-add") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
           }
-          when servicios.total == 0 {
+          when empresa.loaded and servicios.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:tag" }  Title "Sin servicios" h2  Text "Crea tu oferta: paseo, guardería, baño, corte de garras…" }
           }
           Stack class("dd-cat-list") {

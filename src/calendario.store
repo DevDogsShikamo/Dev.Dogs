@@ -2,7 +2,7 @@
 # Nav (anchor/view/sel) is driven by the user; the AgendaCalendario bridge reacts to
 # those inputs, queries real prestaciones for the visible range, and feeds back the
 # computed structure (label, day columns, mini-month, month grid) and positioned events.
-use todayISO, shift, pushCal from "~/lib/cal.ts"
+use todayISO, shift, pushCal, semanaEnHoy from "~/lib/cal.ts"
 
 entity CEvento {
   id       text
@@ -37,9 +37,9 @@ entity CVac   { desde text  hasta text  nota text }
 entity CDetalle { id text  gid text  perro text  conducta text  obs text  raza text  tamano text  foto text  estado text }
 
 state {
-  anchor   = ""       : text persist
+  anchor   = ""       : text
   view     = "semana" : text persist
-  sel      = ""       : text persist
+  sel      = ""       : text
   label    = ""       : text
   mesLabel = ""       : text
   cols     = []       : list<CCol>
@@ -101,7 +101,8 @@ action init mutates anchor, sel {
   if anchor == "" { anchor.set(todayISO()) }
   if sel == "" { sel.set(todayISO()) }
 }
-action irHoy mutates anchor, sel { anchor.set(todayISO())  sel.set(todayISO()) }
+# "Hoy" on the current week changes no state, so it also brings today back into sight on a phone.
+action irHoy mutates anchor, sel { anchor.set(todayISO())  sel.set(todayISO())  semanaEnHoy("", view, anchor) }
 action prev  mutates anchor { anchor.set(shift(anchor, view, -1)) }
 action sig   mutates anchor { anchor.set(shift(anchor, view, 1)) }
 # Flechas del mini-mes: SIEMPRE saltan de mes (independiente de la vista activa),

@@ -376,7 +376,8 @@ Stack class("dd-app") {
             Title "Mis perros" h2
             Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Registrar perro" }
           }
-          when cliente.nPerros == 0 {
+          # Every empty list waits for the data: without a connection it is unknown, not empty.
+          when cliente.loaded and cliente.nPerros == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "Sin perros" h2  Text "Registra tu perro para reservar sus salidas y servicios." }
           }
           Stack class("dd-cat-list") {
@@ -455,7 +456,7 @@ Stack class("dd-app") {
           when resTab == "salidas" {
             Stack {
               Text "Elige una salida del negocio; tu perro se acopla a ese horario y zona." class("dd-cli-hint")
-              when cliente.salidasReservables.length == 0 {
+              when cliente.loaded and cliente.salidasReservables.length == 0 {
                 Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:calendar-plus" }  Title "Sin salidas" h2  Text "El negocio todavía no publicó salidas." }
               }
               Stack class("dd-cat-list") {
@@ -479,7 +480,7 @@ Stack class("dd-app") {
           when resTab == "servicios" {
             Stack {
               Text "Baño, guardería, corte de garras y más — pide un turno." class("dd-cli-hint")
-              when cliente.nOtrosServicios == 0 { Text "El negocio aún no publicó otros servicios." class("dd-cli-empty") }
+              when cliente.loaded and cliente.nOtrosServicios == 0 { Text "El negocio aún no publicó otros servicios." class("dd-cli-empty") }
               Stack class("dd-cat-list") {
                 each cliente.otrosServicios as sv {
                   Stack class("dd-cat-item") {
@@ -505,7 +506,7 @@ Stack class("dd-app") {
           Stack class("dd-cat-head") { Title "Tienda" h2 }
           Text "Comida y snacks para tu perro. La compra queda en tu cuenta." class("dd-cli-hint")
           Span "Prestado por {prestador}" class("dd-prov-by")
-          when cliente.nProductos == 0 {
+          when cliente.loaded and cliente.nProductos == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:shopping-bag" }  Title "Sin productos" h2  Text "El negocio todavía no publicó productos." }
           }
           Stack class("dd-cat-list") {
@@ -530,7 +531,7 @@ Stack class("dd-app") {
         Stack class("dd-sec") {
           Stack class("dd-cat-head") { Title "Agenda de paseos" h2 }
           Span "Prestado por {prestador}" class("dd-prov-by")
-          when cliente.misPaseos.length == 0 {
+          when cliente.loaded and cliente.misPaseos.length == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:calendar" }  Title "Sin paseos" h2  Text "Todavía no hay paseos registrados." }
           }
           Stack class("dd-cat-list") {

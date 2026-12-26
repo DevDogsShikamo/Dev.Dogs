@@ -1,5 +1,5 @@
 // The portals on a narrow phone (360 px): what people read is never squeezed, covered or cut, the walker's week opens at
-// today, and the forms speak Spanish. Fixtures of tenant A, plus two throwaway bookings and one outing.
+// today, and the forms speak Spanish. Fixtures of tenant A, plus three throwaway bookings and one outing.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
@@ -7,7 +7,7 @@ import { startApp } from './_app.mjs'
 
 const A = ids.negocios.A
 const u = ids.users
-const PORTAL = { OWNER: 'empresa', CLIENT: 'cliente', WALKER_CO: 'app' }
+const PORTAL = { OWNER: 'empresa', CLIENT: 'cliente', WALKER_CO: 'app', WALKER_IND: 'app' }
 const SALIDA = 'Salida Celular E2E'
 const made = []
 let app
@@ -27,6 +27,7 @@ before(async () => {
   const walk = { negocio_id: A, perro_id: ids.perros.d1, tipo: 'paseo', servicio_id: ids.servicios.paseoA, grupo_id: null, cuidador_id: u.WALKER_CO, precio_aplicado: 20000, estado: 'programado' }
   const { data } = await writePrestaciones([
     { ...walk, fecha: day(1), detalle: { hora: '08:00' } },
+    { ...walk, fecha: day(2), detalle: { hora: '07:00' } },
     { ...walk, fecha: day(0), detalle: { hora: '10:00' } },
   ])
   made.push(...data.map((r) => r.id))
@@ -57,7 +58,8 @@ const go = async (page, name) => {
   await page.getByRole('button', { name, exact: true }).filter({ visible: true }).first().click()
   await page.waitForLoadState('networkidle')
 }
-// Cards whose text column is narrower than 6.5rem or lies under the buttons, and anything wider than the screen.
+// Cards whose text column is narrower than 6.5rem or lies under the buttons, amounts out of their box, and anything wider
+// than the screen.
 const problems = (page) => page.evaluate(() => {
   const out = []
   if (document.documentElement.scrollWidth > innerWidth) out.push(`the page is ${document.documentElement.scrollWidth}px wide`)
@@ -67,6 +69,9 @@ const problems = (page) => page.evaluate(() => {
     const name = card.innerText.split('\n')[0]
     if (a.width < 104) out.push(`${name}: the text has ${Math.round(a.width)}px`)
     if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${name}: the buttons cover the text`)
+  }
+  for (const v of document.querySelectorAll('.dd-emp-kpi .v')) {
+    if (v.getBoundingClientRect().right > v.parentElement.getBoundingClientRect().right) out.push(`${v.textContent} leaves its box`)
   }
   return out
 })
@@ -88,8 +93,11 @@ test('client: the agenda starts with the next walk and leaves the past ones at t
   await go(page, 'Agenda')
   await page.locator('.dd-cli-past').first().waitFor({ timeout: 30_000 })
   const past = await page.locator('.dd-cat-list .dd-cat-item').evaluateAll((els) => els.map((e) => e.classList.contains('dd-cli-past')))
-  assert.ok(past.includes(false), 'precondition: an upcoming walk')
   assert.deepEqual(past, [...past].sort((a, b) => a - b))
+  const cuando = await page.locator('.dd-cat-list .dd-cat-item:not(.dd-cli-past) .meta:first-of-type').allTextContents()
+  const dias = cuando.map((t) => t.match(/\d{4}-\d\d-\d\d( \d\d:\d\d)?/)?.[0]).filter(Boolean)
+  assert.ok(new Set(dias).size > 1, `precondition: upcoming walks on different days (${dias})`)
+  assert.deepEqual(dias, [...dias].sort(), 'the next walk first')
   await page.close()
 })
 
@@ -118,8 +126,34 @@ test('business: each dog of an outing fits in its chip and the buttons go below'
   await page.close()
 })
 
+test('business: large amounts of money stay inside their boxes in the reports', async () => {
+  const page = await loginAs('OWNER')
+  await go(page, 'Reportes')
+  await page.locator('.dd-rep-kpi .v').first().waitFor({ timeout: 30_000 })
+  await page.locator('.dd-rep-kpi .v').evaluateAll((els) => els.forEach((e) => { e.textContent = '$12.345.678' }))
+  assert.deepEqual(await problems(page), [])
+  await page.close()
+})
+
+test('independent walker: the service and dog forms name their button', async () => {
+  const page = await loginAs('WALKER_IND')
+  await go(page, 'Perros')
+  await go(page, 'Agregar')
+  await page.getByRole('button', { name: 'Guardar perro', exact: true }).waitFor({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).filter({ visible: true }).first().click()
+  await go(page, 'Perfil')
+  await go(page, 'Servicios y precios')
+  await page.locator('.dd-sv-add').filter({ visible: true }).first().click()
+  await page.getByRole('button', { name: 'Guardar servicio', exact: true }).waitFor({ timeout: 10_000 })
+  await page.close()
+})
+
 test('walker: the week opens at today with its hours, a one-hour walk shows its name, and nothing covers the menu', async () => {
   const page = await loginAs('WALKER_CO')
+  // What an earlier version kept on the phone: the agenda opened on that old week.
+  await page.evaluate(() => { for (const k of ['anchor', 'sel']) localStorage.setItem(`muten:calendario:${k}`, '"2026-01-05"') })
+  await page.reload()
+  await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().waitFor({ timeout: 60_000 })
   await go(page, 'Agenda')
   const block = page.locator('.dd-cal-ev', { hasText: '10:00' }).first()
   await block.waitFor({ timeout: 30_000 })
@@ -130,6 +164,14 @@ test('walker: the week opens at today with its hours, a one-hour walk shows its 
   })
   assert.ok(r.today.left >= r.hours.right - 1 && r.today.right <= r.week.right + 1, `today is out of sight: ${JSON.stringify(r)}`)
   assert.ok(r.hours.left >= r.week.left - 1, 'the hours stay in sight')
+  // "Hoy" brings today back also when its week is already open.
+  const deLado = () => page.locator('.dd-cal-wk-scroll').evaluate((e) => e.scrollLeft)
+  const enHoy = await deLado()
+  await page.locator('.dd-cal-wk-scroll').evaluate((e) => { e.scrollLeft = e.scrollLeft ? 0 : 200 })
+  assert.notEqual(await deLado(), enHoy, 'precondition: the week moved away')
+  await go(page, 'Hoy')
+  await page.waitForTimeout(300)
+  assert.ok(Math.abs(await deLado() - enHoy) <= 1, 'today is back in sight')
   const cut = await block.locator('.dd-cal-et').evaluate((e) => {
     const t = e.getBoundingClientRect(), b = e.closest('.dd-cal-ev').getBoundingClientRect()
     return e.scrollHeight > e.clientHeight + 1 || t.top < b.top || t.bottom > b.bottom
@@ -141,7 +183,7 @@ test('walker: the week opens at today with its hours, a one-hour walk shows its 
   })
   assert.equal(covered, 0, 'something covers the menu')
   await go(page, 'Perfil')
-  await page.getByRole('button', { name: 'Cambiar idioma / Switch language' }).filter({ visible: true }).click()
+  await page.getByRole('button', { name: 'Idioma: español' }).filter({ visible: true }).click()
   await page.getByText('Language: English').waitFor({ timeout: 10_000 })
   await page.close()
 })
