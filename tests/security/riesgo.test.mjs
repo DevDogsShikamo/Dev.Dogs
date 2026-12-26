@@ -76,8 +76,11 @@ test('RSK-4: each night is kept in the history, and a deleted person leaves no h
   sql(`insert into riesgo.historial (dia, tipo, negocio_id, sujeto, nivel, puntaje) values (current_date - 1, 'pago', '${ids.negocios.A}', '${ido}', 'alto', 90)`)
   sql('select riesgo.calcular()')
   const [h] = sql(`select (select count(*)::int from riesgo.senales) senales,
-    (select count(*)::int from riesgo.historial where dia = (now() at time zone 'America/Bogota')::date) hoy,
+    (select count(*)::int from riesgo.senales s where not exists (select 1 from riesgo.historial h where h.dia = (now() at time zone 'America/Bogota')::date
+      and h.tipo = s.tipo and h.negocio_id = s.negocio_id and h.sujeto = s.sujeto and h.puntaje = s.puntaje)) perdidas,
     (select count(*)::int from riesgo.historial where sujeto = '${ido}') borrado`)
-  assert.equal(h.hoy, h.senales, 'tonight was not kept whole')
+  // Not a count of the day: other runs of the same day may have left signals that are gone.
+  assert.ok(h.senales > 0)
+  assert.equal(h.perdidas, 0, 'tonight was not kept whole')
   assert.equal(h.borrado, 0, 'the history of a deleted person stayed')
 })
