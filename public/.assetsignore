@@ -1,0 +1,4 @@
+# Files of the build that are not published (Cloudflare reads this file): source maps and photos the app does not use.
+*.map
+app.map.json
+WhatsApp Image*

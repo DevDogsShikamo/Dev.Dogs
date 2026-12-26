@@ -4,14 +4,16 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
 
-// Local dev (localhost / 127.0.0.1) talks to STAGING, so a browser session on `npm run dev` never writes to
-// production; anywhere else the production constants are used. Test hook: the E2E harness may still set
+// STAGING is used by local dev (localhost / 127.0.0.1), so a browser session on `npm run dev` never writes to
+// production, and by the test site, whose page is marked at build (`npm run build:pruebas`, scripts/csp-inject.mjs);
+// anywhere else the production constants are used. Test hook: the E2E harness may still set
 // window.__DD_CFG = { url, key, fotos }, honoured ONLY on localhost, whatever the page sets elsewhere.
 // Publishable keys are public by design (RLS protects the data).
 type Cfg = { url: string; key: string; fotos: string };
 const isLocal = typeof location !== "undefined" && (location.hostname === "localhost" || location.hostname === "127.0.0.1");
 const override = isLocal ? (window as unknown as { __DD_CFG?: Partial<Cfg> }).__DD_CFG : undefined;
-const base: Cfg = isLocal
+const pruebas = isLocal || (typeof document !== "undefined" && document.querySelector('meta[name="dd-entorno"][content="pruebas"]') !== null);
+const base: Cfg = pruebas
   ? { url: "https://ruutxrqocwphzufenzti.supabase.co", key: "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a", fotos: "https://devdogs-fotos-staging.devdogsco.workers.dev" }
   : { url: "https://agutaluxzruuthbbagkh.supabase.co", key: "sb_publishable_2OTPocZUTdUcLo18VmmDWg_sksO5uqj", fotos: "https://devdogs-fotos.devdogsco.workers.dev" }; // walk-photo Worker (S5b)
 const cfg: Cfg = {
