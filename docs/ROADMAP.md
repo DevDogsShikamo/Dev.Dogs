@@ -30,13 +30,13 @@ acceptance to be COMPLETED.
 
 - **TASK-003** — a sign-up with a real confirmation email: the tests simulate `auth.signUp`.
 - **TASK-004, 007, 008** — tested on staging: only that acceptance.
-- **TASK-005** — an end-to-end test that presses "No salió" (its RPC is tested).
+- **TASK-005** — only that acceptance: a browser test now presses "No salió" too.
 - **TASK-006** — a real cédula and a real PPT: only Didit's sandbox has been used.
 - **TASK-009** — daycare is one more service of the catalogue: booked, assigned, charged and held back by
   Ley Kiara. It has no check-in / check-out or stays of several days, and no test books one. The owner
   decides if v1 needs more.
-- **TASK-010** — the photo tests against the current Worker (the last full runs skipped them), and what
-  TASK-003 and TASK-006 lack.
+- **TASK-010** — what TASK-003 and TASK-006 lack. The photo tests ran against the staging Worker on
+  2026-12-26, with the full security and browser suites and nothing skipped.
 - **TASK-011** — BLOCKED by the human: company data and lawyer, domain, accounts. The production bundle and
   its CSP are tested.
 - **TASK-030** — the lawyer's review of the account deletion text.
