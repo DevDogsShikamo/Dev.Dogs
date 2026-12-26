@@ -1,13 +1,14 @@
 import { handle } from "./handler.js";
+import { claveSecreta } from "../_shared/clave.js";
 
 // Deployed with --no-verify-jwt: Meta calls it without a Supabase token; Meta's signature is the check.
 // Secrets: WHATSAPP_APP_SECRET (Meta app > App settings > Basic > App secret), WHATSAPP_VERIFY_TOKEN (any long random text,
 // also typed in the app's Webhooks settings), WHATSAPP_TOKEN (system user token with whatsapp_business_messaging).
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
+// SUPABASE_URL and the project keys (_shared/clave.js) are provided by the platform.
 const env = (k: string) => Deno.env.get(k) ?? "";
 
 async function rpc(fn: string, args: Record<string, unknown>) {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const key = claveSecreta(env);
   const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
