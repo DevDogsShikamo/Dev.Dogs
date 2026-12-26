@@ -6,7 +6,7 @@ use cop from "~/lib/money.ts"
 use semanaEnHoy from "~/lib/cal.ts"
 use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
-use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
+use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
 use estadoCertificado, certificadoVigente from "~/lib/kiara.js"
 use mapaCentrar, mapaPreparar, comoLlegar from "~/lib/mapa.ts"
 
@@ -433,7 +433,7 @@ Stack class("dd-app") {
                     Span "{initial(d.nombre)}" class("av")
                     Stack class("txt") {
                       Span "{d.nombre}" class("nm")
-                      when d.estado == "no_asistio" { Span "No salió · {d.motivo}" class("sub") }
+                      when d.estado == "no_asistio" { Span "No salió · {motivoLabel(d.motivo)}" class("sub") }
                       when d.celo { Span "En celo: no sale" class("sub") }
                       when d.contagio { Span "Enfermedad contagiosa: no sale" class("sub") }
                       when not certificadoVigente(d.cert) { Span "{estadoCertificado(d.cert)}" class("sub") }

@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { estadoLabel, plural, rasgoLabel } from '../../src/lib/estados.js'
+import { estadoLabel, motivoLabel, plural, rasgoLabel } from '../../src/lib/estados.js'
 
 test('every prestaciones state has a Spanish label', () => {
   const sql = readFileSync(new URL('../../supabase/migrations/20260101000001_schema_v3.sql', import.meta.url), 'utf8')
@@ -31,6 +31,8 @@ test('the size and temperament of a dog are shown with accents and capitals, nev
   assert.equal(rasgoLabel('pequeno'), 'Pequeño')
   assert.equal(rasgoLabel('energico'), 'Enérgico')
   assert.equal(rasgoLabel(''), '')
+  // Why a dog stayed home: the app's codes in words, and what a walker wrote to the bot as it is.
+  assert.deepEqual(['ausente', 'cancelo', 'enfermo', 'estaba con fiebre', ''].map(motivoLabel), ['no estaba', 'canceló', 'enfermo', 'estaba con fiebre', ''])
   for (const f of ['cliente/cliente', 'empresa/empresa', 'dashboard/dashboard']) {
     const src = readFileSync(new URL(`../../src/pages/${f}.muten`, import.meta.url), 'utf8')
     assert.doesNotMatch(src, /"[^"]*\{[a-zA-Z.]*\.(pf)?(tamano|conducta|Tamano|Conducta)\}/, f)
