@@ -23,6 +23,7 @@ test('sections 4, 6, 8 and 9 describe tags per dog, R2 storage, the 30-day lifec
   assert.match(section(4), /EXIF|ubicación/i, 'location metadata is removed before upload')
   assert.match(section(6), /30 días/)
   assert.match(section(6), /elimina|vence|caduca/i, 'the deletion is described')
+  assert.match(section(6), /copia cifrada[^"]*treinta \(30\) días[^"]*cuenta eliminada/, 'a deleted account stays in the daily backups until they expire (scripts/respaldo.mjs)')
   assert.match(section(8), /Cloudflare R2/)
   assert.doesNotMatch(section(8), /almacenamiento de Supabase|previsto trasladar/i, 'the old storage location is gone')
   assert.match(section(9), /memoria/i, 'photos are shown from memory, not stored')

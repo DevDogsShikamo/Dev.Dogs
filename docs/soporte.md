@@ -146,6 +146,8 @@ pg_restore --list base.dump | head              # revisar antes de restaurar
 
 Restaura en un proyecto nuevo, nunca encima de producción. Después, crea en su Vault los secretos de `vault.json` con los mismos nombres (`vault.create_secret(<secreto>, <nombre>)`). Borra `respaldo.tar`, `base.dump` y `vault.json` al terminar: contienen los documentos y las claves.
 
+Una copia trae de vuelta las cuentas que pidieron su eliminación después de ese día. Si la base anterior todavía abre, están en `solicitudes_datos` (tipo `supresion`, creadas después de la copia): hay que volver a eliminarlas antes de abrir.
+
 ## Conectar el WhatsApp de un negocio (bot de asistencia y programación)
 
 Qué hace y sus reglas: `docs/sdd/TASK-031.md`. Lo hace soporte, una vez por negocio.

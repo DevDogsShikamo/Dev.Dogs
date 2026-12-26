@@ -122,6 +122,7 @@ part PoliticaTexto(version: text) {
         Text "Bitácora de actividad y expedientes de cuentas eliminadas: diez (10) años [CONFIRMAR con el abogado: plazo y fundamento, artículo 9 del Decreto 1377 de 2013]."
         Text "Señales de riesgo: se recalculan cada noche; la historia diaria se conserva veinticuatro (24) meses [CONFIRMAR con el abogado] y la de una persona se borra cuando se elimina su cuenta."
         Text "Mensajes de WhatsApp: una petición de un cliente que no se confirma se borra a los siete (7) días; lo demás, a los dos (2) años [CONFIRMAR con el abogado]."
+        Text "Copias de seguridad: cada día se guarda una copia cifrada de la base de datos en Cloudflare R2, que se borra a los treinta (30) días. Los datos de una cuenta eliminada pueden seguir en esas copias hasta que se borran. Solo se usan para recuperar el servicio después de una falla."
         Text "Demás datos: mientras la cuenta del negocio o del usuario esté activa."
         Text "Vigencia de las bases de datos: mientras la cuenta esté activa y, después, durante [COMPLETAR: plazo legal], por obligaciones legales o contables."
       }
@@ -154,7 +155,7 @@ part PoliticaTexto(version: text) {
       List {
         Text "Los datos de la cuenta y del negocio se alojan con Supabase, proveedor de base de datos y autenticación, en la región us-west-2 de Estados Unidos. Esto implica enviar los datos fuera de Colombia."
         Text "Las fotos de los paseos y las fotos de perfil de los perros se alojan en Cloudflare R2 y se entregan a través de Cloudflare Workers (Cloudflare, Estados Unidos), en un almacenamiento privado sin enlaces públicos. Cada foto se entrega solo a quien tiene permiso, mediante una solicitud autenticada. Esto implica enviar las fotos fuera de Colombia."
-        Text "La verificación del documento la hace Didit, proveedor de verificación de identidad, que recibe y procesa la imagen del documento fuera de Colombia. [COMPLETAR: país de Didit y su calidad de encargado, que indique el abogado]."
+        Text "La verificación del documento la hace Didit (Didit Identity, Inc., Estados Unidos), proveedor de verificación de identidad, que recibe y procesa la imagen del documento fuera de Colombia y aloja los datos en Irlanda. [COMPLETAR: calidad de Didit como encargado, que indique el abogado]."
         Text "Los mensajes de WhatsApp los transmite Meta Platforms (WhatsApp Business Platform), que los procesa fuera de Colombia. [COMPLETAR: calidad de Meta como encargado o responsable, que indique el abogado]."
         Text "Proveedor de alojamiento de la aplicación web: [COMPLETAR: proveedor y país]."
       }
