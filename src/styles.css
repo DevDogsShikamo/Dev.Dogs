@@ -1781,6 +1781,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-emp-kpi .v{font-size:1.5rem;font-weight:800;line-height:1}
 .dd-app .dd-emp-kpi .l{font-size:0.72rem;color:var(--dim);font-weight:700}
 .dd-app .dd-emp-lbl{display:block;font-size:1.05rem;font-weight:800;margin-bottom:0.7rem}
+.dd-app .dd-sec > .dd-cat-list + .dd-emp-lbl{margin-top:1rem}
 .dd-app .dd-emp-estados{display:flex;flex-direction:row;gap:var(--dd-gap-sm)}
 .dd-app .dd-emp-est{flex:1 1 0;display:flex;flex-direction:column;gap:0.15rem;border-radius:1rem;padding:0.9rem;color:#fff}
 .dd-app .dd-emp-est .v{font-size:1.5rem;font-weight:800;line-height:1}
@@ -1806,7 +1807,7 @@ body.dd-org-grabbing{cursor:grabbing}
 /* The shared ReportesMes part: its wrapper does not change the section's layout. */
 .dd-app .dd-rep-body{display:contents}
 /* Money needs more room than a count: on a phone the three amounts wrap instead of leaving their boxes. */
-.dd-app .dd-rep-body .dd-emp-kpis{display:flex;flex-wrap:wrap}
+.dd-app .dd-rep-body .dd-emp-kpis{display:flex;flex-flow:row wrap}
 .dd-app .dd-rep-body > .dd-gsvc,.dd-app .dd-rep-body > .dd-cat-list{margin-bottom:1rem}
 .dd-app .dd-rep-card{background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.2rem;padding:1rem 1.1rem;margin-bottom:1rem;max-width:40rem}
 /* Altura fija del chart: evita el loop de ResizeObserver (height:auto → feedback). */

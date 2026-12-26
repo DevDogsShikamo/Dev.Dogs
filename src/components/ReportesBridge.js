@@ -132,12 +132,12 @@ function mount(el, inputs, on) {
               porDia[r.fecha] = (porDia[r.fecha] || 0) + monto;
             });
 
-            // Ingresos por día (últimos 7), etiqueta DD/MM.
+            // Ingresos por día (últimos 7). Solo el día: con el mes, los rótulos se montaban en el celular.
             if (on.ingresosDia) {
               var dias = [];
               for (var i = 6; i >= 0; i--) {
                 var d = shiftDays(-i), key = iso(d);
-                dias.push({ dia: p(d.getDate()) + "/" + p(d.getMonth() + 1), monto: porDia[key] || 0 });
+                dias.push({ dia: String(d.getDate()), monto: porDia[key] || 0 });
               }
               on.ingresosDia(dias);
             }
