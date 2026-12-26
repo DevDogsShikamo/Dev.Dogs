@@ -2,11 +2,11 @@
 
 ## 1. Metadata
 - Task ID: TASK-001
-- Status: BLOCKED (authored + reviewed; awaiting human apply — destructive, agent cannot run SQL)
+- Status: COMPLETED (verified on staging; production gets it at the opening, `docs/produccion.md`)
 - Priority: HIGH
 - Dependencies: –
 - Created: 2026-09-05
-- Updated: 2026-09-05
+- Updated: 2026-12-26
 
 ## 2. Objective
 Provide the dog-centric, multi-tenant, extensible data model with full RLS that all
@@ -27,32 +27,28 @@ identity fields, or frictionless vertical extension.
 - Full RLS with helpers `my_negocio/my_rol/is_owner/owns_dog`.
 
 ## 10. Files
-- `supabase/schema_v3.sql` (authored — includes tables, RLS, `redeem_invite`, future-vertical docs).
+- `supabase/migrations/20260101000001_schema_v3.sql` (tables, RLS, `redeem_invite`, future-vertical docs).
 
 ## 11. Data model
-See `supabase/schema_v3.sql` and ARCHITECTURE.md §5.
+See `supabase/migrations/20260101000001_schema_v3.sql` and ARCHITECTURE.md §5.
 
 ## 16. Security
 RLS is the real data boundary. Cliente sees only owned dogs; paseador only assigned prestaciones;
 empresa owner the whole tenant. `redeem_invite` bypasses RLS in a controlled way to associate a new user.
 
-## 19. Acceptance criteria (verify after apply)
-- [ ] Schema applies without error in Supabase SQL Editor.
-- [ ] RLS ON for all tables; a cliente cannot SELECT another owner's `perros`/`prestaciones`.
-- [ ] A paseador sees only prestaciones where `cuidador_id = auth.uid()`.
-- [ ] An empresa owner sees the whole tenant; nothing cross-tenant.
-- [ ] `redeem_invite(codigo)` associates the caller's profile to the invite's negocio+rol and marks it aceptada.
+## 19. Acceptance criteria (tests in `tests/security/`)
+- [PASS] Schema applies without error (every staging reset applies it from zero).
+- [PASS] RLS ON for all tables; a cliente cannot SELECT another owner's `perros`/`prestaciones` (AH-8a, RV-4a).
+- [PASS] A paseador sees only prestaciones where `cuidador_id = auth.uid()` (RV-4a).
+- [PASS] An empresa owner sees the whole tenant; nothing cross-tenant (RV-2a, RV-6a).
+- [PASS] `redeem_invite(codigo)` associates the caller's profile to the invite's negocio+rol and marks it aceptada (IV-4a).
 
-## 20. Verification commands (after human apply)
-- Apply `supabase/schema_v3.sql` in Supabase → SQL Editor.
-- RLS isolation checks with two test users in two tenants (SQL or app-level).
+## 20. Verification commands
+- `npm run staging:reset` (wipes staging and applies every migration).
+- `npm run test:security`.
 
 ## 21. Risks
 - **DESTRUCTIVE**: drops v1/v2 tables (test data only). Confirm no real data before applying.
 
 ## 23. Definition of Done
 Applied in Supabase; acceptance criteria verified; ARCHITECTURE/ROADMAP consistent; Engram (#324/#325) updated.
-
-## Blocker
-Applying is a destructive operation on the human's Supabase project; the agent cannot execute it.
-**Human action required:** run `supabase/schema_v3.sql`. Verification resumes immediately after.
