@@ -10,5 +10,6 @@ const dir = new URL('../../supabase/migrations/', import.meta.url)
 test('every migration file has LF line endings', () => {
   const files = readdirSync(dir).filter((f) => f.endsWith('.sql'))
   assert.ok(files.length > 100)
-  assert.deepEqual(files.filter((f) => readFileSync(new URL(f, dir)).includes(13)), [])
+  assert.deepEqual(files.filter((f) => readFileSync(new URL(f, dir)).includes(13)), [],
+    'checked out before .gitattributes: delete supabase/migrations/*.sql and run git checkout -- supabase/migrations')
 })
