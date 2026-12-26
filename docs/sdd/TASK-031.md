@@ -1,7 +1,7 @@
 # TASK-031 — WhatsApp bot: walk attendance and scheduling from the chat
 
 ## 1. Metadata
-- Task ID: TASK-031 · Status: BUILT (staging) · Priority: HIGH · Branches: feat/whatsapp-bot, feat/whatsapp-texto-libre
+- Task ID: TASK-031 · Status: TESTING (staging only; scheduling never run against real Meta) · Priority: HIGH · Branches: feat/whatsapp-bot, feat/whatsapp-texto-libre
 - Created: 2026-12-22 · Free text: 2026-12-25
 
 ## 2. Decisions (from the owner, 2026-12-22)

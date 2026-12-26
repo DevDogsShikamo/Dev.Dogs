@@ -2,10 +2,11 @@
 
 ## 1. Metadata
 - Task ID: TASK-005
-- Status: TESTING (code complete + lint + empty-state verified; live-data verification pending user seed/login)
+- Status: TESTING (verified on staging, except that no end-to-end test presses "No salió")
 - Priority: HIGH
 - Dependencies: TASK-001 (schema applied ✓)
-- Created / Updated: 2026-09-05
+- Created: 2026-09-05
+- Updated: 2026-12-26
 
 ## 2. Objective
 Wire the paseador portal ("Mi día") from mock to **real `prestaciones`** data: read today's
@@ -13,43 +14,43 @@ assigned walks, and persist each state transition back to Supabase.
 
 ## 6. Functional requirements
 - On load, show today's `prestaciones` (tipo=paseo) assigned to the current paseador.
-- State flow persists: Recibir → Iniciar → Entregar; No salió (motivo). Reception stamps times.
+- State flow persists: Iniciar → Finalizar, which stamp the reception and drop-off times; No salió (motivo).
 - Empty state when there are no walks today.
 
 ## 7/8. Technical & architecture
-- **Read bridge** `src/components/PaseadorHoy.js` (headless `Custom`): queries `prestaciones`
-  (RLS restricts to `cuidador_id = auth.uid()`) joined with `perros`/`servicios`, maps rows to the
-  store shape, pushes via `on(load: paseador.setPaseos)`. Re-reads on `supa:refresh`.
-- **Write side** `src/lib/data.ts`: `prestacionRecibir` (merges times into `detalle` JSONB),
-  `prestacionEstado`, `prestacionNoSalio`. Fire-and-forget + `supa:refresh`.
-- **Store** `src/paseador.store`: `paseos = []`; `setPaseos`; transitions patch optimistically and
-  call the data.ts writers. v3 estados: programado→recibido→en_curso→finalizado / no_asistio.
+- **Read bridge** `src/components/DataBootstrap.js` (headless `Custom`): queries today's `prestaciones`
+  (RLS restricts to `cuidador_id = auth.uid()`) and pushes them, grouped by outing, to the store.
+  Re-reads on `supa:refresh`.
+- **Write side** `src/lib/data.ts`: `paseoIniciar`, `paseoFinalizar` (RPC `paseo_marcar`) and
+  `perroNoSalio` (RPC `paseo_no_salio`), through `rpcOrQueue`: offline they wait in a queue.
+- **Store** `src/grupos.store`: transitions patch optimistically.
+  v3 estados: programado→recibido→en_curso→finalizado / no_asistio.
 
 ## 10. Files
-- New: `src/components/PaseadorHoy.js`, `supabase/seed_paseador.sql`.
-- Modified: `src/lib/data.ts` (v3 writers), `src/paseador.store` (real data, v3 estados),
-  `src/pages/dashboard/dashboard.muten` (mount bridge, empty state, v3 estados),
-  `src/styles.css` (`.ps-en_curso/.ps-finalizado/.ps-no_asistio`).
+- `src/components/DataBootstrap.js`, `src/grupos.store`, `src/lib/data.ts`,
+  `src/pages/dashboard/dashboard.muten`, `supabase/migrations/20261030100002_paseo_miembro.sql` (the two RPCs).
 
 ## 16. Security
-Reads/writes go through RLS: a paseador only sees/updates prestaciones where `cuidador_id = auth.uid()`.
+Reads go through RLS: a paseador only sees prestaciones where `cuidador_id = auth.uid()`. He cannot write the
+table: the two RPCs check that the walk is his.
 No service key on the client (publishable key only).
 
 ## 18/19. Testing & acceptance criteria
 - [PASS] `npm run lint` clean.
-- [PASS] `/app` renders the empty state ("No tenés paseos hoy") with no session/data, no crash.
-- [ ] With a seeded paseador (run `supabase/seed_paseador.sql`) and login: 3 walks show; Recibir
-      stamps time + computes entrega; Iniciar/Entregar/No salió persist; refresh reflects DB.
-- [ ] KPIs update (Entregados = finalizado count).
+- [PASS] `/app` renders the empty state with no session/data, no crash.
+- [PASS] With a seeded paseador and login on staging: today's walks show (`agenda.test.mjs`), Iniciar /
+      Finalizar persist, also offline (`hardening.test.mjs` CC-3a), the times show (`pulido.test.mjs`).
+- [ ] "No salió" pressed in the portal. Its RPC does persist the state and the reason
+      (`paseo-state.test.mjs` AH-6d).
+- The KPI "Entregados" was dropped by the redesign of the portal.
 
 ## 20. Verification commands
 - `npm run lint`.
-- Sign up as paseador → run `seed_paseador.sql` (with test email) → login → exercise the flow;
-  confirm `prestaciones.estado`/`detalle` change in Supabase.
+- `npm run test:security` and `npm run test:e2e` (against staging).
 
 ## 22. Architectural decisions
 - Read via a headless `Custom` bridge (Muten `api{}` headers can't carry a dynamic JWT — engram);
-  the bridge uses `supabase-js` with the live session. JSONB `detalle` merged client-side (no RPC).
+  the bridge uses `supabase-js` with the live session. The RPCs write `detalle`, not the client.
 
 ## 23. Definition of Done
-Live-data acceptance criteria verified with a seeded account. Then → COMPLETED.
+The open criterion verified. Then → COMPLETED.

@@ -1,7 +1,7 @@
 # TASK-030 — Product decisions of 2026-12-07: business closures, proposals, freelance parity, account deletion
 
 ## 1. Metadata
-- Task ID: TASK-030 · Status: DESIGN · Priority: HIGH · Branch: feat/registro-legal-identidad (PR #60, staging only)
+- Task ID: TASK-030 · Status: REVIEW (built and tested on staging; the account deletion text waits for the lawyer) · Priority: HIGH · Branch: feat/registro-legal-identidad (PR #60, merged; staging only)
 - Created: 2026-12-07
 
 ## 2. Decisions (from the owner, 2026-12-07)
