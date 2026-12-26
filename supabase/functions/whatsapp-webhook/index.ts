@@ -17,12 +17,16 @@ async function rpc(fn: string, args: Record<string, unknown>) {
   return await r.json();
 }
 
-// A free-form text reply; Meta accepts it only inside the 24-hour window the recipient opened by writing.
-async function sendText(numero: string, to: string, body: string) {
+// A free-form reply, with up to three buttons ([title, id]); Meta accepts it only inside the 24-hour window the recipient opened by
+// writing. https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/interactive-reply-buttons-messages
+async function sendText(numero: string, to: string, body: string, botones: [string, string][] = []) {
+  const mensaje = botones.length
+    ? { type: "interactive", interactive: { type: "button", body: { text: body }, action: { buttons: botones.map(([title, id]) => ({ type: "reply", reply: { id, title } })) } } }
+    : { type: "text", text: { body } };
   const r = await fetch(`https://graph.facebook.com/v23.0/${encodeURIComponent(numero)}/messages`, {
     method: "POST",
     headers: { Authorization: `Bearer ${env("WHATSAPP_TOKEN")}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", to, type: "text", text: { body } }),
+    body: JSON.stringify({ messaging_product: "whatsapp", to, ...mensaje }),
   });
   if (!r.ok) throw new Error(await r.text());
 }
