@@ -29,6 +29,17 @@ export function shift(anchor: string, view: string, dir: number): string {
   return toISO(d);
 }
 
+// On a phone the week is wider than the screen: it opens at today, not at Monday. Called from a page `effect`, so it runs
+// again when the Agenda opens or another view or week is picked; a week without today stays where it was.
+export function semanaEnHoy(_seccion: string, _vista: string, _semana: string): void {
+  requestAnimationFrame(() => {
+    const hoy = document.querySelector(".dd-cal-dh.today");
+    const caja = hoy && hoy.closest(".dd-cal-wk-scroll");
+    const horas = caja && caja.querySelector(".dd-cal-tzh");
+    if (hoy && caja && horas) caja.scrollLeft += hoy.getBoundingClientRect().left - horas.getBoundingClientRect().right;
+  });
+}
+
 // Broadcast the current calendar nav (anchor/view/sel) to the AgendaCalendario bridge.
 // Called from a store `effect`, so it re-fires whenever nav state changes → the bridge
 // re-reads the visible range. Also caches the latest on globalThis so a bridge that

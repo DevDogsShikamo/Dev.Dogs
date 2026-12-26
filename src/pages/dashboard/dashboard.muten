@@ -3,8 +3,10 @@ use perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, relacionSet, re
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use cop from "~/lib/money.ts"
+use semanaEnHoy from "~/lib/cal.ts"
+use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
-use estadoLabel from "~/lib/estados.js"
+use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado, certificadoVigente from "~/lib/kiara.js"
 use mapaCentrar, mapaPreparar, comoLlegar from "~/lib/mapa.ts"
 
@@ -263,6 +265,8 @@ action hguardar mutates hsaved { if hValido { horarioGuardar(hdias, hf1d, hf1h, 
 
 # Inicializa el ancla del calendario en HOY la primera vez (persist recuerda luego).
 effect { calendario.init() }
+effect { semanaEnHoy(section, calendario.view, calendario.anchor) }
+effect { formularioLegible(pform or sform) }
 
 # ---- Catálogo de perros: alta / edición / borrado (persisten a Supabase) ----
 action perroNuevo mutates pdraft, pedit, pform, pdetail { pdraft.reset()  pedit.set("")  pdetail.set("")  pform.set(true) }
@@ -432,7 +436,7 @@ Stack class("dd-app") {
                       when d.estado == "no_asistio" { Span "No salió · {d.motivo}" class("sub") }
                       when d.celo { Span "En celo: no sale" class("sub") }
                       when d.contagio { Span "Enfermedad contagiosa: no sale" class("sub") }
-                      when not certificadoVigente(d.cert) { Span "{estadoCertificado(d.cert)}" class("sub dd-cert") }
+                      when not certificadoVigente(d.cert) { Span "{estadoCertificado(d.cert)}" class("sub") }
                     }
                   }
                   when d.estado != "no_asistio" {
@@ -485,7 +489,7 @@ Stack class("dd-app") {
 
             # The map of today's pickups opens over this sheet.
             when grupos.paradas.length > 0 {
-              Button -> mapaAbrir class("dd-paseo-nosal dd-mapa-ver-paseo") { Icon "lucide:map"  Span "Ver mapa" }
+              Button -> mapaAbrir class("dd-gchip dd-mapa-ver-paseo") { Icon "lucide:map"  Span "Ver mapa" }
             }
 
             # Acción primaria según el estado del paseo.
@@ -578,7 +582,7 @@ Stack class("dd-app") {
           }
 
           Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{i18n.d.dash.tenes} {grupos.total} {i18n.d.dash.gruposW}"
+            Span "{i18n.d.dash.tenes} {grupos.total} {plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}"
             Span "{i18n.d.dash.h1b}"
           }
 
@@ -592,7 +596,7 @@ Stack class("dd-app") {
 
           Stack class("dd-dogs-total") {
             Stack class("dd-dt-head") {
-              Span "{grupos.perrosHoy.length} {i18n.d.dash.perrosHoy}" class("dd-dt-label")
+              Span "{grupos.perrosHoy.length} {plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}" class("dd-dt-label")
               Button -> go("grupos") class("dd-dt-add") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
             }
             Stack class("dd-dt-row") {
@@ -625,7 +629,7 @@ Stack class("dd-app") {
                   Stack class("dd-c-head") {
                     Stack {
                       Title "{g.titulo}" h3
-                      Text "{g.count} {i18n.d.ficha.perros} · {g.desde} – {g.hasta}" class("dd-c-sub")
+                      Text "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)} · {g.desde} – {g.hasta}" class("dd-c-sub")
                     }
                     Stack class("dd-c-stk") {
                       when g.c1 { Span "{g.c1}" }
@@ -721,7 +725,7 @@ Stack class("dd-app") {
                     Button -> calendario.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar ficha") { Icon "lucide:x" }
                   }
                   Stack class("dd-cal-sheet-meta") {
-                    Span "{e.count} {i18n.d.ficha.perros}" class("dd-cal-chip")
+                    Span "{e.count} {plural(e.count, i18n.d.ficha.perro, i18n.d.ficha.perros)}" class("dd-cal-chip")
                     Span "{estadoLabel(e.estado)}" class("dd-cal-chip est")
                   }
                 }
@@ -736,9 +740,9 @@ Stack class("dd-app") {
                       Stack class("nmwrap") {
                         Stack class("nmline") {
                           Span "{d.perro}" class("nm")
-                          when d.conducta { Span "{d.conducta}" class("cd") }
+                          when d.conducta { Span "{rasgoLabel(d.conducta)}" class("cd") }
                         }
-                        when d.raza { Span "{d.raza} · {d.tamano}" class("meta") }
+                        when d.raza { Span "{d.raza} · {rasgoLabel(d.tamano)}" class("meta") }
                         when d.obs { Span "{d.obs}" class("obs") }
                       }
                       Icon "lucide:chevron-right" class("chev")
@@ -765,12 +769,12 @@ Stack class("dd-app") {
                   }
                   Stack class("dd-perro-id") {
                     Span "{calendario.pfNombre}" class("nm")
-                    when calendario.pfConducta { Span "{calendario.pfConducta}" class("cd") }
+                    when calendario.pfConducta { Span "{rasgoLabel(calendario.pfConducta)}" class("cd") }
                   }
                 }
                 Stack class("dd-perro-facts") {
                   when calendario.pfRaza { Stack class("dd-perro-fact cap") { Span "{i18n.d.fp.raza}" class("k")  Span "{calendario.pfRaza}" class("v") } }
-                  when calendario.pfTamano { Stack class("dd-perro-fact cap") { Span "{i18n.d.fp.tamano}" class("k")  Span "{calendario.pfTamano}" class("v") } }
+                  when calendario.pfTamano { Stack class("dd-perro-fact cap") { Span "{i18n.d.fp.tamano}" class("k")  Span "{rasgoLabel(calendario.pfTamano)}" class("v") } }
                   when calendario.pfObs { Stack class("dd-perro-fact") { Span "{i18n.d.fp.tips}" class("k")  Span "{calendario.pfObs}" class("v") } }
                   when calendario.pfRaza == "" and calendario.pfTamano == "" and calendario.pfObs == "" { Span "{i18n.d.fp.sinDatos}" class("dd-perro-empty") }
                 }
@@ -1029,6 +1033,7 @@ Stack class("dd-app") {
             Button -> go("horario") class("dd-pf-opt") { Icon "lucide:clock"  Span "{i18n.d.pf.miHorario}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:pencil"  Span "{i18n.d.pf.editar}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
+            Button -> i18n.toggle class("dd-pf-opt dd-pf-idioma") aria(label: "Cambiar idioma / Switch language") { Icon "lucide:languages"  Span "{i18n.d.pf.idioma}" }
             Button -> ayudaAbrir class("dd-pf-opt") { Icon "lucide:circle-help"  Span "{i18n.d.pf.ayuda}"  Icon "lucide:chevron-right" class("chev") }
           }
           # Ayuda: who to contact (the business) and the platform terms.
@@ -1544,7 +1549,7 @@ Stack class("dd-app") {
                     Stack class("dd-cat-info") {
                       Stack class("nmline") {
                         Span "{p.nombre}" class("nm")
-                        when p.conducta { Span "{p.conducta}" class("cd") }
+                        when p.conducta { Span "{rasgoLabel(p.conducta)}" class("cd") }
                         match p.sociabilidad {
                           excelente -> Span "{i18n.d.soc.excelente}" class("dd-soc dd-soc-excelente")
                           bueno     -> Span "{i18n.d.soc.bueno}" class("dd-soc dd-soc-bueno")
@@ -1555,8 +1560,8 @@ Stack class("dd-app") {
                         when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }
                         when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") }
                       }
-                      when p.raza { Span "{p.raza} · {p.tamano}" class("meta") }
-                      Span "{estadoCertificado(p.certificado)}" class("meta dd-cert")
+                      when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
+                      Span "{estadoCertificado(p.certificado)}" class("meta")
                       when p.tips { Span "{p.tips}" class("obs") }
                     }
                   }
@@ -1590,7 +1595,7 @@ Stack class("dd-app") {
                     Stack class("dd-perro-id") {
                       Span "{p.nombre}" class("nm")
                       Stack class("chips") {
-                        when p.conducta { Span "{p.conducta}" class("cd") }
+                        when p.conducta { Span "{rasgoLabel(p.conducta)}" class("cd") }
                         match p.sociabilidad {
                           excelente -> Span "{i18n.d.soc.excelente}" class("dd-soc dd-soc-excelente")
                           bueno     -> Span "{i18n.d.soc.bueno}" class("dd-soc dd-soc-bueno")
@@ -1602,7 +1607,7 @@ Stack class("dd-app") {
                   }
                   Stack class("dd-perro-facts") {
                     when p.raza { Stack class("dd-perro-fact cap") { Span "{i18n.d.fp.raza}" class("k")  Span "{p.raza}" class("v") } }
-                    when p.tamano { Stack class("dd-perro-fact cap") { Span "{i18n.d.fp.tamano}" class("k")  Span "{p.tamano}" class("v") } }
+                    when p.tamano { Stack class("dd-perro-fact cap") { Span "{i18n.d.fp.tamano}" class("k")  Span "{rasgoLabel(p.tamano)}" class("v") } }
                     when p.tips { Stack class("dd-perro-fact") { Span "{i18n.d.pr.desc}" class("k")  Span "{p.tips}" class("v") } }
                   }
 

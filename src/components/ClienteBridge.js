@@ -136,8 +136,11 @@ function mount(el, inputs, on) {
                 recibido: det.hora_recibido || "", entrega: det.hora_entrega || ""
               };
             });
-            // Date then hour (the query orders by date only).
-            paseos.sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
+            // The next walk first; then the past ones, the latest first (a long history no longer hides what is coming).
+            paseos.sort(function (a, b) {
+              if (a.futuro !== b.futuro) return a.futuro ? -1 : 1;
+              return (a.fecha + a.hora).localeCompare(b.fecha + b.hora) * (a.futuro ? 1 : -1);
+            });
             on.misPaseos(paseos);
             // Fotos del paseo: las etiquetas que el RLS me deja ver (solo perros mios, foto subida y vigente).
             // Las novedades usan las etiquetas; las imagenes se piden despues al Worker con mi token.

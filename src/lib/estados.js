@@ -15,3 +15,24 @@ const LABELS = {
 export function estadoLabel(code) {
   return LABELS[code] || code || "";
 }
+
+// Size and temperament of a dog: the DB stores them without accents or capitals (check constraints of perros).
+const RASGOS = {
+  pequeno: "Pequeño",
+  mediano: "Mediano",
+  grande: "Grande",
+  tranquilo: "Tranquilo",
+  energico: "Enérgico",
+  reactivo: "Reactivo",
+  sociable: "Sociable",
+  jalador: "Jalador",
+};
+
+export function rasgoLabel(code) {
+  return RASGOS[code] || code || "";
+}
+
+// The word that goes with a count: "1 perro", "2 perros".
+export function plural(n, uno, varios) {
+  return n === 1 ? uno : varios;
+}

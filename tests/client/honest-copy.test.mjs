@@ -20,7 +20,7 @@ function literals(file) {
   let src = readFileSync(file, 'utf8')
   if (/\.(muten|store)$/.test(file)) {
     src = src.replace(/^\s*#.*$/gm, '')
-    return [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1].replace(/\{[^}]*\}/g, ' '))
+    return [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1].replace(/\{[^}]*(\}|$)/g, ' '))
   }
   return jsStrings(src).map((s) => s.replace(/\$\{[^}]*\}/g, ' '))
 }

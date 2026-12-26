@@ -52,8 +52,9 @@ get otrosServicios = servicios where tipo != "paseo" and tipo != "comida" and ti
 get nOtrosServicios = otrosServicios.length
 # Productos (comida/snacks) — para la Tienda.
 get nProductos = servicios.count where tipo == "comida" or tipo == "accesorio"
-# Registro del perro elegido: filas del perro, total a cobrar y cantidad de paseos.
-get facturaRows  = misPaseos where perroId == facturaPerro
+# Registro del perro elegido: filas del perro (por fecha; misPaseos empieza por el próximo), total a cobrar y cantidad.
+get porFecha     = misPaseos.sort by fecha
+get facturaRows  = porFecha where perroId == facturaPerro
 # Total = solo paseos realizados y cobrables (facturable ya trae 0 en los demás).
 get facturaTotal = facturaRows.sum by facturable
 get facturaCount = facturaRows.length

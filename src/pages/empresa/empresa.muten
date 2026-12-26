@@ -1,10 +1,11 @@
 screen empresa
 use cop from "~/lib/money.ts"
+use formularioLegible from "~/lib/campos.ts"
 use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, coduenioAgregar, coduenioQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, paseadorVerificar, negocioRenombrar, zonaAgregar, zonaQuitar, vacacionAgregar, vacacionQuitar from "~/lib/data.ts"
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use tipoLabel from "~/lib/svc.ts"
-use estadoLabel from "~/lib/estados.js"
+use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 
 # Draft del servicio (alta/edición) — el Form de Muten necesita page-state.
@@ -186,6 +187,7 @@ action cierreAdd mutates cdesde, chasta, cnota { calendario.vacaAddLocal(cdesde,
 action cierreDel mutates conf { calendario.vacaDelLocal(confId)  vacacionQuitar(confId)  conf.set("") }
 
 # ---- Catálogo de perros (ABM del jefe) ----
+effect { formularioLegible(pform or sform) }
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
 action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, celo: celo, contagio: contagio, certificado: cert, tips: tips })
@@ -402,7 +404,7 @@ Stack class("dd-app") {
           }
 
           Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{empresa.paseosHoy} paseos"
+            Span "{empresa.paseosHoy} {plural(empresa.paseosHoy, "paseo", "paseos")}"
             Span "hoy en el negocio"
           }
 
@@ -461,8 +463,8 @@ Stack class("dd-app") {
                       Span "{p.nombre}" class("nm")
                       when p.verificado { Span "Verificado por el negocio" class("dd-emp-ver") }
                     }
-                    when auth.isOwner { Span "{p.paseosHoy} paseos hoy · {cop(p.salario)}/mes" class("meta") }
-                    when auth.isGestion { Span "{p.paseosHoy} paseos hoy" class("meta") }
+                    when auth.isOwner { Span "{p.paseosHoy} {plural(p.paseosHoy, "paseo", "paseos")} hoy · {cop(p.salario)}/mes" class("meta") }
+                    when auth.isGestion { Span "{p.paseosHoy} {plural(p.paseosHoy, "paseo", "paseos")} hoy" class("meta") }
                     when p.telefono { Span "{p.telefono}" class("obs") }
                   }
                   when auth.isOwner {
@@ -745,7 +747,7 @@ Stack class("dd-app") {
                   Stack class("dd-agrp-info") {
                     Span "{e.servicio}" class("nm")
                     Span "{e.cuidador} · {e.dogs} 🐕" class("meta")
-                    when e.cancelados > 0 { Span "{e.cancelados} cancelada(s) por el cliente" class("meta") }
+                    when e.cancelados > 0 { Span "{e.cancelados} {plural(e.cancelados, "cancelada", "canceladas")} por el cliente" class("meta") }
                     # Pickup and drop-off times marked in modo paseo.
                     when e.recibido { Span "Recibido {e.recibido}" class("meta") }
                     when e.entrega { Span "Entregado {e.entrega}" class("meta") }
@@ -810,7 +812,7 @@ Stack class("dd-app") {
                 Stack class("av") { Span "{initial(pp.nombre)}" }
                 Stack class("dd-cat-info") {
                   Stack class("nmline") { Span "{pp.nombre}" class("nm") }
-                  Span "{pp.paseos} paseos" class("meta")
+                  Span "{pp.paseos} {plural(pp.paseos, "paseo", "paseos")}" class("meta")
                 }
                 Span "{cop(pp.monto)}" class("dd-rep-monto")
               }
@@ -872,8 +874,8 @@ Stack class("dd-app") {
                   }
                   Stack class("dd-cat-info") {
                     Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("cd") }  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
-                    when p.tamano { Span "{p.tamano}" class("meta") }
-                    Span "{estadoCertificado(p.certificado)}" class("meta dd-cert")
+                    when p.tamano { Span "{rasgoLabel(p.tamano)}" class("meta") }
+                    Span "{estadoCertificado(p.certificado)}" class("meta")
                   }
                   Stack class("acts") {
                     Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips, p.celo, p.contagio, p.certificado) class("dd-cat-icon") aria(label: "Editar perro") { Icon "lucide:pencil" }

@@ -2,8 +2,9 @@ screen cliente
 use perroFotoQuitar, reservarPaseo, reservarServicio, venderProducto, crearMiPerro, miPerroActualizar, resenaGuardar, resenaBorrar, reservaCancelar, reservaReprogramar, fotoReportar, miembroSalir, miPerroEliminar, propuestaResponder from "~/lib/data.ts"
 use descargarEstadoCuentaCSV, descargarEstadoCuentaExcel from "~/lib/export.ts"
 use cop from "~/lib/money.ts"
+use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
-use estadoLabel from "~/lib/estados.js"
+use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 
 # Alta de perro propio del cliente (queda como dueño principal vía RPC crear_mi_perro) y edición de uno suyo
@@ -118,6 +119,7 @@ action notifToggle mutates notifOpen { notifOpen.toggle() }
 action notifCerrar mutates notifOpen { notifOpen.set(false) }
 action irAgenda mutates section, notifOpen { section.set("agenda")  notifOpen.set(false) }
 # Registrar un perro propio (el server lo crea y me enlaza como dueño principal).
+effect { formularioLegible(pform) }
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
 action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text) mutates pdraft, pedit, pform {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, tips: tips })
@@ -277,12 +279,12 @@ Stack class("dd-app") {
             }
           }
           Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{cliente.proximos} paseos"
-            Span "próximos"
+            Span "{cliente.proximos} {plural(cliente.proximos, "paseo", "paseos")}"
+            Span "{plural(cliente.proximos, "próximo", "próximos")}"
           }
           Stack class("dd-dogs-total") {
             Stack class("dd-dt-head") {
-              Span "{cliente.nPerros} perros" class("dd-dt-label")
+              Span "{cliente.nPerros} {plural(cliente.nPerros, "perro", "perros")}" class("dd-dt-label")
               Button -> go("reservar") class("dd-dt-add") aria(label: "Reservar") { Icon "lucide:plus" }
             }
             Stack class("dd-dt-row") {
@@ -354,7 +356,7 @@ Stack class("dd-app") {
                 when rpgId == p.id {
                   Stack class("dd-cat-item") aria(role: "group", label: "Reprogramar la reserva") {
                     Text "Elige la nueva fecha. Las condiciones para cambiarla las fija tu negocio." class("dd-cli-hint")
-                    Date bind(rpgFecha)
+                    Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
                     Stack class("acts") {
                       Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
                       Button "No" -> rpgNo class("dd-cat-add")
@@ -386,8 +388,8 @@ Stack class("dd-app") {
                 }
                 Stack class("dd-cat-info") {
                   Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
-                  when p.raza { Span "{p.raza} · {p.tamano}" class("meta") }
-                  Span "{estadoCertificado(p.certificado)}" class("meta dd-cert")
+                  when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
+                  Span "{estadoCertificado(p.certificado)}" class("meta")
                   when p.plan { Span "{p.plan}" class("meta dd-plan") }
                 }
                 Stack class("acts") {
@@ -562,7 +564,7 @@ Stack class("dd-app") {
                 when rpgId == p.id {
                   Stack class("dd-cat-item") aria(role: "group", label: "Reprogramar la reserva") {
                     Text "Elige la nueva fecha. Las condiciones para cambiarla las fija tu negocio." class("dd-cli-hint")
-                    Date bind(rpgFecha)
+                    Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
                     Stack class("acts") {
                       Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
                       Button "No" -> rpgNo class("dd-cat-add")
@@ -808,7 +810,7 @@ Stack class("dd-app") {
             }
             Stack class("dd-fac-meta") {
               Span "{auth.userName}" class("dueno")
-              Span "{cliente.facturaCount} servicios" class("cnt")
+              Span "{cliente.facturaCount} {plural(cliente.facturaCount, "servicio", "servicios")}" class("cnt")
             }
             Span "Prestado por {prestador}" class("dd-prov-by")
             Stack class("dd-fac-table") {
