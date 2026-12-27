@@ -1,6 +1,6 @@
 // F1 agenda in a real browser against STAGING: the owner puts a dog into an outing from Salidas and the walker
 // sees it in today's walk; the owner assigns a client's bath booking from the Agenda and the assignee sees it in
-// his day. Throwaway outing, dogs and booking in tenant A; the outing is at 23:59 so today's walk is still ahead.
+// his day; the walker marks a dog that did not go out. Throwaway outing, dogs and booking in tenant A; the outing is at 23:59 so today's walk is still ahead.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
@@ -103,4 +103,23 @@ test('the owner assigns a client\'s bath booking from the Agenda and the assigne
   await page.close()
 
   assert.ok(await walkerSees('WALKER_CO', '23:58', 'Perro Bano E2E'), 'the assignee does not see the bath in his day')
+})
+
+test('the walker marks "No salió" with its reason, from the walk itself', async () => {
+  const perro = await dog('Perro Falta E2E')
+  const { data } = await writePrestaciones({
+    negocio_id: ids.negocios.A, perro_id: perro, tipo: 'paseo', servicio_id: ids.servicios.paseoA, grupo_id: null,
+    cuidador_id: u.WALKER_CO2, fecha: day(0), estado: 'programado', precio_aplicado: 20000, detalle: { hora: '23:57' },
+  })
+  const page = await loginAs('WALKER_CO2')
+  await go(page, 'Grupos')
+  await page.locator('.dd-gr-block', { hasText: '23:57' }).first().click()
+  const fila = page.locator('.dd-paseo-dog', { hasText: 'Perro Falta E2E' })
+  await fila.getByRole('button', { name: 'No salió', exact: true }).click()
+  await fila.getByRole('button', { name: 'No estaba', exact: true }).click()
+  await fila.getByText('No salió · no estaba').waitFor({ timeout: 10_000 })
+  const guardado = async () => (await admin().from('prestaciones').select('estado, detalle').eq('id', data[0].id).single()).data
+  assert.ok(await until(async () => (await guardado()).estado === 'no_asistio'), 'it was not recorded')
+  assert.equal((await guardado()).detalle.motivo_no_salio, 'ausente')
+  await page.close()
 })

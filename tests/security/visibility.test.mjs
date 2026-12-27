@@ -53,6 +53,13 @@ test('the sync triggers, their functions and the backfill helper are gone', () =
   assert.deepEqual(sql(`select tgname from pg_trigger where tgname like 'trg\\_sync\\_%'`), [])
 })
 
+test('no row rule asks who the caller is for every row: the helpers run once per query', () => {
+  // (select f()) runs once; a bare f() runs for each row read: with a year of walks the agenda took 200 times longer.
+  const sueltas = sql(`select tablename || '.' || policyname as regla from pg_policies where schemaname = 'public'
+    and regexp_replace(concat_ws(' ', qual, with_check), '\\( SELECT (auth\\.)?\\w+\\(\\) AS \\w+\\)', '', 'g') ~ '(my_negocio|is_owner|is_office|has_finanzas|my_rol|uid)\\(\\)'`)
+  assert.deepEqual(sueltas.map((r) => r.regla), [])
+})
+
 test('RV-1c / RV-3a / RV-5c: profiles carry no phone, salary, zone or email; office reads names of the whole tenant, others only themselves', async () => {
   const tenant = sorted((await admin().from('profiles').select('id').eq('negocio_id', A)).data.map((r) => r.id))
   assert.ok(tenant.includes(u.CLIENT) && tenant.includes(u.WALKER_CO), 'precondition: clients and walkers exist')

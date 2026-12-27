@@ -2,6 +2,7 @@
 
 > Live task state. A task is COMPLETED only when its SDD acceptance criteria are verified.
 > States: PENDING · PLANNING · SDD_CREATED · SDD_REVIEW · IMPLEMENTING · TESTING · FIXING · REVIEW · BLOCKED · COMPLETED
+> Every status is about **staging**. Nothing is in production: the steps to open it are in [produccion.md](produccion.md).
 
 ## Task table
 
@@ -9,41 +10,46 @@
 |----|------|--------|--------------|----------|
 | TASK-001 | Database schema v3 (dog-centric, extensible) + RLS | COMPLETED | – | HIGH |
 | TASK-002 | Access pivot: login-based routing (no slug) | COMPLETED | – | HIGH |
-| TASK-003 | Invitation-based onboarding (redeem fn + signup + invite UI) | BLOCKED | TASK-001 | HIGH |
-| TASK-004 | Dog + owners management (perros, N↔N perro_duenos, co-owner invite) | PENDING | TASK-001 | HIGH |
+| TASK-003 | Invitation-based onboarding (redeem fn + signup + invite UI) | TESTING | TASK-001 | HIGH |
+| TASK-004 | Dog + owners management (perros, N↔N perro_duenos, co-owners) | REVIEW | TASK-001 | HIGH |
 | TASK-005 | Walker portal → real data (prestaciones ledger) | TESTING | TASK-001 ✓ | HIGH |
-| TASK-006 | Identity verification (Didit, per role/moment) | PENDING | TASK-001 ✓, edge-fn deploy | HIGH |
-| TASK-007 | Client portal (dog profile, outings visibility, co-owner) | PENDING | TASK-004, TASK-005 | MEDIUM |
-| TASK-008 | Business portal (team, agenda, clients, services, confirm, billing) | PENDING | TASK-005 | MEDIUM |
-| TASK-009 | Daycare vertical (guardería via prestaciones; P5 add-on groundwork) | PENDING | TASK-005, TASK-008 | MEDIUM |
-| TASK-010 | Testing & verification pass (RLS, flows) | PENDING | TASK-003..009 | MEDIUM |
-| TASK-011 | Production hardening (bundle, env, deploy) | PENDING | TASK-010 | LOW |
+| TASK-006 | Identity verification (Didit, per role/moment) | TESTING | TASK-001 ✓, edge-fn deploy ✓ | HIGH |
+| TASK-007 | Client portal (dog profile, outings visibility, co-owner) | REVIEW | TASK-004, TASK-005 | MEDIUM |
+| TASK-008 | Business portal (team, agenda, clients, services, confirm, billing) | REVIEW | TASK-005 | MEDIUM |
+| TASK-009 | Daycare vertical (guardería via prestaciones; P5 add-on groundwork) | REVIEW | TASK-005, TASK-008 | MEDIUM |
+| TASK-010 | Testing & verification pass (RLS, flows) | TESTING | TASK-003..009 | MEDIUM |
+| TASK-011 | Production hardening (bundle, env, deploy) | BLOCKED | TASK-010 | LOW |
+| TASK-030 | Business closures, proposals, freelance parity, account deletion | REVIEW | – | HIGH |
+| TASK-031 | WhatsApp bot: walk attendance and scheduling from the chat | TESTING | TASK-030 | HIGH |
 
-## Notes on blockers (real, human-gated)
+## What is missing in the tasks not COMPLETED
 
-- **TASK-001** — `supabase/schema_v3.sql` is **authored and reviewed**. Applying it is **destructive**
-  (drops v1/v2 tables) and can only run in the human's Supabase SQL Editor; the agent cannot execute SQL
-  on the project. → Human action required: apply `schema_v3.sql`. Verification (RLS isolation tests)
-  resumes once applied.
-- **TASK-006** — Needs a Didit account + API credentials (external). Cannot proceed without them.
-- **TASK-003/004/005** — DB-dependent; implementable but **not verifiable** until TASK-001 is applied.
-  To avoid shipping unverified code on an unapplied schema, they wait on TASK-001.
+All of them are built and merged, except the production part of TASK-011. Only TASK-001, 002, 005, 030 and
+031 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+acceptance to be COMPLETED.
+
+- **TASK-003** — a sign-up with a real confirmation email: the tests simulate `auth.signUp`.
+- **TASK-004, 007, 008** — tested on staging: only that acceptance.
+- **TASK-005** — only that acceptance: a browser test now presses "No salió" too.
+- **TASK-006** — a real cédula and a real PPT: only Didit's sandbox has been used.
+- **TASK-009** — daycare is one more service of the catalogue: booked, assigned, charged and held back by
+  Ley Kiara. It has no check-in / check-out or stays of several days, and no test books one. The owner
+  decides if v1 needs more.
+- **TASK-010** — what TASK-003 and TASK-006 lack. The photo tests ran against the staging Worker on
+  2026-12-26, with the full security and browser suites and nothing skipped.
+- **TASK-011** — BLOCKED by the human: company data and lawyer, domain, accounts. The production bundle and
+  its CSP are tested.
+- **TASK-030** — the lawyer's review of the account deletion text.
+- **TASK-031** — scheduling against real Meta, which needs coexistence (`docs/soporte.md`). Attendance
+  works on Meta's test number.
 
 ## Current focus
 
-1. TASK-002 (access pivot) → verify and close. **← this session**
-2. Establish control docs + SDD scaffolding. **← this session**
-3. Then blocked on human: apply `schema_v3.sql`; provide Didit credentials.
-   Once applied, proceed TASK-004 → TASK-005 → TASK-003 → TASK-008/007 → TASK-009.
+1. The human's part of the opening: company data and lawyer, domain, accounts.
+2. Then the opening day, in the order of [produccion.md](produccion.md).
 
 ## Discovered / open product items
 
-- **Onboarding provisioning gap (→ TASK-003, HIGH)**: a signed-up user can end up with an
-  `auth.users` row but NO `public.profiles` row (no negocio). Causes: (a) destructive schema
-  re-apply wiped `profiles`/`negocios` while `auth.users` survived; (b) email confirmation ON →
-  `signUp` returns no session → `SupaAuthForm.provision` never runs. Fix in TASK-003: provision on
-  first authenticated load if profile missing (or a post-confirmation hook), and re-fetch the
-  session profile without requiring a full re-login. Workaround for testing: `seed_paseador.sql`
-  now self-bootstraps the profile+negocio.
-- Client's "star job" (peace of mind + shared visibility) — to be concretized in TASK-007.
+- With email confirmation ON, a person fills in the sign-up data twice (→ TASK-003): `signUp` returns
+  no session, so `/completar-registro` asks for it again after the confirmation link.
 - Live-walk tracking link (differentiator vs gendalink) — candidate feature, not yet scheduled.

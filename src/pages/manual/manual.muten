@@ -6,7 +6,7 @@ meta {
 }
 
 # The DevDogs user manual, a book you leaf through (the owner's <devdogs-manual>, public/manual/), full screen.
-# Public like /politicas: it also holds the terms and the data policy. Signed in, it shows the pages of the role:
+# Public like /politicas: its legal pages sum up the terms and the data policy and link to them. Signed in, it shows the pages of the role:
 # a client sees the owner's pages ("dueno"), a walker the walker's ("paseador"), a business every page.
 get rolManual = auth.isCliente ? "dueno" : (auth.isPaseador ? "paseador" : "")
 

@@ -221,7 +221,7 @@ Page class("pv") {
 
     Section class("pv-sec") {
       Title "Descargar mis datos" h2
-      Text "Un archivo JSON con tu cuenta, tu perfil, tus autorizaciones, tus reseñas y tus solicitudes; si eres cliente, también tus perros y sus servicios. No incluye datos de otras personas."
+      Text "Un archivo JSON con tu cuenta, tu documento, tu perfil, tus autorizaciones, tus reseñas, tus reportes, tus solicitudes y lo que el bot de WhatsApp entendió de tus mensajes. Si eres cliente, también tus perros, sus puntos de recogida, sus planes y sus servicios. No incluye datos de otras personas. Guárdalo en un lugar seguro: trae tu número de documento."
       Button -> descargar class("md-btn") { Icon "lucide:download"  Span "Descargar mis datos" }
     }
 

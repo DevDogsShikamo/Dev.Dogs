@@ -72,7 +72,9 @@ const ours = async (page) => (await keys(page)).filter((k) => OURS.test(k))
 const EMPTY = new Set(['""', 'false', '[]', 'null', '0'])
 const leftover = (page) => page.evaluate(([ours, prefs, empty]) => Object.entries(localStorage)
   .filter(([k, v]) => new RegExp(ours).test(k) && !new RegExp(prefs).test(k) && !empty.includes(v)).map(([k]) => k), [OURS.source, /^muten:(i18n|calendario):/.source, [...EMPTY]])
-const purged = (page) => until(async () => page.url().endsWith('/login') && (await leftover(page)).length === 0)
+// dd_purge is there from the purge until the reloaded page boots: a read before that dies with the reload.
+const purged = (page) => until(async () => page.url().endsWith('/login') && (await leftover(page)).length === 0
+  && page.evaluate(() => sessionStorage.getItem('dd_purge') === null))
 // The app is controlled by the service worker only after it activates: reload once online so the
 // shell is cached, as it is for a real returning user, then go offline and reload.
 async function goOffline(page) {

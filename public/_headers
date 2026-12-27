@@ -1,0 +1,7 @@
+# Response headers of the published site (Cloudflare reads this file and does not serve it). The rest of the CSP is the
+# <meta> of the page (csp.config.mjs); frame-ancestors only works as a header.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

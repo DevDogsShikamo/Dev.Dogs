@@ -240,7 +240,7 @@ test('the owner edits its own dog from Mis perros', { timeout: 180_000 }, async 
   const sheet = page.getByRole('dialog')
   await sheet.getByRole('heading', { name: 'Editar perro' }).waitFor()
   await sheet.getByLabel(/^raza$/i).fill('Pug')
-  await sheet.getByLabel(/^tips$/i).fill('Toma agua cada media hora.')
+  await sheet.getByLabel(/^notas$/i).fill('Toma agua cada media hora.')
   await sheet.getByRole('button', { name: 'Guardar perro' }).click()
   assert.ok(await until(async () => (await admin().from('perros').select('raza').eq('id', perro).single()).data.raza === 'Pug'), 'saved')
   const row = (await admin().from('perros').select('nombre,raza,tips,negocio_id').eq('id', perro).single()).data

@@ -1,10 +1,11 @@
 /*!
  * Contenido del manual de DevDogs.
  * Se edita aquí, sin tocar el componente. Cada página tiene bloques simples:
- *   p (párrafo), lead (entrada), pasos, filas, nota, iconos, byte (Byte en vivo), clausulas (texto legal).
+ *   p (párrafo), lead (entrada), pasos, filas, nota, iconos, byte (Byte en vivo), clausulas (texto legal), enlace.
  * rol: 'todos' | 'paseador' | 'dueno'  → con <devdogs-manual rol="dueno"> solo se ven las páginas de ese rol y las de todos.
- * badge: etiqueta pequeña en la página (p. ej. 'Próximamente' o 'Borrador').
- * Los textos legales son un BORRADOR: deben revisarse con un abogado antes de publicar la app.
+ * badge: etiqueta pequeña en la página. 'Próximamente' es la única forma de anunciar algo que la app todavía no hace.
+ * Lo que va entre «» es el nombre exacto de un botón o sección de la app (lo revisa tests/client/honest-copy.test.mjs).
+ * Las páginas legales resumen y enlazan: el texto que vale es el de /politicas y /privacidad.
  */
 (function () {
   // las imágenes de las tapas van junto a este archivo, así se encuentran en web, Capacitor y Tauri
@@ -12,7 +13,7 @@
   var C = {
     titulo: 'DevDogs · Manual de uso',
     pie: 'DevDogs · Manual de uso',
-    version: 'Versión 1.0 · noviembre de 2026',
+    version: 'Versión 1.1 · diciembre de 2026',
     // tapas del libro (oscuras): el manual empieza cerrado y se cierra al final
     // ilustración propia de DevDogs (emblema de los dos perros); sin imagen, se usa el medallón dibujado con Byte
     tapa: { titulo: 'DevDogs', subtitulo: 'Manual de uso', imagen: base + 'tapa.jpg', lema: 'Para dueños y paseadores de perros', pie: 'Medellín' },
@@ -33,14 +34,14 @@
       { tipo: 'portada', titulo: 'DevDogs.\nManual de uso.', bloques: [
         { tipo: 'lead', texto: 'Todo lo que necesitas para organizar los paseos de tus perros —o los de tus clientes— en un solo lugar.' },
         { tipo: 'p', texto: 'Hecho en Medellín.', suave: true } ] },
-      { tipo: 'byte-portada', bloques: [ { tipo: 'byte', mode: 'completo', ancho: 300 }, { tipo: 'p', texto: 'Hola, soy Byte. Te acompaño en la app.', centro: true, suave: true } ] },
+      { tipo: 'byte-portada', bloques: [ { tipo: 'byte', mode: 'completo', ancho: 300 }, { tipo: 'p', texto: 'Hola, soy Byte. Te acompaño en este manual.', centro: true, suave: true } ] },
 
       { tipo: 'indice', titulo: 'Contenido' },
       { seccion: 'empezar', rol: 'todos', kicker: 'Antes de empezar', marca: '1', titulo: 'Qué es DevDogs.', bloques: [
-        { tipo: 'lead', texto: 'DevDogs reemplaza el WhatsApp, el Excel y las libretas con los que hoy se organizan los paseos.' },
+        { tipo: 'lead', texto: 'DevDogs reemplaza el Excel y las libretas con los que hoy se organizan los paseos.' },
         { tipo: 'filas', items: [
-          { t: 'Para paseadores y empresas', d: 'Tu agenda del día, la ficha de cada perro, tus clientes y sus cuentas.' },
-          { t: 'Para dueños', d: 'Agenda paseos y mira cómo va el de tu perro, sin escribirle a nadie.' },
+          { t: 'Para paseadores y empresas', d: 'Las salidas del día, la ficha de cada perro, tus clientes y sus cuentas.' },
+          { t: 'Para dueños', d: 'Reserva paseos y otros servicios, y mira cómo van sin escribirle a nadie.' },
           { t: 'No es un marketplace', d: 'DevDogs no te asigna paseadores desconocidos: conecta a tu paseador de siempre con sus clientes.' } ] } ] },
 
       { seccion: 'empezar', rol: 'todos', kicker: 'Antes de empezar', titulo: 'Tres cosas y listo.', bloques: [
@@ -48,128 +49,104 @@
           { icono: 'telefono', t: 'Tu teléfono', d: 'o tu computador' },
           { icono: 'wifi', t: 'Internet', d: 'la primera vez' },
           { icono: 'perro', t: 'Tus perros', d: 'o tus clientes' } ] },
-        { tipo: 'p', texto: 'Puedes descargar la app o entrar desde la web. Es la misma cuenta en los dos.', suave: true },
+        { tipo: 'p', texto: 'DevDogs se abre desde el navegador. Si la agregas a la pantalla de inicio de tu teléfono, se abre como cualquier app.', suave: true },
         { tipo: 'filas', items: [
-          { t: 'Necesitan internet', d: 'Crear la cuenta, agendar y ver el paseo en vivo.' },
-          { t: 'Funcionan sin internet', d: 'Tu agenda, las fichas y los registros: se guardan y se sincronizan al volver la conexión.' } ] } ] },
+          { t: 'Necesitan internet', d: 'Crear la cuenta, reservar, ver tu agenda y subir fotos.' },
+          { t: 'Si eres paseador', d: 'Sin internet también ves las salidas de hoy y marcas tus paseos: se envían al volver la conexión.' } ] } ] },
 
       { seccion: 'cuenta', rol: 'todos', kicker: '1 · Crear tu cuenta', marca: '2', titulo: 'Elige. Completa. Listo.', bloques: [
         { tipo: 'pasos', items: [
-          { t: 'Elige quién eres', d: 'Paseador, empresa de paseos o dueño de perro. Cambia lo que verás en la app.' },
-          { t: 'Cuéntanos de ti', d: 'Tu nombre, una foto y tu teléfono, para que te reconozcan.' } ] } ] },
+          { t: 'Elige cómo entras', d: 'Los paseadores independientes y las empresas crean su cuenta. Los dueños de perros y los equipos entran con la invitación que les envían.' },
+          { t: 'Cuéntanos de ti', d: 'Tu nombre, tu correo y una contraseña. Si tienes un negocio, también tu teléfono y su nombre.' } ] } ] },
       { seccion: 'cuenta', rol: 'todos', kicker: '1 · Crear tu cuenta', titulo: 'Un último paso.', bloques: [
         { tipo: 'pasos', desde: 3, items: [
-          { t: 'Tu zona', d: 'La ciudad y el barrio donde paseas o vives. Si tienes negocio, su nombre.' },
-          { t: 'Datos de cobro', d: 'Solo paseadores y empresas: tipo y número de documento o NIT, para que tus clientes te paguen.' } ] },
-        { tipo: 'nota', t: 'Un detalle importante', d: 'Los dueños no necesitan datos de cobro: pagan directamente a su paseador.' } ] },
+          { t: 'Tu documento', d: 'El tipo y el número, para todos. Así sabemos quién acepta los términos y evitamos que alguien se haga pasar por ti. Se guarda cifrado.' },
+          { t: 'Verifica tu identidad', d: 'Didit, el proveedor que revisa los documentos, te pide una foto del tuyo. La prueba con tu rostro es opcional.' } ] },
+        { tipo: 'nota', t: 'Las fotos no quedan en DevDogs', d: 'Didit las recibe para verificarte. DevDogs no guarda fotos de tu documento ni de tu rostro.' } ] },
 
-      { seccion: 'byte', rol: 'todos', kicker: '2 · Conoce a Byte', marca: '3', titulo: 'Tu asistente, Byte.', bloques: [
+      { seccion: 'byte', rol: 'todos', kicker: '2 · Conoce a Byte', marca: '3', titulo: 'Tu mascota, Byte.', bloques: [
         { tipo: 'byte', mode: 'completo', ancho: 200 },
         { tipo: 'filas', items: [
-          { t: 'Te mira', d: 'Sigue el movimiento de tu dedo o del mouse.' },
-          { t: 'Te explica', d: 'Toca el signo ? de cualquier sección y Byte te muestra cómo usarla.' },
-          { t: 'Descansa', d: 'Si no usas la app un rato, cierra los ojos y se duerme.' } ] } ] },
-      { seccion: 'byte', rol: 'todos', kicker: '2 · Conoce a Byte', titulo: 'La isla.', bloques: [
-        { tipo: 'p', texto: 'Con la app instalada, Byte vive en una isla pequeña arriba de la pantalla, aunque estés en otra aplicación.' },
+          { t: 'Es la mascota de DevDogs', d: 'Un perrito redondo hecho de luz.' },
+          { t: 'Te mira', d: 'Sigue el movimiento de tu dedo o del mouse. Pruébalo aquí.' } ] } ] },
+      { seccion: 'byte', rol: 'todos', kicker: '2 · Conoce a Byte', badge: 'Próximamente', titulo: 'La isla.', bloques: [
+        { tipo: 'p', texto: 'Byte vivirá en una isla pequeña, arriba de la pantalla de tu computador, y te avisará antes de cada paseo.' },
         { tipo: 'byte', mode: 'isla', ancho: 270 },
-        { tipo: 'filas', items: [
-          { t: 'Tócala', d: 'Se abre y te muestra la ruta, la distancia, el tiempo y cuánto falta del paseo.' },
-          { t: 'Ciérrala', d: 'Con la flecha de arriba. Para todo lo demás, toca «Abrir app».' } ] } ] },
+        { tipo: 'p', texto: 'La estamos preparando.', suave: true } ] },
 
-      { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', marca: '4', titulo: 'Agenda un paseo.', bloques: [
+      { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', marca: '4', titulo: 'Reserva un paseo.', bloques: [
         { tipo: 'pasos', items: [
-          { t: 'Elige a tu perro', d: 'Si tienes varios, puedes agendar a más de uno.' },
-          { t: 'Escoge día y hora', d: 'Verás los horarios que tu paseador tiene libres.' },
-          { t: 'Envía la solicitud', d: 'Tu paseador la recibe y la confirma.' } ] },
-        { tipo: 'nota', t: 'Confirmación', d: 'El paseo queda agendado cuando tu paseador lo confirma. Te avisamos en la app.' } ] },
+          { t: 'Elige la salida', d: 'En «Reservar» están las salidas de tu paseador, con su hora y su zona. En «Servicios», el baño, la guardería y lo demás que ofrezca.' },
+          { t: 'Elige a tu perro y la fecha', d: 'Si tienes varios perros, reservas uno por uno.' },
+          { t: 'Toca «Confirmar reserva»', d: 'Queda en tu «Agenda». Desde ahí puedes «Reprogramar» o «Cancelar», según las condiciones de tu paseador.' } ] },
+        { tipo: 'nota', t: 'Tu paseador también puede proponerte', d: 'La propuesta aparece en «Inicio» y no cambia nada hasta que toques «Aprobar».' } ] },
       { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', titulo: 'Sigue el paseo.', bloques: [
-        { tipo: 'byte', mode: 'isla-abierta', ancho: 640, zoom: 0.62 },
         { tipo: 'filas', items: [
-          { t: 'Estimado', d: 'Durante el paseo, la barra avanza según la hora de inicio y la duración planeada.' },
-          { t: 'En vivo', d: 'Cuando falten unos 10 minutos para la entrega, verás dónde va tu perro en tiempo real.' } ] } ] },
+          { t: 'El estado', d: 'En «Agenda» ves si está programado, en curso o finalizado, y a qué hora recogieron y entregaron a tu perro. Si tu paseador iba sin señal, queda la hora en que le volvió.' },
+          { t: 'Las fotos', d: 'Te avisamos en «Novedades» cuando hay fotos del paseo. Se borran a los 30 días, salvo las de un incidente.' },
+          { t: 'Si algo pasó', d: 'Los incidentes que reporte tu paseador también llegan a «Novedades».' },
+          { t: 'Tu cuenta', d: 'En «Inicio» ves tu «Saldo pendiente». En «Mis perros», el «Estado de cuenta» trae los servicios de cada perro y se descarga en CSV o Excel.' } ] } ] },
 
       { seccion: 'paseador', rol: 'paseador', kicker: '4 · Para paseadores', marca: '5', titulo: 'Tu día, a la vista.', bloques: [
         { tipo: 'filas', items: [
-          { t: 'Agenda del día', d: 'Todos tus paseos en orden, con la hora y la dirección de cada perro.' },
-          { t: 'Solicitudes', d: 'Las que te envían tus clientes: confírmalas o propón otro horario.' },
-          { t: 'Grupos', d: 'Si paseas a varios perros juntos, quedan en el mismo turno.' } ] },
-        { tipo: 'nota', t: 'Byte te lo recuerda', d: 'Te avisa cuántos paseos te quedan hoy.' } ] },
+          { t: 'Las salidas de hoy', d: 'La próxima está en «Inicio». Todas las del día, con su hora y sus perros, en «Grupos».' },
+          { t: 'El mapa', d: 'En «Ver mapa» están los puntos de recogida y cómo llegar a cada uno. Con «Preparar mapa sin conexión» lo llevas listo.' },
+          { t: 'Los cambios con un cliente', d: 'Si el negocio es tuyo, agendarle un paseo, cambiarle la fecha o pasar a su perro a otra salida es una propuesta: él decide. La hora y los días de una salida sí cambian de una vez.' } ] },
+        { tipo: 'nota', t: 'Máximo 8 perros', d: 'Es el tope por paseador en cada salida, según la Ley 2480 de 2025.' } ] },
       { seccion: 'paseador', rol: 'paseador', kicker: '4 · Para paseadores', titulo: 'Entrada y salida.', bloques: [
         { tipo: 'pasos', items: [
-          { t: 'Recoge al perro', d: 'Toca «Iniciar paseo»: el dueño ve que empezó.' },
-          { t: 'Pasea tranquilo', d: 'No tienes que hacer nada más: el avance se calcula solo.' },
-          { t: 'Entrégalo', d: 'Toca «Terminar paseo». Queda registrado con la hora.' } ] },
-        { tipo: 'nota', t: 'Últimos 10 minutos', d: 'Al acercarte a la entrega, la app comparte tu ubicación para que el dueño baje a tiempo. Solo mientras dura el paseo.' } ] },
+          { t: 'Toca «Iniciar paseo»', d: 'Los dueños ven que empezó.' },
+          { t: 'Marca lo que pase', d: '«No salió» si un perro se queda, «Incidente» si algo ocurre, y las fotos del paseo.' },
+          { t: 'Toca «Finalizar paseo»', d: 'Queda registrado con la hora y pasa a las cuentas.' } ] },
+        { tipo: 'nota', t: 'Tu ubicación no sale de tu teléfono', d: 'El mapa la usa para orientarte. DevDogs no la envía ni la guarda.' } ] },
       { seccion: 'paseador', rol: 'paseador', kicker: '4 · Para paseadores', titulo: 'Fichas y cuentas.', bloques: [
         { tipo: 'filas', items: [
-          { t: 'Ficha del perro', d: 'Nombre, raza, edad, cuidados, medicación y cómo se porta en la calle.' },
-          { t: 'Datos del cliente', d: 'Dirección, teléfono y con quién dejar al perro.' },
-          { t: 'Cuentas por cliente', d: 'Cuántos paseos lleva, cuánto va y qué ya pagó.' },
-          { t: 'Exportar', d: 'Lleva tus datos a Notion, CSV o Excel cuando quieras.' } ] } ] },
+          { t: 'Ficha del perro', d: 'La raza, el tamaño, cómo se porta y las notas de su dueño.' },
+          { t: 'Tus cuentas', d: 'Si el negocio es tuyo, en «Reportes y cobros» ves cada mes los paseos hechos, lo que falta por cobrar y lo que ya te pagaron.' },
+          { t: 'Exportar', d: 'Descarga el mes en CSV o Excel.' },
+          { t: 'Si trabajas para una empresa', d: 'No ves los teléfonos ni los cobros de los clientes: eso queda con el dueño del negocio.' } ] } ] },
 
       { seccion: 'pagos', rol: 'todos', kicker: '5 · Pagos', marca: '6', titulo: 'Pagas directo a tu paseador.', bloques: [
         { tipo: 'lead', texto: 'DevDogs no cobra los paseos ni guarda datos de tarjetas.' },
         { tipo: 'filas', items: [
-          { t: 'Cómo pagar', d: 'Con el QR, la llave o la cuenta que tu paseador tiene en su perfil.' },
+          { t: 'Cómo pagar', d: 'Como lo acuerdes con tu paseador o empresa: transferencia, efectivo u otro medio.' },
           { t: 'Lo que lleva la app', d: 'El registro de paseos y de lo pagado, para que las cuentas siempre cuadren.' },
-          { t: 'Precios', d: 'Los acuerdas con tu paseador. DevDogs no fija tarifas.' } ] } ] },
+          { t: 'Precios', d: 'Los pone cada paseador o empresa en su catálogo. DevDogs no fija tarifas.' } ] } ] },
 
-      { seccion: 'conexion', rol: 'todos', kicker: '6 · Avisos y sin conexión', marca: '7', badge: 'Próximamente', titulo: 'Byte te avisa.', bloques: [
+      { seccion: 'conexion', rol: 'todos', kicker: '6 · Avisos y sin conexión', marca: '7', titulo: 'Tus avisos.', bloques: [
+        { tipo: 'p', texto: 'Están en la campana de «Inicio», cada vez que abres DevDogs.' },
         { tipo: 'filas', items: [
-          { t: 'Paseo en 15 minutos', d: 'Para que tengas al perro listo.' },
-          { t: 'Tu paseador está cerca', d: 'Para que bajes a tiempo.' },
-          { t: 'Medicación', d: 'A la hora que la tenga indicada tu perro.' },
-          { t: 'Por WhatsApp', d: 'Para quien solo usa la web. Lo estamos preparando.' } ] } ] },
-      { seccion: 'conexion', rol: 'todos', kicker: '6 · Avisos y sin conexión', titulo: 'Sin internet, también.', bloques: [
-        { tipo: 'p', texto: 'DevDogs sigue funcionando aunque te quedes sin señal en la calle.' },
+          { t: 'Para dueños', d: 'El paseo de hoy, las fotos nuevas y los incidentes.' },
+          { t: 'Para negocios', d: 'Lo que hacen tus clientes: reservas, cambios y cancelaciones.' },
+          { t: 'Para paseadores de una empresa', d: 'No hay campana: tus salidas están en «Grupos» y en «Agenda».' } ] } ] },
+      { seccion: 'conexion', rol: 'paseador', kicker: '6 · Avisos y sin conexión', titulo: 'Sin internet, también.', bloques: [
+        { tipo: 'p', texto: 'Si te quedas sin señal en la calle, sigues viendo las salidas de hoy y sus puntos de recogida, tal como los abriste con internet.' },
         { tipo: 'pasos', items: [
-          { t: 'Sigue usando la app', d: 'Agenda, fichas, entradas y salidas se guardan en tu teléfono.' },
-          { t: 'Vuelve la conexión', d: 'Todo se sincroniza solo, sin que tengas que hacer nada.' } ] },
-        { tipo: 'nota', t: 'Lo único que espera', d: 'El paseo en vivo y las solicitudes nuevas necesitan internet.' } ] },
+          { t: 'Sigue con tu paseo', d: 'Iniciar, finalizar, «No salió» y los incidentes se guardan en tu teléfono.' },
+          { t: 'Vuelve la conexión', d: 'Se envían solos y quedan con la hora de ese momento. Mientras tanto, la app te dice cuántos faltan.' } ] },
+        { tipo: 'nota', t: 'Lo que sí espera', d: 'Reservar, crear perros y subir fotos necesitan internet.' } ] },
 
       { seccion: 'ayuda', rol: 'todos', kicker: '7 · Ayuda', marca: '8', titulo: 'Si algo no sale.', bloques: [
         { tipo: 'filas', items: [
-          { t: 'No veo a mi paseador', d: 'Pídele el enlace de invitación: así quedan conectados.' },
-          { t: 'El paseo no avanza', d: 'Revisa tu conexión. El avance estimado sigue aunque estés sin señal.' },
-          { t: 'Quiero cambiar mi rol', d: 'Desde tu perfil, en Ajustes.' },
-          { t: 'Hablar con nosotros', d: 'Desde Ajustes → Ayuda, dentro de la app.' } ] } ] },
+          { t: 'No veo a mi paseador', d: 'Pídele una invitación y entra con el mismo correo al que te invitó.' },
+          { t: 'No pude verificar mi documento', d: 'Repite la foto con buena luz. Si aparece en uso en otra cuenta, pide la revisión en «Mis datos».' },
+          { t: 'Tengo una duda de un paseo', d: 'Escríbele a tu paseador o empresa: sus datos están en «Perfil».' },
+          { t: 'Quiero irme', d: 'En «Perfil» está «Salir del negocio» y en «Mis datos» puedes eliminar tu cuenta. Si el negocio es tuyo, pide el cierre en «Mis datos»: lo hace soporte.' } ] } ] },
 
-      { seccion: 'terminos', rol: 'todos', kicker: 'Legal', badge: 'Borrador', titulo: 'Términos y condiciones.', legal: true, bloques: [
-        { tipo: 'p', texto: 'Al crear una cuenta o usar DevDogs aceptas estos términos. Léelos con calma.', suave: true },
-        { tipo: 'clausulas', items: [
-          { n: '1', t: 'Quiénes somos', d: 'DevDogs es una herramienta digital para organizar paseos de perros, operada desde Medellín, Colombia. Los datos de la empresa responsable (razón social, NIT, domicilio y correo de contacto) se publicarán aquí antes del lanzamiento.' },
-          { n: '2', t: 'Qué hace DevDogs', d: 'DevDogs ofrece agenda, fichas, registros, seguimiento estimado y avisos. No presta el servicio de paseo, no contrata ni emplea a los paseadores y no es un intermediario que asigne paseadores.' },
-          { n: '3', t: 'Tu cuenta', d: 'Debes dar datos verdaderos y mantener tu contraseña en reserva. Eres responsable de lo que se haga con tu cuenta. Si eres menor de edad, no puedes crear una cuenta.' },
-          { n: '4', t: 'El paseo es un acuerdo entre dueño y paseador', d: 'Precio, horarios, cuidados y condiciones los acuerdan directamente el dueño y el paseador. El paseador responde por la prestación del paseo.' } ] } ] },
-      { seccion: 'terminos', rol: 'todos', kicker: 'Legal', badge: 'Borrador', titulo: 'Términos y condiciones.', legal: true, bloques: [
-        { tipo: 'clausulas', items: [
-          { n: '5', t: 'Pagos', d: 'DevDogs no recibe, procesa ni retiene pagos. Los pagos se hacen fuera de la app, por los medios que indique el paseador. DevDogs no responde por esos pagos.' },
-          { n: '6', t: 'Ubicación y seguimiento', d: 'El avance del paseo se muestra como una estimación. La ubicación real solo se comparte en los últimos minutos antes de la entrega y únicamente mientras dura el paseo.' },
-          { n: '7', t: 'Uso adecuado', d: 'No puedes usar DevDogs para fines ilegales, para suplantar a otra persona ni para afectar el funcionamiento de la app o la información de otros usuarios.' },
-          { n: '8', t: 'Disponibilidad', d: 'Trabajamos para que DevDogs funcione siempre, incluso sin conexión, pero puede tener interrupciones por mantenimiento o fallas ajenas a nosotros.' },
-          { n: '9', t: 'Propiedad intelectual', d: 'La marca DevDogs, Byte, el diseño y el software pertenecen a sus titulares. Tus datos y los de tus perros son tuyos.' } ] } ] },
-      { seccion: 'terminos', rol: 'todos', kicker: 'Legal', badge: 'Borrador', titulo: 'Términos y condiciones.', legal: true, bloques: [
-        { tipo: 'clausulas', items: [
-          { n: '10', t: 'Responsabilidad', d: 'En la medida que lo permita la ley, DevDogs no responde por lo que ocurra durante los paseos ni por los acuerdos entre dueños y paseadores. Esto no limita los derechos que te da el Estatuto del Consumidor (Ley 1480 de 2011 y sus modificaciones).' },
-          { n: '11', t: 'Suspensión y cierre', d: 'Puedes cerrar tu cuenta cuando quieras desde Ajustes. Podemos suspender cuentas que incumplan estos términos, avisándote el motivo.' },
-          { n: '12', t: 'Cambios', d: 'Si cambiamos estos términos te avisaremos en la app antes de que empiecen a regir.' },
-          { n: '13', t: 'Ley aplicable', d: 'Estos términos se rigen por las leyes de Colombia. Como consumidor, también puedes acudir a la Superintendencia de Industria y Comercio.' } ] },
-        { tipo: 'nota', t: 'Borrador', d: 'Este texto es un punto de partida y debe revisarlo un abogado antes de publicar la app.' } ] },
-
-      { seccion: 'privacidad', rol: 'todos', kicker: 'Legal', badge: 'Borrador', titulo: 'Tratamiento de datos.', legal: true, bloques: [
-        { tipo: 'p', texto: 'Cómo cuidamos tu información, según la Ley 1581 de 2012 y sus decretos reglamentarios.', suave: true },
-        { tipo: 'clausulas', items: [
-          { n: '1', t: 'Responsable', d: 'DevDogs, con los datos de contacto que se publicarán en esta sección antes del lanzamiento.' },
-          { n: '2', t: 'Qué datos tratamos', d: 'Nombre, foto, teléfono, ciudad y zona; datos de tus perros; registros de paseos; ubicación del paseador solo en los últimos minutos de cada paseo; y, para paseadores, tipo y número de documento o NIT.' },
-          { n: '3', t: 'Para qué', d: 'Crear y mantener tu cuenta, organizar los paseos, mostrar su avance, enviar avisos, sincronizar la información y dar soporte. No vendemos tus datos.' },
-          { n: '4', t: 'Con quién los compartimos', d: 'Con el dueño o el paseador con quien te conectas, y con proveedores tecnológicos que alojan la app, que pueden estar fuera de Colombia y deben protegerlos.' } ] } ] },
-      { seccion: 'privacidad', rol: 'todos', kicker: 'Legal', badge: 'Borrador', titulo: 'Tratamiento de datos.', legal: true, bloques: [
-        { tipo: 'clausulas', items: [
-          { n: '5', t: 'Tus derechos', d: 'Conocer, actualizar y rectificar tus datos; pedir prueba de tu autorización; saber cómo se usan; revocar la autorización o pedir que se borren; acceder a ellos gratis; y presentar quejas ante la Superintendencia de Industria y Comercio.' },
-          { n: '6', t: 'Cómo ejercerlos', d: 'Desde Ajustes → Privacidad o por el canal de contacto. Respondemos las consultas en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles.' },
-          { n: '7', t: 'Autorización', d: 'Al crear tu cuenta nos autorizas a tratar tus datos para estas finalidades. Puedes revocarla en cualquier momento.' },
-          { n: '8', t: 'Vigencia', d: 'Esta política rige desde su publicación. Conservamos tus datos mientras tengas tu cuenta activa o lo exija la ley.' } ] },
-        { tipo: 'nota', t: 'Borrador', d: 'Antes del lanzamiento hay que completar los datos del responsable y revisar el texto con un abogado.' } ] },
+      { seccion: 'terminos', rol: 'todos', kicker: 'Legal', titulo: 'Términos y condiciones.', legal: true, bloques: [
+        { tipo: 'p', texto: 'Los aceptas al crear tu cuenta. Esto es un resumen: el texto que vale es el completo.', suave: true },
+        { tipo: 'filas', items: [
+          { t: 'DevDogs es la herramienta', d: 'El paseo lo presta tu paseador o empresa, que responde por su servicio.' },
+          { t: 'Los pagos van directo', d: 'DevDogs no recibe ni procesa pagos.' },
+          { t: 'Si algo cambia', d: 'Te lo mostramos en la app para que lo revises.' } ] },
+        { tipo: 'enlace', texto: 'Leer los términos completos', a: '/politicas' } ] },
+      { seccion: 'privacidad', rol: 'todos', kicker: 'Legal', titulo: 'Tratamiento de datos.', legal: true, bloques: [
+        { tipo: 'p', texto: 'Cómo cuidamos tu información, según la Ley 1581 de 2012. También es un resumen.', suave: true },
+        { tipo: 'filas', items: [
+          { t: 'Para qué usamos tus datos', d: 'Para tu cuenta, tus paseos y saber quién acepta los términos. No los vendemos.' },
+          { t: 'Tu ubicación', d: 'No rastreamos a nadie. El punto donde recogen a tu perro solo se guarda si alguien lo registra.' },
+          { t: 'Tus derechos', d: 'En «Mis datos» puedes consultar, corregir y descargar tu información, y eliminar tu cuenta o pedir su cierre si tienes un negocio.' } ] },
+        { tipo: 'enlace', texto: 'Leer la política de datos completa', a: '/privacidad' } ] },
 
       { tipo: 'contra', titulo: 'Gracias por pasear con nosotros.', bloques: [ { tipo: 'byte', mode: 'ventana', ancho: 260 } ] }
     ]

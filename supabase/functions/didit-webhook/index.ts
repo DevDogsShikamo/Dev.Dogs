@@ -1,8 +1,9 @@
 import { handle } from "./handler.js";
+import { claveSecreta } from "../_shared/clave.js";
 
 // Deployed with --no-verify-jwt: Didit calls it without a Supabase token; the Didit signature is the check.
 // Secrets: DIDIT_WEBHOOK_SECRET (the destination's "Secreto de firma") and DIDIT_API_KEY (to re-read the decision).
-// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
+// SUPABASE_URL and the project keys (_shared/clave.js) are provided by the platform.
 const env = (k: string) => Deno.env.get(k) ?? "";
 
 async function fetchDecision(sessionId: string) {
@@ -13,7 +14,7 @@ async function fetchDecision(sessionId: string) {
 }
 
 async function saveResult(sessionId: string, status: string, docs: (string | null)[], vendor: string, tipo: string | null, facial: boolean) {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const key = claveSecreta(env);
   const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/rpc/didit_resultado`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

@@ -2,8 +2,9 @@ screen cliente
 use perroFotoQuitar, reservarPaseo, reservarServicio, venderProducto, crearMiPerro, miPerroActualizar, resenaGuardar, resenaBorrar, reservaCancelar, reservaReprogramar, fotoReportar, miembroSalir, miPerroEliminar, propuestaResponder from "~/lib/data.ts"
 use descargarEstadoCuentaCSV, descargarEstadoCuentaExcel from "~/lib/export.ts"
 use cop from "~/lib/money.ts"
+use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
-use estadoLabel from "~/lib/estados.js"
+use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 
 # Alta de perro propio del cliente (queda como dueño principal vía RPC crear_mi_perro) y edición de uno suyo
@@ -118,6 +119,7 @@ action notifToggle mutates notifOpen { notifOpen.toggle() }
 action notifCerrar mutates notifOpen { notifOpen.set(false) }
 action irAgenda mutates section, notifOpen { section.set("agenda")  notifOpen.set(false) }
 # Registrar un perro propio (el server lo crea y me enlaza como dueño principal).
+effect { formularioLegible(pform) }
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
 action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text) mutates pdraft, pedit, pform {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, tips: tips })
@@ -277,12 +279,12 @@ Stack class("dd-app") {
             }
           }
           Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{cliente.proximos} paseos"
-            Span "próximos"
+            Span "{cliente.proximos} {plural(cliente.proximos, "paseo", "paseos")}"
+            Span "{plural(cliente.proximos, "próximo", "próximos")}"
           }
           Stack class("dd-dogs-total") {
             Stack class("dd-dt-head") {
-              Span "{cliente.nPerros} perros" class("dd-dt-label")
+              Span "{cliente.nPerros} {plural(cliente.nPerros, "perro", "perros")}" class("dd-dt-label")
               Button -> go("reservar") class("dd-dt-add") aria(label: "Reservar") { Icon "lucide:plus" }
             }
             Stack class("dd-dt-row") {
@@ -354,7 +356,7 @@ Stack class("dd-app") {
                 when rpgId == p.id {
                   Stack class("dd-cat-item") aria(role: "group", label: "Reprogramar la reserva") {
                     Text "Elige la nueva fecha. Las condiciones para cambiarla las fija tu negocio." class("dd-cli-hint")
-                    Date bind(rpgFecha)
+                    Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
                     Stack class("acts") {
                       Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
                       Button "No" -> rpgNo class("dd-cat-add")
@@ -374,7 +376,8 @@ Stack class("dd-app") {
             Title "Mis perros" h2
             Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Registrar perro" }
           }
-          when cliente.nPerros == 0 {
+          # Every empty list waits for the data: without a connection it is unknown, not empty.
+          when cliente.loaded and cliente.nPerros == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "Sin perros" h2  Text "Registra tu perro para reservar sus salidas y servicios." }
           }
           Stack class("dd-cat-list") {
@@ -386,8 +389,8 @@ Stack class("dd-app") {
                 }
                 Stack class("dd-cat-info") {
                   Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
-                  when p.raza { Span "{p.raza} · {p.tamano}" class("meta") }
-                  Span "{estadoCertificado(p.certificado)}" class("meta dd-cert")
+                  when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
+                  Span "{estadoCertificado(p.certificado)}" class("meta")
                   when p.plan { Span "{p.plan}" class("meta dd-plan") }
                 }
                 Stack class("acts") {
@@ -453,7 +456,7 @@ Stack class("dd-app") {
           when resTab == "salidas" {
             Stack {
               Text "Elige una salida del negocio; tu perro se acopla a ese horario y zona." class("dd-cli-hint")
-              when cliente.salidasReservables.length == 0 {
+              when cliente.loaded and cliente.salidasReservables.length == 0 {
                 Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:calendar-plus" }  Title "Sin salidas" h2  Text "El negocio todavía no publicó salidas." }
               }
               Stack class("dd-cat-list") {
@@ -477,7 +480,7 @@ Stack class("dd-app") {
           when resTab == "servicios" {
             Stack {
               Text "Baño, guardería, corte de garras y más — pide un turno." class("dd-cli-hint")
-              when cliente.nOtrosServicios == 0 { Text "El negocio aún no publicó otros servicios." class("dd-cli-empty") }
+              when cliente.loaded and cliente.nOtrosServicios == 0 { Text "El negocio aún no publicó otros servicios." class("dd-cli-empty") }
               Stack class("dd-cat-list") {
                 each cliente.otrosServicios as sv {
                   Stack class("dd-cat-item") {
@@ -503,7 +506,7 @@ Stack class("dd-app") {
           Stack class("dd-cat-head") { Title "Tienda" h2 }
           Text "Comida y snacks para tu perro. La compra queda en tu cuenta." class("dd-cli-hint")
           Span "Prestado por {prestador}" class("dd-prov-by")
-          when cliente.nProductos == 0 {
+          when cliente.loaded and cliente.nProductos == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:shopping-bag" }  Title "Sin productos" h2  Text "El negocio todavía no publicó productos." }
           }
           Stack class("dd-cat-list") {
@@ -528,7 +531,7 @@ Stack class("dd-app") {
         Stack class("dd-sec") {
           Stack class("dd-cat-head") { Title "Agenda de paseos" h2 }
           Span "Prestado por {prestador}" class("dd-prov-by")
-          when cliente.misPaseos.length == 0 {
+          when cliente.loaded and cliente.misPaseos.length == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:calendar" }  Title "Sin paseos" h2  Text "Todavía no hay paseos registrados." }
           }
           Stack class("dd-cat-list") {
@@ -562,7 +565,7 @@ Stack class("dd-app") {
                 when rpgId == p.id {
                   Stack class("dd-cat-item") aria(role: "group", label: "Reprogramar la reserva") {
                     Text "Elige la nueva fecha. Las condiciones para cambiarla las fija tu negocio." class("dd-cli-hint")
-                    Date bind(rpgFecha)
+                    Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
                     Stack class("acts") {
                       Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
                       Button "No" -> rpgNo class("dd-cat-add")
@@ -808,7 +811,7 @@ Stack class("dd-app") {
             }
             Stack class("dd-fac-meta") {
               Span "{auth.userName}" class("dueno")
-              Span "{cliente.facturaCount} servicios" class("cnt")
+              Span "{cliente.facturaCount} {plural(cliente.facturaCount, "servicio", "servicios")}" class("cnt")
             }
             Span "Prestado por {prestador}" class("dd-prov-by")
             Stack class("dd-fac-table") {

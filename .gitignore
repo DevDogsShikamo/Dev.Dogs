@@ -16,9 +16,7 @@ yarn-error.log*
 
 # Environment
 .env
-.env.local
-.env.*.local
-.env.test
+.env.*
 
 # Supabase CLI local state (project link, version cache)
 supabase/.temp/

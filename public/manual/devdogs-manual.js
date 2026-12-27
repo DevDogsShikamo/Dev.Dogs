@@ -77,6 +77,7 @@
     '.fig{display:flex;justify-content:center;margin:4px 0 18px}.fig byte-buddy{max-width:100%}.book.single .fig byte-buddy[mode=isla-abierta]{zoom:1!important;width:100%!important}',
     '.cl{list-style:none;padding:0;margin:4px 0 14px;display:grid;gap:11px}.cl li{font-size:14px;line-height:1.5;color:#3a3550}.cl b{display:block;font:700 15px/1.3 var(--display);color:var(--ink);margin-bottom:1px}',
     '.legal h2{font-size:38px}.book.single .legal h2{font-size:28px}',
+    '.enlace{color:var(--cian-t);font-weight:700}',
     '.toc{list-style:none;padding:0;margin:0;border-top:1px solid var(--rule)}',
     '.toc li{border-bottom:1px solid var(--rule)}.toc button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.6em 1fr auto;width:100%;padding:9px 0;align-items:baseline;cursor:pointer}',
     '.toc b{font:800 17px var(--display);color:var(--cian-t)}.toc em{font-style:normal;font-size:13px;color:var(--soft);white-space:nowrap}.toc button:hover span,.toc button:focus-visible span{text-decoration:underline}',
@@ -121,6 +122,7 @@
       case 'iconos': return '<div class="iconos">' + b.items.map(function (x) { return '<div><svg viewBox="0 0 74 70" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONOS[x.icono] || '') + '</svg><h3>' + esc(x.t) + '</h3><p>' + esc(x.d) + '</p></div>'; }).join('') + '</div>';
       case 'byte': return '<div class="fig"><byte-buddy mode="' + esc(b.mode || 'completo') + '" toggle="off"' + ((b.mode || 'completo') === 'completo' ? ' sin-fondo' : '') + ' style="width:' + (+b.ancho || 220) + 'px' + (b.zoom ? ';zoom:' + (+b.zoom) : '') + '"></byte-buddy></div>';
       case 'clausulas': return '<ol class="cl">' + b.items.map(function (c) { return '<li><b>' + esc(c.n) + '. ' + esc(c.t) + '</b>' + esc(c.d) + '</li>'; }).join('') + '</ol>';
+      case 'enlace': return '<p><a class="enlace" href="' + esc(b.a) + '">' + esc(b.texto) + '</a></p>';
       default: return '';
     }
   }

@@ -1,14 +1,15 @@
 import { handle } from "./handler.js";
+import { clavePublica, claveSecreta } from "../_shared/clave.js";
 
 // Secrets (supabase secrets set ... --project-ref <ref>): DIDIT_API_KEY, DIDIT_WORKFLOW_ID (document only),
 // DIDIT_WORKFLOW_FACIAL_ID (document + liveness + face match), ALLOWED_ORIGINS.
-// SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the platform.
+// SUPABASE_URL and the project keys (_shared/clave.js) are provided by the platform.
 const env = (k: string) => Deno.env.get(k) ?? "";
 const origins = env("ALLOWED_ORIGINS").split(",").map((o) => o.trim()).filter(Boolean);
 const url = env("SUPABASE_URL");
 
 async function getUser(token: string) {
-  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: env("SUPABASE_ANON_KEY"), Authorization: `Bearer ${token}` } });
+  const r = await fetch(`${url}/auth/v1/user`, { headers: { apikey: clavePublica(env), Authorization: `Bearer ${token}` } });
   return r.ok ? await r.json() : null;
 }
 
@@ -23,7 +24,7 @@ async function createSession({ vendorData, callback, facial }: { vendorData: str
 
 // Service-role RPC call (the didit_* functions are granted to service_role only).
 function rpc(name: string, args: Record<string, unknown>) {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+  const key = claveSecreta(env);
   return fetch(`${url}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

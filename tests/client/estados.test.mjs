@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { estadoLabel } from '../../src/lib/estados.js'
+import { estadoLabel, motivoLabel, plural, rasgoLabel } from '../../src/lib/estados.js'
 
 test('every prestaciones state has a Spanish label', () => {
   const sql = readFileSync(new URL('../../supabase/migrations/20260101000001_schema_v3.sql', import.meta.url), 'utf8')
@@ -19,6 +19,29 @@ test('review states, unknown codes and empty values', () => {
   assert.equal(estadoLabel('otro'), 'otro')
   assert.equal(estadoLabel(''), '')
   assert.equal(estadoLabel(undefined), '')
+})
+
+test('the size and temperament of a dog are shown with accents and capitals, never as stored', () => {
+  const form = readFileSync(new URL('../../src/pages/cliente/cliente.muten', import.meta.url), 'utf8') // entity PerroDraft
+  for (const campo of ['tamano', 'conducta']) {
+    const codes = form.match(new RegExp(`^ +${campo} +(.+\\|.+)$`, 'm'))[1].trim().split(/ *\| */)
+    assert.ok(codes.length >= 3, campo)
+    for (const c of codes) assert.match(rasgoLabel(c), /^[A-Z]/, c)
+  }
+  assert.equal(rasgoLabel('pequeno'), 'Pequeño')
+  assert.equal(rasgoLabel('energico'), 'Enérgico')
+  assert.equal(rasgoLabel(''), '')
+  // Why a dog stayed home: the app's codes in words, and what a walker wrote to the bot as it is.
+  assert.deepEqual(['ausente', 'cancelo', 'enfermo', 'estaba con fiebre', ''].map(motivoLabel), ['no estaba', 'canceló', 'enfermo', 'estaba con fiebre', ''])
+  for (const f of ['cliente/cliente', 'empresa/empresa', 'dashboard/dashboard']) {
+    const src = readFileSync(new URL(`../../src/pages/${f}.muten`, import.meta.url), 'utf8')
+    assert.doesNotMatch(src, /"[^"]*\{[a-zA-Z.]*\.(pf)?(tamano|conducta|Tamano|Conducta)\}/, f)
+  }
+})
+
+test('a count of one takes the singular', () => {
+  assert.equal(plural(1, 'perro', 'perros'), 'perro')
+  for (const n of [0, 2, 57]) assert.equal(plural(n, 'perro', 'perros'), 'perros')
 })
 
 test('no .muten interpolates a raw estado as text', () => {
