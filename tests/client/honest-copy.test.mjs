@@ -157,7 +157,7 @@ test('the manual promises nothing the app does not have', () => {
   const hoy = paginas.filter((p) => p.badge !== 'Próximamente').flatMap(textos)
   // The data policy says the walker's phone location is never sent; there is no app to download, no payment data in a
   // profile, no Notion export, no booking request to confirm and no "?" help in each section.
-  const claims = hoy.filter((s) => /tiempo real|en vivo|comparte tu ubicaci[oó]n|descargar la app|app instalada|\bQR\b|la llave|notion|la isla|env[ií]a la solicitud|signo \?|medicaci[oó]n/i.test(s))
+  const claims = hoy.filter((s) => /tiempo real|en vivo|comparte tu ubicaci[oó]n|descargar la app|app instalada|\bQR\b|la llave|notion|env[ií]a la solicitud|signo \?|medicaci[oó]n/i.test(s))
   assert.deepEqual(claims, [])
   assert.deepEqual(textos(paginas).filter(voseo), [])
 })

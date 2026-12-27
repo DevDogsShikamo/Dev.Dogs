@@ -94,6 +94,8 @@ g.__ddSesion = resolveSesion;
 // Fire-and-forget side effect callable from a Muten action.
 // Clears the cached identity so the next login resolves a fresh session.
 export function signOut(): void {
+  // Byte's floating window shows a dog's name above every program: it goes before the server answers.
+  (g.documentPictureInPicture as { window: Window | null } | undefined)?.window?.close();
   // Offline the revoke call fails and supabase-js then keeps the session (even scope "local" calls
   // the server), so the stored token is dropped by hand and the device purged. The server-side
   // refresh token stays valid until it expires: it cannot be revoked without a network.

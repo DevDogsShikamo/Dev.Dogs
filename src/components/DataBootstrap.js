@@ -172,7 +172,7 @@ function mount(el, inputs, on) {
       if (!s.uid) return;
       U.pageAll(function () {
         return supa.from("prestaciones")
-          .select("id,estado,tipo,detalle,perros(id,nombre,foto_at,incompatibles,en_celo,enfermedad_contagiosa,certificado_salud),servicios(nombre,duracion_min)")
+          .select("id,fecha,estado,tipo,detalle,perros(id,nombre,foto_at,incompatibles,en_celo,enfermedad_contagiosa,certificado_salud),servicios(nombre,duracion_min)")
           // A booking the client cancelled is not walked: it stays out of today's groups.
           .eq("cuidador_id", s.uid).eq("fecha", today()).neq("estado", "cancelado").order("id");
       }).then(function (res) {
@@ -196,7 +196,7 @@ function mount(el, inputs, on) {
             if (d.hora_entrega && !g.entrega) g.entrega = d.hora_entrega;
             var nombre = pobj.nombre || "Perro";
             g.dogs.push({ id: pobj.id || "", presId: r.id, nombre: nombre, foto: U.perroFoto(pobj.id, pobj.foto_at), estado: estado, inc: pobj.incompatibles || [] });
-            perrosPaseo.push({ id: r.id, perroId: pobj.id || "", gkey: key, nombre: nombre, estado: estado, motivo: d.motivo_no_salio || "", celo: celo, contagio: contagio, cert: pobj.certificado_salud || "" });
+            perrosPaseo.push({ id: r.id, perroId: pobj.id || "", gkey: key, fecha: r.fecha, hora: d.hora || "", tipo: tipo, nombre: nombre, estado: estado, motivo: d.motivo_no_salio || "", celo: celo, contagio: contagio, cert: pobj.certificado_salud || "" });
             if (!perrosSeen[nombre]) { perrosSeen[nombre] = true; perrosHoy.push({ nombre: nombre }); }
           });
           // A group whose dogs are all held back (in heat or contagious) never starts: it stays programado and each dog is marked "No salió".
@@ -372,6 +372,7 @@ function mount(el, inputs, on) {
   window.addEventListener("invite:code", function (e) { if (on.codigoNuevo) on.codigoNuevo(e.detail); });
   // Solo grupos-hoy depende del idioma (etiqueta de fecha + emojis).
   window.addEventListener("lang:changed", loadGruposHoy);
+  window.addEventListener("isla:refresh", loadGruposHoy); // Byte's island, before a notice (lib/isla.js)
 
   // ---- Fase 2: Realtime (push). Suscribe a los cambios de las tablas del usuario;
   // cada cambio recarga SOLO el dominio afectado (granular), sin polling. Requiere

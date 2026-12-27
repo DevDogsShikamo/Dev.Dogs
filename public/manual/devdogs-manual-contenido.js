@@ -69,10 +69,13 @@
         { tipo: 'filas', items: [
           { t: 'Es la mascota de DevDogs', d: 'Un perrito redondo hecho de luz.' },
           { t: 'Te mira', d: 'Sigue el movimiento de tu dedo o del mouse. Pruébalo aquí.' } ] } ] },
-      { seccion: 'byte', rol: 'todos', kicker: '2 · Conoce a Byte', badge: 'Próximamente', titulo: 'La isla.', bloques: [
-        { tipo: 'p', texto: 'Byte vivirá en una isla pequeña, arriba de la pantalla de tu computador, y te avisará antes de cada paseo.' },
+      { seccion: 'byte', rol: 'todos', kicker: '2 · Conoce a Byte', titulo: 'La isla.', bloques: [
+        { tipo: 'p', texto: 'En «Inicio», Byte te dice cuál es el próximo paseo.' },
         { tipo: 'byte', mode: 'isla', ancho: 270 },
-        { tipo: 'p', texto: 'La estamos preparando.', suave: true } ] },
+        { tipo: 'filas', items: [
+          { t: 'Te avisa 15 minutos antes', d: 'La isla se pone oscura y cuenta los minutos que faltan.' },
+          { t: 'Se queda a la vista', d: 'En un computador con Chrome o Edge, toca «Mantener a la vista»: Byte aparece en una ventana pequeña, encima de tus otros programas. Se cierra sola al cerrar sesión.' } ] },
+        { tipo: 'nota', t: 'Con DevDogs abierto', d: 'Byte no envía notificaciones al teléfono. Si cierras la pestaña o el navegador, no puede avisarte.' } ] },
 
       { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', marca: '4', titulo: 'Reserva un paseo.', bloques: [
         { tipo: 'pasos', items: [
