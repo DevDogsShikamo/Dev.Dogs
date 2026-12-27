@@ -32,6 +32,8 @@ Roles:
 
 - **Multi-tenant** with strict data isolation enforced by Postgres RLS (not just front guards).
 - **Extensible**: adding a vertical must NOT require altering the core or existing verticals.
+- **Apps first** (owner, 2026-12-26): DevDogs is an app for phone and desktop; the web is a complement
+  ([TASK-032](./sdd/TASK-032.md)). One Muten code for all.
 - **Low cost**: MVP on free tiers (Supabase free, Didit free KYC bundle).
 - **Media-light**: photos/videos are not the focus; any media lives in object storage, never as DB blobs.
 - Accessible, responsive, theme-aware UI (Muten + project design system).
