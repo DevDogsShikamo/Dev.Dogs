@@ -11,7 +11,8 @@ import { pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
 // Publishable keys are public by design (RLS protects the data).
 type Cfg = { url: string; key: string; fotos: string };
 declare const __MUTEN_DEV__: boolean; // Muten writes it: true in `muten dev`, false in `muten bundle`
-const isLocal = typeof location !== "undefined" && (location.hostname === "localhost" || location.hostname === "127.0.0.1");
+// http only: inside the Android and iPhone apps the page lives at https://localhost and capacitor://localhost.
+const isLocal = typeof location !== "undefined" && location.protocol === "http:" && (location.hostname === "localhost" || location.hostname === "127.0.0.1");
 const override = isLocal ? (window as unknown as { __DD_CFG?: Partial<Cfg> }).__DD_CFG : undefined;
 const enDesarrollo = typeof __MUTEN_DEV__ !== "undefined" && __MUTEN_DEV__;
 const pruebas = isLocal || enDesarrollo || (typeof document !== "undefined" && document.querySelector('meta[name="dd-entorno"][content="pruebas"]') !== null);

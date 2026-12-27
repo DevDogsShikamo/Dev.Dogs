@@ -12,7 +12,7 @@ workers_dev = true
 [env.staging.vars]
 SUPABASE_URL = "https://ruutxrqocwphzufenzti.supabase.co"
 SUPABASE_PUBLISHABLE_KEY = "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a"
-ALLOWED_ORIGINS = "https://devdogs-pruebas.devdogsco.workers.dev" # the test site (sitio/wrangler.toml)
+ALLOWED_ORIGINS = "https://devdogs-pruebas.devdogsco.workers.dev,https://localhost" # the test site (sitio/wrangler.toml) and the Android app
 ALLOW_LOCALHOST = "1"
 
 [[env.staging.r2_buckets]]

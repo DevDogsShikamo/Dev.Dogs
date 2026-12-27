@@ -21,11 +21,11 @@
 | TASK-011 | Production hardening (bundle, env, deploy) | BLOCKED | TASK-010 | LOW |
 | TASK-030 | Business closures, proposals, freelance parity, account deletion | REVIEW | – | HIGH |
 | TASK-031 | WhatsApp bot: walk attendance and scheduling from the chat | TESTING | TASK-030 | HIGH |
-| TASK-032 | DevDogs as an app: phone and desktop first, the web as a complement | SDD_REVIEW | – | HIGH |
+| TASK-032 | DevDogs as an app: phone and desktop first, the web as a complement | IMPLEMENTING | – | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011 and TASK-032, which is not started. Only TASK-001, 002, 005, 030, 031
+All of them are built and merged, except the production part of TASK-011 and TASK-032, which has just started. Only TASK-001, 002, 005, 030, 031
 and 032 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 

@@ -1,7 +1,7 @@
 # TASK-032 — DevDogs as an app: phone and desktop first, the web as a complement
 
 ## 1. Metadata
-- Task ID: TASK-032 · Status: SDD_REVIEW (waits for the owner on section 7) · Priority: HIGH · Branch: feat/apps
+- Task ID: TASK-032 · Status: IMPLEMENTING (step 1) · Priority: HIGH · Branch: feat/apps
 - Created: 2026-12-26 · Depends on: PR #69 and #70
 
 ## 2. Decisions (from the owner)
@@ -9,6 +9,9 @@
   principal es que sea para aplicativos."
 - P2 (2026-11-19, plan of Byte) One Muten code for everything: Capacitor wraps it on the phone and Tauri on the desktop. Whoever does
   not download the app enters by the web to see the information and to book.
+  Muten drives both (the owner, 2026-12-26): `muten android --build` makes the .apk in one command, and
+  `muten android --install` gets its tools into `~/.muten` (about 800 MB, no administrator, deleting the folder undoes it), so no
+  Android Studio. For the desktop, Muten's template (`create-muten --tauri`) needs Rust.
 - P3 Cost 0 stays. What cannot be free is in section 5 and is the owner's choice.
 
 ## 3. What each platform is for (proposal)
@@ -23,14 +26,19 @@ No portal is removed from the web: it is the same code, and iPhone users need it
 ## 4. What breaks today inside an app (read in the code)
 | # | Where | What happens | Fix |
 |---|---|---|---|
-| B1 | `src/lib/authActions.ts`, `isLocal` | The Android app's page lives at `https://localhost`, which the code reads as staging: the real app would talk to the wrong database and would honour `__DD_CFG` | The environment comes from the mark written at build, never from the address, in every app build |
+| B1 (done) | `src/lib/authActions.ts`, `isLocal` | The Android app's page lives at `https://localhost`, which the code reads as staging: the real app would talk to the wrong database and would honour `__DD_CFG` | Only `http:` counts as local; the app's environment comes from the mark written at build |
 | B2 | `src/lib/share.ts`, `location.origin` | An invitation would carry `https://localhost/unirse?…`, which opens nowhere | The public web address, set at build |
 | B3 | `SupaAuthForm.js`, recovery and change of email | The link opens in the phone's browser, and PKCE accepts it only where it was asked for: nobody could recover a password from the app | A code typed in the app, as the app already asks before marking a charge |
 | B4 | `supabase/functions/didit-sesion/handler.js`, `callback` | Didit would send the person back to `https://localhost/…` | The public web address, and the app asks for the result when it comes back to the front |
 | B5 | `src/lib/export.ts`, `a.download` | To check on a real phone: a download made this way may do nothing inside an app | The phone's own "share or save" |
 
-Also to check there: the CSP against the script Capacitor adds, the service worker (the app carries its files, it may not need one),
-and `ALLOWED_ORIGINS` of the photo Worker and of the functions.
+Also to check there: the CSP against the script Capacitor adds, and the space under the phone's status bar. The app does not register
+the service worker (its files are on the phone). `https://localhost` has to be in `ALLOWED_ORIGINS` of the photo Worker (written, not
+deployed yet) and of the functions `check-email` and `didit-sesion`.
+
+How it is built: `npm run android:pruebas` (Node 22 or newer). `android/` is generated; `scripts/android.mjs` writes the permissions, no
+backup and our icon in it after each sync. Muten 0.0.56 does part of that from `muten.config`; DevDogs is on 0.0.43. Moving up is a task of
+its own: one error to fix (`boolean` in `signup.muten`), Node 22 for the whole project, and every suite again.
 
 ## 5. Distribution and cost (read on 2026-12-26)
 | Platform | Without paying | To reach everyone |
@@ -65,7 +73,8 @@ Attack tests, written before each step:
 - AP-6 `https://localhost` in `ALLOWED_ORIGINS` gives nothing without a valid token: other apps share that address.
 
 ## 7. Waiting for the owner
-- Install the free tools on the owner's computer: Android Studio, Rust and Microsoft's C++ Build Tools. Each has a licence to accept.
+- Step 1: `muten android --install` on the owner's computer. It accepts the licences of the Android SDK in the owner's name.
+- Step 3: Rust and Microsoft's C++ Build Tools, also with their licences.
 - An Android phone to test on.
 - iPhone: pay or stay with the web.
 - The US$25 of Google, only when step 4 comes.
