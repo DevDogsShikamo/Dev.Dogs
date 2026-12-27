@@ -2,7 +2,7 @@
 // desde acciones Muten. Toma la verdad de Supabase (todas las prestaciones del perro),
 // arma la tabla y dispara una descarga del navegador (app real; no en artifacts).
 // El separador es ";" porque en Colombia la coma es decimal (Excel lo parsea bien).
-import { mesLabel, resolveSesion, supa, toast } from "./authActions";
+import { mesLabel, resolveSesion, supa, telefono, toast } from "./authActions";
 import { pageAll } from "./localData.js";
 import { estadoLabel } from "./estados.js";
 
@@ -13,8 +13,10 @@ function slug(s: string): string {
 }
 
 function bajar(nombre: string, mime: string, contenido: BlobPart): void {
+  const archivo = new Blob([contenido], { type: mime });
+  if (telefono) { telefono.then((t) => t.compartir(nombre, archivo)); return; }
   try {
-    const url = URL.createObjectURL(new Blob([contenido], { type: mime }));
+    const url = URL.createObjectURL(archivo);
     const a = document.createElement("a");
     a.href = url;
     a.download = nombre;

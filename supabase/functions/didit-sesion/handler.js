@@ -5,6 +5,9 @@
 const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
 // Each Didit session is paid. shortcut: 3 per person per 24 h is our own default, not a Didit rule; tune it with real use.
 const MAX_SESIONES_DIA = 3
+// Where Didit sends the person back. The Android app has no address of its own, only the scheme its manifest declares
+// (scripts/android.mjs); it opens the app and nothing else: the result is always read again from the database.
+const volver = (origin, ruta) => (origin === 'https://localhost' ? `devdogs://${ruta}` : `${origin}/${ruta}`)
 const json = (body, status, headers) => Response.json(body, { status, headers })
 // The monthly Didit budget (20261216100001): no cap left, or no answer from the check, means no paid session.
 const sinCupo = async (getCupo, facial) => !(await getCupo(facial).catch(() => false))
@@ -35,7 +38,7 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
     if (r.minutos != null && r.minutos < 10) return json({ error: 'en_curso' }, 409, headers)
     if ((r.intentos ?? 0) >= MAX_SESIONES_DIA) return json({ error: 'limite' }, 429, headers)
     if (await sinCupo(getCupo, true)) return json({ error: 'cupo_agotado' }, 503, headers)
-    const s = await createSession({ vendorData: user.id, callback: `${origin}/mis-datos`, facial: true }).catch(() => null)
+    const s = await createSession({ vendorData: user.id, callback: volver(origin, 'mis-datos'), facial: true }).catch(() => null)
     if (!s?.session_id || !s?.url) return json({ error: 'didit_no_disponible' }, 502, headers)
     const ok = await saveReverificacion(user.id, s.session_id)
     if (ok?.error) return json({ error: 'no_guardado' }, 500, headers)
@@ -57,7 +60,7 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
   const facial = body?.facial === true
   if (await sinCupo(getCupo, facial)) return json({ error: 'cupo_agotado' }, 503, headers)
   // Didit sends the person back to the gate route: once approved its guard turns false and the chain opens the portal.
-  const session = await createSession({ vendorData: user.id, callback: `${origin}/verificar-documento`, facial }).catch(() => null)
+  const session = await createSession({ vendorData: user.id, callback: volver(origin, 'verificar-documento'), facial }).catch(() => null)
   if (!session?.session_id || !session?.url) return json({ error: 'didit_no_disponible' }, 502, headers)
 
   const saved = await saveSession(user.id, session.session_id, facial)

@@ -1,62 +1,79 @@
-// Step-up confirmation (20261209110001): money, people and legal-data actions refuse a session that did not
-// confirm an emailed code in the last 15 minutes (confirmacion_requerida). Here the app sends the code to the
-// account's email, the shell shows the dialog (confirmacion.store, fed by the ConfirmarBridge Custom), and a
-// right code — which starts a fresh session whose JWT records the confirmation — retries the action.
+// One dialog for every code DevDogs mails (confirmacion.store, drawn by the shell, fed by the ConfirmarBridge Custom).
+// Codes and not links: a link opens the phone's browser, never the app.
+// Step-up confirmation (20261209110001): money, people and legal-data actions refuse a session that did not confirm an
+// emailed code in the last 15 minutes (confirmacion_requerida); a right code starts a fresh session whose JWT records
+// the confirmation, and the action is retried. Sign-up and password recovery (SupaAuthForm.js) ask theirs here too.
+import type { User } from "@supabase/supabase-js";
 import { supa } from "./authActions";
 
-type Aviso = { abierto?: boolean; correo?: string; enviando?: boolean; error?: string };
-let reintentar: (() => void) | null = null;
-let alCancelar: (() => void) | null = null;
-let correo = "";
+type Aviso = { abierto?: boolean; motivo?: string; enviando?: boolean; error?: string };
+type Pedido = {
+  correo: string;
+  tipo: "email" | "signup" | "recovery";
+  motivo: string; // what the dialog says
+  enviar: () => Promise<{ error: unknown }>;
+  listo: (user: User) => void;
+  cancelar?: () => void;
+};
+let pedido: Pedido | null = null;
 
 function avisar(d: Aviso): void {
-  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("dd:confirmar", { detail: d }));
+  window.dispatchEvent(new CustomEvent("dd:confirmar", { detail: d }));
+  // A phone shows the keyboard of numbers.
+  if (d.abierto) requestAnimationFrame(() => document.querySelector(".dd-confirm-in")?.setAttribute("inputmode", "numeric"));
 }
 
 export function exigeConfirmacion(err: unknown): boolean {
   return String((err as { message?: unknown } | null)?.message || "").indexOf("confirmacion_requerida") >= 0;
 }
 
-function enviar(): void {
+// enviado: the mail already went out (signUp sends it).
+export function pedirCodigo(p: Pedido, enviado?: boolean): void {
+  pedido = p;
+  if (enviado) avisar({ abierto: true, motivo: p.motivo, enviando: false, error: "" });
+  else confirmarReenviar();
+}
+(globalThis as Record<string, unknown>).__ddPedirCodigo = pedirCodigo; // SupaAuthForm.js cannot import
+
+// Called by data.ts when an action came back with confirmacion_requerida. Cancelling undoes its optimistic change.
+export function pedirConfirmacion(fn: () => void, cancelar: () => void): void {
   supa.auth.getSession().then(function (g) {
-    correo = (g.data.session && g.data.session.user.email) || "";
-    if (!correo) { avisar({ abierto: true, correo: "", enviando: false, error: "Tu sesión terminó: vuelve a entrar." }); return; }
-    avisar({ abierto: true, correo: correo, enviando: true, error: "" });
-    supa.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: false } }).then(function (r) {
-      avisar({ enviando: false, error: r.error ? "No pudimos enviar el código. Espera un minuto y pide otro." : "" });
-    });
+    const correo = (g.data.session && g.data.session.user.email) || "";
+    pedirCodigo({
+      correo, tipo: "email", listo: fn, cancelar,
+      motivo: "Por seguridad, esta acción pide un código. Te lo enviamos a " + correo + ".",
+      enviar: () => supa.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: false } }),
+    }, !correo);
+    if (!correo) avisar({ motivo: "", error: "Tu sesión terminó: vuelve a entrar." });
   });
 }
 
-// Called by data.ts when an action came back with confirmacion_requerida.
-export function pedirConfirmacion(fn: () => void, cancelar: () => void): void {
-  reintentar = fn;
-  alCancelar = cancelar;
-  enviar();
-}
-
 export function confirmarCodigo(codigo: string): void {
+  const p = pedido;
   const c = String(codigo || "").replace(/\D/g, "");
+  if (!p) return;
   if (c.length < 6 || c.length > 10) { avisar({ error: "Escribe el código completo que te enviamos al correo." }); return; } // the OTP length is a project setting (6 to 10)
   avisar({ enviando: true, error: "" });
-  supa.auth.verifyOtp({ email: correo, token: c, type: "email" }).then(function (r) {
+  supa.auth.verifyOtp({ email: p.correo, token: c, type: p.tipo }).then(function (r) {
     if (r.error) { avisar({ enviando: false, error: "El código no es correcto o ya venció." }); return; }
     avisar({ abierto: false, enviando: false, error: "" });
-    const fn = reintentar;
-    reintentar = null;
-    alCancelar = null;
-    if (fn) fn();
+    pedido = null;
+    p.listo(r.data.user as User);
   });
 }
 
 export function confirmarReenviar(): void {
-  enviar();
+  const p = pedido;
+  if (!p) return;
+  avisar({ abierto: true, motivo: p.motivo, enviando: true, error: "" });
+  p.enviar().then(function (r) {
+    avisar({ enviando: false, error: r.error ? "No pudimos enviar el código. Espera un minuto y pide otro." : "" });
+  });
 }
 
 export function confirmarCancelar(): void {
   avisar({ abierto: false, enviando: false, error: "" });
-  const fn = alCancelar;
-  reintentar = null;
-  alCancelar = null;
-  if (fn) fn(); // undo the optimistic change of the refused action
+  const p = pedido;
+  pedido = null;
+  if (p && p.cancelar) p.cancelar();
 }

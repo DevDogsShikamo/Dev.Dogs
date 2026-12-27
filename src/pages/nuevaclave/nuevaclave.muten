@@ -1,34 +1,33 @@
 screen nuevaclave
 use ajustarCampos from "~/lib/campos.ts"
-use okPw from "../../components/validate.js"
+use okPw, okEmail from "../../components/validate.js"
 
 meta {
   title "Nueva contraseña | DevDogs"
   lang  "es"
 }
 
-# /nueva-clave: the recovery link of "¿Olvidaste tu contraseña?" lands here with a recovery session.
-# SupaAuthForm ("nueva") says whether that session came from a valid link; saving the password reports the
-# session like a login, so the guard of this route turns false and the chain applies as after any login.
-# A used or expired link offers a new one (the same neutral answer as /login).
+# /nueva-clave: "¿Olvidaste tu contraseña?". It asks the email, the dialog of the shell asks the mailed code, and the
+# right one opens the form. The link of the same mail lands here too, on the web; a used or expired one says so.
+# SupaAuthForm ("nueva") reports the state; saving the password reports the session like a login, so the guard of this
+# route turns false and the chain applies as after any login.
 
 state {
-  estado = "cargando" : text   # cargando | listo | invalido
+  estado = "cargando" : text   # cargando | pedir | invalido | listo
   pw     = "" : text
   pw2    = "" : text
   email  = "" : text
-  aviso  = "" : text
   nonce  = 0  : number
 }
 
 get pwOk     = okPw(pw)
 get iguales  = pw == pw2
 get valido   = pwOk and iguales
-get invalido = estado == "invalido"
+get pide     = estado == "pedir" or estado == "invalido"
+get emailOk  = okEmail(email)
 
 action setEstado(e: text) mutates estado { estado.set(e) }
-action setAviso(m: text) mutates aviso { aviso.set(m) auth.setError("") }
-action enviar mutates nonce, aviso { aviso.set("") nonce.set(nonce + 1) }
+action enviar mutates nonce { auth.setError("") nonce.set(nonce + 1) }
 
 # Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
 effect { ajustarCampos(estado, true) }
@@ -71,10 +70,16 @@ Page class("glogin") {
         }
       }
 
-      when invalido {
+      when pide {
         Stack class("gform-intro") {
-          Title "El enlace no es válido o ya venció." h2 class("pv-h1")
-          Text "Cada enlace sirve una sola vez, vence pronto y se abre en el mismo navegador donde lo pediste. Escribe el correo de tu cuenta y te enviaremos uno nuevo." class("muted t-sm")
+          when estado == "invalido" {
+            Title "El enlace no es válido o ya venció." h2 class("pv-h1")
+            Text "Cada enlace sirve una sola vez, vence pronto y se abre en el mismo navegador donde lo pediste. Escribe el correo de tu cuenta y te enviaremos un código." class("muted t-sm")
+          }
+          when estado == "pedir" {
+            Title "Recupera tu contraseña" h2 class("pv-h1")
+            Text "Escribe el correo de tu cuenta y te enviaremos un código para crear una nueva contraseña." class("muted t-sm")
+          }
           Stack class("gfield") {
             Stack class("gfield-ic") { Icon "lucide:mail" }
             Stack class("gfield-body") {
@@ -86,7 +91,6 @@ Page class("glogin") {
       }
 
       when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-      when aviso.length > 0 { Text "{aviso}" class("gok") }
 
       Stack class("gsignup") { Link "Volver a iniciar sesión" -> "/login" class("glink t-sm") }
     }
@@ -98,14 +102,15 @@ Page class("glogin") {
           Icon "lucide:arrow-right"
         }
       }
-      when invalido {
-        Button -> enviar class("gbar-cta") disabled when email.length < 3 {
-          Span "Enviar un nuevo enlace"
+      when pide {
+        Button -> enviar class("gbar-cta") disabled when not emailOk {
+          Span "Enviar código"
           Icon "lucide:send"
         }
       }
     }
 
-    Custom SupaAuthForm inputs(mode: "nueva", pw: @pw, email: @email, olvido: @invalido, nonce: @nonce) on(estado: setEstado, failed: auth.setError, session: auth.setSession, aviso: setAviso)
+    Custom SupaAuthForm inputs(mode: "nueva", pw: @pw, email: @email, pide: @pide, nonce: @nonce) on(estado: setEstado, failed: auth.setError, session: auth.setSession)
+    Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   }
 }

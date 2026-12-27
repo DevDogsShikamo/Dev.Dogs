@@ -195,6 +195,17 @@ test('S2.11 a storage failure answers 500 so Didit retries', async () => {
   assert.equal((await webhook(hook(evento()), d)).status, 500)
 })
 
+test('AP-4: the Android app gets the person back through its own scheme, with no origin but its own', async () => {
+  const h = { origin: 'https://localhost', authorization: 'Bearer ok', 'content-type': 'application/json' }
+  assert.equal((await sesion(req(h), deps())).status, 403, 'only once its address is in ALLOWED_ORIGINS')
+  const d = deps({ origins: [APP, 'https://localhost'] })
+  assert.equal((await sesion(req(h), d)).status, 200)
+  assert.equal(d.calls.created[0].callback, 'devdogs://verificar-documento')
+  const r = deps({ origins: ['https://localhost'], getReverificacion: async () => ({ aprobada: true, intentos: 0, minutos: null }), saveReverificacion: async () => ({}) })
+  assert.equal((await sesion(req(h, 'POST', '{"reverificar":true}'), r)).status, 200)
+  assert.equal(r.calls.created[0].callback, 'devdogs://mis-datos')
+})
+
 test('only POST', async () => {
   assert.equal((await webhook(new Request('https://fn/x', { method: 'GET' }), wdeps())).status, 405)
 })

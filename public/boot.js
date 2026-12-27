@@ -10,7 +10,8 @@ window.addEventListener("error", function (e) {
 }, true);
 
 // PWA: registra el Service Worker (usar sin conexión). network-first, seguro para dev.
-if ("serviceWorker" in navigator) {
+// En la app de Android no hace falta: sus archivos ya están en el teléfono.
+if ("serviceWorker" in navigator && !window.Capacitor) {
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("/sw.js").catch(function () { /* noop */ });
   });

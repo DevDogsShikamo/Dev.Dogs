@@ -6,6 +6,9 @@
     "dev": "muten dev",
     "build": "muten bundle && node scripts/csp-inject.mjs",
     "build:pruebas": "muten bundle && node scripts/csp-inject.mjs --pruebas",
+    "android:pruebas": "npm run build:pruebas && muten android --build",
+    "capacitor:copy:before": "node scripts/csp-inject.mjs --pruebas",
+    "capacitor:sync:after": "node scripts/android.mjs",
     "publicar:pruebas": "npm run build:pruebas && npx wrangler@4 deploy --config sitio/wrangler.toml --env pruebas",
     "lint": "muten lint",
     "test": "npm run test:security",
@@ -17,6 +20,10 @@
     "staging:reset": "node supabase/staging.mjs reset"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/share": "^8.0.4",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@muten/core": "^0.0.43",
@@ -27,6 +34,8 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/cli": "^8.7.2",
     "@iconify-json/lucide": "^1.2.0",
     "playwright": "^1.62.1",
     "sharp": "^0.35.5"

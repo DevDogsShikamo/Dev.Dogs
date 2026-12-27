@@ -1,7 +1,7 @@
 // Clipboard + invitation-link helpers. Called as side-effect statements from Muten
 // actions (copiar códigos/links) and a page effect (prefill /unirse from the URL).
 // Feedback reuses the same "toast" window event that Toast.js listens for.
-import { toast } from "./authActions";
+import { toast, web } from "./authActions";
 
 function write(text: string): void {
   try {
@@ -20,12 +20,7 @@ function write(text: string): void {
 
 // Link con el código precargado: el invitado lo abre y solo pone correo + contraseña.
 export function inviteLink(codigo: string): string {
-  const c = encodeURIComponent((codigo || "").trim());
-  try {
-    return location.origin + "/unirse?codigo=" + c;
-  } catch {
-    return "/unirse?codigo=" + c;
-  }
+  return web + "/unirse?codigo=" + encodeURIComponent((codigo || "").trim());
 }
 
 export function copiarCodigo(codigo: string): void {

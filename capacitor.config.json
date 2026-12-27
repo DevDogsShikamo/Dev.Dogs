@@ -1,0 +1,7 @@
+{
+  "appId": "com.devdogsco.pruebas",
+  "appName": "DevDogs Pruebas",
+  "webDir": "dist",
+  "backgroundColor": "#ffffff",
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_devdogs" } }
+}

@@ -43,7 +43,7 @@ En este orden: con el correo que trae Supabase solo le llegan mensajes a tu equi
 | Dónde | Qué poner |
 |---|---|
 | [SMTP](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/auth/smtp) | Host `smtp.resend.com`, puerto `465`, usuario `resend`, contraseña: la clave del paso 4 ([guía](https://resend.com/docs/send-with-supabase-smtp)). Remitente: `avisos@correo.<dominio>`, nombre `DevDogs` |
-| [Templates](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/auth/templates) | "Magic link or OTP" debe llevar `{{ .Token }}`: es el código que pide la app antes de marcar un cobro, dar permisos o dar de baja a alguien. Las demás pueden ir en español, sin quitarles `{{ .ConfirmationURL }}` |
+| [Templates](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/auth/templates) | Tres llevan el código, `{{ .Token }}`, y **no** el enlace: "Confirm sign up" (registro), "Reset password" (contraseña olvidada) y "Magic link or OTP" (antes de marcar un cobro, dar permisos o dar de baja a alguien). La app los pide en pantalla. El enlace del registro se quita por seguridad: quien registre un correo ajeno se quedaría con la clave de esa cuenta. "Change email address" sí conserva `{{ .ConfirmationURL }}` |
 | [Sign In / Providers](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/auth/providers) > Email | Encender "Confirm email" (hoy apagado en producción), "Secure email change" y "Secure password change". Dejar apagado "Require current password when changing password": la app no la envía así y el cambio fallaría. Contraseña: 6 caracteres o más, con letras y números, que la app ya exige; si pides más, primero se cambia la app |
 | [URL Configuration](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/auth/url-configuration) | Site URL: `https://<dominio>`. Redirect URLs: `https://<dominio>/login` y `https://<dominio>/nueva-clave` |
 | [Rate Limits](https://supabase.com/dashboard/project/agutaluxzruuthbbagkh/auth/rate-limits) | Con SMTP propio arranca en 30 correos por hora. Súbelo si vas a invitar a muchos el mismo día |
@@ -159,12 +159,12 @@ Hacen falta dos personas, cada una con su correo y su documento (un documento si
 
 | Qué | Cómo | Bien si |
 |---|---|---|
-| Registro | El paseador se registra y abre el enlace del correo en el mismo navegador | Llega un enlace, no un código. Al entrar, la app pide los datos otra vez: hoy es así |
+| Registro | El paseador se registra y escribe el código que le llega al correo | Llega un código, sin enlace, y la app sigue sin pedir los datos otra vez |
 | Verificación | Verifica su cédula real en Didit. Repetir con un PPT cuando haya uno | Entra a su portal, y en Mis datos está el número correcto |
 | Código | Guarda los datos legales del negocio (sin ellos nadie le puede reservar) | Llega un código al correo y se guardan |
-| Reserva | Crea un servicio con precio y una salida, e invita al cliente: el código se ve una sola vez y se lo pasa a mano. El cliente se registra con ese correo (después del enlace, la app le pide el código otra vez), se verifica y reserva para hoy | Sale en la agenda del paseador y suena la campana |
+| Reserva | Crea un servicio con precio y una salida, e invita al cliente: el código se ve una sola vez y se lo pasa a mano. El cliente se registra con ese correo, se verifica y reserva para hoy | Sale en la agenda del paseador y suena la campana |
 | Foto | El paseador inicia el paseo y sube una foto; el cliente sube la de su perro | El cliente ve las dos |
-| Contraseña | "¿Olvidaste tu contraseña?" | El enlace abre `/nueva-clave` y la clave nueva sirve |
+| Contraseña | "¿Olvidaste tu contraseña?" | Llega un código, abre el formulario y la clave nueva sirve |
 | Copia y restauración | Al final, porque se guarda una sola copia por día: Claude corre `node scripts/respaldo.mjs .env.produccion.local` y la [restaura](soporte.md#restaurar-una-copia-de-seguridad) en un proyecto nuevo. El plan gratis permite dos activos ([límite](https://supabase.com/docs/guides/platform/billing-on-supabase)): pausa el de pruebas mientras tanto | `respaldos.log` termina en una línea `ok`, y la base restaurada tiene las mismas personas, perros y reservas. Nunca se ha hecho completa |
 | Sello | Al día siguiente, en Cloudflare > R2 > `devdogs` > `sellos/`, abre el archivo nuevo | `select public.auditoria_sello_confirmar('<hash>');` da `true` |
 | Trabajos de la noche | Al día siguiente: `select * from public.trabajos_errores;` | No trae nada |
@@ -194,13 +194,13 @@ Si quieres empezar sin estos datos, repite el paso 10 ese mismo día. No borres 
 
 Está listo y sin publicar. No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
 
-1. **Claude**, desde `worker/`: `npx wrangler@4 deploy --env staging`.
-2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev`. Sirve para `check-email` y `didit-sesion`, sin volver a desplegarlas ([guía](https://supabase.com/docs/guides/functions/secrets)).
+1. **Claude**, desde `worker/`: `npx wrangler@4 deploy --env staging`. Y `didit-sesion`, que cambió: `supabase functions deploy didit-sesion --project-ref ruutxrqocwphzufenzti`.
+2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost` (la segunda es la app de Android). Sirve para `check-email` y `didit-sesion`, sin volver a desplegarlas ([guía](https://supabase.com/docs/guides/functions/secrets)).
 3. **Tú**, en [URL Configuration](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/auth/url-configuration) > Redirect URLs, agrega tres: esa dirección sola, con `/login` y con `/nueva-clave`. La primera hace que el enlace de registro vuelva a este sitio ([guía](https://supabase.com/docs/guides/auth/redirect-urls)).
 4. **Claude**, con Node 22.19 o más nuevo: `npm run publicar:pruebas`.
 5. **Comprobar** desde un celular con datos: dice "Sitio de prueba", entra una cuenta de demostración y se ven una foto y el mapa. **Volver atrás:** borrar el Worker `devdogs-pruebas` en Cloudflare.
 
-Sin SMTP propio, los correos de este ambiente solo le llegan a tu equipo, y pocos por hora: otra persona no puede registrarse ahí.
+Sin SMTP propio, los correos de este ambiente solo le llegan a tu equipo, y pocos por hora: otra persona no puede registrarse ahí. Además traen un enlace y no el código que pide la app (visto el 2026-12-26): hay que cambiar las tres plantillas como en el paso 5, y puede que Supabase no deje sin SMTP propio. Mientras tanto se prueba con cuentas ya creadas.
 
 ## F. Por confirmar
 

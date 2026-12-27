@@ -75,7 +75,7 @@
         { tipo: 'filas', items: [
           { t: 'Te avisa 15 minutos antes', d: 'La isla se pone oscura y cuenta los minutos que faltan.' },
           { t: 'Se queda a la vista', d: 'En un computador con Chrome o Edge, toca «Mantener a la vista»: Byte aparece en una ventana pequeña, encima de tus otros programas. Se cierra sola al cerrar sesión.' } ] },
-        { tipo: 'nota', t: 'Con DevDogs abierto', d: 'Byte no envía notificaciones al teléfono. Si cierras la pestaña o el navegador, no puede avisarte.' } ] },
+        { tipo: 'nota', t: 'Con DevDogs abierto', d: 'En la web, si cierras la pestaña o el navegador, Byte no puede avisarte.' } ] },
 
       { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', marca: '4', titulo: 'Reserva un paseo.', bloques: [
         { tipo: 'pasos', items: [

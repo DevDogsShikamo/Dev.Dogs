@@ -6,7 +6,7 @@ routes {
   "/login"   -> login   guard not auth.loggedIn else "/app"
   "/signup"  -> signup  guard not auth.loggedIn else "/app"
   "/unirse"  -> unirse  guard not auth.loggedIn else "/app"   # canje de invitación (código)
-  # Enlace de "¿Olvidaste tu contraseña?". Al guardar la clave la sesión se reporta como un login y la cadena de /app decide.
+  # "¿Olvidaste tu contraseña?": pide el código (o recibe el enlace del correo). Al guardar la clave la sesión se reporta como un login y la cadena de /app decide.
   "/nueva-clave" -> nuevaclave guard not auth.loggedIn else "/app"
   "/privacidad" -> privacidad                                  # política de datos (pública, borrador)
   "/politicas" -> politicas                                    # términos y políticas completas (pública, borrador)
@@ -76,7 +76,7 @@ shell {
         Button "Descartar" -> net.descartar(f.id) class("dd-netbar-x")
       }
     }
-    # Confirmación con código (src/lib/confirmar.ts): dinero, personas y datos legales piden un código enviado al correo.
+    # Código enviado al correo (src/lib/confirmar.ts): registro, contraseña olvidada, y dinero, personas y datos legales.
     when confirmacion.abierto {
       Stack class("pm-overlay") {
         Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: "Confirma que eres tú") {
@@ -85,7 +85,7 @@ shell {
             Button "" -> confirmacion.cancelar class("pm-x") aria(label: "Cancelar") { Icon "lucide:x" }
           }
           Stack class("pm-body dd-confirm-body") {
-            Text "Por seguridad, esta acción pide un código. Te lo enviamos a {confirmacion.correo}." class("muted t-sm")
+            Text "{confirmacion.motivo}" class("muted t-sm")
             SearchField bind(confirmacion.codigo) "Código del correo" class("dd-in dd-confirm-in") aria(label: "Código del correo") on(enter: confirmacion.enviar)
             when confirmacion.error != "" { Text "{confirmacion.error}" class("dd-confirm-err") aria(role: "alert") }
           }

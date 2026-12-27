@@ -21,14 +21,15 @@
 | TASK-011 | Production hardening (bundle, env, deploy) | BLOCKED | TASK-010 | LOW |
 | TASK-030 | Business closures, proposals, freelance parity, account deletion | REVIEW | – | HIGH |
 | TASK-031 | WhatsApp bot: walk attendance and scheduling from the chat | TESTING | TASK-030 | HIGH |
+| TASK-032 | DevDogs as an app: phone and desktop first, the web as a complement | IMPLEMENTING | – | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011. Only TASK-001, 002, 005, 030 and
-031 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+All of them are built and merged, except the production part of TASK-011 and TASK-032, which has just started. Only TASK-001, 002, 005, 030, 031
+and 032 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
-- **TASK-003** — a sign-up with a real confirmation email: the tests simulate `auth.signUp`.
+- **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.
 - **TASK-004, 007, 008** — tested on staging: only that acceptance.
 - **TASK-005** — only that acceptance: a browser test now presses "No salió" too.
 - **TASK-006** — a real cédula and a real PPT: only Didit's sandbox has been used.
@@ -45,11 +46,10 @@ acceptance to be COMPLETED.
 
 ## Current focus
 
-1. The human's part of the opening: company data and lawyer, domain, accounts.
-2. Then the opening day, in the order of [produccion.md](produccion.md).
+1. The apps ([TASK-032](sdd/TASK-032.md)): the owner's main focus since 2026-12-26. Android first, then Windows.
+2. The human's part of the opening: company data and lawyer, domain, accounts.
+3. Then the opening day, in the order of [produccion.md](produccion.md).
 
 ## Discovered / open product items
 
-- With email confirmation ON, a person fills in the sign-up data twice (→ TASK-003): `signUp` returns
-  no session, so `/completar-registro` asks for it again after the confirmation link.
 - Live-walk tracking link (differentiator vs gendalink) — candidate feature, not yet scheduled.

@@ -1,5 +1,6 @@
 // Account security in a real browser against STAGING (muten dev): forgot password (one neutral answer, no
-// account enumeration), the recovery link -> /nueva-clave -> the normal guard chain, an expired link, the
+// account enumeration; the code of the mail is typed in the page, because a link would open the phone's browser and not
+// the app), the recovery link that still works on the web, the normal guard chain, an expired link, the
 // password and email changes in /mis-datos, and the live policy re-check of an open session (a bar, not a gate).
 // Staging cannot send real mail (tiny SMTP quota), so links come from the service-role generateLink and
 // the two Auth calls that would send mail are stood in for, the way autoconfirmSignup does for signup.
@@ -9,10 +10,10 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, aprobar, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
-import { policyBar, startApp } from './_app.mjs'
+import { confirmByCode, policyBar, startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
 
-const NEUTRAL = 'Si existe una cuenta con ese correo, te enviamos un enlace para crear una nueva contraseña.'
+const neutral = (email) => `Si existe una cuenta con ${email}, te enviamos un código. Revisa también la carpeta de spam.`
 const NEW_PW = `Nueva${randomUUID().slice(0, 6)}9`
 let app
 
@@ -75,9 +76,10 @@ async function standInRecover(page, status = 200) {
 }
 
 async function askReset(page, email) {
-  await page.getByRole('button', { name: '¿Olvidaste tu contraseña?' }).click()
+  await page.getByRole('link', { name: '¿Olvidaste tu contraseña?' }).click()
+  await page.getByText('Recupera tu contraseña').waitFor({ timeout: 30_000 })
   await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByRole('button', { name: 'Enviar enlace' }).click()
+  await page.getByRole('button', { name: 'Enviar código' }).click()
 }
 
 test('forgot password: an existing and an unknown email get the same neutral answer; a rate limit is explained kindly', async () => {
@@ -87,7 +89,7 @@ test('forgot password: an existing and an unknown email get the same neutral ans
     await page.goto(`${app.url}/login`)
     const sent = await standInRecover(page)
     await askReset(page, u.email)
-    await page.getByText(NEUTRAL).waitFor({ timeout: 30_000 })
+    await page.getByText(neutral(u.email)).waitFor({ timeout: 30_000 })
     assert.equal(sent.length, 1)
     assert.equal(sent[0].body.email, u.email)
     assert.equal(new URL(sent[0].url).searchParams.get('redirect_to'), `${app.url}/nueva-clave`)
@@ -96,17 +98,45 @@ test('forgot password: an existing and an unknown email get the same neutral ans
     // The unknown address goes to the real endpoint: Supabase answers 200 without sending anything.
     const other = await app.newPage()
     await other.goto(`${app.url}/login`)
-    await askReset(other, `dd-nadie-${randomUUID().slice(0, 8)}@example.com`)
-    await other.getByText(NEUTRAL).waitFor({ timeout: 30_000 })
+    const nadie = `dd-nadie-${randomUUID().slice(0, 8)}@example.com`
+    await askReset(other, nadie)
+    await other.getByText(neutral(nadie)).waitFor({ timeout: 30_000 })
+    await other.getByPlaceholder('Código del correo').fill('123456')
+    await other.getByRole('button', { name: 'Confirmar', exact: true }).click()
+    await other.getByText('El código no es correcto o ya venció.').waitFor({ timeout: 30_000 }) // the same as for a real account
     await other.close()
 
     const limited = await app.newPage()
     await limited.goto(`${app.url}/login`)
     await standInRecover(limited, 429)
     await askReset(limited, u.email)
-    await limited.getByText('Hiciste demasiadas solicitudes. Espera unos minutos e intenta de nuevo.').waitFor({ timeout: 30_000 })
-    assert.equal(await limited.getByText(NEUTRAL).count(), 0)
+    await limited.getByText('No pudimos enviar el código. Espera un minuto y pide otro.').waitFor({ timeout: 30_000 })
     await limited.close()
+  } finally {
+    await u.drop()
+  }
+})
+
+test('recovery code: a wrong one opens nothing; the right one opens the form, the new password enters the portal and the code dies', async () => {
+  const u = await walker()
+  try {
+    const page = await app.newPage()
+    await page.goto(`${app.url}/login`)
+    await standInRecover(page)
+    await askReset(page, u.email)
+    const dialog = page.getByRole('dialog', { name: 'Confirma que eres tú' })
+    await dialog.getByPlaceholder('Código del correo').fill('000000')
+    await dialog.getByRole('button', { name: 'Confirmar' }).click()
+    await dialog.getByText('El código no es correcto o ya venció.').waitFor({ timeout: 30_000 })
+    assert.equal(await page.getByPlaceholder('Nueva contraseña', { exact: true }).count(), 0)
+    await confirmByCode(page, u.email, { type: 'recovery' })
+    await page.getByPlaceholder('Nueva contraseña', { exact: true }).fill(NEW_PW)
+    await page.getByPlaceholder('Repite la nueva contraseña').fill(NEW_PW)
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click()
+    await page.waitForURL('**/app', { timeout: 60_000 })
+    await page.close()
+    assert.equal(await canSignIn(u.email, NEW_PW), true)
+    assert.equal(await canSignIn(u.email, u.password), false)
   } finally {
     await u.drop()
   }
@@ -133,24 +163,20 @@ test('recovery link: /nueva-clave sets the new password and enters the portal; t
     assert.equal(await canSignIn(u.email, NEW_PW), true, 'the new password works')
     assert.equal(await canSignIn(u.email, u.password), false, 'the old password fails')
 
-    // The same link again: the token is spent, no recovery happens and the page offers a new one.
+    // The same link again: the token is spent and no recovery happens.
     const again = await app.newPage()
     assert.ok(await redeem(again, data.properties.hashed_token), 'a used recovery token was accepted')
-    await again.getByText('El enlace no es válido o ya venció.').waitFor({ timeout: 30_000 })
     assert.equal(await again.getByPlaceholder('Nueva contraseña', { exact: true }).count(), 0)
+    // Supabase sends a spent link back with the reason in the address: the page says so and offers a code.
+    await again.goto(`${app.url}/nueva-clave?error=access_denied&error_code=otp_expired`)
+    await again.getByText('El enlace no es válido o ya venció.').waitFor({ timeout: 30_000 })
     const sent = await standInRecover(again)
     await again.getByPlaceholder('tu@correo.com').fill(u.email)
-    await again.getByRole('button', { name: 'Enviar un nuevo enlace' }).click()
-    await again.getByText(NEUTRAL).waitFor({ timeout: 30_000 })
+    await again.getByRole('button', { name: 'Enviar código' }).click()
+    await again.getByText(neutral(u.email)).waitFor({ timeout: 30_000 })
     assert.equal(sent.length, 1)
     assert.equal(path(again), '/nueva-clave')
     await again.close()
-
-    // Opening the page without a link says the same.
-    const bare = await app.newPage()
-    await bare.goto(`${app.url}/nueva-clave`)
-    await bare.getByText('El enlace no es válido o ya venció.').waitFor({ timeout: 30_000 })
-    await bare.close()
   } finally {
     await u.drop()
   }
