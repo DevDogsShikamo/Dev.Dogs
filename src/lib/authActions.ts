@@ -9,7 +9,7 @@ import { pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
 // scripts/csp-inject.mjs); anywhere else the production constants are used. Test hook: the E2E harness may still set
 // window.__DD_CFG = { url, key, fotos }, honoured ONLY on localhost, whatever the page sets elsewhere.
 // Publishable keys are public by design (RLS protects the data).
-type Cfg = { url: string; key: string; fotos: string };
+type Cfg = { url: string; key: string; fotos: string; web: string };
 declare const __MUTEN_DEV__: boolean; // Muten writes it: true in `muten dev`, false in `muten bundle`
 // http only: inside the Android and iPhone apps the page lives at https://localhost and capacitor://localhost.
 const isLocal = typeof location !== "undefined" && location.protocol === "http:" && (location.hostname === "localhost" || location.hostname === "127.0.0.1");
@@ -17,13 +17,18 @@ const override = isLocal ? (window as unknown as { __DD_CFG?: Partial<Cfg> }).__
 const enDesarrollo = typeof __MUTEN_DEV__ !== "undefined" && __MUTEN_DEV__;
 const pruebas = isLocal || enDesarrollo || (typeof document !== "undefined" && document.querySelector('meta[name="dd-entorno"][content="pruebas"]') !== null);
 const base: Cfg = pruebas
-  ? { url: "https://ruutxrqocwphzufenzti.supabase.co", key: "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a", fotos: "https://devdogs-fotos-staging.devdogsco.workers.dev" }
-  : { url: "https://agutaluxzruuthbbagkh.supabase.co", key: "sb_publishable_2OTPocZUTdUcLo18VmmDWg_sksO5uqj", fotos: "https://devdogs-fotos.devdogsco.workers.dev" }; // walk-photo Worker (S5b)
+  ? { url: "https://ruutxrqocwphzufenzti.supabase.co", key: "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a", fotos: "https://devdogs-fotos-staging.devdogsco.workers.dev", web: "https://devdogs-pruebas.devdogsco.workers.dev" }
+  : { url: "https://agutaluxzruuthbbagkh.supabase.co", key: "sb_publishable_2OTPocZUTdUcLo18VmmDWg_sksO5uqj", fotos: "https://devdogs-fotos.devdogsco.workers.dev", web: "" }; // fotos: walk-photo Worker (S5b). web: missing until there is a domain; the real phone app needs it
 const cfg: Cfg = {
   url: (override && override.url) || base.url,
   key: (override && override.key) || base.key,
   fotos: (override && override.fotos) || base.fotos,
+  web: base.web,
 };
+// Inside the phone app (Capacitor) the page lives at https://localhost: whatever leaves the app (an invitation, the
+// link of a mail) carries the public address instead.
+const enApp = typeof window !== "undefined" && "Capacitor" in window;
+export const web = enApp ? cfg.web : typeof location === "undefined" ? "" : location.origin;
 
 // PKCE: an auth link (Google, recovery, email confirmation) returns with ?code=…, exchanged with a secret only
 // this browser holds, so a link carrying someone else's session cannot sign the visitor in (ATK-13). The price:
@@ -42,7 +47,11 @@ supa.auth.onAuthStateChange((event) => {
 });
 g.__supa = supa;
 g.__ddCfg = cfg; // Custom files read the effective url/key here instead of duplicating them
+g.__ddWeb = web;
 g.__ddFotos = cfg.fotos; // FotoUpload.js / ClienteBridge.js talk to the photo Worker at this origin
+
+// Downloads and notices of the phone app. The web never loads that code.
+export const telefono = enApp ? import("./telefono") : null;
 
 // ---- Shared session resolver (single source of truth for identity) ----------
 // Every data bridge (DataBootstrap, Empresa/Reportes/Salidas, Cliente, Horario)

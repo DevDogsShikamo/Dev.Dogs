@@ -149,5 +149,6 @@ Page class("glogin") {
     }
 
     Custom SupaAuthForm inputs(mode: "join", email: @email, pw: @pw, nombre: @nombre, codigo: @codigo, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+    Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   }
 }

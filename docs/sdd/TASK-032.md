@@ -23,14 +23,14 @@
 
 No portal is removed from the web: it is the same code, and iPhone users need it until there is an iPhone app.
 
-## 4. What breaks today inside an app (read in the code)
+## 4. What broke inside an app (read in the code; B1 to B5 fixed on 2026-12-26)
 | # | Where | What happens | Fix |
 |---|---|---|---|
-| B1 (done) | `src/lib/authActions.ts`, `isLocal` | The Android app's page lives at `https://localhost`, which the code reads as staging: the real app would talk to the wrong database and would honour `__DD_CFG` | Only `http:` counts as local; the app's environment comes from the mark written at build |
-| B2 | `src/lib/share.ts`, `location.origin` | An invitation would carry `https://localhost/unirse?…`, which opens nowhere | The public web address, set at build |
-| B3 | `SupaAuthForm.js`, recovery and change of email | The link opens in the phone's browser, and PKCE accepts it only where it was asked for: nobody could recover a password from the app | A code typed in the app, as the app already asks before marking a charge |
-| B4 | `supabase/functions/didit-sesion/handler.js`, `callback` | Didit would send the person back to `https://localhost/…` | The public web address, and the app asks for the result when it comes back to the front |
-| B5 | `src/lib/export.ts`, `a.download` | To check on a real phone: a download made this way may do nothing inside an app | The phone's own "share or save" |
+| B1 | `src/lib/authActions.ts`, `isLocal` | The Android app's page lives at `https://localhost`, which the code reads as staging: the real app would talk to the wrong database and would honour `__DD_CFG` | Only `http:` counts as local; the app's environment comes from the mark written at build |
+| B2 | `src/lib/share.ts`, `location.origin` | An invitation would carry `https://localhost/unirse?…`, which opens nowhere | The public web address (`web` in `authActions.ts`). The one of production is empty until there is a domain: the real app cannot be built without it |
+| B3 | `SupaAuthForm.js`, sign-up and recovery | The link opens in the phone's browser, and PKCE accepts it only where it was asked for: nobody could sign up or recover a password from the app | A code typed in the same dialog that is asked before marking a charge (`src/lib/confirmar.ts`), on the web too. The change of email keeps its link: it needs no session |
+| B4 | `supabase/functions/didit-sesion/handler.js`, `callback` | Didit would send the person back to `https://localhost/…` | `devdogs://…`, which only brings the app to the front; the page reads the result again when it is seen |
+| B5 | `src/lib/export.ts`, `a.download` | Inside an app a download made this way does nothing | The phone's own "share or save" (`src/lib/telefono.ts`). The copy is deleted when the app opens |
 
 Also to check there: the CSP against the script Capacitor adds, and the space under the phone's status bar. The app does not register
 the service worker (its files are on the phone). `https://localhost` has to be in `ALLOWED_ORIGINS` of the photo Worker (written, not
@@ -59,7 +59,9 @@ its own: one error to fix (`boolean` in `signup.muten`), Node 22 for the whole p
 1. **Android app.** Done when, on a real phone: a walker signs in, sees the day without a connection, takes a walk's photo and saves a
    pickup point; a client books; an invitation, a new password and the Didit check go all the way.
 2. **Notices with the app closed.** The phone itself schedules the one of 15 minutes before: no server, no cost. Done when it sounds
-   with the app closed, and does not sound for a cancelled walk once the phone has been online.
+   with the app closed, and does not sound for a cancelled walk once the phone has been online. Written and tested with a simulated
+   phone (`src/lib/avisos.js`): walkers and clients, the next 7 days, read again each time the app is opened or something changes. An
+   outing cancelled while the app stays closed still sounds: knowing it needs a push service, which is another step.
 3. **Windows app.** The same portal, and Byte's island in its own window above the rest. Done when it survives a restart and closes on sign-out.
 4. **Distribution**, in the channels the owner chooses.
 5. **iPhone**, if the owner decides to pay for it.
@@ -71,9 +73,13 @@ Attack tests, written before each step:
 - AP-4 A link opened from outside cannot sign the person in with someone else's session.
 - AP-5 A notice on the locked screen shows no document, address or phone number.
 - AP-6 `https://localhost` in `ALLOWED_ORIGINS` gives nothing without a valid token: other apps share that address.
+- AP-7 Whoever registers someone else's address first does not keep a password that opens the account once its owner types the code.
 
 ## 7. Waiting for the owner
 - Step 1: `muten android --install` on the owner's computer. It accepts the licences of the Android SDK in the owner's name.
+- Step 1: staging ready for the app: `https://localhost` in `ALLOWED_ORIGINS` of the photo Worker and of the two functions, `didit-sesion`
+  deployed again, and the three mail templates with the code (docs/produccion.md, parts 5 and E). Until then a sign-up or a new
+  password cannot be finished in the app with a real mail.
 - Step 3: Rust and Microsoft's C++ Build Tools, also with their licences.
 - An Android phone to test on.
 - iPhone: pay or stay with the web.

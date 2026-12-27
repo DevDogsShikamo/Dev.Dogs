@@ -24,7 +24,7 @@ const TXT = {
 };
 
 // Outing times are Colombian local time (UTC-5 all year), whatever the time zone of the device.
-const fechaCo = (ms) => new Date(ms - 300 * MIN).toISOString().slice(0, 10);
+export const fechaCo = (ms) => new Date(ms - 300 * MIN).toISOString().slice(0, 10);
 
 function diaDe(fecha, inicio, ahora) {
   if (fecha === fechaCo(ahora)) return "hoy";

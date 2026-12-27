@@ -36,10 +36,16 @@ function mount(el, inputs, on) {
   load();
   window.addEventListener("supa:refresh", load);
   // Back from Didit the webhook may not have arrived yet: while the state is en_proceso, re-read every 4 s for up to
-  // 3 minutes, so the approval opens the portal without a click.
+  // 3 minutes, so the approval opens the portal without a click. In the phone app this page stays open behind Didit's,
+  // so coming back to it reads again and starts those 3 minutes over.
   var tries = 0;
   var poll = setInterval(function () {
-    if (++tries > 45 || !el.isConnected) return clearInterval(poll);
-    if (globalThis.__ddVerificacion === "en_proceso") load();
+    if (!el.isConnected) return clearInterval(poll);
+    if (++tries <= 45 && globalThis.__ddVerificacion === "en_proceso") load();
   }, 4000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden || !el.isConnected) return;
+    tries = 0;
+    load();
+  });
 }

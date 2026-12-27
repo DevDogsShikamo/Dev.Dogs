@@ -20,6 +20,10 @@
     "staging:reset": "node supabase/staging.mjs reset"
   },
   "dependencies": {
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/local-notifications": "^8.3.2",
+    "@capacitor/share": "^8.0.4",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@muten/core": "^0.0.43",
@@ -32,7 +36,6 @@
   "devDependencies": {
     "@capacitor/android": "^8.7.2",
     "@capacitor/cli": "^8.7.2",
-    "@capacitor/core": "^8.7.2",
     "@iconify-json/lucide": "^1.2.0",
     "playwright": "^1.62.1",
     "sharp": "^0.35.5"

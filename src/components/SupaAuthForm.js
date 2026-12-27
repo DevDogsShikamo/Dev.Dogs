@@ -129,7 +129,6 @@ function mount(el, inputs, on) {
     var c = (e && e.code) || "", m = (e && e.message) || "";
     if ((e && e.status === 429) || /rate.?limit/i.test(c + " " + m)) return "Hiciste demasiadas solicitudes. Espera unos minutos e intenta de nuevo.";
     if (c === "invalid_credentials" || /invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
-    if (c === "email_not_confirmed" || /email not confirmed/i.test(m)) return "Confirma tu correo antes de entrar: revisa tu bandeja de entrada.";
     if (c === "same_password") return "La nueva contraseña debe ser distinta de la actual.";
     if (c === "weak_password") return "La contraseña es muy débil: usa al menos 6 caracteres, una mayúscula y un número.";
     if (c === "email_exists" || /already been registered/i.test(m)) return "Ese correo ya está en uso por otra cuenta.";
@@ -138,21 +137,30 @@ function mount(el, inputs, on) {
     return fallback;
   }
 
-  // "¿Olvidaste tu contraseña?" (/login) and an expired link (/nueva-clave): Supabase answers the same whether
-  // or not the account exists, and so does the page (no account enumeration). The link opens /nueva-clave.
+  // /nueva-clave without a valid link: Supabase answers the same whether or not the account exists, and so does the
+  // dialog (no account enumeration). A right code fires PASSWORD_RECOVERY, which opens the form (__ddOnRecovery).
   function recover(inp) {
-    var fail = "No pudimos enviar el enlace. Intenta de nuevo.";
-    supa.auth.resetPasswordForEmail((inp.email || "").trim(), { redirectTo: location.origin + "/nueva-clave" }).then(function (r) {
-      if (r.error) return on.failed(authMsg(r.error, fail));
-      on.aviso("Si existe una cuenta con ese correo, te enviamos un enlace para crear una nueva contraseña. Revisa también la carpeta de spam.");
-    }).catch(function () { on.failed(fail); });
+    var email = (inp.email || "").trim();
+    globalThis.__ddPedirCodigo({
+      correo: email, tipo: "recovery", listo: function () {},
+      motivo: "Si existe una cuenta con " + email + ", te enviamos un código. Revisa también la carpeta de spam.",
+      enviar: function () { return supa.auth.resetPasswordForEmail(email, { redirectTo: globalThis.__ddWeb + "/nueva-clave" }); }
+    });
+  }
+
+  // The code that confirms the email of a new account. enviado: signUp already mailed it.
+  function confirmarCorreo(email, motivo, enviado, listo) {
+    globalThis.__ddPedirCodigo({
+      correo: email, tipo: "signup", motivo: motivo, listo: listo,
+      enviar: function () { return supa.auth.resend({ type: "signup", email: email }); }
+    }, enviado);
   }
 
   // /nueva-clave: sets the password on the recovery session, then reports the session like a login, so the
   // guard chain (policy, registration, removed from the business) applies as after any login.
   function nuevaClave(inp) {
     supa.auth.updateUser({ password: inp.pw }).then(function (r) {
-      if (r.error) return on.failed(authMsg(r.error, "No pudimos guardar la contraseña. Pide un nuevo enlace."));
+      if (r.error) return on.failed(authMsg(r.error, "No pudimos guardar la contraseña. Pide otro código."));
       reportSession(r.data.user);
     }).catch(function () { on.failed("No pudimos guardar la contraseña. Intenta de nuevo."); });
   }
@@ -179,7 +187,7 @@ function mount(el, inputs, on) {
   // reads it from there), so nothing else is updated here.
   function cambiarCorreo(inp) {
     var email = (inp.email || "").trim().toLowerCase(), fail = "No pudimos cambiar el correo. Intenta de nuevo.";
-    supa.auth.updateUser({ email: email }, { emailRedirectTo: location.origin + "/login" }).then(function (r) {
+    supa.auth.updateUser({ email: email }, { emailRedirectTo: globalThis.__ddWeb + "/login" }).then(function (r) {
       if (r.error) return on.failed(authMsg(r.error, fail));
       on.aviso("Te enviamos un enlace de confirmación a " + email + ". Si también te llega un correo a tu dirección actual, confírmalo: el cambio se aplica cuando confirmes en ambas. Hasta entonces sigues entrando con tu correo actual.");
     }).catch(function () { on.failed(fail); });
@@ -187,8 +195,7 @@ function mount(el, inputs, on) {
 
   function submit(inp) {
     if (!supa) return on.failed("Cliente no disponible.");
-    if (inp.olvido) return recover(inp);
-    if (inp.mode === "nueva") return nuevaClave(inp);
+    if (inp.mode === "nueva") return inp.pide ? recover(inp) : nuevaClave(inp);
     if (inp.mode === "cuenta") return inp.accion === "correo" ? cambiarCorreo(inp) : cambiarClave(inp);
     if (inp.mode === "condiciones") return acceptCondiciones(inp);
     // Signup and join need the accepted policy version (empty until the policy is accepted in the modal): without it
@@ -207,22 +214,42 @@ function mount(el, inputs, on) {
       });
       return;
     }
+    var email = (inp.email || "").trim().toLowerCase();
     if (inp.mode === "login") {
-      supa.auth.signInWithPassword({ email: inp.email, password: inp.pw })
+      supa.auth.signInWithPassword({ email: email, password: inp.pw })
         .then(function (res) {
+          // Only the right password gets this answer: nobody can make DevDogs mail a stranger from here.
+          if (res.error && res.error.code === "email_not_confirmed") {
+            on.failed("");
+            return confirmarCorreo(email, "Falta confirmar tu correo. Te enviamos un código a " + email + ".", false, reportSession);
+          }
           if (res.error) return on.failed(authMsg(res.error, res.error.message));
           reportSession(res.data.user);
         });
       return;
     }
     // signup y join crean la cuenta primero; difieren en qué hacen después.
-    supa.auth.signUp({ email: inp.email, password: inp.pw, options: { data: { nombre: inp.nombre || "" } } })
-      .then(function (res) {
-        if (res.error) return on.failed(authMsg(res.error, res.error.message));
-        if (!res.data.session) return on.failed("Revisa tu correo para confirmar la cuenta.");
-        if (inp.mode === "join") { join(inp, res.data.user); }
-        else { provision(inp, res.data.user); }
+    var seguir = function (user) { inp.mode === "join" ? join(inp, user) : provision(inp, user); };
+    // Someone may have registered this address first, with a password of theirs, and Supabase keeps it when the owner of
+    // the mailbox signs up: the password typed here is saved again, or the account does not go on.
+    var conClave = function (user) {
+      supa.auth.updateUser({ password: inp.pw }).then(function (r) {
+        if (r.error && r.error.code !== "same_password") return on.failed(authMsg(r.error, "No pudimos guardar tu contraseña. Intenta de nuevo."));
+        seguir(user);
       });
+    };
+    supa.auth.getSession().then(function (g) {
+      // A second try after a wrong document or invitation: the account exists and is signed in, only its profile is missing.
+      var s = g.data && g.data.session;
+      if (s && s.user.email === email) return conClave(s.user);
+      return supa.auth.signUp({ email: email, password: inp.pw, options: { data: { nombre: inp.nombre || "" } } }).then(function (res) {
+        if (res.error) return on.failed(authMsg(res.error, res.error.message));
+        if (res.data.session) return seguir(res.data.user);
+        // Email confirmation ON. Supabase answers the same for an address that has an account, and so does the dialog.
+        on.failed("");
+        confirmarCorreo(email, "Te enviamos un código a " + email + " para confirmar tu correo. Revisa también la carpeta de spam. Si ya tenías cuenta, inicia sesión.", true, conClave);
+      });
+    });
   }
 
   // Guest pages report a session that already exists: the return from Google lands on /login with the
@@ -235,16 +262,16 @@ function mount(el, inputs, on) {
     });
   }
 
-  // /nueva-clave opens its form only after the recovery link was exchanged in this page load (PASSWORD_RECOVERY,
-  // see authActions.ts); a used or expired link, a link opened in another browser, or no link at all is refused.
+  // /nueva-clave opens its form only after a recovery code or link was accepted in this page load (PASSWORD_RECOVERY,
+  // see authActions.ts). A link that was used, expired or opened in another browser is refused, with the reason.
   if (supa && inputs.mode === "nueva") {
     globalThis.__ddOnRecovery = function () { on.estado("listo"); };
-    var conCodigo = /[?&]code=/.test(location.search);
+    var conCodigo = /[?&]code=/.test(location.search), conError = /[?&#]error=/.test(location.search + location.hash);
     supa.auth.getSession().then(function (g) {
       var s = g.data && g.data.session;
       if (globalThis.__ddRecovery && s) return on.estado("listo");
       // The exchange announces itself just after the session is stored: give a fresh link a moment.
-      setTimeout(function () { if (!globalThis.__ddRecovery) on.estado("invalido"); }, conCodigo ? 3000 : 0);
+      setTimeout(function () { if (!globalThis.__ddRecovery) on.estado(conCodigo || conError ? "invalido" : "pedir"); }, conCodigo ? 3000 : 0);
     });
   }
 

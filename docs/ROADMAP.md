@@ -29,7 +29,7 @@ All of them are built and merged, except the production part of TASK-011 and TAS
 and 032 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
-- **TASK-003** — a sign-up with a real confirmation email: the tests simulate `auth.signUp`.
+- **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.
 - **TASK-004, 007, 008** — tested on staging: only that acceptance.
 - **TASK-005** — only that acceptance: a browser test now presses "No salió" too.
 - **TASK-006** — a real cédula and a real PPT: only Didit's sandbox has been used.
@@ -52,6 +52,4 @@ acceptance to be COMPLETED.
 
 ## Discovered / open product items
 
-- With email confirmation ON, a person fills in the sign-up data twice (→ TASK-003): `signUp` returns
-  no session, so `/completar-registro` asks for it again after the confirmation link.
 - Live-walk tracking link (differentiator vs gendalink) — candidate feature, not yet scheduled.

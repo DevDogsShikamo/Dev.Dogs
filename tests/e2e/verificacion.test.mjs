@@ -6,7 +6,7 @@
 // period, with a reminder bar that opens this page.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { admin, ids, seed, tempUser, DOC } from '../security/_actors.mjs'
+import { admin, aprobar, ids, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { sql } from '../security/_sql.mjs'
 import { startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
@@ -99,6 +99,24 @@ test('unverified: the chain ends on /verificar-documento; each step waits for it
     await button(page, 'Continuar sin rostro').click()
     await page.waitForURL('**/privacidad', { timeout: 30_000, waitUntil: 'commit' })
     assert.deepEqual(bodies, [{ facial: true }, { facial: false }])
+    await page.close()
+  } finally {
+    await u.drop()
+  }
+})
+
+test('back from Didit after a long while: the page re-reads the result by itself, without a click', async () => {
+  const u = await walker()
+  try {
+    estado(u.id, 'en_proceso')
+    const page = await login(u)
+    await page.waitForURL('**/verificar-documento', { timeout: 60_000 })
+    await page.getByRole('heading', { name: 'Estamos revisando' }).waitFor({ timeout: 30_000 })
+    // The app stays open behind Didit: its 3 minutes of re-reading are over when the person comes back.
+    await page.evaluate(() => { for (let i = 0; i < 99999; i++) clearInterval(i) })
+    aprobar(u.id)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await page.waitForURL('**/app', { timeout: 30_000 })
     await page.close()
   } finally {
     await u.drop()

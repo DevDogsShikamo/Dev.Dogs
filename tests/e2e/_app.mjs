@@ -116,6 +116,23 @@ export async function autoconfirmSignup(page) {
   })
 }
 
+// With email confirmation ON (staging, and production once it opens): the user is created unconfirmed, no session comes
+// back and no mail goes out. Returns how many times each of the two mails was asked for.
+export async function signupByCode(page) {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' }
+  const pedidos = { signup: 0, resend: 0 }
+  await page.route(/\/auth\/v1\/(signup|resend)/, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    const { email, password, data } = route.request().postDataJSON()
+    if (route.request().url().includes('/resend')) { pedidos.resend++; return route.fulfill({ status: 200, headers: cors, json: {} }) }
+    pedidos.signup++
+    const link = await admin().auth.admin.generateLink({ type: 'signup', email, password, options: { data } })
+    if (link.error) return route.fulfill({ status: 422, headers: cors, json: { msg: link.error.message } })
+    return route.fulfill({ status: 200, headers: cors, json: link.data.user })
+  })
+  return pedidos
+}
+
 // Consent: one line opens the policy in a modal, and its "Acepto" unlocks only once the document is
 // scrolled to the end. acceptPolicy returns the version the modal showed.
 export const consentLine = (page) => page.getByRole('button', { name: /(Leer y aceptar|Aceptaste) los Términos y la Política de tratamiento de datos/ })
@@ -175,10 +192,11 @@ export async function acceptConditions(page) {
 
 // The step-up dialog (src/lib/confirmar.ts) is open: type the one-time code the admin API issues for `email`
 // (the mail is stubbed in newPage) and confirm; the refused action then runs again on its own.
-export async function confirmByCode(page, email) {
+// `link` says which mail it was: the step-up code by default, or { type: 'signup', password } / { type: 'recovery' }.
+export async function confirmByCode(page, email, link = { type: 'magiclink' }) {
   const dialog = page.getByRole('dialog', { name: 'Confirma que eres tú' })
   await dialog.waitFor({ timeout: 30_000 })
-  const { data, error } = await admin().auth.admin.generateLink({ type: 'magiclink', email })
+  const { data, error } = await admin().auth.admin.generateLink({ ...link, email })
   if (error) throw new Error(`code for ${email}: ${error.message}`)
   await dialog.getByPlaceholder('Código del correo').fill(data.properties.email_otp)
   await dialog.getByRole('button', { name: 'Confirmar' }).click()
