@@ -4,7 +4,7 @@
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,16 +15,20 @@ const EXE = process.env.DEVDOGS_EXE || join(RAIZ, 'src-tauri/target/release/devd
 const VENTANAS = join(RAIZ, 'tests/windows/ventanas.ps1')
 const datos = mkdtempSync(join(tmpdir(), 'devdogs-'))
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
-let proceso, puerto = 9400 + (process.pid % 500)
+const PUERTO = join(datos, 'EBWebView/DevToolsActivePort') // WebView2 picks a free port and writes it here
+let proceso
 
 async function hasta(f, que, ms = 30_000) {
   for (const fin = Date.now() + ms; Date.now() < fin; await espera(250)) { const r = await f(); if (r) return r }
   throw new Error('timed out: ' + que)
 }
 async function abrir() {
-  proceso = spawn(EXE, { env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${++puerto}` } })
-  const navegador = await hasta(() => chromium.connectOverCDP(`http://127.0.0.1:${puerto}`).catch(() => null), 'the program did not open its page')
-    .catch((e) => { throw new Error(`${e.message}; exit ${proceso.exitCode}, windows ${JSON.stringify(ventanas())}`) })
+  rmSync(PUERTO, { force: true })
+  proceso = spawn(EXE, { env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0' } })
+  let fallo = 'no port yet'
+  const conectar = async () => chromium.connectOverCDP(`http://127.0.0.1:${readFileSync(PUERTO, 'utf8').split('\n')[0].trim()}`).catch((e) => { fallo = e.message; return null })
+  const navegador = await hasta(() => existsSync(PUERTO) && conectar(), 'the program did not open its page')
+    .catch((e) => { throw new Error(`${e.message}: ${fallo}; exit ${proceso.exitCode}, windows ${JSON.stringify(ventanas())}`) })
   return hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/')), 'our page')
 }
 async function cerrar() {
