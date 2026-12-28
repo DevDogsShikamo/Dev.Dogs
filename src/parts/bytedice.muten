@@ -1,0 +1,10 @@
+# Byte and what he says: the heading of the pages without a portal (sign in, sign up, join, conditions...).
+part ByteDice(titulo: text, detalle: text) {
+  Stack class("by") {
+    Custom ByteCara
+    Stack class("by-globo") {
+      Title "{$titulo}" h1 class("by-t")
+      Text "{$detalle}" class("by-p")
+    }
+  }
+}

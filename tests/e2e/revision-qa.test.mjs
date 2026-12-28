@@ -134,10 +134,10 @@ test('QA-5: upcoming walks are in time order and a finished walk is not upcoming
     walk(d, day(0), '00:01', { estado: 'finalizado' }),
   ])
   const page = await loginAs('CLIENT')
-  const items = page.locator('.dd-cli-paseo').filter({ hasText: 'QA perro orden' })
+  const items = page.locator('.dd-nodo').filter({ hasText: 'QA perro orden' }) // the path of the home
   assert.ok(await until(async () => (await items.count()) >= 2), 'the upcoming walks did not load')
-  const metas = await items.locator('.meta').allTextContents()
-  assert.deepEqual(metas.map((m) => m.trim()), [`QA perro orden · ${day(1)} 08:00`, `QA perro orden · ${day(1)} 15:30`])
+  const horas = await items.locator('.dd-nodo-h').allTextContents()
+  assert.deepEqual(horas.map((h) => h.trim().split(' ').pop()), ['08:00', '15:30'])
   await page.close()
 })
 

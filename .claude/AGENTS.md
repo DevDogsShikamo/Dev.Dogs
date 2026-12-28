@@ -39,7 +39,10 @@ Web, Android and the desktop app load the same `dist/`: change `src/`, never `an
 4. A function goes to every role the database allows, in both portals: share a part, and keep the table of
    `docs/sdd/TASK-036.md`. `{…}` is not filled inside `aria()` nor in the arguments of an action: `"Editar " + p.nombre`.
 
-Rules and reasons: `docs/sdd/TASK-034.md` and `docs/sdd/TASK-035.md`.
+5. The look (`docs/sdd/TASK-038.md`): white ground, 0.125rem lines, Nunito, colour icons `fluent-emoji-flat:*` (line icons `lucide:*` only
+   for actions inside a button), sentence case. Home = numbers, Byte, banner, path; a page without a portal = `ByteDice` + `gbar`.
+
+Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-038.md`.
 
 ## File map
 ```

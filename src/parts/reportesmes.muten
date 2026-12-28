@@ -8,16 +8,16 @@ part ReportesMes(onCobrar: action) {
       each reportes.meses as m { Button "{m.label}" -> reportes.mesSet(m.mes) class("dd-gchip") class("on" when reportes.repMes == m.mes) }
     }
     Stack class("dd-emp-kpis") {
-      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:wallet"        Span "{cop(reportes.mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
-      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:circle-check"  Span "{cop(reportes.mesCobrado)}" class("v")    Span "Cobrado" class("l") }
-      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:clock"         Span "{cop(reportes.mesPendiente)}" class("v")  Span "Pendiente" class("l") }
+      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "fluent-emoji-flat:money-bag"        Span "{cop(reportes.mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
+      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "fluent-emoji-flat:check-mark-button"  Span "{cop(reportes.mesCobrado)}" class("v")    Span "Cobrado" class("l") }
+      Stack class("dd-emp-kpi dd-rep-kpi") { Icon "fluent-emoji-flat:alarm-clock"         Span "{cop(reportes.mesPendiente)}" class("v")  Span "Pendiente" class("l") }
     }
     Span "Por servicio" class("dd-emp-lbl")
     when reportes.mesServ.length == 0 { Text "Sin servicios realizados en este mes." class("dd-cli-empty") }
     Stack class("dd-cat-list") {
       each reportes.mesServ as ms {
         Stack class("dd-cat-item") {
-          Stack class("dd-sv-ic") { Icon "lucide:tag" }
+          Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:label" }
           Stack class("dd-cat-info") {
             Stack class("nmline") { Span "{ms.servicio}" class("nm") }
             Span "Cobrado {cop(ms.cobrado)} · pendiente {cop(ms.pendiente)}" class("meta")
@@ -40,7 +40,7 @@ part ReportesMes(onCobrar: action) {
     Stack class("dd-cat-list") {
       each empresa.pendientes as pe {
         Stack class("dd-cat-item") {
-          Stack class("dd-sv-ic") { Icon "lucide:wallet" }
+          Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:money-bag" }
           Stack class("dd-cat-info") {
             Stack class("nmline") { Span "{pe.perro}" class("nm")  Span "{pe.servicio}" class("cd") }
             Span "{pe.fecha} · {cop(pe.monto)}" class("meta")

@@ -1,0 +1,6 @@
+# The drawing on a stop of the path: done, on the way or still to come.
+part NodoCara(estado: text) {
+  when $estado == "finalizado" { Icon "lucide:check" class("hecho") }
+  when $estado == "en_curso" { Icon "lucide:footprints" }
+  when $estado != "finalizado" and $estado != "en_curso" { Icon "lucide:paw-print" }
+}

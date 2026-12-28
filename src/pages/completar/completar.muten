@@ -47,126 +47,109 @@ effect { ajustarCampos(opcion, false) }
 
 Page class("glogin") {
 
-  Stack class("glogin-photo") {
-    Stack class("glogin-back") {
-      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
+  Stack class("gtop") { Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm") }
+
+  Stack class("gform-body") {
+    ByteDice(titulo: "Completar registro", detalle: "Cuéntanos cómo vas a usar DevDogs y crearemos tu perfil.")
+    when auth.baja {
+      Text "Ya no perteneces a ningún negocio. Para volver, pide una nueva invitación con tu correo o crea tu propio negocio." class("gerror")
     }
-    Stack class("glogin-photo-in") {
-      Title "Ya casi terminas." h1 class("glogin-h")
-      Text "Cuéntanos cómo vas a usar DevDogs y crearemos tu perfil." class("glogin-sub")
+
+    Stack class("su-roles") {
+      Button -> pick("EMPRESA") class("su-role") class("su-role-on" when opcion == "EMPRESA") {
+        Stack class("su-role-ic") { Icon "fluent-emoji-flat:office-building" }
+        Span "Tengo un negocio" class("su-role-name")
+      }
+      Button -> pick("PASEADOR") class("su-role") class("su-role-on" when opcion == "PASEADOR") {
+        Stack class("su-role-ic") { Icon "fluent-emoji-flat:guide-dog" }
+        Span "Soy paseador independiente" class("su-role-name")
+      }
+      Button -> pick("CODIGO") class("su-role") class("su-role-on" when opcion == "CODIGO") {
+        Stack class("su-role-ic") { Icon "fluent-emoji-flat:ticket" }
+        Span "Tengo un código de invitación" class("su-role-name")
+      }
     }
-  }
 
-  Stack class("glogin-form") {
-    Stack class("gform-body") {
-      Title "Completar registro" h2 class("pv-h1")
-      when auth.baja {
-        Text "Ya no perteneces a ningún negocio. Para volver, pide una nueva invitación con tu correo o crea tu propio negocio." class("gerror")
-      }
+    # A dog owner joins only through an invitation of their business, never by creating one.
+    when opcion != "CODIGO" {
+      Text "¿Eres dueño de un perro? DevDogs es la herramienta que usa tu negocio de cuidado de perros: pídele que te invite con un código o un link de invitación." class("muted t-sm")
+    }
 
-      Stack class("su-roles") {
-        Button -> pick("EMPRESA") class("su-role") class("su-role-on" when opcion == "EMPRESA") {
-          Stack class("su-role-ic") { Icon "lucide:building-2" }
-          Span "Tengo un negocio" class("su-role-name")
-        }
-        Button -> pick("PASEADOR") class("su-role") class("su-role-on" when opcion == "PASEADOR") {
-          Stack class("su-role-ic") { Icon "lucide:footprints" }
-          Span "Soy paseador independiente" class("su-role-name")
-        }
-        Button -> pick("CODIGO") class("su-role") class("su-role-on" when opcion == "CODIGO") {
-          Stack class("su-role-ic") { Icon "lucide:ticket" }
-          Span "Tengo un código de invitación" class("su-role-name")
-        }
-      }
-
-      # A dog owner joins only through an invitation of their business, never by creating one.
-      when opcion != "CODIGO" {
-        Text "¿Eres dueño de un perro? DevDogs es la herramienta que usa tu negocio de cuidado de perros: pídele que te invite con un código o un link de invitación." class("muted t-sm")
-      }
-
-      when opcion != "" {
-        Stack class("su-fields") {
-          Stack class("gfield") {
-            Stack class("gfield-ic") { Icon "lucide:user" }
-            Stack class("gfield-body") {
-              Text "Tu nombre" class("gfield-label")
-              SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
-            }
-          }
-          when opcion == "EMPRESA" {
-            Stack class("gfield") {
-              Stack class("gfield-ic") { Icon "lucide:store" }
-              Stack class("gfield-body") {
-                Text "Nombre del negocio" class("gfield-label")
-                SearchField bind(negocio) "DevDogs Poblado" class("gfield-input") aria(label: "Nombre del negocio")
-              }
-            }
-          }
-          when opcion != "CODIGO" {
-            Stack class("gfield") class("gfield-err" when not phoneOk) {
-              Stack class("gfield-ic") { Icon "lucide:phone" }
-              Stack class("gfield-body") {
-                Text "Tu teléfono (opcional)" class("gfield-label")
-                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Tu teléfono (opcional)")
-              }
-              when not phoneOk { Text "Nº inválido" class("gfield-hint") }
-            }
-          }
-          when opcion == "CODIGO" {
-            Stack class("gfield") {
-              Stack class("gfield-ic") { Icon "lucide:ticket" }
-              Stack class("gfield-body") {
-                Text "Código de invitación" class("gfield-label")
-                SearchField bind(codigo) "XXXXXXX-XXXXXXX" class("gfield-input") aria(label: "Código de invitación")
-              }
-            }
-          }
-          when opcion == "CODIGO" {
-            Text "La invitación debe ser para el mismo correo con el que iniciaste sesión." class("muted t-sm")
-          }
-        }
-      }
-
-      Stack class("su-fields su-doc") {
+    when opcion != "" {
+      Stack class("su-fields") {
         Stack class("gfield") {
-          Stack class("gfield-ic") { Icon "lucide:id-card" }
           Stack class("gfield-body") {
-            Text "Tipo de documento" class("gfield-label")
-            Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+            Text "Tu nombre" class("gfield-label")
+            SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
           }
         }
-        Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {
-          Stack class("gfield-ic") { Icon "lucide:hash" }
-          Stack class("gfield-body") {
-            Text "Número de documento" class("gfield-label")
-            SearchField bind(docNumero) "1012345678" class("gfield-input") aria(label: "Número de documento")
+        when opcion == "EMPRESA" {
+          Stack class("gfield") {
+            Stack class("gfield-body") {
+              Text "Nombre del negocio" class("gfield-label")
+              SearchField bind(negocio) "DevDogs Poblado" class("gfield-input") aria(label: "Nombre del negocio")
+            }
           }
-          when docNumero.length > 0 and not docOk { Text "Documento inválido" class("gfield-hint") }
         }
-      }
-      Stack class("gconsent") {
-        Button -> toggleDoc class("gconsent-line") class("gconsent-ok" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
-          when autorizaDoc { Icon "lucide:square-check" }
-          when not autorizaDoc { Icon "lucide:square" }
-          Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
+        when opcion != "CODIGO" {
+          Stack class("gfield") class("gfield-err" when not phoneOk) {
+            Stack class("gfield-body") {
+              Text "Tu teléfono (opcional)" class("gfield-label")
+              SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Tu teléfono (opcional)")
+            }
+            when not phoneOk { Text "Nº inválido" class("gfield-hint") }
+          }
         }
-      }
-      Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
-
-      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-
-      Stack class("gsignup") {
-        Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+        when opcion == "CODIGO" {
+          Stack class("gfield") {
+            Stack class("gfield-body") {
+              Text "Código de invitación" class("gfield-label")
+              SearchField bind(codigo) "XXXXXXX-XXXXXXX" class("gfield-input") aria(label: "Código de invitación")
+            }
+          }
+        }
+        when opcion == "CODIGO" {
+          Text "La invitación debe ser para el mismo correo con el que iniciaste sesión." class("muted t-sm")
+        }
       }
     }
 
-    Stack class("gbar") {
-      Button -> enviar class("gbar-cta") disabled when not valido {
-        Span "Completar registro"
-        Icon "lucide:arrow-right"
+    Stack class("su-fields su-doc") {
+      Stack class("gfield") {
+        Stack class("gfield-body") {
+          Text "Tipo de documento" class("gfield-label")
+          Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+        }
+      }
+      Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {
+        Stack class("gfield-body") {
+          Text "Número de documento" class("gfield-label")
+          SearchField bind(docNumero) "1012345678" class("gfield-input") aria(label: "Número de documento")
+        }
+        when docNumero.length > 0 and not docOk { Text "Documento inválido" class("gfield-hint") }
       }
     }
+    Stack class("gconsent") {
+      Button -> toggleDoc class("gconsent-line") class("gconsent-ok" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
+        when autorizaDoc { Icon "lucide:square-check" }
+        when not autorizaDoc { Icon "lucide:square" }
+        Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
+      }
+    }
+    Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
 
-    Custom SupaAuthForm inputs(mode: "completar", rol: @opcion, nombre: @nombre, telefono: @telefono, negocioNombre: @negocio, codigo: @codigo, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+    when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+
+    Stack class("gsignup") {
+      Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+    }
   }
+
+  Stack class("gbar") {
+    Button -> enviar class("gbar-cta") disabled when not valido {
+      Span "Completar registro"
+    }
+  }
+
+  Custom SupaAuthForm inputs(mode: "completar", rol: @opcion, nombre: @nombre, telefono: @telefono, negocioNombre: @negocio, codigo: @codigo, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
 }

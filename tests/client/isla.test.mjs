@@ -1,7 +1,7 @@
 // Byte's island (src/lib/isla.js): which outing it speaks of and what it says at a given minute.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { islaVista, salidasPaseador } from '../../src/lib/isla.js'
+import { diaCorto, islaVista, salidasPaseador } from '../../src/lib/isla.js'
 
 process.env.TZ = 'Asia/Tokyo' // the times are Colombian whatever the device says
 const en = (dia, hora) => Date.parse(`${dia}T${hora.length === 5 ? hora + ':00' : hora}-05:00`)
@@ -179,4 +179,12 @@ test('nothing is read while nobody looks, and the outings of yesterday say nothi
   document.dispatchEvent(new Event('visibilitychange'))
   assert.equal(p.lecturas, 1, 'it reads as soon as it is looked at')
   assert.equal(p.linea(), '')
+})
+
+test('diaCorto: today, tomorrow and the short date of any other day, by the clock of Bogotá', () => {
+  const ahora = Date.parse('2026-12-31T23:30:00-05:00') // already January in UTC
+  assert.equal(diaCorto('2026-12-31', ahora), 'Hoy')
+  assert.equal(diaCorto('2027-01-01', ahora), 'Mañana')
+  assert.equal(diaCorto('2027-01-04', ahora), 'Lun 4 ene')
+  assert.equal(diaCorto('2026-12-30', ahora), 'Mié 30 dic')
 })

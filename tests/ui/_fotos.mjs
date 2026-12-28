@@ -38,7 +38,7 @@ export async function abrir() {
   }
   const quieta = async (page) => {
     await page.addStyleTag({ content: QUIETO })
-    await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
+    await page.evaluate(async () => { if (document.querySelector('byte-buddy')) await customElements.whenDefined('byte-buddy'); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
   }
   return {
     url,

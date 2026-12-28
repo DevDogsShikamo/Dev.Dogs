@@ -30,7 +30,7 @@
  *     Es solo información general: el botón "Abrir DevDogs" avisa "byte-abrir-app" para abrir la app completa.
  *   Antes de cambiar emite el evento "byte-isla" (detail.abierta); con preventDefault() se cancela.
  *   toggle="off" desactiva el toque si la app quiere controlarlo ella misma.
- * quieto (isla y ventana): mira al frente y solo parpadea. Es para tenerlo siempre a la vista: la animación continua
+ * quieto (completo, isla y ventana): mira al frente y solo parpadea. Es para tenerlo siempre a la vista: la animación continua
  *   gasta batería. Si el equipo pide menos movimiento, tampoco parpadea.
  *
  * El modo se puede cambiar en vivo: el.setAttribute('mode', 'ventana').
@@ -611,9 +611,10 @@
   var gD = root.getElementById('dome'), gL = root.getElementById('domeLow');
   var Lb = root.getElementById('eyeLb'), Rb = root.getElementById('eyeRb');
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var p = null, last = -1e9, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 }, nextGaze = 0, nextBlink = 2.5, blinkAt = -9;
+  var quieto = root.host.hasAttribute('quieto'), espera = 0;
+  var p = null, last = -1e9, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 }, nextGaze = quieto ? Infinity : 0, nextBlink = 2.5, blinkAt = -9;
   var onMove = function (e) { p = e; last = performance.now() / 1000; };
-  window.addEventListener('pointermove', onMove, { passive: true });
+  if (!quieto) window.addEventListener('pointermove', onMove, { passive: true });
   var raf = 0, alive = true;
   function frame(ms) {
     var t = ms / 1000, tx, ty, dt = Math.min(0.05, Math.max(0, t - (frame.lt || t))); frame.lt = t;
@@ -650,12 +651,15 @@
     var bp = (t - blinkAt) / .18, s = bp >= 0 && bp < 1 ? Math.max(.08, Math.abs(1 - bp * 2)) : 1;
     Lb.setAttribute('transform', 'rotate(-12 299 410) translate(316 497) scale(1 ' + s.toFixed(3) + ') translate(-316 -497)');
     Rb.setAttribute('transform', 'rotate(12 455 410) translate(471 498) scale(1 ' + s.toFixed(3) + ') translate(-471 -498)');
-    var br = reduced ? 1 : 1 + Math.sin(t * 1.3) * 0.025;
+    var br = reduced || quieto ? 1 : 1 + Math.sin(t * 1.3) * 0.025;
     glow.setAttribute('transform', 'translate(373 410) scale(' + br.toFixed(4) + ') translate(-373 -410)');
-    if (alive) raf = requestAnimationFrame(frame);
+    if (!alive || (quieto && reduced)) return;
+    // quieto: entre un parpadeo y otro no se pide ningún cuadro
+    if (!quieto || (bp >= 0 && bp < 1)) raf = requestAnimationFrame(frame);
+    else espera = setTimeout(function () { raf = requestAnimationFrame(frame); }, (nextBlink - t) * 1000);
   }
   raf = requestAnimationFrame(frame);
-  return function stop() { alive = false; cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); };
+  return function stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(espera); window.removeEventListener('pointermove', onMove); };
   }
   function startVentana(root, opts) {
   // opciones (la isla cerrada usa las suyas): zona donde sigue el puntero ('all' = toda la pantalla),

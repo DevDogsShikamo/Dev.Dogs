@@ -32,6 +32,14 @@ function diaDe(fecha, inicio, ahora) {
   return "el " + new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "long" }).format(inicio).replace(",", "");
 }
 
+// The day of an outing in a short label: "Hoy", "Mañana", "Lun 4 ene".
+export function diaCorto(fecha, ahora = Date.now()) {
+  const t = new Date(fecha + "T12:00:00-05:00");
+  const s = [0, 1440].some((m) => fecha === fechaCo(ahora + m * MIN)) ? diaDe(fecha, t, ahora)
+    : new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "numeric", month: "short" }).format(t).replace(/,|\.| de/g, "");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 // A name is typed by a user: cut, so that the countdown never leaves the island.
 function corto(nombre) {
   const letras = [...nombre.trim()];
@@ -116,10 +124,10 @@ function tic() {
   }
 }
 
-function armar(raiz) {
+function armar(raiz, cara) {
   const d = raiz.ownerDocument;
   raiz.classList.add("dd-isla");
-  raiz.innerHTML = '<byte-buddy mode="isla" toggle="off" quieto></byte-buddy><p></p><p role="status" class="dd-isla-voz"></p>';
+  raiz.innerHTML = '<byte-buddy ' + cara + ' quieto></byte-buddy><p></p><p role="status" class="dd-isla-voz"></p>';
   // Custom elements are registered per window, so the floating one loads the script again.
   if (d.defaultView.customElements.get("byte-buddy") || d.querySelector(`script[src="${BYTE}"]`)) return;
   const s = d.createElement("script");
@@ -128,7 +136,7 @@ function armar(raiz) {
 }
 
 function montar(el) {
-  armar(el);
+  armar(el, "sin-fondo");
   pagina = el;
   if (!leidoEn) pedidoEn = Date.now(); // the first read of the page is on its way
   if (!reloj) {
@@ -156,7 +164,7 @@ export function islaFijar() {
     document.querySelectorAll('link[rel="stylesheet"], style').forEach((n) => d.head.append(n.cloneNode(true)));
     d.body.className = "dd-app dd-isla-ventana";
     d.body.append(raiz);
-    armar(raiz);
+    armar(raiz, 'mode="isla" toggle="off"');
     ventana = raiz;
     w.addEventListener("pagehide", () => { if (ventana === raiz) ventana = null; });
     // Its own clock: those of the page slow down when its tab is in the background, which is when this window helps.
