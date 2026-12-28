@@ -13,7 +13,8 @@ import { chromium } from 'playwright'
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const EXE = process.env.DEVDOGS_EXE || join(RAIZ, 'src-tauri/target/release/devdogs.exe')
 const VENTANAS = join(RAIZ, 'tests/windows/ventanas.ps1')
-const datos = process.env.WEBVIEW2_USER_DATA_FOLDER || mkdtempSync(join(tmpdir(), 'devdogs-'))
+const suya = process.env.WEBVIEW2_USER_DATA_FOLDER // given by whoever runs it: never deleted here
+const datos = suya || mkdtempSync(join(tmpdir(), 'devdogs-'))
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 const PUERTO = join(datos, 'EBWebView/DevToolsActivePort') // WebView2 picks a free port and writes it here
 let proceso
@@ -35,7 +36,7 @@ async function cerrar() {
   if (proceso.exitCode === null) { proceso.kill(); await hasta(() => proceso.exitCode !== null || proceso.signalCode, 'closing') }
   await espera(1500) // WebView2 lets go of its folder
 }
-after(async () => { if (proceso) await cerrar(); rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
+after(async () => { if (proceso) await cerrar(); if (!suya) rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
 
 // The windows of our process, as Windows sees them: [{ titulo, encima, ancho, alto }].
 const ventanas = (cierra = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...cierra], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo)
