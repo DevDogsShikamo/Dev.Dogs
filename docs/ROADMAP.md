@@ -52,7 +52,7 @@ acceptance to be COMPLETED.
 ## Current focus
 
 1. The apps ([TASK-032](sdd/TASK-032.md)): the owner's main focus since 2026-12-26. Android first, with Byte's widget on the home
-   screen ([TASK-033](sdd/TASK-033.md)), then Windows ([TASK-037](sdd/TASK-037.md)).
+   screen ([TASK-033](sdd/TASK-033.md)), then Windows ([TASK-037](sdd/TASK-037.md)). Their look: [TASK-038](sdd/TASK-038.md).
 2. The human's part of the opening: company data and lawyer, domain, accounts.
 3. Then the opening day, in the order of [produccion.md](produccion.md).
 

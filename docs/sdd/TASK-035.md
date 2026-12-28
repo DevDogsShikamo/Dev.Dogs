@@ -26,4 +26,4 @@ section the sidebar offers, with the same role conditions.
 
 ## 4. Outside
 - Labels stay in sentence case: Duolingo's capitals make long Spanish labels hard to read.
-- The verification page keeps its black and white (owner's design, SDD-6); it only takes the shape.
+- The verification page kept its black and white (owner's design, SDD-6) until [TASK-038](TASK-038.md) gave it the app's colours.
