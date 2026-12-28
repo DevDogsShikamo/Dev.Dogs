@@ -122,6 +122,9 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
   })
 
   await t.test('WN-4: closing the app closes Byte, and nothing goes on running', async () => {
+    await cerrar() // the sign-out may still be loading the page again
+    page = await abrir()
+    await page.getByPlaceholder('tu@correo.com').waitFor()
     await fijar(page)
     await hasta(byte, 'the window of Byte')
     ventanas(['-Cierra', 'DevDogs Pruebas'])
