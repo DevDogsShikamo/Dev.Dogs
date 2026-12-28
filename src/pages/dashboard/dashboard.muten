@@ -385,6 +385,8 @@ Stack class("dd-app") {
   when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer) }
   # Toast de avisos (errores de escritura optimista).
   Custom Toast
+  # Byte's widget (phone app): the section one of its buttons asks for.
+  Custom IrBridge inputs(destinos: "agenda gruposadmin invitar") on(ir: go)
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)

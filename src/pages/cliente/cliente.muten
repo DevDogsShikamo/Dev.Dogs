@@ -7,6 +7,7 @@ use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 use islaPuede, islaFijar from "~/lib/isla.js"
+use whatsappAbrir from "~/lib/whatsapp.js"
 
 # Alta de perro propio del cliente (queda como dueño principal vía RPC crear_mi_perro) y edición de uno suyo
 # (principal o co-dueño, RPC mi_perro_actualizar): los mismos campos.
@@ -140,6 +141,7 @@ action perroBorrarPedir mutates perroBorrar { perroBorrar.set(pedit) }
 action perroBorrarNo mutates perroBorrar { perroBorrar.set("") }
 action perroBorrarSi mutates perroBorrar, pform { miPerroEliminar(perroBorrar)  perroBorrar.set("")  pform.set(false) }
 action fijarIsla { islaFijar() }
+action escribirA(tel: text) { whatsappAbrir(tel) }
 # Logout: limpia el cache del cliente (dispositivo compartido) y cierra sesión.
 action salir { cliente.limpiar()  incidentes.limpiar()  auth.logout() }
 # Leave the business (confirmed in the page): the client loses its access and its links to the dogs; the session ends.
@@ -172,6 +174,8 @@ Stack class("dd-app") {
   Custom PoliticaBridge on(secciones: polSecs, meta: polMeta)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
   Custom Toast
+  # Byte's widget (phone app): the section one of its buttons asks for.
+  Custom IrBridge inputs(destinos: "reservar perfil") on(ir: go)
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
@@ -643,7 +647,7 @@ Stack class("dd-app") {
             }
           }
           # Ley 1480 art. 50 and 53: who provides the service, as the business recorded it.
-          Stack class("dd-rs") {
+          Stack class("dd-rs") id("dd-contacto") {
             Span "Quién te presta el servicio" class("dd-emp-lbl")
             each cliente.identidad as n {
               Stack class("dd-perro-facts") {
@@ -661,6 +665,7 @@ Stack class("dd-app") {
                 Stack class("dd-perro-fact") { Span "Teléfono" class("k")  Span "{n.telefono}" class("v") }
                 Stack class("dd-perro-fact") { Span "Correo" class("k")  Span "{n.correo}" class("v") }
               }
+              Button -> escribirA(n.telefono) class("dd-cat-add") { Icon "lucide:message-circle"  Span "Escribir por WhatsApp" }
             }
             when cliente.identidad.length == 0 { Text "Tu negocio aún no registró sus datos legales." class("dd-rel-hint") }
           }

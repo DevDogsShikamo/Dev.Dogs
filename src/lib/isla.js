@@ -137,11 +137,13 @@ function montar(el) {
 }
 if (typeof window !== "undefined") globalThis.__ddIsla = montar; // ByteIsla.js cannot import
 
-// Computers with Chrome, Edge or a recent Firefox. Phones and Safari do not have it: no button there.
-export function islaPuede() { return "documentPictureInPicture" in globalThis; }
+// Computers with Chrome, Edge or a recent Firefox, and the phone app, which has a widget instead of a window. The browsers
+// of phones and Safari have neither: no button there.
+export function islaPuede() { return "documentPictureInPicture" in globalThis || "Capacitor" in globalThis; }
 
 // "Mantener a la vista": needs the click that calls it. signOut (authActions.ts) closes the window.
 export function islaFijar() {
+  if ("Capacitor" in globalThis) { globalThis.__ddByteFijar(); return; } // telefono.ts
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   globalThis.documentPictureInPicture.requestWindow({ width: 23 * rem, height: 6 * rem }).then((w) => {
     const d = w.document, raiz = d.createElement("div");

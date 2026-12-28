@@ -67,7 +67,7 @@ test('the web never loads the code of the phone app', () => {
 test('the app does not register the service worker: its files are already on the phone', () => {
   const registros = (ventana) => {
     let n = 0
-    const w = { addEventListener: (t, f) => { if (t === 'load') f() }, ...ventana }
+    const w = { addEventListener: (t, f) => { if (t === 'load') f() }, location: { pathname: '/login' }, ...ventana }
     const navigator = { serviceWorker: { register: () => { n++; return Promise.resolve() } } }
     new Function('window', 'navigator', 'sessionStorage', 'localStorage', read('public/boot.js'))(w, navigator, { getItem: () => null }, {})
     return n

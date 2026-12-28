@@ -7,6 +7,7 @@ use copiarCodigo, copiarLink from "~/lib/share.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
+use whatsappAbrir from "~/lib/whatsapp.js"
 
 # Draft del servicio (alta/edición) — el Form de Muten necesita page-state.
 entity ServicioDraft {
@@ -129,6 +130,7 @@ state {
   renForm   = false : bool
 }
 action go(s: text) mutates section, conf { section.set(s)  conf.set("") }
+action escribirA(tel: text) { whatsappAbrir(tel) }
 # ---- Confirm before a destructive action: conf = what is being removed (servicio, perro, salida, miembro, co, inv),
 # confId = which one. The removal actions read confId. ----
 action pedir(k: text, id: text) mutates conf, confId { conf.set(k)  confId.set(id) }
@@ -321,6 +323,8 @@ Stack class("dd-app") {
   # Puente de datos del negocio (montado una vez).
   Custom PoliticaBridge on(secciones: polCargar, meta: polMeta)
   Custom Toast
+  # Byte's widget (phone app): the section one of its buttons asks for.
+  Custom IrBridge inputs(destinos: "salidas clientes paseadores") on(ir: go)
   Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
   Custom PlanesBridge on(planes: planes.setPlanes)
@@ -467,6 +471,7 @@ Stack class("dd-app") {
                     when auth.isGestion { Span "{p.paseosHoy} {plural(p.paseosHoy, "paseo", "paseos")} hoy" class("meta") }
                     when p.telefono { Span "{p.telefono}" class("obs") }
                   }
+                  when p.telefono { Button -> escribirA(p.telefono) class("dd-cat-icon") aria(label: "Escribir por WhatsApp a {p.nombre}") { Icon "lucide:message-circle" } }
                   when auth.isOwner {
                     Stack class("acts") {
                       Button -> salAbrir(p.id, p.nombre, p.salario) class("dd-cat-icon") aria(label: "Editar salario de {p.nombre}") { Icon "lucide:pencil" }
@@ -513,6 +518,7 @@ Stack class("dd-app") {
                     Stack class("nmline") { Span "{c.nombre}" class("nm") }
                     when c.telefono { Span "{c.telefono}" class("meta") }
                   }
+                  when c.telefono { Button -> escribirA(c.telefono) class("dd-cat-icon") aria(label: "Escribir por WhatsApp a {c.nombre}") { Icon "lucide:message-circle" } }
                   when auth.isOwner {
                     Stack class("acts") { Button -> bajaPedir(c.id) class("dd-cat-icon dd-danger") aria(label: "Dar de baja") { Icon "lucide:user-x" } }
                   }

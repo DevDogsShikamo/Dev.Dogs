@@ -17,6 +17,9 @@ if ("serviceWorker" in navigator && !window.Capacitor) {
   });
 }
 
+// The phone app opens in the portal, or in the login: the public page is for whoever does not have it yet.
+if (window.Capacitor && window.location.pathname === "/") window.history.replaceState(null, "", "/app");
+
 // Finishes a purge started by authActions.ts: the previous page rewrites its in-memory state to
 // localStorage while unloading, so the keys are removed again before the app boots.
 try {
