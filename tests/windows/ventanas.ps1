@@ -1,5 +1,5 @@
-# The visible windows of one program, as JSON, for app.test.mjs.
-param([uint32]$Id)
+# The visible windows of one program, as JSON, for app.test.mjs. -Cierra <title> closes one first, like its X.
+param([uint32]$Id, [string]$Cierra)
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public class Ventanas {
@@ -11,12 +11,14 @@ public class Ventanas {
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Caja c);
-  public static List<object> De(uint id) {
+  [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr a, IntPtr b);
+  public static List<object> De(uint id, string cierra) {
     var o = new List<object>();
     EnumWindows((h, l) => {
       uint p; GetWindowThreadProcessId(h, out p);
       if (p != id || !IsWindowVisible(h)) return true;
       var t = new StringBuilder(200); GetWindowText(h, t, 200); Caja c; GetWindowRect(h, out c);
+      if (cierra != "" && t.ToString() == cierra) PostMessage(h, 16, IntPtr.Zero, IntPtr.Zero);
       o.Add(new { titulo = t.ToString(), encima = (GetWindowLong(h, -20) & 8) != 0, ancho = c.D - c.I, alto = c.B - c.A });
       return true;
     }, IntPtr.Zero);
@@ -24,4 +26,4 @@ public class Ventanas {
   }
 }
 "@
-ConvertTo-Json -Compress -InputObject @([Ventanas]::De($Id))
+ConvertTo-Json -Compress -InputObject @([Ventanas]::De($Id, $Cierra))

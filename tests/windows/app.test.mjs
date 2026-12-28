@@ -38,7 +38,7 @@ async function cerrar() {
 after(async () => { if (proceso) await cerrar(); rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
 
 // The windows of our process, as Windows sees them: [{ titulo, encima, ancho, alto }].
-const ventanas = () => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid)], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo)
+const ventanas = (cierra = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...cierra], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo)
 const byte = () => ventanas().find((v) => v.titulo === 'Byte')
 // A click of the person: the browser asks for one before it opens a floating window.
 const fijar = async (page) => {
@@ -118,5 +118,13 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await page.getByRole('button', { name: /Cerrar sesión/ }).filter({ visible: true }).first().click()
     await hasta(() => !byte(), 'Byte leaves with the session')
     await page.waitForURL('https://tauri.localhost/login', { timeout: 30_000 })
+  })
+
+  await t.test('WN-4: closing the app closes Byte, and nothing goes on running', async () => {
+    await fijar(page)
+    await hasta(byte, 'the window of Byte')
+    ventanas(['-Cierra', 'DevDogs Pruebas'])
+    await hasta(() => proceso.exitCode !== null, 'the program ends')
+    assert.equal(proceso.exitCode, 0)
   })
 })

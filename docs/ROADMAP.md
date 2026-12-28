@@ -26,7 +26,7 @@
 | TASK-034 | One base for every UI: tokens, catalogue and approved pictures | TESTING | – | HIGH |
 | TASK-035 | Buttons and their layout, with Duolingo as the reference | TESTING | TASK-034 | HIGH |
 | TASK-036 | In the app each person does everything their permission allows | TESTING | TASK-030 | HIGH |
-| TASK-037 | The Windows app, built by GitHub, with Byte's window above the others | IMPLEMENTING | TASK-032 | HIGH |
+| TASK-037 | The Windows app, built by GitHub, with Byte's window above the others | TESTING | TASK-032 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 

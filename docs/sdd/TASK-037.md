@@ -1,7 +1,7 @@
 # TASK-037 — The Windows app, built by GitHub
 
 ## 1. Metadata
-- Task ID: TASK-037 · Status: IMPLEMENTING · Priority: HIGH · Branch: feat/widget-byte
+- Task ID: TASK-037 · Status: TESTING · Priority: HIGH · Branch: feat/widget-byte
 - Created: 2026-12-28 · Depends on: TASK-032 (step 3 of its order of work)
 
 ## 2. Decision (from the owner, 2026-12-28)
@@ -26,7 +26,9 @@
 - WN-4 Signing out closes Byte's window: no dog's name stays above the other programs. Closing the app closes it too.
 - WN-5 The build on GitHub reads no secret, has read permission only, and runs each action at a fixed version.
 
-`tests/client/app-windows.test.mjs` reads the code; `tests/windows/` opens the built program, on GitHub and here.
+`tests/client/app-windows.test.mjs` reads the code; `tests/windows/` opens the built program: on GitHub the installed copy, without a session;
+on a computer with `.env.test` and `DEVDOGS_EXE`, also with one. Seen by hand on 2026-12-28: a download reaches the Downloads folder.
+Not seen yet: a whole Didit check, the camera and the location inside the app.
 
 ## 5. Limits
 - The installer is not signed: Windows warns, and Smart App Control, if it is on, blocks it. See TASK-032, section 5.
