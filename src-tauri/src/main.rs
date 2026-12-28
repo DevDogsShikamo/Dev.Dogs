@@ -33,8 +33,8 @@ fn cerrar_byte(app: &AppHandle) {
 }
 
 fn ventana_byte(app: &AppHandle, pedida: NewWindowFeatures) -> tauri::Result<WebviewWindow> {
-    static NUMERO: AtomicU32 = AtomicU32::new(0); // the previous one may still be closing, and two cannot share a name
-    cerrar_byte(app);
+    // Two windows cannot share a name. The previous one is not closed here: doing it while WebView2 opens this one hangs the page.
+    static NUMERO: AtomicU32 = AtomicU32::new(0);
     let nombre = format!("byte-{}", NUMERO.fetch_add(1, Ordering::Relaxed));
     let ventana = WebviewWindowBuilder::new(app, nombre, WebviewUrl::External(BLANCO.parse().expect("a valid address")))
         .window_features(pedida)

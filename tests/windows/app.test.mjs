@@ -1,5 +1,5 @@
-// The built Windows program (docs/sdd/TASK-037.md), opened for real: `npm run windows:pruebas`, or an installed copy in
-// DEVDOGS_EXE. Playwright drives its WebView2 through the debugging port that Microsoft documents for tests, with a
+// The built Windows program (docs/sdd/TASK-037.md), opened for real: `npm run windows:pruebas`, or another copy in
+// DEVDOGS_EXE (GitHub installs it first). Playwright drives its WebView2 through the debugging port that Microsoft documents for tests, with a
 // throwaway data folder. The part with a session needs .env.test: GitHub has none and skips it.
 import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -24,6 +24,7 @@ async function hasta(f, que, ms = 30_000) {
 async function abrir() {
   proceso = spawn(EXE, { env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${++puerto}` } })
   const navegador = await hasta(() => chromium.connectOverCDP(`http://127.0.0.1:${puerto}`).catch(() => null), 'the program did not open its page')
+    .catch((e) => { throw new Error(`${e.message}; exit ${proceso.exitCode}, windows ${JSON.stringify(ventanas())}`) })
   return hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/')), 'our page')
 }
 async function cerrar() {
@@ -42,7 +43,7 @@ const fijar = async (page) => {
   await page.waitForFunction(() => documentPictureInPicture.window?.document.body.textContent === 'Nala')
 }
 
-test('the program', { skip: existsSync(EXE) ? false : `there is no ${EXE}` }, async (t) => {
+test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false : `there is no ${EXE}` }, async (t) => {
   let page = await abrir()
 
   await t.test('WN-1: opens in the login, marked as a test, and calls nobody but staging', async () => {
@@ -83,10 +84,13 @@ test('the program', { skip: existsSync(EXE) ? false : `there is no ${EXE}` }, as
     const v = await hasta(byte, 'the window of Byte')
     assert.equal(v.encima, true)
     assert.ok(v.alto < v.ancho && v.ancho < 900, JSON.stringify(v))
-    await fijar(page) // again: never two
-    await hasta(() => ventanas().filter((x) => x.titulo === 'Byte').length === 1, 'only one')
+    await page.evaluate(() => documentPictureInPicture.window.close()) // as signOut does, and then the page is loaded again
     await page.reload()
     await hasta(() => !byte(), 'Byte leaves with the page')
+    await fijar(page)
+    await hasta(byte, 'Byte comes back')
+    await page.reload()
+    await hasta(() => !byte(), 'and leaves')
   })
 
   await t.test('WN-4: with a session: it is still there after a restart, and signing out closes Byte', { skip: existsSync(join(RAIZ, '.env.test')) ? false : 'without .env.test' }, async () => {
@@ -101,8 +105,9 @@ test('the program', { skip: existsSync(EXE) ? false : `there is no ${EXE}` }, as
     await cerrar()
     page = await abrir()
     await page.waitForURL('https://tauri.localhost/app', { timeout: 60_000 })
-    await page.getByRole('button', { name: 'Mantener a la vista' }).click()
+    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Mantener a la vista' }).click()
     await hasta(byte, 'the window of Byte')
+    assert.equal(ventanas().filter((v) => v.titulo === 'Byte').length, 1)
     assert.match(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('.dd-isla').textContent), /\S/)
     if (process.env.DEVDOGS_FOTO) await espera(20_000) // time to look at it
     await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()
