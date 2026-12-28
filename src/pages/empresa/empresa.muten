@@ -1,12 +1,13 @@
 screen empresa
 use cop from "~/lib/money.ts"
 use formularioLegible from "~/lib/campos.ts"
-use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, coduenioAgregar, coduenioQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, perroPrincipal, miembroBaja, miembroSalir, paseadorVerificar, negocioRenombrar, zonaAgregar, zonaQuitar, vacacionAgregar, vacacionQuitar from "~/lib/data.ts"
+use paseadorSalario, permisoFinanzas, invitarCrear, invitacionQuitar, grupoAsignar, cobroMarcar, servicioCrear, servicioActualizar, servicioEliminar, perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, grupoCrear, grupoActualizar, grupoEliminar, grupoAgregarPerro, grupoQuitarPerro, reprogramarBloque, moverPerro, hhmm, prestacionAsignar, resenaModerar, negocioIdentidadGuardar, negocioPoliticaPublicar, incidenteReportar, incidentesVerMas, planMensualActivar, planMensualCancelar, miembroBaja, miembroSalir, paseadorVerificar, zonaAgregar, zonaQuitar, vacacionAgregar, vacacionQuitar from "~/lib/data.ts"
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
+use comoLlegar from "~/lib/mapa.ts"
 use whatsappAbrir from "~/lib/whatsapp.js"
 
 # Draft del servicio (alta/edición) — el Form de Muten necesita page-state.
@@ -124,11 +125,28 @@ state {
   cnota    = "" : text
   # Agenda: weeks from today (0 = today and the next 6 days) and the range the bridge shows.
   semana   = 0 : number
+  # Route map of one outing: the outing and its day ("" = today).
+  rutaGrupo  = "" : text
+  rutaFecha  = "" : text
+  rutaTitulo = "" : text
+  rutaEstado = "" : text
+  # Reprogramar an outing of the agenda: which one, its day, and the new day and hour.
+  repGrupo   = "" : text
+  repTitulo  = "" : text
+  repFecha   = "" : text
+  repNueva   = "" : text
+  repHora    = 8 : number
+  repMin     = 0 : number
+  repSiempre = false : bool
+  # Move a dog to another outing: the dog, the outing it leaves, and the one picked.
+  movPerro   = "" : text
+  movNombre  = "" : text
+  movDesde   = "" : text
+  movHacia   = "" : text
+  movFecha   = "" : text
+  movSiempre = false : bool
   rango    = "" : text
   # Notificaciones (bell on Inicio).
-  # Rename of the business (owner, Perfil): the draft and whether the editor is open.
-  renNombre = "" : text
-  renForm   = false : bool
 }
 action go(s: text) mutates section, conf, masOpen { section.set(s)  conf.set("")  masOpen.set(false) }
 action masToggle mutates masOpen { masOpen.toggle() }
@@ -140,12 +158,35 @@ action confNo mutates conf { conf.set("") }
 action semPrev mutates semana { semana.set(semana - 1) }
 action semSig mutates semana { semana.set(semana + 1) }
 action semHoy mutates semana { semana.set(0) }
+# ---- Route of one outing (owner and office): RutaBridge reads its stops while the sheet is open ----
+get rutaPuntos = empresa.ruta where tiene
+action rutaAbrir(gid: text, fecha: text, titulo: text) mutates rutaGrupo, rutaFecha, rutaTitulo, rutaEstado { rutaEstado.set("")  empresa.rutaLimpiar()  rutaFecha.set(fecha)  rutaTitulo.set(titulo)  rutaGrupo.set(gid) }
+action rutaCerrar mutates rutaGrupo { rutaGrupo.set("")  empresa.rutaLimpiar() }
+action rutaEstadoSet(t: text) mutates rutaEstado { rutaEstado.set(t) }
+action llegar(lat: number, lng: number) { comoLlegar(lat, lng) }
+# ---- Reprogramar: the hour changes for good only without changing the day (bloque_reprogramar) ----
+get repModo = repSiempre and repNueva == repFecha ? "siempre" : "hoy"
+action repAbrir(gid: text, titulo: text, fecha: text, h: number, m: number) mutates repGrupo, repTitulo, repFecha, repNueva, repHora, repMin, repSiempre {
+  repTitulo.set(titulo)  repFecha.set(fecha)  repNueva.set(fecha)  repHora.set(h)  repMin.set(m)  repSiempre.set(false)  repGrupo.set(gid)
+}
+action repCerrar mutates repGrupo { repGrupo.set("") }
+action repSiempreSet(v: bool) mutates repSiempre { repSiempre.set(v) }
+action repGuardar mutates repGrupo { reprogramarBloque(repGrupo, repFecha, repNueva, hhmm(repHora, repMin), repModo)  repGrupo.set("") }
+# ---- Move a dog to another outing: a proposal its client approves (propuesta_crear) ----
+get agrMiembro = empresa.miembros where grupoId == agrGrupo and perroId == agrPerro
+action movAbrir mutates movPerro, movNombre, movDesde, movHacia, movFecha, movSiempre, agrGrupo {
+  movPerro.set(agrPerro)  movNombre.set(agrMiembro.at(0).nombre)  movDesde.set(agrGrupo)  movHacia.set("")  movFecha.set(dayKey(now()))  movSiempre.set(false)  agrGrupo.set("")
+}
+action movCerrar mutates movPerro { movPerro.set("") }
+action movPick(gid: text) mutates movHacia { movHacia.set(gid) }
+action movSiempreSet(v: bool) mutates movSiempre { movSiempre.set(v) }
+action movGuardar mutates movPerro { moverPerro(movPerro, movHacia, movSiempre ? "siempre" : "hoy", movFecha)  movPerro.set("") }
 action rangoSet(t: text) mutates rango { rango.set(t) }
 get confInv = conf == "inv" ? confId : ""
 # Logout: limpia el cache del negocio (dispositivo compartido) y cierra sesión.
 # The month ReportesBridge reads (a Custom input takes a page name, not a store path).
 get repMes = reportes.repMes
-action salir { propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  catalogo.limpiar()  servicios.limpiar()  empresa.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
+action salir { ficha.cerrar()  propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  catalogo.limpiar()  servicios.limpiar()  empresa.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
 # ---- Incidents: the owner and office report on any dog of the business, without a walk ----
 get incError = incPerro == "" ? "Elige el perro." : (incTipo == "" ? "Elige el tipo de incidente." : (incTexto.length < 10 ? "Describe lo que pasó con al menos 10 caracteres." : (incTexto.length > 2000 ? "Máximo 2000 caracteres." : "")))
 action incAbrir mutates incForm, incPerro, incTipo, incTexto { incPerro.set("")  incTipo.set("")  incTexto.set("")  incForm.set(true) }
@@ -195,7 +236,7 @@ effect { formularioLegible(pform or sform) }
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
 action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, celo: celo, contagio: contagio, certificado: cert, tips: tips })
-  pedit.set(id)  pform.set(true)
+  pedit.set(id)  pform.set(true)  ficha.cerrar()  empresa.duenosDe(id)
 }
 action perroCerrar mutates pform { pform.set(false) }
 action perroGuardar(p: PerroDraft) mutates pform {
@@ -205,12 +246,8 @@ action perroGuardar(p: PerroDraft) mutates pform {
 }
 action perroBorrar mutates conf { catalogo.perroQuitar(confId)  perroEliminar(confId)  conf.set("") }
 action fotoQuitar mutates conf { perroFotoQuitar(pedit)  conf.set("") }
-# Co-dueños: solo el jefe (RPC coduenio_*); el perro es el que está abierto en el form.
-action coAgregar(did: text) { coduenioAgregar(pedit, did) }
-action coQuitar mutates conf { coduenioQuitar(pedit, confId)  conf.set("") }
 
 # ---- People: principal owner of the open dog; "Dar de baja" (owner) and "Salir del negocio" (office), confirmed in the page ----
-action principalSet(cid: text) { perroPrincipal(pedit, cid) }
 action bajaPedir(id: text) mutates bajaId { bajaId.set(id) }
 action bajaNo mutates bajaId { bajaId.set("") }
 action bajaSi mutates bajaId { miembroBaja(bajaId)  bajaId.set("") }
@@ -257,9 +294,6 @@ action copLink(c: text) { copiarLink(c) }
 action verSi mutates conf { empresa.verificadoSet(confId, conf == "ver")  paseadorVerificar(confId, conf == "ver")  conf.set("") }
 
 # ---- Rename the business (owner only; the RPC trims and checks 1..100 characters) ----
-action renAbrir mutates renNombre, renForm { renNombre.set(auth.negocioNombre)  renForm.set(true) }
-action renCerrar mutates renForm { renForm.set(false) }
-action renGuardar mutates renForm { negocioRenombrar(renNombre)  renForm.set(false) }
 
 # ---- Asignar paseador a una salida (optimista) ----
 action asigAbrir(id: text, nombre: text) mutates asigSalida, asigNombre, asigForm { asigSalida.set(id)  asigNombre.set(nombre)  asigForm.set(true) }
@@ -327,7 +361,7 @@ Stack class("dd-app") {
   Custom Toast
   # Byte's widget (phone app): the section one of its buttons asks for.
   Custom IrBridge inputs(destinos: "salidas clientes paseadores") on(ir: go)
-  Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
+  Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
   Custom PlanesBridge on(planes: planes.setPlanes)
   Custom SalidasBridge on(salidas: empresa.setSalidas, miembros: empresa.setMiembros)
@@ -352,9 +386,7 @@ Stack class("dd-app") {
     when auth.isOwner {
       Button -> go("servicios") class("dd-lnk") class("dd-on" when section == "servicios") { Icon "lucide:tag" Span "Servicios" }
     }
-    when auth.isOwner {
-      Button -> go("perros") class("dd-lnk") class("dd-on" when section == "perros") { Icon "lucide:dog" Span "Perros" }
-    }
+    Button -> go("perros") class("dd-lnk") class("dd-on" when section == "perros") { Icon "lucide:dog" Span "Perros" }
     when auth.isOwner {
       Button -> go("resenas") class("dd-lnk") class("dd-on" when section == "resenas") { Icon "lucide:star" Span "Reseñas" }
     }
@@ -419,9 +451,7 @@ Stack class("dd-app") {
             when auth.isOwner {
               Button -> go("clientes") class("dd-emp-kpi") { Icon "lucide:user-round"  Span "{empresa.nClientes}" class("v")    Span "Clientes" class("l") }
             }
-            when auth.isOwner {
-              Button -> go("perros") class("dd-emp-kpi")     { Icon "lucide:dog"         Span "{empresa.perrosTot}" class("v")    Span "Perros" class("l") }
-            }
+            Button -> go("perros") class("dd-emp-kpi")     { Icon "lucide:dog"         Span "{empresa.perrosTot}" class("v")    Span "Perros" class("l") }
           }
 
           Span "Paseos de hoy" class("dd-emp-lbl")
@@ -473,10 +503,10 @@ Stack class("dd-app") {
                     when auth.isGestion { Span "{p.paseosHoy} {plural(p.paseosHoy, "paseo", "paseos")} hoy" class("meta") }
                     when p.telefono { Span "{p.telefono}" class("obs") }
                   }
-                  when p.telefono { Button -> escribirA(p.telefono) class("dd-cat-icon") aria(label: "Escribir por WhatsApp a {p.nombre}") { Icon "lucide:message-circle" } }
+                  when p.telefono { Button -> escribirA(p.telefono) class("dd-cat-icon") aria(label: "Escribir por WhatsApp a " + p.nombre) { Icon "lucide:message-circle" } }
                   when auth.isOwner {
                     Stack class("acts") {
-                      Button -> salAbrir(p.id, p.nombre, p.salario) class("dd-cat-icon") aria(label: "Editar salario de {p.nombre}") { Icon "lucide:pencil" }
+                      Button -> salAbrir(p.id, p.nombre, p.salario) class("dd-cat-icon") aria(label: "Editar salario de " + p.nombre) { Icon "lucide:pencil" }
                       when not p.verificado { Button -> pedir("ver", p.id) class("dd-cat-icon") aria(label: "Marcar como verificado por el negocio") { Icon "lucide:badge-check" } }
                       when p.verificado { Button -> pedir("nover", p.id) class("dd-cat-icon") aria(label: "Quitar la verificación") { Icon "lucide:badge-x" } }
                       Button -> bajaPedir(p.id) class("dd-cat-icon dd-danger") aria(label: "Dar de baja") { Icon "lucide:user-x" }
@@ -520,7 +550,7 @@ Stack class("dd-app") {
                     Stack class("nmline") { Span "{c.nombre}" class("nm") }
                     when c.telefono { Span "{c.telefono}" class("meta") }
                   }
-                  when c.telefono { Button -> escribirA(c.telefono) class("dd-cat-icon") aria(label: "Escribir por WhatsApp a {c.nombre}") { Icon "lucide:message-circle" } }
+                  when c.telefono { Button -> escribirA(c.telefono) class("dd-cat-icon") aria(label: "Escribir por WhatsApp a " + c.nombre) { Icon "lucide:message-circle" } }
                   when auth.isOwner {
                     Stack class("acts") { Button -> bajaPedir(c.id) class("dd-cat-icon dd-danger") aria(label: "Dar de baja") { Icon "lucide:user-x" } }
                   }
@@ -567,13 +597,11 @@ Stack class("dd-app") {
                     }
                   }
                   Stack class("acts") {
-                    Button -> asigAbrir(s.id, s.nombre) class("dd-cat-icon") aria(label: "Asignar paseador a {s.nombre}") { Icon "lucide:user-cog" }
-                    when auth.isOwner {
-                      Button -> grupoEditar(s.id, s.nombre, s.zona, s.horaNum, s.minNum, s.duracion, s.servicioId, s.color) class("dd-cat-icon") aria(label: "Editar salida") { Icon "lucide:pencil" }
-                    }
-                    when auth.isOwner {
-                      Button -> pedir("salida", s.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar salida") { Icon "lucide:trash-2" }
-                    }
+                    Button -> rutaAbrir(s.id, "", "Ruta de hoy · " + s.nombre) class("dd-cat-icon") aria(label: "Ver la ruta de hoy de " + s.nombre) { Icon "lucide:map" }
+                    Button -> asigAbrir(s.id, s.nombre) class("dd-cat-icon") aria(label: "Asignar paseador a " + s.nombre) { Icon "lucide:user-cog" }
+                    # Owner and office (assert_gestor); creating an outing is only the owner's (RLS).
+                    Button -> grupoEditar(s.id, s.nombre, s.zona, s.horaNum, s.minNum, s.duracion, s.servicioId, s.color) class("dd-cat-icon") aria(label: "Editar salida") { Icon "lucide:pencil" }
+                    Button -> pedir("salida", s.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar salida") { Icon "lucide:trash-2" }
                   }
                 }
                 when conf == "salida" and confId == s.id { Confirmar(texto: "¿Eliminar la salida {s.nombre}? Sus paseos futuros se borran; el historial se conserva.", si: "Sí, eliminar", onSi: grupoBorrar, onNo: confNo) }
@@ -661,9 +689,79 @@ Stack class("dd-app") {
                     Checkbox bind(ad6) "Sáb"
                     Checkbox bind(ad7) "Dom"
                   }
+                  when agrEdit and empresa.salidas.length > 1 { Button "Mover a otra salida" -> movAbrir class("dd-cat-add dd-alt") }
                   Button "Guardar" -> agrGuardar class("dd-cat-add dd-hor-save") disabled when agrPerro == ""
                 }
               }
+            }
+          }
+        }
+      }
+
+      # ==== ROUTE OF ONE OUTING (owner and office), from Salidas (today) or the agenda (its day) ====
+      when rutaGrupo != "" {
+        RutaMapa(titulo: rutaTitulo, etiqueta: rutaTitulo, paradas: empresa.ruta, onLlegar: llegar, onCerrar: rutaCerrar) {
+          Stack {
+            Custom RutaBridge inputs(grupo: @rutaGrupo, fecha: @rutaFecha) on(paradas: empresa.setRuta, estado: rutaEstadoSet)
+            # soloVer: it asks for no location and downloads nothing for offline use (this portal keeps nothing, P8).
+            Custom MapaPaseo inputs(puntos: @rutaPuntos, soloVer: true) on(estado: rutaEstadoSet)
+            when rutaEstado != "" { Span "{rutaEstado}" class("dd-mapa-estado") aria(live: "polite") }
+          }
+        }
+      }
+
+      # ==== MOVE A DOG TO ANOTHER OUTING ====
+      when movPerro != "" {
+        Stack class("dd-cal-scrim") {
+          Stack class("dd-cal-scrimbg") on(click: movCerrar)
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Mover a otra salida") {
+            Stack class("dd-cat-formhead") {
+              Title "Mover a {movNombre}" h3
+              Button -> movCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            }
+            Stack class("dd-gform") {
+              Span "¿A qué salida?" class("dd-hor-lbl")
+              Stack class("dd-gsvc") {
+                each empresa.salidas as s where s.id != movDesde { Button "{s.nombre} · {s.hora}" -> movPick(s.id) class("dd-gchip") class("on" when movHacia == s.id) }
+              }
+              Span "Desde qué día" class("dd-hor-lbl")
+              Date bind(movFecha) class("dd-in") aria(label: "Desde qué día")
+              Stack class("dd-gsvc") {
+                Button "Solo ese día" -> movSiempreSet(false) class("dd-gchip") class("on" when not movSiempre)
+                Button "Siempre desde ese día" -> movSiempreSet(true) class("dd-gchip") class("on" when movSiempre)
+              }
+              when movSiempre { Text "{movNombre} deja su salida actual y pasa a esta, con los mismos días." class("dd-cli-hint") }
+              Text "Su dueño recibe la propuesta y el cambio se hace cuando la apruebe. Si el perro no tiene dueño en la app, se hace enseguida." class("dd-cli-hint")
+              Button "Proponer el cambio" -> movGuardar class("dd-cat-add dd-hor-save") disabled when movHacia == "" or movFecha == ""
+            }
+          }
+        }
+      }
+
+      # ==== REPROGRAMAR AN OUTING OF THE AGENDA ====
+      when repGrupo != "" {
+        Stack class("dd-cal-scrim") {
+          Stack class("dd-cal-scrimbg") on(click: repCerrar)
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Reprogramar salida") {
+            Stack class("dd-cat-formhead") {
+              Title "Reprogramar {repTitulo}" h3
+              Button -> repCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            }
+            Stack class("dd-gform") {
+              Span "Día" class("dd-hor-lbl")
+              Date bind(repNueva) class("dd-in") aria(label: "Día")
+              Stack class("dd-grow") {
+                Stack class("dd-gcol") { Span "Hora" class("dd-hor-lbl")  Number bind(repHora) min(5) max(21) aria(label: "Hora") }
+                Stack class("dd-gcol") { Span "Minuto" class("dd-hor-lbl")  Number bind(repMin) min(0) max(59) aria(label: "Minuto") }
+              }
+              when repNueva == repFecha {
+                Stack class("dd-gsvc") {
+                  Button "Solo ese día" -> repSiempreSet(false) class("dd-gchip") class("on" when not repSiempre)
+                  Button "Siempre a esa hora" -> repSiempreSet(true) class("dd-gchip") class("on" when repSiempre)
+                }
+              }
+              when repNueva != repFecha { Text "Cambia de día solo esta salida; las demás siguen igual." class("dd-cli-hint") }
+              Button "Guardar" -> repGuardar class("dd-cat-add dd-hor-save") disabled when repNueva == ""
             }
           }
         }
@@ -681,32 +779,6 @@ Stack class("dd-app") {
             }
           }
           ProponerServicio()
-          # Days the whole business does not work (owner): their walks are cancelled and nobody can book them.
-          # A walker who misses a day is covered by assigning another walker to the outing.
-          when auth.isOwner {
-            Stack class("dd-agrp") aria(role: "group", label: "Días sin servicio") {
-              Span "Días sin servicio" class("dd-agrp-h")
-              Text "Los paseos de esos días se cancelan y nadie puede reservarlos. Si falta un paseador, asigna otro a su salida." class("dd-cli-hint")
-              Stack class("dd-va-list") {
-                each calendario.vacas as v {
-                  Stack class("dd-cli-paseo") {
-                    Stack class("dd-va-item") {
-                      Icon "lucide:calendar-off"
-                      Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
-                      Button -> pedir("cierre", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
-                    }
-                    when conf == "cierre" and confId == v.desde { Confirmar(texto: "¿Quitar estos días sin servicio? Los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: cierreDel, onNo: confNo) }
-                  }
-                }
-              }
-              Stack class("dd-grow") {
-                Stack class("dd-gcol") { Span "Desde" class("dd-hor-lbl")  Date bind(cdesde) class("dd-in") }
-                Stack class("dd-gcol") { Span "Hasta" class("dd-hor-lbl")  Date bind(chasta) class("dd-in") }
-              }
-              SearchField bind(cnota) "Motivo (opcional), p. ej. Festivo" class("dd-in") aria(label: "Motivo")
-              Button -> cierreAdd class("dd-cat-add") disabled when cdesde == "" or chasta == "" or chasta < cdesde { Icon "lucide:plus"  Span "Agregar días sin servicio" }
-            }
-          }
           # Bookings without an outing nobody runs yet (bath, daycare...): assign a walker.
           when empresa.sinAsignar.length > 0 {
             Stack class("dd-agrp") {
@@ -759,10 +831,42 @@ Stack class("dd-app") {
                     # Pickup and drop-off times marked in modo paseo.
                     when e.recibido { Span "Recibido {e.recibido}" class("meta") }
                     when e.entrega { Span "Entregado {e.entrega}" class("meta") }
+                    when e.grupoId != "" and e.dogs > 0 {
+                      Stack class("dd-agrp-acts") {
+                        Button "Ver ruta" -> rutaAbrir(e.grupoId, e.fecha, "Ruta · " + e.servicio + " " + e.hora) class("dd-gchip")
+                        when e.estado == "programado" and semana >= 0 { Button "Reprogramar" -> repAbrir(e.grupoId, e.servicio + " · " + day.label, e.fecha, e.horaNum, e.minNum) class("dd-gchip") }
+                      }
+                    }
                   }
                   Span "{estadoLabel(e.estado)}" class("dd-agrp-badge b-{e.estado}")
                 }
               }
+            }
+          }
+          # Days the whole business does not work (owner): their walks are cancelled and nobody can book them.
+          # A walker who misses a day is covered by assigning another walker to the outing.
+          when auth.isOwner {
+            Stack class("dd-agrp") aria(role: "group", label: "Días sin servicio") {
+              Span "Días sin servicio" class("dd-agrp-h")
+              Text "Los paseos de esos días se cancelan y nadie puede reservarlos. Si falta un paseador, asigna otro a su salida." class("dd-cli-hint")
+              Stack class("dd-va-list") {
+                each calendario.vacas as v {
+                  Stack class("dd-cli-paseo") {
+                    Stack class("dd-va-item") {
+                      Icon "lucide:calendar-off"
+                      Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
+                      Button -> pedir("cierre", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
+                    }
+                    when conf == "cierre" and confId == v.desde { Confirmar(texto: "¿Quitar estos días sin servicio? Los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: cierreDel, onNo: confNo) }
+                  }
+                }
+              }
+              Stack class("dd-grow") {
+                Stack class("dd-gcol") { Span "Desde" class("dd-hor-lbl")  Date bind(cdesde) class("dd-in") }
+                Stack class("dd-gcol") { Span "Hasta" class("dd-hor-lbl")  Date bind(chasta) class("dd-in") }
+              }
+              SearchField bind(cnota) "Motivo (opcional), p. ej. Festivo" class("dd-in") aria(label: "Motivo")
+              Button -> cierreAdd class("dd-cat-add") disabled when cdesde == "" or chasta == "" or chasta < cdesde { Icon "lucide:plus"  Span "Agregar días sin servicio" }
             }
           }
         }
@@ -867,7 +971,7 @@ Stack class("dd-app") {
         Stack class("dd-sec") {
           Stack class("dd-cat-head") {
             Title "Perros" h2
-            Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
+            when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" } }
           }
           when empresa.loaded and catalogo.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "Sin perros" h2  Text "Registra los perros del negocio." }
@@ -876,24 +980,27 @@ Stack class("dd-app") {
             each catalogo.perros as p {
               Stack class("dd-cli-paseo") {
                 Stack class("dd-cat-item") {
-                  Stack class("av") {
-                    when p.foto { Image "{p.foto}" alt("{p.nombre}") }
-                    when p.foto == "" { Span "🐕" }
-                  }
-                  Stack class("dd-cat-info") {
-                    Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("cd") }  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
-                    when p.tamano { Span "{rasgoLabel(p.tamano)}" class("meta") }
-                    Span "{estadoCertificado(p.certificado)}" class("meta")
+                  Button -> ficha.ver(p.id) class("dd-cat-open") aria(label: "Ver ficha de " + p.nombre) {
+                    Stack class("av") {
+                      when p.foto { Image "{p.foto}" alt("{p.nombre}") }
+                      when p.foto == "" { Span "🐕" }
+                    }
+                    Stack class("dd-cat-info") {
+                      Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("cd") }  when p.relN > 0 { Span "⚠ {p.relN}" class("dd-rel-badge dd-relb-{p.relWorst}") }  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
+                      when p.tamano { Span "{rasgoLabel(p.tamano)}" class("meta") }
+                      Span "{estadoCertificado(p.certificado)}" class("meta")
+                    }
                   }
                   Stack class("acts") {
                     Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips, p.celo, p.contagio, p.certificado) class("dd-cat-icon") aria(label: "Editar perro") { Icon "lucide:pencil" }
-                    Button -> pedir("perro", p.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar perro") { Icon "lucide:trash-2" }
+                    when auth.isOwner { Button -> pedir("perro", p.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar perro") { Icon "lucide:trash-2" } }
                   }
                 }
                 when conf == "perro" and confId == p.id { Confirmar(texto: "¿Eliminar a {p.nombre}? Sale de sus salidas y se borran sus servicios futuros. Su historial se conserva.", si: "Sí, eliminar", onSi: perroBorrar, onNo: confNo) }
               }
             }
           }
+          when ficha.perro != "" { PerroFicha(onEditar: perroEditar) }
           when pform {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: perroCerrar)
@@ -902,8 +1009,10 @@ Stack class("dd-app") {
                   Title "Datos del perro" h3
                   Button -> perroCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
                 }
-                Form bind(pdraft) submit(perroGuardar) "Guardar perro"
-                Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses." class("dd-rel-hint")
+                # The office keeps the photo and the pickup point; the dog's data belong to the owner of the business (RLS).
+                when auth.isOwner { Form bind(pdraft) submit(perroGuardar) "Guardar perro" }
+                when auth.isOwner { Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses." class("dd-rel-hint") }
+                when auth.isGestion { Text "Los datos de {pdraft.nombre} los cambia el dueño del negocio." class("dd-rel-hint") }
                 when pedit == "" { Text "Después de guardarlo, ábrelo de nuevo para elegir su dueño principal." class("dd-rel-hint") }
                 # Profile photo of the dog (photo Worker, p/): the owner, the office and the dog's owners change it.
                 when pedit != "" {
@@ -924,50 +1033,7 @@ Stack class("dd-app") {
                     Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo)
                   }
                 }
-                when pedit {
-                  when auth.isOwner {
-                    Stack class("dd-cat-list") {
-                      Title "Dueños" h4
-                      when (empresa.duenos.count where perroId == pedit and rol == "principal") == 0 {
-                        Text "Este perro aún no tiene dueño principal: elígelo abajo para que pueda comprar en la Tienda." class("dd-rel-hint")
-                      }
-                      each empresa.duenos as d where d.perroId == pedit {
-                        Stack class("dd-cli-paseo") {
-                          Stack class("dd-cat-item") {
-                            Stack class("dd-cat-info") {
-                              Stack class("nmline") {
-                                Span "{d.nombre}" class("nm")
-                                match d.rol {
-                                  principal -> Span "Principal" class("cd")
-                                  co        -> Span "Co-dueño" class("cd")
-                                }
-                              }
-                            }
-                            when d.rol == "co" {
-                              Stack class("acts") { Button -> pedir("co", d.id) class("dd-cat-icon dd-danger") aria(label: "Quitar co-dueño") { Icon "lucide:user-minus" } }
-                            }
-                          }
-                          when conf == "co" and confId == d.id { Confirmar(texto: "¿Quitar a {d.nombre} como co-dueño de este perro?", si: "Sí, quitar", onSi: coQuitar, onNo: confNo) }
-                        }
-                      }
-                      Title "Dueño principal" h4
-                      Text "Solo el dueño principal compra en la Tienda. Si eliges a otro cliente, el anterior queda como co-dueño." class("dd-rel-hint")
-                      Stack class("dd-gsvc") aria(role: "group", label: "Dueño principal") {
-                        each empresa.clientes as c {
-                          Button "{c.nombre}" -> principalSet(c.id) class("dd-gchip") class("on" when (empresa.duenos.count where perroId == pedit and rol == "principal" and id == c.id) > 0)
-                        }
-                        when empresa.nClientes == 0 { Span "Aún no tienes clientes: invítalos desde Clientes." class("dd-zn-empty") }
-                      }
-                      Title "Agregar co-dueño" h4
-                      each empresa.clientes as c {
-                        Stack class("dd-cat-item") {
-                          Stack class("dd-cat-info") { Span "{c.nombre}" class("nm") }
-                          Stack class("acts") { Button -> coAgregar(c.id) class("dd-cat-icon") aria(label: "Agregar co-dueño") { Icon "lucide:user-plus" } }
-                        }
-                      }
-                    }
-                  }
-                }
+                when pedit != "" and auth.isOwner { DuenosPerro() }
               }
             }
           }
@@ -1053,27 +1119,7 @@ Stack class("dd-app") {
           }
 
           # ---- Nombre del negocio — only the owner renames it; its clients see it in their portal ----
-          when auth.isOwner {
-            Stack class("dd-pf-team") {
-              Title "Nombre del negocio" h2
-              Text "Tus clientes lo ven en su portal." class("dd-rel-hint")
-              when not renForm {
-                Stack class("dd-cat-item") {
-                  Stack class("dd-cat-info") { Span "{auth.negocioNombre}" class("nm") }
-                  Button "Cambiar nombre" -> renAbrir class("dd-cat-add dd-alt")
-                }
-              }
-              when renForm {
-                Stack class("dd-gform") {
-                  SearchField bind(renNombre) "Nombre del negocio"
-                  Stack class("acts") {
-                    Button "Guardar nombre" -> renGuardar class("dd-cat-add") disabled when renNombre.length == 0 or renNombre.length > 100
-                    Button "Cancelar" -> renCerrar class("dd-cat-add dd-alt")
-                  }
-                }
-              }
-            }
-          }
+          when auth.isOwner { NegocioNombre() }
 
           # ---- Equipo de gestión (la oficina) — solo el jefe invita y ve ----
           when auth.isOwner {
@@ -1248,7 +1294,7 @@ Stack class("dd-app") {
         Stack class("dd-pf-list") {
           Button -> go("paseadores") class("dd-pf-opt") { Icon "lucide:users"  Span "Paseadores"  Icon "lucide:chevron-right" class("chev") }
           when auth.isOwner { Button -> go("servicios") class("dd-pf-opt") { Icon "lucide:tag"  Span "Servicios"  Icon "lucide:chevron-right" class("chev") } }
-          when auth.isOwner { Button -> go("perros") class("dd-pf-opt") { Icon "lucide:dog"  Span "Perros"  Icon "lucide:chevron-right" class("chev") } }
+          Button -> go("perros") class("dd-pf-opt") { Icon "lucide:dog"  Span "Perros"  Icon "lucide:chevron-right" class("chev") }
           when auth.isOwner { Button -> go("resenas") class("dd-pf-opt") { Icon "lucide:star"  Span "Reseñas"  Icon "lucide:chevron-right" class("chev") } }
           Button -> go("incidentes") class("dd-pf-opt") { Icon "lucide:triangle-alert"  Span "Incidentes"  Icon "lucide:chevron-right" class("chev") }
           when auth.verFinanzas { Button -> go("reportes") class("dd-pf-opt") { Icon "lucide:bar-chart-3"  Span "Reportes"  Icon "lucide:chevron-right" class("chev") } }

@@ -116,3 +116,38 @@ test('AH-3b ("hoy"): a programado walk of that day moves to the new group', () =
     assert.deepEqual({ grupo: moved.grupo_id, estado: moved.estado }, { grupo: g2, estado: 'programado' })
     await assertUnchanged(rows, ['hist', 'unpaid', 'doneToday', 'booking', 'inProgress', 'paidAhead'])
   }))
+
+// ---- TASK-036: one outing moves, and only one ----------------------------------
+const miembro = (dog, grupo_id, activo) => admin().from('grupo_membresias').insert({ grupo_id, perro_id: dog, activo, recurrencia: { tipo: 'diario' } })
+const activas = async (dog) => (await admin().from('grupo_membresias').select('grupo_id').eq('perro_id', dog).eq('activo', true)).data.map((m) => m.grupo_id)
+
+test('MV-1: a dog that was once in the other outing moves there for good', () =>
+  withDog(async (dog, rows) => {
+    assert.equal((await miembro(dog, g2, false)).error, null)
+    const res = await move(dog)
+    assert.equal(res.error, null, res.error?.message)
+    assert.deepEqual(await activas(dog), [g2])
+    assert.deepEqual((await walksOn(dog, day(7))).map((w) => w.grupo_id), [g2])
+    await assertUnchanged(rows, ['hist', 'unpaid', 'doneToday'])
+    assert.equal((await move(dog)).error, null, 'moving it to where it already is')
+    assert.deepEqual(await activas(dog), [g2])
+  }))
+
+test('MV-2: a dog in two outings, or with two walks that day, is refused with its reason and nothing moves', () =>
+  withDog(async (dog, rows) => {
+    assert.equal((await miembro(dog, g2, true)).error, null)
+    assert.match((await move(dog)).error?.message ?? '', /perro_varias_salidas/)
+    const otra = await (await as('OWNER')).rpc('propuesta_crear', { p_tipo: 'mover', p_perro: dog, p_grupo: g2, p_modo: 'siempre', p_fecha: day(1) })
+    assert.match(otra.error?.message ?? '', /perro_varias_salidas/)
+    assert.deepEqual((await activas(dog)).sort(), [g1, g2].sort())
+    await assertUnchanged(rows, Object.keys(rows))
+
+    const { data } = await writePrestaciones([{ negocio_id: A, perro_id: dog, tipo: 'paseo', servicio_id: ids.servicios.paseoA, grupo_id: g2, cuidador_id: u.WALKER_CO2, fecha: day(7), estado: 'programado', precio_aplicado: 20000, detalle: { hora: '10:00' } }])
+    assert.match((await move(dog, { p_modo: 'hoy', p_fecha: day(7) })).error?.message ?? '', /perro_varias_salidas/)
+    assert.equal((await row(data[0].id)).grupo_id, g2)
+    await assertUnchanged(rows, ['future'])
+  }))
+
+test('MV-3: nobody calls the check directly', async () => {
+  for (const actor of ['ANON', 'CLIENT', 'OWNER']) assert.ok((await (await as(actor)).rpc('mover_una_salida', { p_perro: ids.perros.d1, p_negocio: A, p_modo: 'hoy', p_fecha: day(1) })).error, actor)
+})

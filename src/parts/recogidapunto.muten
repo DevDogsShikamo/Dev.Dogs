@@ -16,7 +16,7 @@ part RecogidaPunto(titulo: text) {
     }
     when recogida.nuevo { Text "Nueva ubicación: {recogida.nLat}, {recogida.nLng} (± {recogida.nPrec} m). Revísala y toca Guardar." class("dd-cli-hint") }
     when recogida.impreciso { Text "La precisión es baja (± {recogida.nPrec} m): el punto puede estar en otro lugar. Revísalo en el mapa o intenta de nuevo al aire libre." class("dd-cli-hint dd-recogida-aviso") aria(live: "polite") }
-    SearchField bind(recogida.nNota) "Nota para el paseador (opcional), p. ej. portería torre 2"
+    SearchField bind(recogida.nNota) "Nota para el paseador (opcional), p. ej. portería torre 2" class("dd-in") aria(label: "Nota para el paseador")
     Stack class("acts") {
       Button "Guardar" -> recogida.guardar class("dd-cat-add") disabled when not recogida.puedeGuardar
       when recogida.puedeGuardar { Button "Ver en el mapa" -> recogida.verMapa class("dd-cat-add dd-alt") }

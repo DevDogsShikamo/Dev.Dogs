@@ -25,7 +25,7 @@
 | TASK-033 | Byte's widget on the phone's home screen | TESTING | TASK-032 | HIGH |
 | TASK-034 | One base for every UI: tokens, catalogue and approved pictures | TESTING | – | HIGH |
 | TASK-035 | Buttons and their layout, with Duolingo as the reference | TESTING | TASK-034 | HIGH |
-| TASK-036 | In the app each person does everything their permission allows | IMPLEMENTING | TASK-030 | HIGH |
+| TASK-036 | In the app each person does everything their permission allows | TESTING | TASK-030 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 

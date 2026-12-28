@@ -167,11 +167,13 @@ Page class("dd-app") {
           Stack class("dd-cat-list") {
             Stack class("dd-cli-paseo") {
               Stack class("dd-cat-item") {
-                Stack class("av") { Span "N" }
-                Stack class("dd-cat-info") {
-                  Stack class("nmline") { Span "Nala" class("nm")  Span "Mediano" class("cd")  Span "Cuidado" class("dd-soc dd-soc-cuidado") }
-                  Span "Criolla · 12 kg" class("meta")
-                  Span "Come después del paseo." class("obs")
+                Button -> nada class("dd-cat-open") aria(label: "Ver ficha de Nala") {
+                  Stack class("av") { Span "N" }
+                  Stack class("dd-cat-info") {
+                    Stack class("nmline") { Span "Nala" class("nm")  Span "Mediano" class("cd")  Span "Cuidado" class("dd-soc dd-soc-cuidado")  Span "⚠ 1" class("dd-rel-badge dd-relb-cuidado") }
+                    Span "Criolla · 12 kg" class("meta")
+                    Span "Come después del paseo." class("obs")
+                  }
                 }
                 Stack class("acts") {
                   Button -> nada class("dd-cat-icon") aria(label: "Editar perro") { Icon "lucide:pencil" }
@@ -247,7 +249,14 @@ Page class("dd-app") {
             Span "Lunes 28" class("dd-agrp-h")
             Stack class("dd-agrp-item") {
               Span "08:00" class("dd-agrp-hora")
-              Stack class("dd-agrp-info") { Span "Salida Norte" class("nm")  Span "Daniela · 5 perros" class("meta") }
+              Stack class("dd-agrp-info") {
+                Span "Salida Norte" class("nm")
+                Span "Daniela · 5 perros" class("meta")
+                Stack class("dd-agrp-acts") {
+                  Button "Ver ruta" -> nada class("dd-gchip")
+                  Button "Reprogramar" -> nada class("dd-gchip")
+                }
+              }
             }
             Stack class("dd-va-list") {
               Stack class("dd-va-item") {
@@ -255,6 +264,17 @@ Page class("dd-app") {
                 Stack class("info") { Span "31 dic → 1 ene" class("r")  Span "Festivo" class("n") }
                 Button -> nada class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
               }
+            }
+          }
+          Span "Paradas de una ruta" class("dd-hor-lbl")
+          Span "Mapa listo sin conexión (2,4 MB)" class("dd-mapa-estado")
+          Stack class("dd-mapa-paradas") {
+            Stack class("dd-mapa-parada") {
+              Stack class("txt") { Span "08:00 · Nala" class("nm")  Span "Portería torre 2" class("sub") }
+              Button "Cómo llegar" -> nada class("dd-gchip")
+            }
+            Stack class("dd-mapa-parada") {
+              Stack class("txt") { Span "08:00 · Toby" class("nm")  Span "Sin punto de recogida" class("sub") }
             }
           }
         }

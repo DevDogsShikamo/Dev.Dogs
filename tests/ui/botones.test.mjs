@@ -1,7 +1,7 @@
 // Buttons and their layout (docs/sdd/TASK-035.md).
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { abrir } from './_fotos.mjs'
 
 let ui, page
@@ -68,4 +68,10 @@ test('B4: the phone menu has 6 places at most and "Más" keeps every section', (
     const mas = src.includes('# ---- Más ----') ? src.slice(src.indexOf('# ---- Más ----'), src.indexOf('# ---- fin de Más ----')) : ''
     assert.deepEqual({ ...secciones(nav), ...secciones(mas) }, secciones(barra), p)
   }
+})
+
+test('B5: no text with {…} where Muten does not fill it: inside aria() and in the arguments of an action', () => {
+  const malos = readdirSync(new URL('../../src/', import.meta.url), { recursive: true }).filter((f) => f.endsWith('.muten'))
+    .flatMap((f) => (readFileSync(new URL(`../../src/${f.replaceAll('\\', '/')}`, import.meta.url), 'utf8').match(/(aria|-> [\w$.]+)\([^)]*"[^")]*\{[^)]*\)/g) || []).map((a) => `${f}: ${a}`))
+  assert.deepEqual(malos, [], 'write "Editar " + p.nombre')
 })

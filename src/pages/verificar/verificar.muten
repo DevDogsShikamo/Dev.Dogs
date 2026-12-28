@@ -108,7 +108,7 @@ Page class("vf") {
   }
 
   when not cargando and not revisando and not enUso {
-    Stack class("vf-progress") aria(label: "Paso {paso} de 3") {
+    Stack class("vf-progress") aria(label: "Paso " + paso + " de 3") {
       Stack class("vf-seg") class("vf-seg-on" when paso >= 1) {}
       Stack class("vf-seg") class("vf-seg-on" when paso >= 2) {}
       Stack class("vf-seg") class("vf-seg-on" when paso >= 3) {}

@@ -41,6 +41,7 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("propuesta_vencida") >= 0) return "Esa propuesta ya venció: la fecha pasó.";
   if (m.indexOf("propuesta_respondida") >= 0) return "Esa propuesta ya fue respondida.";
   if (m.indexOf("perro_sin_dueno") >= 0) return "Ese perro no tiene dueño registrado: no hay a quién enviarle la propuesta.";
+  if (m.indexOf("perro_varias_salidas") >= 0) return "Este perro está en varias salidas: quítalo de una y agrégalo a la otra.";
   if (m.indexOf("requiere_aprobacion") >= 0) return "Ese cambio lo debe aprobar el dueño del perro.";
   if (m.indexOf("negocio_cerrado") >= 0) return "Ese día el negocio no presta servicio: elige otra fecha.";
   if (m.indexOf("cierre_solapado") >= 0) return "Ya hay días sin servicio en esas fechas: quítalos o elige otras.";
@@ -413,7 +414,7 @@ export function vacacionQuitar(desde: string): void {
 // ---- Horario laboral del paseador (profiles.horario jsonb) ----------------
 // dias = ["lun",...]; franjas = [["07:00","12:00"], ...] (2ª opcional). Horas como número (7 → "07:00").
 // Clamped so a typed value never stores an impossible time (the grupos insert has no DB check on hora).
-function hhmm(h: number, m = 0): string {
+export function hhmm(h: number, m = 0): string {
   const two = (v: number, max: number) => String(Math.min(max, Math.max(0, Math.floor(v) || 0))).padStart(2, "0");
   return two(h, 23) + ":" + two(m, 59);
 }

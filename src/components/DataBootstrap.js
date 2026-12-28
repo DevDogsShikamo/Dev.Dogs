@@ -55,50 +55,10 @@ function mount(el, inputs, on) {
       }).then(function (res) {
           if (res && res.error) return;   // SWR: no pisar el cache si la red falló
           var raw = res.data || [];
-          var RANK = { cuidado: 1, tolera: 2, no_tolera: 3 };
-          var byId = {};
-          raw.forEach(function (r) { byId[r.id] = r; });
-          var union = {};
-          raw.forEach(function (r) { union[r.id] = {}; });
-          function put(a, b, nivel, nota, motivo) {
-            if (a === b || !union[a] || !byId[b]) return;
-            if (!union[a][b]) union[a][b] = { nivel: nivel || "no_tolera", nota: nota || "", motivo: motivo || "" };
-          }
-          raw.forEach(function (r) {
-            (r.incompatibles || []).forEach(function (e) {
-              var other = (e && e.id) ? e.id : e;
-              put(r.id, other, (e && e.nivel) ? e.nivel : "no_tolera", (e && e.nota) ? e.nota : "", (e && e.motivo) ? e.motivo : "");
-              put(other, r.id, (e && e.nivel) ? e.nivel : "no_tolera", (e && e.nota) ? e.nota : "", (e && e.motivo) ? e.motivo : "");
-            });
-          });
-          var perros = raw.map(function (r) {
-            var rel = union[r.id], ids = Object.keys(rel), worst = "";
-            ids.forEach(function (x) { if ((RANK[rel[x].nivel] || 0) > (RANK[worst] || 0)) worst = rel[x].nivel; });
-            return {
-              id: r.id, nombre: r.nombre || "", raza: r.raza || "", tamano: r.tamano || "",
-              conducta: r.conducta || "", tips: r.tips || "", foto: U.perroFoto(r.id, r.foto_at),
-              sociabilidad: r.sociabilidad || "", celo: !!r.en_celo, contagio: !!r.enfermedad_contagiosa, certificado: r.certificado_salud || "",
-              relN: ids.length, relWorst: worst
-            };
-          });
-          on.perros(perros);
+          var r = U.perrosDe(raw);
+          on.perros(r.perros);
           if (on.loaded) on.loaded(true);
-          if (on.relaciones) {
-            var flat = [];
-            raw.forEach(function (r) {
-              var rel = union[r.id];
-              Object.keys(rel).forEach(function (otherId) {
-                var o = byId[otherId];
-                if (!o) return;
-                flat.push({
-                  id: r.id + "|" + otherId, deId: r.id, aId: otherId,
-                  aNombre: o.nombre || "", aFoto: U.perroFoto(o.id, o.foto_at), aRaza: o.raza || "",
-                  nivel: rel[otherId].nivel, nota: rel[otherId].nota, motivo: rel[otherId].motivo || ""
-                });
-              });
-            });
-            on.relaciones(flat);
-          }
+          if (on.relaciones) on.relaciones(r.relaciones);
           // Profile photos arrive from the photo Worker after the list: re-read once they are cached.
           U.perroFotos(raw).then(function (n) { if (n) loadPerros(); });
         });

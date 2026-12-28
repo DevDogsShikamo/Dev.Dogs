@@ -3,6 +3,7 @@
 // The publishable key is public by design; RLS on the DB is what protects data.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
+import { perrosDe } from "./relaciones.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
 // the computer's address), and by the test site, whose page is marked at build (`npm run build:pruebas`,
@@ -325,4 +326,4 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
 }
 
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, pageAll, perroFoto, perroFotos };
+g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

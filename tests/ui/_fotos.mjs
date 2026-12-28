@@ -54,7 +54,9 @@ export async function abrir() {
       await quieta(page)
       await mirar()
       for (const pieza of await page.locator('.ui-pieza').all()) {
-        await pieza.evaluate((e) => e.scrollIntoView({ block: 'start' })) // or Playwright leaves the last points unpainted
+        // Alone on the page: a piece that grows must not move the others by half a point and change their pictures.
+        // Scrolled to its start, or Playwright leaves the last points unpainted.
+        await pieza.evaluate((e) => { document.querySelectorAll('.ui-pieza').forEach((x) => { x.style.display = x === e ? '' : 'none' }); e.scrollIntoView({ block: 'start' }) })
         fotos[(await pieza.getAttribute('id')).slice(3)] = await pieza.screenshot()
       }
       for (const [ruta, preparar] of Object.entries(ENTRADA)) {

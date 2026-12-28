@@ -118,7 +118,7 @@ function el(tag: string, cls: string, text?: string): HTMLElement {
   return e;
 }
 
-async function montar(host: HTMLElement, puntos: Punto[], estado: Estado) {
+async function montar(host: HTMLElement, puntos: Punto[], estado: Estado, soloVer = false) {
   const [ml, pm, bm] = await Promise.all([import("maplibre-gl"), import("pmtiles"), import("@protomaps/basemaps")]);
   if (!document.getElementById("dd-maplibre-css")) {
     const link = document.createElement("link");
@@ -173,7 +173,7 @@ async function montar(host: HTMLElement, puntos: Punto[], estado: Estado) {
     if (b) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 48, maxZoom: 16, duration: 0 });
   }
   pintar(puntos);
-  preparar(puntos, estado);
+  if (!soloVer) preparar(puntos, estado);
 
   return {
     puntos: pintar,

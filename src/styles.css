@@ -1472,6 +1472,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-agrp-info{flex:1;display:flex;flex-direction:column;min-width:0}
 .dd-app .dd-agrp-info .nm{font-weight:700;font-size:0.92rem}
 .dd-app .dd-agrp-info .meta{font-size:0.8rem;color:#78717f}
+.dd-app .dd-agrp-acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.45rem;margin-top:0.45rem}
 .dd-app .dd-agrp-badge{font-size:0.72rem;font-weight:800;padding:0.25rem 0.55rem;border-radius:0.6rem;white-space:nowrap}
 .dd-app .dd-agrp-badge.b-programado{background:#eef;color:#4338ca}
 .dd-app .dd-agrp-badge.b-en_curso{background:#fef3c7;color:#92620e}

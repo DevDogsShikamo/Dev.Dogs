@@ -1,6 +1,6 @@
 // Bridge de AGENDA del portal EMPRESA (multi-paseador). Lee las prestaciones del negocio de 7 días
 // (inputs.semana = weeks from today: 0 = today and the next 6, 1 = the 7 after…) y las agrupa por
-// (día, hora, servicio, paseador) en "salidas" con su paseador, cantidad de perros y estado. Monta 1 vez; recarga en
+// (día, hora, servicio, paseador, grupo) en "salidas" con su paseador, cantidad de perros y estado. Monta 1 vez; recarga en
 // "supa:refresh" and when the page moves the week (the updater returned by mount).
 function mount(el, inputs, on) {
   el.style.display = "none";
@@ -51,7 +51,7 @@ function mount(el, inputs, on) {
 
         todas(function () {
           return supa.from("prestaciones")
-            .select("id,estado,tipo,fecha,detalle,cuidador_id,servicios(nombre)")
+            .select("id,estado,tipo,fecha,detalle,cuidador_id,grupo_id,servicios(nombre)")
             .eq("negocio_id", neg).gte("fecha", start).lte("fecha", end)
             .is("detalle->>mensualidad", null)   // a monthly charge of a plan is no outing
             .order("id");
@@ -61,10 +61,10 @@ function mount(el, inputs, on) {
             (res.data || []).forEach(function (r) {
               var det = r.detalle || {}, svc = r.servicios || {};
               var hora = det.hora || "08:00", tipo = r.tipo || "paseo", cid = r.cuidador_id || "";
-              var key = r.fecha + "|" + hora + "|" + tipo + "|" + (svc.nombre || "") + "|" + cid;
+              var key = r.fecha + "|" + hora + "|" + tipo + "|" + (svc.nombre || "") + "|" + cid + "|" + (r.grupo_id || "");
               if (!groups[key]) {
                 groups[key] = {
-                  fecha: r.fecha || "", hora: hora, tipo: tipo, servicio: svc.nombre || tipo,
+                  fecha: r.fecha || "", grupoId: r.grupo_id || "", hora: hora, tipo: tipo, servicio: svc.nombre || tipo,
                   cuidador: cid ? (nombres[cid] || "Paseador") : "Sin asignar",
                   dogs: 0, cancelados: 0, estados: [], recibido: "", entrega: "",
                 };
@@ -79,7 +79,7 @@ function mount(el, inputs, on) {
             });
             var rows = order.map(function (k) {
               var g = groups[k];
-              return { fecha: g.fecha, hora: g.hora, tipo: g.tipo, servicio: g.servicio, cuidador: g.cuidador, dogs: g.dogs, cancelados: g.cancelados, estado: rollup(g.estados), color: colorFor(g.tipo), recibido: g.recibido, entrega: g.entrega };
+              return { fecha: g.fecha, grupoId: g.grupoId, hora: g.hora, horaNum: parseInt(g.hora, 10) || 8, minNum: parseInt(g.hora.slice(3, 5), 10) || 0, tipo: g.tipo, servicio: g.servicio, cuidador: g.cuidador, dogs: g.dogs, cancelados: g.cancelados, estado: rollup(g.estados), color: colorFor(g.tipo), recibido: g.recibido, entrega: g.entrega };
             }).sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
             // Contar salidas por día para mostrar solo los días con actividad.
             var cnt = {};
