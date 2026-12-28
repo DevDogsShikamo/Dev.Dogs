@@ -78,8 +78,8 @@ Page class("vf") {
   when cargando {
     Section class("vf-step") {
       Stack class("vf-hwrap") {
-        Title "UN" h1 class("vf-h") aria(label: "Un momento")
-        Span "MOMENTO" class("vf-h vf-h-soft") aria(hidden: true)
+        Title "Un" h1 class("vf-h") aria(label: "Un momento")
+        Span "momento" class("vf-h vf-h-soft") aria(hidden: true)
       }
       Text "Estamos cargando tus datos. Si no avanza, toca Reintentar." class("vf-p")
       Button "Reintentar" -> actualizar class("vf-cta")
@@ -89,8 +89,8 @@ Page class("vf") {
   when revisando {
     Section class("vf-step") {
       Stack class("vf-hwrap") {
-        Title "ESTAMOS" h1 class("vf-h") aria(label: "Estamos revisando")
-        Span "REVISANDO" class("vf-h vf-h-soft") aria(hidden: true)
+        Title "Estamos" h1 class("vf-h") aria(label: "Estamos revisando")
+        Span "revisando" class("vf-h vf-h-soft") aria(hidden: true)
       }
       Text "Didit está revisando tu documento. Esta página se actualiza sola; si tarda, toca Actualizar." class("vf-p")
       Button "Actualizar" -> actualizar class("vf-cta")
@@ -99,8 +99,8 @@ Page class("vf") {
   when enUso {
     Section class("vf-step") {
       Stack class("vf-hwrap") {
-        Title "DOCUMENTO" h1 class("vf-h") aria(label: "Documento en uso")
-        Span "EN USO" class("vf-h vf-h-soft") aria(hidden: true)
+        Title "Documento" h1 class("vf-h") aria(label: "Documento en uso")
+        Span "en uso" class("vf-h vf-h-soft") aria(hidden: true)
       }
       Text "Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos." class("vf-p")
       Link "Ir a Mis datos" -> "/mis-datos" class("vf-cta")
@@ -122,8 +122,8 @@ Page class("vf") {
         Stack class("vf-left") {
           Text "Paso 1 de 3" class("vf-eyebrow")
           Stack class("vf-hwrap") {
-          Title "PRIMERO," h1 class("vf-h") aria(label: "Primero, tus datos")
-          Span "TUS DATOS" class("vf-h vf-h-soft") aria(hidden: true)
+          Title "Primero," h1 class("vf-h") aria(label: "Primero, tus datos")
+          Span "tus datos" class("vf-h vf-h-soft") aria(hidden: true)
         }
           Personaje(vista: vista, tilt: tilt)
           when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
@@ -155,8 +155,8 @@ Page class("vf") {
         Stack class("vf-left") {
           Text "Paso 2 de 3" class("vf-eyebrow")
           Stack class("vf-hwrap") {
-          Title "AHORA," h1 class("vf-h") aria(label: "Ahora, tu documento")
-          Span "TU DOCUMENTO" class("vf-h vf-h-soft") aria(hidden: true)
+          Title "Ahora," h1 class("vf-h") aria(label: "Ahora, tu documento")
+          Span "tu documento" class("vf-h vf-h-soft") aria(hidden: true)
         }
           Personaje(vista: vista, tilt: tilt)
           when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
@@ -198,8 +198,8 @@ Page class("vf") {
         Stack class("vf-left") {
           Text "Paso 3 de 3 · opcional" class("vf-eyebrow")
           Stack class("vf-hwrap") {
-          Title "POR ÚLTIMO," h1 class("vf-h") aria(label: "Por último, tu rostro")
-          Span "TU ROSTRO" class("vf-h vf-h-soft") aria(hidden: true)
+          Title "Por último," h1 class("vf-h") aria(label: "Por último, tu rostro")
+          Span "tu rostro" class("vf-h vf-h-soft") aria(hidden: true)
         }
           Personaje(vista: vista, tilt: tilt)
           when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }

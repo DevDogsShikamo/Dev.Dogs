@@ -1,0 +1,10 @@
+# A stop of the day's path (docs/sdd/TASK-038.md). `estado` gives its colour. The slot is its round button, because each
+# portal opens something different, and before it the bubble (dd-nodo-globo) of the stop that is next or on the way.
+part Nodo(estado: text, hora: text, titulo: text, detalle: text) {
+  Stack class("dd-nodo") class("dd-nodo-{$estado}") {
+    slot
+    Span "{$hora}" class("dd-nodo-h")
+    Span "{$titulo}" class("dd-nodo-t")
+    Span "{$detalle}" class("dd-nodo-d")
+  }
+}

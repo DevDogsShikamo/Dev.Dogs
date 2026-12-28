@@ -11,21 +11,21 @@ part NotifPanel(onIr: action) {
       }
       when notif.sinLeer > 0 { Button "Marcar todas como leídas" -> notif.todas class("dd-gchip dd-notif-todas") }
       when notif.notifs.length == 0 {
-        Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin notificaciones por ahora." }
+        Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:bell" }  Text "Sin notificaciones por ahora." }
       }
       Stack class("dd-cat-list") {
         each notif.notifs as n {
           Button -> $onIr(n.id, n.leida, n.destino) class("dd-notif") class("dd-notif-nueva" when not n.leida) {
             Stack class("dd-notif-ic") {
               match n.tipo {
-                reserva      -> Icon "lucide:calendar-plus"
-                compra       -> Icon "lucide:shopping-bag"
-                cancelacion  -> Icon "lucide:calendar-x"
-                resena       -> Icon "lucide:star"
-                perro_nuevo  -> Icon "lucide:dog"
-                foto_reporte -> Icon "lucide:image-off"
-                reprogramacion -> Icon "lucide:calendar-sync"
-                whatsapp -> Icon "lucide:message-circle"
+                reserva      -> Icon "fluent-emoji-flat:guide-dog"
+                compra       -> Icon "fluent-emoji-flat:shopping-bags"
+                cancelacion  -> Icon "fluent-emoji-flat:cross-mark"
+                resena       -> Icon "fluent-emoji-flat:star"
+                perro_nuevo  -> Icon "fluent-emoji-flat:dog-face"
+                foto_reporte -> Icon "fluent-emoji-flat:camera"
+                reprogramacion -> Icon "fluent-emoji-flat:counterclockwise-arrows-button"
+                whatsapp -> Icon "fluent-emoji-flat:speech-balloon"
               }
             }
             Stack class("dd-cat-info") {

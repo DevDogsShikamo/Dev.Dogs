@@ -147,6 +147,8 @@ action contactoSet(rows: list<NegocioLegal>) mutates contacto { contacto.set(row
 get invValido = invEmail.length > 4
 # El Inicio sale del esqueleto con el catálogo cargado o, sin red, con la agenda del día guardada (el único dato que el paseador conserva offline).
 get inicioListo = catalogo.loaded or grupos.fecha != ""
+get hechos = grupos.grupos.count where estado == "finalizado"
+get avance = grupos.total == 0 ? 0 : round(100 * hechos / grupos.total)
 action invCrear mutates invEmail { invitarCrear("cliente", invEmail)  invEmail.set("") }
 action invPedir(id: text) mutates conf, confId { conf.set("inv")  confId.set(id) }
 action invBorrar mutates conf { empresa.invitaDel(confId)  invitacionQuitar(confId)  conf.set("") }
@@ -383,11 +385,11 @@ Stack class("dd-app") {
   Sidebar class("dd-side") {
     Stack class("dd-brand") { Span "D" class("dd-logo")  Span "DevDogs" class("dd-brandname") }
     Span "{i18n.d.nav.menu}" class("dd-navlbl")
-    Button -> go("dashboard") class("dd-lnk") class("dd-on" when section == "dashboard") { Icon "lucide:home"         Span "{i18n.d.nav.inicio}" }
-    Button -> go("agenda")    class("dd-lnk") class("dd-on" when section == "agenda")    { Icon "lucide:calendar"     Span "{i18n.d.nav.agenda}" }
-    Button -> go("grupos")    class("dd-lnk") class("dd-on" when section == "grupos")    { Icon "lucide:layout-grid"  Span "{i18n.d.nav.grupos}" }
-    Button -> go("perros")    class("dd-lnk") class("dd-on" when section == "perros")    { Icon "lucide:dog"          Span "{i18n.d.nav.perros}" }
-    Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil")    { Icon "lucide:user"         Span "{i18n.d.nav.perfil}" }
+    Button -> go("dashboard") class("dd-lnk") class("dd-on" when section == "dashboard") { Icon "fluent-emoji-flat:house"         Span "{i18n.d.nav.inicio}" }
+    Button -> go("agenda")    class("dd-lnk") class("dd-on" when section == "agenda")    { Icon "fluent-emoji-flat:spiral-calendar"     Span "{i18n.d.nav.agenda}" }
+    Button -> go("grupos")    class("dd-lnk") class("dd-on" when section == "grupos")    { Icon "fluent-emoji-flat:paw-prints"  Span "{i18n.d.nav.grupos}" }
+    Button -> go("perros")    class("dd-lnk") class("dd-on" when section == "perros")    { Icon "fluent-emoji-flat:dog-face"          Span "{i18n.d.nav.perros}" }
+    Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil")    { Icon "fluent-emoji-flat:person"         Span "{i18n.d.nav.perfil}" }
     Stack class("dd-foot") {
       Span "{initial(auth.userName)}" class("dd-ua")
       Stack { Span "{auth.userName}" class("dd-un")  Span "{i18n.d.rol.paseador}" class("dd-ur") }
@@ -530,87 +532,79 @@ Stack class("dd-app") {
       # ==== DASHBOARD ====
       when section == "dashboard" and inicioListo {
         Stack class("dd-sec") {
-          Stack class("dd-top") {
-            Stack class("dd-greet") {
-              Span "{initial(auth.userName)}" class("dd-ga")
-              Stack { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
-            }
+          Stack class("dd-cifras") {
+            Cifra(n: grupos.total, nombre: "{plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}", ir: "grupos", onIr: go) { Icon "fluent-emoji-flat:paw-prints" }
+            Cifra(n: grupos.perrosHoy.length, nombre: "{plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}", ir: "perros", onIr: go) { Icon "fluent-emoji-flat:dog-face" }
             when auth.isOwner {
-              Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
-                Icon "lucide:bell"
+              Button -> notif.abrir class("dd-cifra dd-bell") aria(label: "Notificaciones") {
+                Icon "fluent-emoji-flat:bell"
                 when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
               }
             }
           }
-          IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
-          # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
-          when auth.isOwner and lcargado and not lhay {
-            Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {
-              Stack class("dd-saldo-ic") { Icon "lucide:building-2" }
-              Stack class("dd-saldo-info") { Span "Completa los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-saldo-l") }
-              Icon "lucide:chevron-right" class("chev")
-            }
-          }
+          Stack class("dd-inicio") {
+            IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
+            Stack class("dd-inicio-main") {
+              # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
+              when auth.isOwner and lcargado and not lhay {
+                Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {
+                  Stack class("dd-saldo-ic") { Icon "fluent-emoji-flat:office-building" }
+                  Stack class("dd-saldo-info") { Span "Completa los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-saldo-l") }
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
 
-          Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{i18n.d.dash.tenes} {grupos.total} {plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}"
-            Span "{i18n.d.dash.h1b}"
-          }
+              when grupos.nConflictos > 0 {
+                Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
+                  Icon "fluent-emoji-flat:warning"
+                  Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
 
-          when grupos.nConflictos > 0 {
-            Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
-              Icon "lucide:alert-triangle"
-              Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
-              Icon "lucide:chevron-right" class("chev")
-            }
-          }
+              Stack class("dd-lema") {
+                Stack class("dd-lema-t") {
+                  Stack class("dd-saludo") { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
+                  Stack class("dd-h1") aria(role: "heading", level: "1") {
+                    Span "{i18n.d.dash.tenes} {grupos.total} {plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}"
+                    Span "{i18n.d.dash.h1b}"
+                  }
+                }
+                when grupos.paradas.length > 0 {
+                  Button -> mapaAbrir class("dd-lema-b") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" }
+                }
+                when grupos.total > 0 { Avance(pct: avance, texto: "{hechos} {i18n.d.dash.de} {grupos.total} {i18n.d.dash.hechos}") }
+              }
 
-          Stack class("dd-dogs-total") {
-            Stack class("dd-dt-head") {
-              Span "{grupos.perrosHoy.length} {plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}" class("dd-dt-label")
-              Button -> go("grupos") class("dd-dt-add") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
-            }
-            Stack class("dd-dt-row") {
-              each grupos.perrosHoy.take(6) as p, i {
-                Stack class("dd-dogav") {
-                  Span "{initial(p.nombre)}"
-                  when i == 5 and grupos.perrosHoy.length > 6 {
-                    Button "+{grupos.perrosHoy.length - 6}" -> go("grupos") class("dd-dogbadge")
+              when grupos.total == 0 {
+                Stack class("dd-next-empty") { Icon "fluent-emoji-flat:hot-beverage"  Span "{i18n.d.dash.sinHoy}" }
+              }
+              Stack class("dd-camino") {
+                each grupos.grupos as g {
+                  Nodo(estado: g.estado, hora: g.desde, titulo: g.titulo, detalle: "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)}") {
+                    when g.estado == "en_curso" { Span "{i18n.d.dash.enCurso}" class("dd-nodo-globo") }
+                    when g.prox and g.estado == "programado" { Span "{i18n.d.dash.empezar}" class("dd-nodo-globo") }
+                    when g.prox { Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-nodo-b") aria(label: "Abrir modo paseo") { NodoCara(estado: g.estado) } }
+                    when not g.prox { Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-nodo-b") aria(label: "Ver el grupo de las " + g.desde) { NodoCara(estado: g.estado) } }
                   }
                 }
               }
-              when grupos.perrosHoy.length == 0 { Span "{i18n.d.dash.sinHoy}" class("dd-dt-empty") }
             }
-          }
 
-          when grupos.paradas.length > 0 {
-            Button -> mapaAbrir class("dd-mapa-ver") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" }
-          }
-
-          Stack class("dd-next") {
-            Span "{i18n.d.dash.proximo}" class("dd-nextlbl")
-            when grupos.total == 0 {
-              Stack class("dd-next-empty") { Icon "lucide:coffee"  Span "{i18n.d.dash.sinHoy}" }
-            }
-            each grupos.grupos as g where g.prox {
-              Stack class("dd-stack") {
-                Stack class("dd-deck dd-deck3") {}
-                Stack class("dd-deck dd-deck2") {}
-                Stack class("dd-card") {
-                  Stack class("dd-c-head") {
-                    Stack {
-                      Title "{g.titulo}" h3
-                      Text "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)} · {g.desde} – {g.hasta}" class("dd-c-sub")
+            Stack class("dd-inicio-lado") {
+              Stack class("dd-dogs-total") {
+                Stack class("dd-dt-head") {
+                  Span "{grupos.perrosHoy.length} {plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}" class("dd-dt-label")
+                  Button -> go("grupos") class("dd-dt-add") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
+                }
+                Stack class("dd-dt-row") {
+                  each grupos.perrosHoy.take(6) as p, i {
+                    Stack class("dd-dogav") {
+                      Span "{initial(p.nombre)}"
+                      when i == 5 and grupos.perrosHoy.length > 6 {
+                        Button "+{grupos.perrosHoy.length - 6}" -> go("grupos") class("dd-dogbadge")
+                      }
                     }
-                    Stack class("dd-c-stk") {
-                      when g.c1 { Span "{g.c1}" }
-                      when g.c2 { Span "{g.c2}" }
-                      when g.c3 { Span "{g.c3}" }
-                    }
-                  }
-                  Stack class("dd-c-foot") {
-                    Stack class("dd-c-illus") { Span "🐾" }
-                    Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-c-go") aria(label: "Abrir modo paseo") { Icon "lucide:arrow-right" }
                   }
                 }
               }
@@ -706,7 +700,7 @@ Stack class("dd-app") {
                     Button -> calendario.abrirPerro(d.perro, d.conducta, d.obs, d.raza, d.tamano, d.foto) class("dd-cal-fperro dd-cal-fperro-btn") aria(label: "Ver ficha de " + d.perro) {
                       Stack class("av") {
                         when d.foto { Image "{d.foto}" alt("Foto de {d.perro}") }
-                        when d.foto == "" { Span "🐕" }
+                        when d.foto == "" { Icon "fluent-emoji-flat:dog-face" }
                       }
                       Stack class("nmwrap") {
                         Stack class("nmline") {
@@ -736,7 +730,7 @@ Stack class("dd-app") {
                 Stack class("dd-perro-hero") {
                   Stack class("dd-perro-av") {
                     when calendario.pfFoto { Image "{calendario.pfFoto}" alt("{calendario.pfNombre}") }
-                    when calendario.pfFoto == "" { Span "🐕" }
+                    when calendario.pfFoto == "" { Icon "fluent-emoji-flat:dog-face" }
                   }
                   Stack class("dd-perro-id") {
                     Span "{calendario.pfNombre}" class("nm")
@@ -896,12 +890,12 @@ Stack class("dd-app") {
                 Stack class("dd-alert-item dd-alvl-{c.nivel}") {
                   Stack class("dd-alert-pair") {
                     Button -> verPerroEn(c.aId) class("dd-alert-dog") aria(label: "Ver ficha de " + c.aNombre) {
-                      Stack class("av") { when c.aFoto { Image "{c.aFoto}" alt("{c.aNombre}") }  when c.aFoto == "" { Span "🐕" } }
+                      Stack class("av") { when c.aFoto { Image "{c.aFoto}" alt("{c.aNombre}") }  when c.aFoto == "" { Icon "fluent-emoji-flat:dog-face" } }
                       Span "{c.aNombre}" class("nm")
                     }
                     Icon "lucide:x" class("vs")
                     Button -> verPerroEn(c.bId) class("dd-alert-dog") aria(label: "Ver ficha de " + c.bNombre) {
-                      Stack class("av") { when c.bFoto { Image "{c.bFoto}" alt("{c.bNombre}") }  when c.bFoto == "" { Span "🐕" } }
+                      Stack class("av") { when c.bFoto { Image "{c.bFoto}" alt("{c.bNombre}") }  when c.bFoto == "" { Icon "fluent-emoji-flat:dog-face" } }
                       Span "{c.bNombre}" class("nm")
                     }
                   }
@@ -930,7 +924,7 @@ Stack class("dd-app") {
             Span "{grupos.fecha}" class("dd-gr-date")
             when grupos.total == 0 {
               Stack class("dd-ph") {
-                Stack class("dd-pi") { Icon "lucide:layout-grid" }
+                Stack class("dd-pi") { Icon "fluent-emoji-flat:paw-prints" }
                 Title "{i18n.d.gr.sinHoy}" h2
                 Text "{i18n.d.gr.sinHoySub}"
               }
@@ -953,13 +947,13 @@ Stack class("dd-app") {
                         Stack class("dd-gr-right") {
                           when g.estado == "en_curso" { Span "En curso" class("dd-paseo-badge b-curso") }
                           when g.estado == "finalizado" { Span "Finalizado" class("dd-paseo-badge b-fin") }
-                          Span "{g.count} 🐾" class("dd-gr-count")
+                          Stack class("dd-gr-count") { Span "{g.count}"  Icon "fluent-emoji-flat:paw-prints" }
                         }
                       }
                       Stack class("dd-gr-dogs") {
-                        when g.c1 { Span "{g.c1}" }
-                        when g.c2 { Span "{g.c2}" }
-                        when g.c3 { Span "{g.c3}" }
+                        when g.c1 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                        when g.c2 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                        when g.c3 { Stack { Icon "fluent-emoji-flat:dog-face" } }
                         when g.extra > 0 { Span "+{g.extra}" class("more") }
                       }
                     }
@@ -990,23 +984,23 @@ Stack class("dd-app") {
           }
           when auth.isOwner { NegocioNombre() }
           Stack class("dd-pf-list") {
-            Button -> go("servicios") class("dd-pf-opt") { Icon "lucide:tag"  Span "{i18n.d.pf.servicios}"  Icon "lucide:chevron-right" class("chev") }
-            Button -> go("gruposadmin") class("dd-pf-opt") { Icon "lucide:layout-grid"  Span "{i18n.d.pf.grupos}"  Icon "lucide:chevron-right" class("chev") }
+            Button -> go("servicios") class("dd-pf-opt") { Icon "fluent-emoji-flat:label"  Span "{i18n.d.pf.servicios}"  Icon "lucide:chevron-right" class("chev") }
+            Button -> go("gruposadmin") class("dd-pf-opt") { Icon "fluent-emoji-flat:paw-prints"  Span "{i18n.d.pf.grupos}"  Icon "lucide:chevron-right" class("chev") }
             when auth.isOwner {
-              Button -> go("invitar") class("dd-pf-opt") { Icon "lucide:user-plus"  Span "Invitar clientes"  Icon "lucide:chevron-right" class("chev") }
-              Button -> go("legales") class("dd-pf-opt") { Icon "lucide:building-2"  Span "Datos legales del negocio"  Icon "lucide:chevron-right" class("chev") }
-              Button -> go("politicas") class("dd-pf-opt") { Icon "lucide:scroll-text"  Span "Políticas de tu negocio"  Icon "lucide:chevron-right" class("chev") }
-              Button -> go("incidentes") class("dd-pf-opt") { Icon "lucide:triangle-alert"  Span "Incidentes"  Icon "lucide:chevron-right" class("chev") }
-              Button -> go("planes") class("dd-pf-opt") { Icon "lucide:calendar-check"  Span "Planes mensuales"  Icon "lucide:chevron-right" class("chev") }
-              Button -> go("reportes") class("dd-pf-opt") { Icon "lucide:chart-column"  Span "Reportes y cobros"  Icon "lucide:chevron-right" class("chev") }
-              Button -> go("resenas") class("dd-pf-opt") { Icon "lucide:star"  Span "Reseñas"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("invitar") class("dd-pf-opt") { Icon "fluent-emoji-flat:love-letter"  Span "Invitar clientes"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("legales") class("dd-pf-opt") { Icon "fluent-emoji-flat:office-building"  Span "Datos legales del negocio"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("politicas") class("dd-pf-opt") { Icon "fluent-emoji-flat:scroll"  Span "Políticas de tu negocio"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("incidentes") class("dd-pf-opt") { Icon "fluent-emoji-flat:warning"  Span "Incidentes"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("planes") class("dd-pf-opt") { Icon "fluent-emoji-flat:tear-off-calendar"  Span "Planes mensuales"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("reportes") class("dd-pf-opt") { Icon "fluent-emoji-flat:bar-chart"  Span "Reportes y cobros"  Icon "lucide:chevron-right" class("chev") }
+              Button -> go("resenas") class("dd-pf-opt") { Icon "fluent-emoji-flat:star"  Span "Reseñas"  Icon "lucide:chevron-right" class("chev") }
             }
-            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
-            Button -> go("horario") class("dd-pf-opt") { Icon "lucide:clock"  Span "{i18n.d.pf.miHorario}"  Icon "lucide:chevron-right" class("chev") }
-            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:pencil"  Span "{i18n.d.pf.editar}"  Icon "lucide:chevron-right" class("chev") }
-            Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
-            Button -> i18n.toggle class("dd-pf-opt dd-pf-idioma") { Icon "lucide:languages"  Span "{i18n.d.pf.idioma}" }
-            Button -> ayudaAbrir class("dd-pf-opt") { Icon "lucide:circle-help"  Span "{i18n.d.pf.ayuda}"  Icon "lucide:chevron-right" class("chev") }
+            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "fluent-emoji-flat:shield"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
+            Button -> go("horario") class("dd-pf-opt") { Icon "fluent-emoji-flat:alarm-clock"  Span "{i18n.d.pf.miHorario}"  Icon "lucide:chevron-right" class("chev") }
+            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "fluent-emoji-flat:pencil"  Span "{i18n.d.pf.editar}"  Icon "lucide:chevron-right" class("chev") }
+            Link "" -> "/manual" class("dd-pf-opt") { Icon "fluent-emoji-flat:open-book"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
+            Button -> i18n.toggle class("dd-pf-opt dd-pf-idioma") { Icon "fluent-emoji-flat:globe-showing-americas"  Span "{i18n.d.pf.idioma}" }
+            Button -> ayudaAbrir class("dd-pf-opt") { Icon "fluent-emoji-flat:ring-buoy"  Span "{i18n.d.pf.ayuda}"  Icon "lucide:chevron-right" class("chev") }
           }
           # Ayuda: who to contact (the business) and the platform terms.
           when ayuda {
@@ -1153,7 +1147,7 @@ Stack class("dd-app") {
             }
           }
           when incidentes.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:triangle-alert" }  Text "Sin incidentes reportados." }
+            Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:warning" }  Text "Sin incidentes reportados." }
           }
           Stack class("dd-cat-list") {
             each incidentes.items as i { IncidenteItem(i: i) }
@@ -1305,14 +1299,14 @@ Stack class("dd-app") {
 
           Span "{i18n.d.sv.titulo}" class("dd-hor-lbl")
           when catalogo.loaded and servicios.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:tag" }  Title "{i18n.d.sv.sin}" h2  Text "{i18n.d.sv.sinSub}" }
+            Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:label" }  Title "{i18n.d.sv.sin}" h2  Text "{i18n.d.sv.sinSub}" }
           }
 
           Stack class("dd-cat-list") {
             each servicios.servicios as s {
               Stack class("dd-cli-paseo") {
                 Stack class("dd-cat-item") {
-                  Stack class("dd-sv-ic") { Icon "lucide:tag" }
+                  Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:label" }
                   Stack class("dd-cat-info") {
                     Stack class("nmline") {
                       Span "{s.nombre}" class("nm")
@@ -1364,14 +1358,14 @@ Stack class("dd-app") {
           }
 
           when grupos.totalAdmin == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:layout-grid" }  Title "{i18n.d.gp.sin}" h2  Text "{i18n.d.gp.sinSub}" }
+            Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:paw-prints" }  Title "{i18n.d.gp.sin}" h2  Text "{i18n.d.gp.sinSub}" }
           }
 
           Stack class("dd-cat-list") {
             each grupos.todos as g {
               Stack class("dd-cli-paseo") {
                 Stack class("dd-cat-item") {
-                  Stack class("dd-sv-ic") { Icon "lucide:map-pin" }
+                  Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:round-pushpin" }
                   Stack class("dd-cat-info") {
                     Stack class("nmline") { Span "{g.nombre}" class("nm")  when g.zona { Span "{g.zona}" class("cd") } }
                     Span "{g.hora} · {g.duracion} {i18n.d.gp.min}" class("meta")
@@ -1497,7 +1491,7 @@ Stack class("dd-app") {
           }
 
           when catalogo.loaded and catalogo.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "{i18n.d.pr.sin}" h2  Text "{i18n.d.pr.sinSub}" }
+            Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:dog-face" }  Title "{i18n.d.pr.sin}" h2  Text "{i18n.d.pr.sinSub}" }
           }
 
           # ---- Buscador (nombre o raza, substring case-insensitive) ----
@@ -1516,7 +1510,7 @@ Stack class("dd-app") {
                   Button -> perroVer(p.id) class("dd-cat-open") aria(label: "Ver ficha de " + p.nombre) {
                     Stack class("av") {
                       when p.foto { Image "{p.foto}" alt("Foto de {p.nombre}") }
-                      when p.foto == "" { Span "🐕" }
+                      when p.foto == "" { Icon "fluent-emoji-flat:dog-face" }
                     }
                     Stack class("dd-cat-info") {
                       Stack class("nmline") {
@@ -1595,10 +1589,10 @@ Stack class("dd-app") {
 
   # ---------- BOTTOM NAV (móvil / tablet) ----------
   Nav class("dd-tabbar") {
-    Button -> go("dashboard") class("dd-on" when section == "dashboard") aria(label: "Inicio") { Icon "lucide:home" }
-    Button -> go("agenda")    class("dd-on" when section == "agenda")    aria(label: "Agenda") { Icon "lucide:calendar" }
-    Button -> go("grupos")    class("dd-on" when section == "grupos")    aria(label: "Grupos") { Icon "lucide:layout-grid" }
-    Button -> go("perros")    class("dd-on" when section == "perros")    aria(label: "Perros") { Icon "lucide:dog" }
-    Button -> go("perfil")    class("dd-on" when section == "perfil")    aria(label: "Perfil") { Icon "lucide:user" }
+    Button -> go("dashboard") class("dd-on" when section == "dashboard") aria(label: "Inicio") { Icon "fluent-emoji-flat:house" }
+    Button -> go("agenda")    class("dd-on" when section == "agenda")    aria(label: "Agenda") { Icon "fluent-emoji-flat:spiral-calendar" }
+    Button -> go("grupos")    class("dd-on" when section == "grupos")    aria(label: "Grupos") { Icon "fluent-emoji-flat:paw-prints" }
+    Button -> go("perros")    class("dd-on" when section == "perros")    aria(label: "Perros") { Icon "fluent-emoji-flat:dog-face" }
+    Button -> go("perfil")    class("dd-on" when section == "perfil")    aria(label: "Perfil") { Icon "fluent-emoji-flat:person" }
   }
 }

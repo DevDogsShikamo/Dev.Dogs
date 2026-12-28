@@ -8,13 +8,13 @@ part ResenasMod(onAprobar: action, onRechazar: action) {
     Text "Causas de rechazo: ofensiva o discriminatoria, contiene datos personales, no es sobre el servicio, o falsa o spam. Su autor ve la causa." class("dd-cli-hint")
     Text "Solo puedes rechazar una reseña por estas causas; una opinión negativa no es causa de rechazo." class("dd-cli-hint")
     when empresa.nResenas == 0 {
-      Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:star" }  Title "Sin reseñas" h2  Text "Tus clientes pueden dejar una reseña después de un servicio finalizado." }
+      Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:star" }  Title "Sin reseñas" h2  Text "Tus clientes pueden dejar una reseña después de un servicio finalizado." }
     }
     Stack class("dd-cat-list") {
       each empresa.resenas as r {
         Stack class("dd-cli-paseo") {
           Stack class("dd-cat-item") {
-            Stack class("dd-sv-ic") { Icon "lucide:star" }
+            Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:star" }
             Stack class("dd-cat-info") {
               Stack class("nmline") { Span "{r.autor} · {r.rating} de 5" class("nm")  Span "{estadoLabel(r.estado)}" class("cd") }
               Span "{r.texto}" class("dd-rs-txt")

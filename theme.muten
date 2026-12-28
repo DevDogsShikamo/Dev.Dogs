@@ -20,9 +20,11 @@ theme {
     # semantic states
     success "#22b573"  warning "#ff7a3d"  danger "#ff5757"
     # portals (.dd-app): paper, secondary text, lines and the lilac of what is chosen
-    portal "#ece9f4"  dim "#6f6a7c"  line "#e5e0ef"  lilac "#8f83ef"  lilacsoft "#ecebfb"
+    portal "#ffffff"  dim "#6f6a7c"  line "#e5e0ef"  lilac "#8f83ef"  lilacsoft "#ecebfb"
     # buttons: the main action and its lower edge; the edge of a white one; removing; charged
-    accion "#6f5fe6"  accioncanto "#5546c4"  canto "#cdc6de"  peligrocanto "#86180f"  bien "#1f7a4d"  biencanto "#145236"
+    accion "#6f5fe6"  accioncanto "#5546c4"  canto "#d6cfe6"  peligrocanto "#86180f"  bien "#1f7a4d"  biencanto "#145236"
+    # portals: what is on the way and what Byte warns of (face, edge, text on it, soft ground); the ground of a field
+    sol "#ffc629"  solcanto "#d99a00"  solletra "#6b4400"  solsoft "#fff4d1"  biensoft "#dcf5e6"  campo "#f6f4fb"
     # portals: colour of an outing (with lilac) and of an action that removes
     yellow "#d99a2b"  green "#2f9e5f"  blue "#3b6ef6"  red "#e0485a"  redsoft "#fdecec"
     # portals: levels, always as a pair (text on its soft ground)
