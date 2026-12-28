@@ -9,7 +9,7 @@ part RecogidaPunto(titulo: text) {
     }
     when not recogida.tiene { Text "Sin punto de recogida. Desde el lugar donde el paseador recoge al perro, usa tu ubicación actual." class("dd-cli-hint") }
     slot
-    Button -> recogida.pedirUbicacion class("dd-cat-add") disabled when recogida.buscando {
+    Button -> recogida.pedirUbicacion class("dd-cat-add dd-alt") disabled when recogida.buscando {
       Icon "lucide:locate-fixed"
       when recogida.buscando { Span "Buscando tu ubicación…" }
       when not recogida.buscando { Span "Usar mi ubicación actual" }
@@ -19,8 +19,8 @@ part RecogidaPunto(titulo: text) {
     SearchField bind(recogida.nNota) "Nota para el paseador (opcional), p. ej. portería torre 2"
     Stack class("acts") {
       Button "Guardar" -> recogida.guardar class("dd-cat-add") disabled when not recogida.puedeGuardar
-      when recogida.puedeGuardar { Button "Ver en el mapa" -> recogida.verMapa class("dd-cat-add") }
-      when recogida.tiene { Button "Quitar" -> recogida.quitarPedir class("dd-cat-add") }
+      when recogida.puedeGuardar { Button "Ver en el mapa" -> recogida.verMapa class("dd-cat-add dd-alt") }
+      when recogida.tiene { Button "Quitar" -> recogida.quitarPedir class("dd-cat-add dd-alt dd-danger") }
     }
     when recogida.quitarConf { Confirmar(texto: "¿Quitar el punto de recogida de este perro?", si: "Sí, quitar", onSi: recogida.quitar, onNo: recogida.quitarNo) }
   }

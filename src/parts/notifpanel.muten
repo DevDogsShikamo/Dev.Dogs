@@ -36,7 +36,7 @@ part NotifPanel(onIr: action) {
           }
         }
       }
-      when notif.mas { Button "Ver más" -> notif.verMas class("dd-cat-add dd-ver-mas") }
+      when notif.mas { Button "Ver más" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
     }
   }
 }

@@ -15,6 +15,8 @@
     "test:security": "node --test --test-concurrency=1 tests/security/",
     "test:client": "node --test tests/client/",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e/",
+    "test:ui": "node --test tests/ui/",
+    "ui:aceptar": "node tests/ui/_fotos.mjs",
     "test:worker": "node --test worker/test/",
     "staging:push": "node supabase/staging.mjs push",
     "staging:reset": "node supabase/staging.mjs reset"

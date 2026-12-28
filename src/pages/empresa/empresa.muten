@@ -46,6 +46,7 @@ entity PolEdit { clave text  titulo text  texto text  req bool }
 
 state {
   section = "dashboard" : text
+  masOpen = false : bool   # phone menu: the sections that do not fit in the bar
   # Incident report by the owner or office on any dog of the business (Ley 2480 arts. 15-16).
   incForm  = false : bool
   incPerro = "" : text
@@ -129,7 +130,8 @@ state {
   renNombre = "" : text
   renForm   = false : bool
 }
-action go(s: text) mutates section, conf { section.set(s)  conf.set("") }
+action go(s: text) mutates section, conf, masOpen { section.set(s)  conf.set("")  masOpen.set(false) }
+action masToggle mutates masOpen { masOpen.toggle() }
 action escribirA(tel: text) { whatsappAbrir(tel) }
 # ---- Confirm before a destructive action: conf = what is being removed (servicio, perro, salida, miembro, co, inv),
 # confId = which one. The removal actions read confId. ----
@@ -856,7 +858,7 @@ Stack class("dd-app") {
           Stack class("dd-cat-list") {
             each incidentes.items as i { IncidenteItem(i: i) }
           }
-          when incidentes.hayMas { Button "Ver más" -> incMas class("dd-cat-add dd-ver-mas") }
+          when incidentes.hayMas { Button "Ver más" -> incMas class("dd-cat-add dd-alt dd-ver-mas") }
         }
       }
 
@@ -912,7 +914,7 @@ Stack class("dd-app") {
                 }
                 when (catalogo.perros.count where id == pedit and foto != "") > 0 {
                   Stack class("dd-cat-list") {
-                    Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add")
+                    Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add dd-alt dd-danger")
                     when conf == "foto" and confId == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: confNo) }
                   }
                 }
@@ -1058,7 +1060,7 @@ Stack class("dd-app") {
               when not renForm {
                 Stack class("dd-cat-item") {
                   Stack class("dd-cat-info") { Span "{auth.negocioNombre}" class("nm") }
-                  Button "Cambiar nombre" -> renAbrir class("dd-cat-add")
+                  Button "Cambiar nombre" -> renAbrir class("dd-cat-add dd-alt")
                 }
               }
               when renForm {
@@ -1066,7 +1068,7 @@ Stack class("dd-app") {
                   SearchField bind(renNombre) "Nombre del negocio"
                   Stack class("acts") {
                     Button "Guardar nombre" -> renGuardar class("dd-cat-add") disabled when renNombre.length == 0 or renNombre.length > 100
-                    Button "Cancelar" -> renCerrar class("dd-cat-add")
+                    Button "Cancelar" -> renCerrar class("dd-cat-add dd-alt")
                   }
                 }
               }
@@ -1233,25 +1235,34 @@ Stack class("dd-app") {
   }
 
   # ---------- BOTTOM NAV (móvil) ----------
+  # Five places; the rest is in "Más" with the same role conditions as the sidebar (tests/ui/botones.test.mjs).
+  # ---- Más ----
+  when masOpen {
+    Stack class("dd-cal-scrim") {
+      Stack class("dd-cal-scrimbg") on(click: masToggle)
+      Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Más secciones") {
+        Stack class("dd-cat-formhead") {
+          Title "Más" h3
+          Button -> masToggle class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+        }
+        Stack class("dd-pf-list") {
+          Button -> go("paseadores") class("dd-pf-opt") { Icon "lucide:users"  Span "Paseadores"  Icon "lucide:chevron-right" class("chev") }
+          when auth.isOwner { Button -> go("servicios") class("dd-pf-opt") { Icon "lucide:tag"  Span "Servicios"  Icon "lucide:chevron-right" class("chev") } }
+          when auth.isOwner { Button -> go("perros") class("dd-pf-opt") { Icon "lucide:dog"  Span "Perros"  Icon "lucide:chevron-right" class("chev") } }
+          when auth.isOwner { Button -> go("resenas") class("dd-pf-opt") { Icon "lucide:star"  Span "Reseñas"  Icon "lucide:chevron-right" class("chev") } }
+          Button -> go("incidentes") class("dd-pf-opt") { Icon "lucide:triangle-alert"  Span "Incidentes"  Icon "lucide:chevron-right" class("chev") }
+          when auth.verFinanzas { Button -> go("reportes") class("dd-pf-opt") { Icon "lucide:bar-chart-3"  Span "Reportes"  Icon "lucide:chevron-right" class("chev") } }
+          Button -> go("perfil") class("dd-pf-opt") { Icon "lucide:user"  Span "Perfil"  Icon "lucide:chevron-right" class("chev") }
+        }
+      }
+    }
+  }
+  # ---- fin de Más ----
   Nav class("dd-tabbar") {
-    Button -> go("dashboard")  class("dd-on" when section == "dashboard")  aria(label: "Inicio") { Icon "lucide:home" }
-    Button -> go("paseadores") class("dd-on" when section == "paseadores") aria(label: "Paseadores") { Icon "lucide:users" }
-    Button -> go("clientes") class("dd-on" when section == "clientes")   aria(label: "Clientes") { Icon "lucide:user-round" }
-    Button -> go("salidas")    class("dd-on" when section == "salidas")    aria(label: "Salidas") { Icon "lucide:map-pin" }
-    Button -> go("agenda")     class("dd-on" when section == "agenda")     aria(label: "Agenda") { Icon "lucide:calendar" }
-    when auth.isOwner {
-      Button -> go("servicios") class("dd-on" when section == "servicios") aria(label: "Servicios") { Icon "lucide:tag" }
-    }
-    when auth.isOwner {
-      Button -> go("perros") class("dd-on" when section == "perros") aria(label: "Perros") { Icon "lucide:dog" }
-    }
-    when auth.isOwner {
-      Button -> go("resenas") class("dd-on" when section == "resenas") aria(label: "Reseñas") { Icon "lucide:star" }
-    }
-    Button -> go("incidentes") class("dd-on" when section == "incidentes") aria(label: "Incidentes") { Icon "lucide:triangle-alert" }
-    when auth.verFinanzas {
-      Button -> go("reportes") class("dd-on" when section == "reportes")   aria(label: "Reportes") { Icon "lucide:bar-chart-3" }
-    }
-    Button -> go("perfil")     class("dd-on" when section == "perfil")     aria(label: "Perfil") { Icon "lucide:user" }
+    Button -> go("dashboard") class("dd-on" when section == "dashboard") aria(label: "Inicio") { Icon "lucide:home" }
+    Button -> go("agenda") class("dd-on" when section == "agenda") aria(label: "Agenda") { Icon "lucide:calendar" }
+    Button -> go("salidas") class("dd-on" when section == "salidas") aria(label: "Salidas") { Icon "lucide:map-pin" }
+    Button -> go("clientes") class("dd-on" when section == "clientes") aria(label: "Clientes") { Icon "lucide:user-round" }
+    Button -> masToggle class("dd-on" when section != "dashboard" and section != "agenda" and section != "salidas" and section != "clientes") aria(label: "Más") { Icon "lucide:ellipsis" }
   }
 }

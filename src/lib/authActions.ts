@@ -16,6 +16,8 @@ const isLocal = typeof location !== "undefined" && location.protocol === "http:"
 const override = isLocal ? (window as unknown as { __DD_CFG?: Partial<Cfg> }).__DD_CFG : undefined;
 const enDesarrollo = typeof __MUTEN_DEV__ !== "undefined" && __MUTEN_DEV__;
 const pruebas = isLocal || enDesarrollo || (typeof document !== "undefined" && document.querySelector('meta[name="dd-entorno"][content="pruebas"]') !== null);
+/** The catalogue of the UI (/catalogo) opens only here. */
+export const esPruebas = () => pruebas;
 const base: Cfg = pruebas
   ? { url: "https://ruutxrqocwphzufenzti.supabase.co", key: "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a", fotos: "https://devdogs-fotos-staging.devdogsco.workers.dev", web: "https://devdogs-pruebas.devdogsco.workers.dev" }
   : { url: "https://agutaluxzruuthbbagkh.supabase.co", key: "sb_publishable_2OTPocZUTdUcLo18VmmDWg_sksO5uqj", fotos: "https://devdogs-fotos.devdogsco.workers.dev", web: "" }; // fotos: walk-photo Worker (S5b). web: missing until there is a domain; the real phone app needs it

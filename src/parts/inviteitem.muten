@@ -19,7 +19,7 @@ part InviteItem(iv: Invitacion, confId: text, onPedir: action, onSi: action, onN
         Text "¿Revocar la invitación de {$iv.email}? El código deja de servir." class("dd-cli-hint")
         Stack class("acts") {
           Button "Sí, revocar" -> $onSi class("dd-cat-add dd-danger")
-          Button "Cancelar" -> $onNo class("dd-cat-add")
+          Button "Cancelar" -> $onNo class("dd-cat-add dd-alt")
         }
       }
     }

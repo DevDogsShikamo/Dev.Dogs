@@ -1063,8 +1063,8 @@ Stack class("dd-app") {
                   }
                 }
                 when contacto.length == 0 { Text "Tu negocio aún no registró sus datos de contacto." class("dd-rel-hint") }
-                Link "Manual de uso" -> "/manual" class("dd-cat-add")
-                Link "Términos y políticas de DevDogs" -> "/politicas" class("dd-cat-add")
+                Link "Manual de uso" -> "/manual" class("dd-cat-add dd-alt")
+                Link "Términos y políticas de DevDogs" -> "/politicas" class("dd-cat-add dd-alt")
               }
             }
           }
@@ -1195,7 +1195,7 @@ Stack class("dd-app") {
           Stack class("dd-cat-list") {
             each incidentes.items as i { IncidenteItem(i: i) }
           }
-          when incidentes.hayMas { Button "Ver más" -> incMas class("dd-cat-add dd-ver-mas") }
+          when incidentes.hayMas { Button "Ver más" -> incMas class("dd-cat-add dd-alt dd-ver-mas") }
         }
       }
 
@@ -1729,7 +1729,7 @@ Stack class("dd-app") {
                 }
                 when (catalogo.perros.count where id == pedit and foto != "") > 0 {
                   Stack class("dd-cat-list") {
-                    Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add")
+                    Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add dd-alt dd-danger")
                     when conf == "foto" and confId == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: confNo) }
                   }
                 }

@@ -35,7 +35,7 @@
             android:gravity="center_vertical"
             android:maxLines="3"
             android:text="@string/byte_sin_datos"
-            android:textColor="#FF12101C"
+            android:textColor="@color/dd_ink"
             android:textSize="15sp"
             android:textStyle="bold" />
 
@@ -53,7 +53,7 @@
                 android:background="@drawable/byte_boton1"
                 android:gravity="center"
                 android:maxLines="1"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/dd_surface"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />
@@ -66,7 +66,7 @@
                 android:background="@drawable/byte_boton2"
                 android:gravity="center"
                 android:maxLines="1"
-                android:textColor="#FF12101C"
+                android:textColor="@color/dd_ink"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 android:visibility="gone" />

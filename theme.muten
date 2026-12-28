@@ -19,6 +19,14 @@ theme {
     "cherry-tomato" "#eb3c27"  "blueberry-pie" "#3d5385"  "black-sea" "#2b2b2b"
     # semantic states
     success "#22b573"  warning "#ff7a3d"  danger "#ff5757"
+    # portals (.dd-app): paper, secondary text, lines and the lilac of what is chosen
+    portal "#ece9f4"  dim "#6f6a7c"  line "#e5e0ef"  lilac "#8f83ef"  lilacsoft "#ecebfb"
+    # buttons: the main action and its lower edge; the edge of a white one; removing; charged
+    accion "#6f5fe6"  accioncanto "#5546c4"  canto "#cdc6de"  peligrocanto "#86180f"  bien "#1f7a4d"  biencanto "#145236"
+    # portals: colour of an outing (with lilac) and of an action that removes
+    yellow "#d99a2b"  green "#2f9e5f"  blue "#3b6ef6"  red "#e0485a"  redsoft "#fdecec"
+    # portals: levels, always as a pair (text on its soft ground)
+    cuidado "#92600a"  cuidadosoft "#fdf0d5"  tolera "#b4530b"  tolerasoft "#fde3cf"  peligro "#b42318"  peligrosoft "#fde3e1"
     # charts
     "chart-1" "#00c2cb"  "chart-2" "#ff7a3d"  "chart-3" "#b29434"
     "chart-4" "#5b3df5"  "chart-5" "#6fdca4"  "chart-6" "#ff5757"

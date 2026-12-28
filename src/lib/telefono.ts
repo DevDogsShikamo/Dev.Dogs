@@ -38,7 +38,7 @@ Byte.addListener("ir", ({ a }) => {
   sessionStorage.setItem("dd:ir", a);
   if (["/app", "/empresa", "/cliente"].includes(location.pathname)) window.dispatchEvent(new Event("dd:ir"));
   else location.assign("/app");
-});
+}).catch(() => undefined); // only Android has the widget
 
 // ---- Notices and widget with the app closed: the phone does them itself, no server ------------------------------
 type Fila = { fecha: string; estado: string; tipo: string; detalle: { hora?: string; mensualidad?: string } | null; perros: { id: string; nombre: string; en_celo: boolean; enfermedad_contagiosa: boolean } | null };

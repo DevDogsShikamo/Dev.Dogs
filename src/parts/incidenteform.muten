@@ -22,6 +22,6 @@ part IncidenteForm(tipo: text, error: text, onTipo: action, onEnviar: action, on
       }
     }
     when $error == "" { Button "Reportar" -> $onEnviar class("dd-cat-add dd-hor-save") }
-    Button "Cancelar" -> $onCancelar class("dd-gchip")
+    Button "Cancelar" -> $onCancelar class("dd-cat-add dd-alt")
   }
 }

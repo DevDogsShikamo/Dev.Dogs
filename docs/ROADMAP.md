@@ -22,12 +22,15 @@
 | TASK-030 | Business closures, proposals, freelance parity, account deletion | REVIEW | – | HIGH |
 | TASK-031 | WhatsApp bot: walk attendance and scheduling from the chat | TESTING | TASK-030 | HIGH |
 | TASK-032 | DevDogs as an app: phone and desktop first, the web as a complement | IMPLEMENTING | – | HIGH |
-| TASK-033 | Byte's widget on the phone's home screen | IMPLEMENTING | TASK-032 | HIGH |
+| TASK-033 | Byte's widget on the phone's home screen | TESTING | TASK-032 | HIGH |
+| TASK-034 | One base for every UI: tokens, catalogue and approved pictures | TESTING | – | HIGH |
+| TASK-035 | Buttons and their layout, with Duolingo as the reference | TESTING | TASK-034 | HIGH |
+| TASK-036 | In the app each person does everything their permission allows | IMPLEMENTING | TASK-030 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011, and TASK-032 and TASK-033, which have just started. Only TASK-001, 002, 005, 030, 031,
-032 and 033 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-036, in progress. Only TASK-001, 002, 005, 030, 031,
+032 to 036 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
 - **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.

@@ -30,6 +30,14 @@ escapes - `use` for JS functions, `Custom` for a vanilla-JS widget - never as th
   builds the STRUCTURE (primitives); the appearance is yours. Muten ships no skin.
 - A state reference is a **bare name** (no sigil); interpolate in any string with `{expr}`: `Text "Hi, {user.name}"`.
 
+## Changing the UI: the catalogue comes first
+Web, Android and the desktop app load the same `dist/`: change `src/`, never `android/` or `dist/`.
+1. Look for the piece in `/catalogo` (`src/pages/catalogo`, pictures in `docs/ui/`) and reuse it. Missing: add it there first.
+2. Colours are named in `theme.muten` (Android's widget reads them too); the look of every button is the BOTONES section
+   of `src/styles.css`: one main action per group, `dd-alt` for the others, `dd-danger` to remove.
+3. `npm run test:ui`. A wanted change is approved with `npm run ui:aceptar` after looking at `tests/ui/_diferencias/`.
+Rules and reasons: `docs/sdd/TASK-034.md` and `docs/sdd/TASK-035.md`.
+
 ## File map
 ```
 src/

@@ -39,6 +39,7 @@ Thumbs.db
 # Test artifacts
 playwright-report/
 test-results/
+tests/ui/_diferencias/
 
 # Crash dumps
 *.stackdump

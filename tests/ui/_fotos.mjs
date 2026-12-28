@@ -1,0 +1,91 @@
+// Pictures of the UI (docs/sdd/TASK-034.md). Starts `muten dev` and photographs the catalogue and the entry pages with
+// every host but the dev server blocked: no account and no staging data. Run it by hand (`npm run ui:aceptar`) to write
+// the approved pictures in docs/ui/.
+import { spawn } from 'node:child_process'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+const MUTEN = join(ROOT, 'node_modules/@muten/core/dist/bin/muten.js')
+export const APROBADAS = join(ROOT, 'docs/ui')
+export const DIFERENCIAS = fileURLToPath(new URL('./_diferencias/', import.meta.url))
+export const TAMANOS = { telefono: { width: 390, height: 844 }, escritorio: { width: 1280, height: 800 } }
+// Entry pages, each left in the state that shows its pieces: a role chosen, a field with its error.
+const ENTRADA = {
+  login: async () => {},
+  signup: (page) => page.getByRole('button', { name: 'Paseador' }).click(),
+  unirse: (page) => page.getByLabel('Correo').fill('correo'),
+}
+
+// Without motion and without the start screen, which covers the page for a second.
+const QUIETO = '#boot{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
+
+export async function abrir() {
+  const child = spawn(process.execPath, [MUTEN, 'dev', ROOT], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] })
+  const url = await new Promise((resolve, reject) => {
+    let out = ''
+    child.stdout.on('data', (d) => { out += d; const m = out.match(/http:\/\/localhost:(\d+)\//); if (m) resolve(`http://127.0.0.1:${m[1]}`) })
+    child.on('exit', (code) => reject(new Error(`muten dev exited with ${code}:\n${out}`)))
+  })
+  const browser = await chromium.launch()
+  const pagina = async (tamano, { app = false } = {}) => {
+    const context = await browser.newContext({ viewport: TAMANOS[tamano], reducedMotion: 'reduce', serviceWorkers: 'block', bypassCSP: true })
+    if (app) await context.addInitScript(() => { window.Capacitor = {} })
+    await context.route((u) => u.origin !== url, (r) => r.abort())
+    return context.newPage()
+  }
+  const quieta = async (page) => {
+    await page.addStyleTag({ content: QUIETO })
+    await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
+  }
+  return {
+    url,
+    pagina,
+    // { name: png } of every piece of the catalogue and of the entry pages, and the classes seen on them.
+    async fotos(tamano, opciones) {
+      const page = await pagina(tamano, opciones)
+      const fotos = {}
+      const clases = new Set()
+      const mirar = async () => { for (const c of await page.evaluate(() => [...document.querySelectorAll('[class]')].flatMap((e) => [...e.classList]))) clases.add(c) }
+      await page.goto(`${url}/catalogo`)
+      await page.locator('#ui-colores').waitFor({ timeout: 15_000 })
+      await quieta(page)
+      await mirar()
+      for (const pieza of await page.locator('.ui-pieza').all()) {
+        await pieza.evaluate((e) => e.scrollIntoView({ block: 'start' })) // or Playwright leaves the last points unpainted
+        fotos[(await pieza.getAttribute('id')).slice(3)] = await pieza.screenshot()
+      }
+      for (const [ruta, preparar] of Object.entries(ENTRADA)) {
+        await page.goto(`${url}/${ruta}`)
+        await page.locator('main, .glogin, .frame > *').first().waitFor()
+        await quieta(page)
+        await preparar(page)
+        await mirar()
+        fotos[ruta] = await page.screenshot()
+      }
+      await page.context().close()
+      return { fotos, clases }
+    },
+    async cerrar() {
+      await browser.close()
+      if (process.platform === 'win32') spawn('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+      else child.kill()
+    },
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const ui = await abrir()
+  try {
+    rmSync(DIFERENCIAS, { recursive: true, force: true })
+    await Promise.all(Object.keys(TAMANOS).map(async (tamano) => {
+      const { fotos } = await ui.fotos(tamano)
+      rmSync(join(APROBADAS, tamano), { recursive: true, force: true })
+      mkdirSync(join(APROBADAS, tamano), { recursive: true })
+      for (const [nombre, png] of Object.entries(fotos)) writeFileSync(join(APROBADAS, tamano, `${nombre}.png`), png)
+      console.log(`${tamano}: ${Object.keys(fotos).join(', ')}`)
+    }))
+  } finally { await ui.cerrar() }
+}

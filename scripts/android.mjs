@@ -36,6 +36,13 @@ export function manifiesto(xml) {
     .replace('</manifest>', () => faltan.map((p) => `    <uses-permission android:name="android.permission.${p}" />\n`).join('') + '</manifest>')
 }
 
+// The colours of theme.muten for what Android draws itself (Byte's widget): @color/dd_<name>.
+export function colores(tema) {
+  const bloque = tema.replace(/#[^"\n]*$/gm, '').match(/colors\s*\{([\s\S]*?)\}/)[1]
+  const lineas = [...bloque.matchAll(/"?([\w-]+)"?\s+"(#[0-9a-f]{6})"/gi)].map(([, nombre, hex]) => `    <color name="dd_${nombre.replaceAll('-', '_')}">${hex}</color>`)
+  return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${lineas.join('\n')}\n</resources>\n`
+}
+
 // Every launcher icon and splash of the template, at its own size: our icon on white.
 async function dibujos(res) {
   const { default: sharp } = await import('sharp')
@@ -61,6 +68,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const xml = join(main, 'AndroidManifest.xml')
   writeFileSync(xml, manifiesto(readFileSync(xml, 'utf8')))
   cpSync(fileURLToPath(new URL('../nativo/android/', import.meta.url)), main, { recursive: true })
+  writeFileSync(join(main, 'res/values/dd_colores.xml'), colores(readFileSync(new URL('../theme.muten', import.meta.url), 'utf8')))
   await dibujos(join(main, 'res'))
   await iconoAviso(join(main, 'res'))
   const assets = join(main, 'assets/public/assets') // source maps: 11 MB nobody reads on a phone

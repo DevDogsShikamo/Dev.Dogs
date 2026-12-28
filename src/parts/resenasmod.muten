@@ -34,7 +34,7 @@ part ResenasMod(onAprobar: action, onRechazar: action) {
                 Button "Contiene datos personales" -> $onRechazar(r.id, "datos_personales") class("dd-gchip")
                 Button "No es sobre el servicio" -> $onRechazar(r.id, "no_relacionada") class("dd-gchip")
                 Button "Falsa o spam" -> $onRechazar(r.id, "falsa_o_spam") class("dd-gchip")
-                Button "Cancelar" -> reportes.rechazoCerrar class("dd-gchip")
+                Button "Cancelar" -> reportes.rechazoCerrar class("dd-cat-add dd-alt")
               }
             }
           }
