@@ -276,7 +276,8 @@ test('live policy re-check: an open session whose accepted version is stale show
   const u = await walker()
   try {
     const page = await login(u)
-    await page.waitForLoadState('networkidle')
+    // The portal checks once when it opens; a focus that arrives meanwhile is let go (SupaAuthForm "watch").
+    await page.waitForFunction(() => globalThis.__ddPoliticaWatch?.busy === false && globalThis.__ddPoliticaWatch.reactivado)
     const before = new URL(page.url()).pathname
     assert.equal(await policyBar(page).count(), 0, 'up to date: no bar')
     assert.equal((await admin().from('consentimientos').delete().eq('user_id', u.id)).error, null)
