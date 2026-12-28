@@ -1,0 +1,4 @@
+# Generated in each build
+/target
+/gen
+/icons

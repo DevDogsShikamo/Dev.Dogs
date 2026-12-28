@@ -28,9 +28,10 @@ const cfg: Cfg = {
   fotos: (override && override.fotos) || base.fotos,
   web: base.web,
 };
-// Inside the phone app (Capacitor) the page lives at https://localhost: whatever leaves the app (an invitation, the
-// link of a mail) carries the public address instead.
-const enApp = typeof window !== "undefined" && "Capacitor" in window;
+// Inside the phone app (Capacitor) the page lives at https://localhost, and inside the Windows one (Tauri) at
+// https://tauri.localhost: whatever leaves the app (an invitation, the link of a mail) carries the public address instead.
+const enTelefono = typeof window !== "undefined" && "Capacitor" in window;
+const enApp = enTelefono || (typeof window !== "undefined" && "isTauri" in window);
 export const web = enApp ? cfg.web : typeof location === "undefined" ? "" : location.origin;
 
 // PKCE: an auth link (Google, recovery, email confirmation) returns with ?code=…, exchanged with a secret only
@@ -54,7 +55,7 @@ g.__ddWeb = web;
 g.__ddFotos = cfg.fotos; // FotoUpload.js / ClienteBridge.js talk to the photo Worker at this origin
 
 // Downloads and notices of the phone app. The web never loads that code.
-export const telefono = enApp ? import("./telefono") : null;
+export const telefono = enTelefono ? import("./telefono") : null;
 
 // ---- Shared session resolver (single source of truth for identity) ----------
 // Every data bridge (DataBootstrap, Empresa/Reportes/Salidas, Cliente, Horario)
