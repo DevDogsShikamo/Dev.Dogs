@@ -26,7 +26,21 @@ jobs:
         run: |
           Start-Process -Wait -FilePath (Get-Item src-tauri/target/release/bundle/nsis/*.exe).FullName -ArgumentList /S
           $env:DEVDOGS_EXE = "$env:LOCALAPPDATA\DevDogs Pruebas\devdogs.exe"
+          # Here WebView2 does not read the variables the test sets, only Edge's policies.
+          $env:WEBVIEW2_USER_DATA_FOLDER = "$env:RUNNER_TEMP\devdogs"
+          $opciones = @{ AdditionalBrowserArguments = '--remote-debugging-port=0'; UserDataFolder = $env:WEBVIEW2_USER_DATA_FOLDER }
+          foreach ($o in $opciones.GetEnumerator()) {
+            $clave = New-Item -Force "HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\$($o.Key)"
+            New-ItemProperty -Path $clave.PSPath -Name devdogs.exe -Value $o.Value | Out-Null
+          }
           npm run test:windows
+          $fallo = $LASTEXITCODE
+          if ($fallo) {
+            $app = Start-Process -PassThru $env:DEVDOGS_EXE; Start-Sleep 8
+            (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'").CommandLine | Select-Object -First 1
+            Stop-Process $app
+          }
+          exit $fallo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:

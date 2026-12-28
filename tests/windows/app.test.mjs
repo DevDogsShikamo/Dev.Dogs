@@ -13,7 +13,7 @@ import { chromium } from 'playwright'
 const RAIZ = fileURLToPath(new URL('../../', import.meta.url))
 const EXE = process.env.DEVDOGS_EXE || join(RAIZ, 'src-tauri/target/release/devdogs.exe')
 const VENTANAS = join(RAIZ, 'tests/windows/ventanas.ps1')
-const datos = mkdtempSync(join(tmpdir(), 'devdogs-'))
+const datos = process.env.WEBVIEW2_USER_DATA_FOLDER || mkdtempSync(join(tmpdir(), 'devdogs-'))
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 const PUERTO = join(datos, 'EBWebView/DevToolsActivePort') // WebView2 picks a free port and writes it here
 let proceso
