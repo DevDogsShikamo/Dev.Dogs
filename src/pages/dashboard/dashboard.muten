@@ -542,11 +542,7 @@ Stack class("dd-app") {
               }
             }
           }
-          # Byte's island. Its window above the other programs exists only in some computer browsers.
-          Stack class("dd-isla-fila") {
-            Custom ByteIsla
-            when islaPuede() { Button -> fijarIsla class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "{i18n.d.dash.fijar}" } }
-          }
+          IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
           # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
           when auth.isOwner and lcargado and not lhay {
             Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {

@@ -9,7 +9,7 @@ import { dropDog, makeDog } from '../security/_attacks.mjs'
 import { startApp } from './_app.mjs'
 
 const NOMBRE = '<img src=x onerror=window.__xss=1>', CORTO = '<img src=x onerror=wind…'
-const PORTAL = { CLIENT: 'cliente', WALKER_CO: 'app' }
+const PORTAL = { CLIENT: 'cliente', WALKER_CO: 'app', OFFICE: 'empresa' }
 let app, perro, paseo
 
 before(async () => {
@@ -80,6 +80,10 @@ test('client: the floating window says the same, keeps itself up to date and clo
   await dice(ventana, `El paseo de ${CORTO} es hoy a las 00:40`)
   await ventana.waitForFunction(() => document.querySelector('byte-buddy')?.shadowRoot, null, { timeout: 15_000 }) // Byte's script, allowed by the CSP
   await limpia(ventana)
+  await page.getByRole('button', { name: 'Mantener a la vista' }).click() // again: the same one stays
+  await page.waitForTimeout(500)
+  assert.equal(ventana.isClosed(), false)
+  assert.equal(page.context().pages().length, 2)
 
   await go(page, 'Agenda') // the island of the page is gone; the window goes on
   await page.clock.fastForward('08:00')
@@ -91,6 +95,23 @@ test('client: the floating window says the same, keeps itself up to date and clo
   await page.getByRole('button', { name: /Cerrar sesión/ }).click()
   await cierra
   await page.waitForURL('**/login', { timeout: 30_000 })
+  await page.context().close()
+})
+
+test('office: the next outing of the whole business, named, on the home and in the window, also on another week of the agenda', async () => {
+  const page = await loginAs('OFFICE')
+  await dice(page, `El paseo de ${CORTO} es hoy a las 00:40`)
+  await limpia(page)
+  await page.context().unrouteAll({ behavior: 'wait' })
+  const abre = page.context().waitForEvent('page')
+  await page.getByRole('button', { name: 'Mantener a la vista' }).click()
+  const ventana = await abre
+  await dice(ventana, `El paseo de ${CORTO} es hoy a las 00:40`)
+  await go(page, 'Agenda')
+  await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await page.clock.fastForward('08:00')
+  await dice(ventana, `El paseo de ${CORTO} es en 12 min`)
+  await limpia(ventana)
   await page.context().close()
 })
 

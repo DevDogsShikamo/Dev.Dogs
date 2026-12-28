@@ -80,8 +80,11 @@ function datos(nuevas, quien) {
 }
 export function islaCliente(misPaseos) { datos(misPaseos, "cliente"); }
 export function islaPaseador(grupos, perros) { datos(salidasPaseador(grupos, perros), "paseador"); }
+// From its own bridge, which goes on reading when its page leaves (IslaEmpresaBridge.js). Without a store there is no
+// "what the device had": the role goes first, and its first call counts as a read too.
+export function islaEmpresa(salidas) { rol = "empresa"; datos(salidas, "empresa"); }
 
-// The client's portal is only in Spanish, whatever a walker chose on the same device.
+// The portals of the client and the business are only in Spanish, whatever a walker chose on the same device.
 const idioma = () => (rol === "paseador" && globalThis.__lang === "en" ? "en" : "es");
 
 function tic() {
@@ -144,6 +147,7 @@ export function islaPuede() { return "documentPictureInPicture" in globalThis ||
 // "Mantener a la vista": needs the click that calls it. signOut (authActions.ts) closes the window.
 export function islaFijar() {
   if ("Capacitor" in globalThis) { globalThis.__ddByteFijar(); return; } // telefono.ts
+  if (globalThis.documentPictureInPicture.window) return; // already in view
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
   globalThis.documentPictureInPicture.requestWindow({ width: 23 * rem, height: 6 * rem }).then((w) => {
     const d = w.document, raiz = d.createElement("div");

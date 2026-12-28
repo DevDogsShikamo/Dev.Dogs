@@ -24,6 +24,7 @@ database allows something and no screen offers it. No new permission. One migrat
 | Rename the business | – | – | **new** | yes | – |
 | Closures, services, prices, plans, reviews, policies | – | – | yes | yes | plans, if allowed finance |
 | Incidents | own dogs | report | yes | yes | yes |
+| Byte's next outing on the home, and his window above the others (TASK-037) | own dogs | own | own | **new**, the whole business | **new**, the whole business |
 
 Not a gap: the client sees no route, because the other stops are other people's homes.
 

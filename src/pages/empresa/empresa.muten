@@ -9,6 +9,10 @@ use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 use comoLlegar from "~/lib/mapa.ts"
 use whatsappAbrir from "~/lib/whatsapp.js"
+use islaPuede, islaFijar, islaEmpresa from "~/lib/isla.js"
+
+# An outing for Byte's island (IslaEmpresaBridge). It goes to lib/isla.js and is kept nowhere else.
+entity SalidaIsla { fecha text  hora text  tipo text  estado text  perro text  perroId text  mensual bool }
 
 # Draft del servicio (alta/edición) — el Form de Muten necesita page-state.
 entity ServicioDraft {
@@ -151,6 +155,8 @@ state {
 action go(s: text) mutates section, conf, masOpen { section.set(s)  conf.set("")  masOpen.set(false) }
 action masToggle mutates masOpen { masOpen.toggle() }
 action escribirA(tel: text) { whatsappAbrir(tel) }
+action islaPoner(filas: list<SalidaIsla>) { islaEmpresa(filas) }
+action fijarIsla { islaFijar() }
 # ---- Confirm before a destructive action: conf = what is being removed (servicio, perro, salida, miembro, co, inv),
 # confId = which one. The removal actions read confId. ----
 action pedir(k: text, id: text) mutates conf, confId { conf.set(k)  confId.set(id) }
@@ -369,6 +375,7 @@ Stack class("dd-app") {
   Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer)
   # Agenda semanal multi-paseador (#5).
   Custom AgendaEmpresaBridge inputs(semana: @semana) on(rango: rangoSet, agendaDias: empresa.setAgendaDias, agenda: empresa.setAgenda, sinAsignar: empresa.setSinAsignar)
+  Custom IslaEmpresaBridge on(salidas: islaPoner)
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
@@ -441,6 +448,7 @@ Stack class("dd-app") {
             }
           }
 
+          IslaByte(texto: "Mantener a la vista", onFijar: fijarIsla)
           Stack class("dd-h1") aria(role: "heading", level: "1") {
             Span "{empresa.paseosHoy} {plural(empresa.paseosHoy, "paseo", "paseos")}"
             Span "hoy en el negocio"

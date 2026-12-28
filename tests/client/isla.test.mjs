@@ -83,7 +83,7 @@ test('walker: only the dogs that go out in a group not started, in both language
 // ---- On screen, with a fake page and clock. p.lee = what the server answers to a re-read (null = no answer). The device
 // is in English, which the client's portal does not have: his island speaks Spanish all the same. ----
 const MIN = 60000
-async function pantalla(t, hora, lee) {
+async function pantalla(t, hora, lee, tienda = true) {
   let ahora = en(HOY, hora)
   const reales = Object.getOwnPropertyDescriptors(globalThis), dateNow = Date.now, cola = []
   t.after(() => {
@@ -114,7 +114,7 @@ async function pantalla(t, hora, lee) {
     }
   }
   window.addEventListener('isla:refresh', () => { p.lecturas++; if (p.lee) setTimeout(() => isla.islaCliente(p.lee()), 1000) })
-  isla.islaCliente([]) // the empty store when the page loads
+  if (tienda) isla.islaCliente([]) // the empty store when the page loads
   globalThis.__ddIsla(el)
   return p
 }
@@ -156,6 +156,16 @@ test('a computer that wakes up minutes before a cancelled walk does not announce
   p.pasan(10000)
   assert.equal(p.linea(), 'El paseo de Max es en 10 min')
   assert.deepEqual(p.dichas, ['El paseo de Max es en 10 min'])
+})
+
+test('business: it has no store, so its first list is already a read, and a quiet day says so', async (t) => {
+  const p = await pantalla(t, '09:00', null, false)
+  p.pasan(1000)
+  assert.equal(p.linea(), '')
+  p.isla.islaEmpresa([])
+  assert.equal(p.linea(), NADA)
+  p.isla.islaEmpresa([fila()])
+  assert.equal(p.linea(), 'El paseo de Max es hoy a las 15:00')
 })
 
 test('nothing is read while nobody looks, and the outings of yesterday say nothing about today', async (t) => {

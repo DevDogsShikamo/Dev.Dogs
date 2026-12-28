@@ -284,11 +284,7 @@ Stack class("dd-app") {
               }
             }
           }
-          # Byte's island. Its window above the other programs exists only in some computer browsers.
-          Stack class("dd-isla-fila") {
-            Custom ByteIsla
-            when islaPuede() { Button -> fijarIsla class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "Mantener a la vista" } }
-          }
+          IslaByte(texto: "Mantener a la vista", onFijar: fijarIsla)
           Stack class("dd-h1") aria(role: "heading", level: "1") {
             Span "{cliente.proximos} {plural(cliente.proximos, "paseo", "paseos")}"
             Span "{plural(cliente.proximos, "próximo", "próximos")}"
