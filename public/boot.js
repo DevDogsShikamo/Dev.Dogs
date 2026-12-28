@@ -10,12 +10,16 @@ window.addEventListener("error", function (e) {
 }, true);
 
 // PWA: registra el Service Worker (usar sin conexión). network-first, seguro para dev.
-// En la app de Android no hace falta: sus archivos ya están en el teléfono.
-if ("serviceWorker" in navigator && !window.Capacitor) {
+// En las apps (Android: Capacitor; Windows: Tauri) no hace falta: sus archivos ya están en el dispositivo.
+var enApp = window.Capacitor || window.isTauri;
+if ("serviceWorker" in navigator && !enApp) {
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("/sw.js").catch(function () { /* noop */ });
   });
 }
+
+// An app opens in the portal, or in the login: the public page is for whoever does not have it yet.
+if (enApp && window.location.pathname === "/") window.history.replaceState(null, "", "/app");
 
 // Finishes a purge started by authActions.ts: the previous page rewrites its in-memory state to
 // localStorage while unloading, so the keys are removed again before the app boots.

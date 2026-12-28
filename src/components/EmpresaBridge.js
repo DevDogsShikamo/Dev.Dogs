@@ -61,15 +61,15 @@ function mount(el, inputs, on) {
 
       // Perros del negocio: lista (para el ABM del jefe) + total (KPI).
       if (on.perros || on.perrosTot) {
-        todas(function () { return supa.from("perros").select("id,nombre,raza,tamano,conducta,tips,foto_at,sociabilidad,en_celo,enfermedad_contagiosa,certificado_salud").eq("negocio_id", neg).eq("activo", true).order("nombre").order("id"); }).then(function (dr) {
+        todas(function () { return supa.from("perros").select("id,nombre,raza,tamano,conducta,tips,foto_at,sociabilidad,en_celo,enfermedad_contagiosa,certificado_salud,incompatibles").eq("negocio_id", neg).eq("activo", true).order("nombre").order("id"); }).then(function (dr) {
           if (dr && dr.error) return;
           var raw = dr.data || [];
           if (on.perrosTot) on.perrosTot(raw.length);
           if (on.perros) {
             var emit = function () {
-              on.perros(raw.map(function (r) {
-                return { id: r.id, nombre: r.nombre || "", raza: r.raza || "", tamano: r.tamano || "", conducta: r.conducta || "", tips: r.tips || "", foto: globalThis.__ddUtils.perroFoto(r.id, r.foto_at), sociabilidad: r.sociabilidad || "", celo: !!r.en_celo, contagio: !!r.enfermedad_contagiosa, certificado: r.certificado_salud || "", relN: 0, relWorst: "" };
-              }));
+              var r = globalThis.__ddUtils.perrosDe(raw);
+              on.perros(r.perros);
+              if (on.relaciones) on.relaciones(r.relaciones);
             };
             emit();
             // Profile photos come from the photo Worker after the list: shown again once they are cached.

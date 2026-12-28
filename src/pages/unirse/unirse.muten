@@ -51,8 +51,7 @@ Page class("glogin") {
 
   Stack class("glogin-photo") {
     Stack class("glogin-back") {
-      Stack class("gb-dot") { Image "/devdogs-mark.png" alt("") class("mark-white") }
-      Span "DevDogs"
+      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
     }
     Stack class("glogin-photo-in") {
       Title "Te invitaron a un negocio." h1 class("glogin-h")

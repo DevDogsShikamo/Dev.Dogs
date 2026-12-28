@@ -1,7 +1,7 @@
 # Global auth state, backed by Supabase Auth via the SupaSession/SupaAuthForm bridges.
 # Now role-aware: after login the profile (rol + negocio) is mirrored here, and
 # app.muten routes each rol to its portal.
-use signOut from "~/lib/authActions.ts"
+use signOut, esPruebas from "~/lib/authActions.ts"
 use politicaVista from "~/lib/politica.js"
 
 entity Session { loggedIn bool  userId text  userName text  rol text  negocioId text  isOwner bool  politica text  sinPerfil bool  aceptacion text  negocioNombre text  baja bool  identidad text  identidadGracia text }
@@ -38,6 +38,9 @@ state {
   # Permiso de finanzas (lo informa ReportesBridge desde has_finanzas()). Solo gobierna la UI; el servidor decide.
   finanzas  = false : bool
 }
+
+# Test build or localhost: only there /catalogo opens.
+get enPruebas = esPruebas()
 
 get isPaseador = rol == "paseador"
 get isEmpresa  = rol == "empresa"

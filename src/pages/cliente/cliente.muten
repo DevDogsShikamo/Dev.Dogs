@@ -7,6 +7,7 @@ use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 use islaPuede, islaFijar from "~/lib/isla.js"
+use whatsappAbrir from "~/lib/whatsapp.js"
 
 # Alta de perro propio del cliente (queda como dueño principal vía RPC crear_mi_perro) y edición de uno suyo
 # (principal o co-dueño, RPC mi_perro_actualizar): los mismos campos.
@@ -140,6 +141,7 @@ action perroBorrarPedir mutates perroBorrar { perroBorrar.set(pedit) }
 action perroBorrarNo mutates perroBorrar { perroBorrar.set("") }
 action perroBorrarSi mutates perroBorrar, pform { miPerroEliminar(perroBorrar)  perroBorrar.set("")  pform.set(false) }
 action fijarIsla { islaFijar() }
+action escribirA(tel: text) { whatsappAbrir(tel) }
 # Logout: limpia el cache del cliente (dispositivo compartido) y cierra sesión.
 action salir { cliente.limpiar()  incidentes.limpiar()  auth.logout() }
 # Leave the business (confirmed in the page): the client loses its access and its links to the dogs; the session ends.
@@ -172,6 +174,8 @@ Stack class("dd-app") {
   Custom PoliticaBridge on(secciones: polSecs, meta: polMeta)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
   Custom Toast
+  # Byte's widget (phone app): the section one of its buttons asks for.
+  Custom IrBridge inputs(destinos: "reservar perfil") on(ir: go)
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
@@ -280,11 +284,7 @@ Stack class("dd-app") {
               }
             }
           }
-          # Byte's island. Its window above the other programs exists only in some computer browsers.
-          Stack class("dd-isla-fila") {
-            Custom ByteIsla
-            when islaPuede() { Button -> fijarIsla class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "Mantener a la vista" } }
-          }
+          IslaByte(texto: "Mantener a la vista", onFijar: fijarIsla)
           Stack class("dd-h1") aria(role: "heading", level: "1") {
             Span "{cliente.proximos} {plural(cliente.proximos, "paseo", "paseos")}"
             Span "{plural(cliente.proximos, "próximo", "próximos")}"
@@ -326,7 +326,7 @@ Stack class("dd-app") {
                   Stack class("dd-cat-info") { Span "{pp.texto}" class("nm") }
                   Stack class("acts") {
                     Button "Aprobar" -> propuestaSi(pp.id) class("dd-cat-add")
-                    Button "Rechazar" -> propuestaNo(pp.id) class("dd-cat-add dd-danger")
+                    Button "Rechazar" -> propuestaNo(pp.id) class("dd-cat-add dd-alt dd-danger")
                   }
                 }
               }
@@ -346,8 +346,8 @@ Stack class("dd-app") {
                   }
                   when p.cancelable {
                     Stack class("acts") {
-                      Button "Reprogramar" -> rpgPedir(p.id) class("dd-cat-add")
-                      Button "Cancelar" -> cancelPedir(p.id) class("dd-cat-add")
+                      Button "Reprogramar" -> rpgPedir(p.id) class("dd-cat-add dd-alt")
+                      Button "Cancelar" -> cancelPedir(p.id) class("dd-cat-add dd-alt dd-danger")
                     }
                   }
                 }
@@ -356,7 +356,7 @@ Stack class("dd-app") {
                     Text "¿Cancelar esta reserva? Las condiciones de cancelación las fija tu negocio." class("dd-cli-hint")
                     Stack class("acts") {
                       Button "Sí, cancelar" -> cancelConfirmar class("dd-cat-add dd-danger")
-                      Button "No" -> cancelNo class("dd-cat-add")
+                      Button "No" -> cancelNo class("dd-cat-add dd-alt")
                     }
                   }
                 }
@@ -366,7 +366,7 @@ Stack class("dd-app") {
                     Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
                     Stack class("acts") {
                       Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
-                      Button "No" -> rpgNo class("dd-cat-add")
+                      Button "No" -> rpgNo class("dd-cat-add dd-alt")
                     }
                   }
                 }
@@ -401,8 +401,8 @@ Stack class("dd-app") {
                   when p.plan { Span "{p.plan}" class("meta dd-plan") }
                 }
                 Stack class("acts") {
-                  Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips) class("dd-cat-add") { Icon "lucide:pencil"  Span "Editar" }
-                  Button -> cliente.facturaAbrir(p.id, p.nombre) class("dd-cat-add dd-cli-facbtn") { Icon "lucide:file-text"  Span "Estado de cuenta" }
+                  Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips) class("dd-cat-add dd-alt") { Icon "lucide:pencil"  Span "Editar" }
+                  Button -> cliente.facturaAbrir(p.id, p.nombre) class("dd-cat-add dd-alt dd-cli-facbtn") { Icon "lucide:file-text"  Span "Estado de cuenta" }
                 }
               }
             }
@@ -425,7 +425,7 @@ Stack class("dd-app") {
                 }
                 when (cliente.misPerros.count where id == pedit and foto != "") > 0 {
                   Stack class("dd-cat-list") {
-                    Button "Quitar foto" -> fotoPedir class("dd-cat-add")
+                    Button "Quitar foto" -> fotoPedir class("dd-cat-add dd-alt dd-danger")
                     when fotoConf == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: fotoNo) }
                   }
                 }
@@ -438,7 +438,7 @@ Stack class("dd-app") {
                 when pedit != "" { Text "El celo, la enfermedad contagiosa y el certificado de salud los registra tu negocio." class("dd-rel-hint") }
                 when pedit != "" and pedPrincipal and not pedHistorial {
                   Stack class("dd-cat-list") {
-                    Button "Eliminar perro" -> perroBorrarPedir class("dd-cat-add dd-danger")
+                    Button "Eliminar perro" -> perroBorrarPedir class("dd-cat-add dd-alt dd-danger")
                     when perroBorrar == pedit { Confirmar(texto: "¿Eliminar este perro? Úsalo si lo registraste por error: deja de aparecer en tu cuenta y en tu negocio, y su foto se elimina.", si: "Sí, eliminar", onSi: perroBorrarSi, onNo: perroBorrarNo) }
                   }
                 }
@@ -555,8 +555,8 @@ Stack class("dd-app") {
                   }
                   when p.cancelable {
                     Stack class("acts") {
-                      Button "Reprogramar" -> rpgPedir(p.id) class("dd-cat-add")
-                      Button "Cancelar" -> cancelPedir(p.id) class("dd-cat-add")
+                      Button "Reprogramar" -> rpgPedir(p.id) class("dd-cat-add dd-alt")
+                      Button "Cancelar" -> cancelPedir(p.id) class("dd-cat-add dd-alt dd-danger")
                     }
                   }
                 }
@@ -565,7 +565,7 @@ Stack class("dd-app") {
                     Text "¿Cancelar esta reserva? Las condiciones de cancelación las fija tu negocio." class("dd-cli-hint")
                     Stack class("acts") {
                       Button "Sí, cancelar" -> cancelConfirmar class("dd-cat-add dd-danger")
-                      Button "No" -> cancelNo class("dd-cat-add")
+                      Button "No" -> cancelNo class("dd-cat-add dd-alt")
                     }
                   }
                 }
@@ -575,7 +575,7 @@ Stack class("dd-app") {
                     Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
                     Stack class("acts") {
                       Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
-                      Button "No" -> rpgNo class("dd-cat-add")
+                      Button "No" -> rpgNo class("dd-cat-add dd-alt")
                     }
                   }
                 }
@@ -590,7 +590,7 @@ Stack class("dd-app") {
                           Button "Aparece una persona" -> repEnviar("aparece_persona") class("dd-gchip")
                           Button "Aparece un menor de edad" -> repEnviar("aparece_menor") class("dd-gchip")
                           Button "Otro motivo" -> repEnviar("otro") class("dd-gchip")
-                          Button "Cancelar" -> repCerrar class("dd-gchip")
+                          Button "Cancelar" -> repCerrar class("dd-cat-add dd-alt")
                         }
                       }
                     }
@@ -633,8 +633,8 @@ Stack class("dd-app") {
                     when not r.publicar { Span "No se publica: elegiste no mostrar tu nombre." class("obs") }
                   }
                   Stack class("acts") {
-                    Button "Editar" -> rsEditar(r.rating, r.texto, r.publicar) class("dd-cat-add")
-                    Button "Eliminar" -> rsBorrarPedir class("dd-cat-add")
+                    Button "Editar" -> rsEditar(r.rating, r.texto, r.publicar) class("dd-cat-add dd-alt")
+                    Button "Eliminar" -> rsBorrarPedir class("dd-cat-add dd-alt dd-danger")
                   }
                 }
               }
@@ -643,7 +643,7 @@ Stack class("dd-app") {
             }
           }
           # Ley 1480 art. 50 and 53: who provides the service, as the business recorded it.
-          Stack class("dd-rs") {
+          Stack class("dd-rs") id("dd-contacto") {
             Span "Quién te presta el servicio" class("dd-emp-lbl")
             each cliente.identidad as n {
               Stack class("dd-perro-facts") {
@@ -661,13 +661,14 @@ Stack class("dd-app") {
                 Stack class("dd-perro-fact") { Span "Teléfono" class("k")  Span "{n.telefono}" class("v") }
                 Stack class("dd-perro-fact") { Span "Correo" class("k")  Span "{n.correo}" class("v") }
               }
+              Button -> escribirA(n.telefono) class("dd-cat-add dd-alt") { Icon "lucide:message-circle"  Span "Escribir por WhatsApp" }
             }
             when cliente.identidad.length == 0 { Text "Tu negocio aún no registró sus datos legales." class("dd-rel-hint") }
           }
           # The policies the business published, which the client accepted (read-only).
           Stack class("dd-rs") {
             Span "Políticas de {prestador}" class("dd-emp-lbl")
-            when polVer != "" { Button -> polAbrir class("dd-cat-add") { Icon "lucide:scroll-text"  Span "Ver las políticas" } }
+            when polVer != "" { Button -> polAbrir class("dd-cat-add dd-alt") { Icon "lucide:scroll-text"  Span "Ver las políticas" } }
             when polVer == "" { Text "Tu negocio aún no publicó sus políticas." class("dd-rel-hint") }
           }
           Stack class("dd-pf-list") {

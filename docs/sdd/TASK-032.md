@@ -33,8 +33,8 @@ No portal is removed from the web: it is the same code, and iPhone users need it
 | B5 | `src/lib/export.ts`, `a.download` | Inside an app a download made this way does nothing | The phone's own "share or save" (`src/lib/telefono.ts`). The copy is deleted when the app opens |
 
 Also to check there: the CSP against the script Capacitor adds, and the space under the phone's status bar. The app does not register
-the service worker (its files are on the phone). `https://localhost` has to be in `ALLOWED_ORIGINS` of the photo Worker (written, not
-deployed yet) and of the functions `check-email` and `didit-sesion`.
+the service worker (its files are on the phone). `https://localhost` is in `ALLOWED_ORIGINS` of the photo Worker and of the functions
+since 2026-12-28 (staging), and so is `https://tauri.localhost`, the Windows app ([TASK-037](TASK-037.md)). `check-email` is not deployed in staging: there the app accepts any domain of an address.
 
 How it is built: `npm run android:pruebas` (Node 22 or newer). `android/` is generated; `scripts/android.mjs` writes the permissions, no
 backup and our icon in it after each sync. Muten 0.0.56 does part of that from `muten.config`; DevDogs is on 0.0.43. Moving up is a task of
@@ -76,12 +76,10 @@ Attack tests, written before each step:
 - AP-7 Whoever registers someone else's address first does not keep a password that opens the account once its owner types the code.
 
 ## 7. Waiting for the owner
-- Step 1: `muten android --install` on the owner's computer. It accepts the licences of the Android SDK in the owner's name.
-- Step 1: staging ready for the app: `https://localhost` in `ALLOWED_ORIGINS` of the photo Worker and of the two functions, `didit-sesion`
-  deployed again, and the three mail templates with the code (docs/produccion.md, parts 5 and E). Until then a sign-up or a new
-  password cannot be finished in the app with a real mail.
-- Step 3: Rust and Microsoft's C++ Build Tools, also with their licences.
-- An Android phone to test on.
+- Step 1: the first test on the owner's phone, an Infinix Hot. The tools are installed (the owner accepted the licences on 2026-12-28)
+  and the test app is built. Its system closes apps in the background: allow auto-start and unrestricted battery before judging notices.
+- Step 1: the three mail templates with the code in staging (docs/produccion.md, parts 5 and E). Until then a sign-up or a new password
+  cannot be finished in the app with a real mail.
 - iPhone: pay or stay with the web.
 - The US$25 of Google, only when step 4 comes.
 

@@ -1,0 +1,8 @@
+# Byte's island on the home of the three portals, with the button of its window above the other programs (only where
+# something can open it: some computer browsers, and the apps). The page has `use islaPuede, islaFijar from "~/lib/isla.js"`.
+part IslaByte(texto: text, onFijar: action) {
+  Stack class("dd-isla-fila") {
+    Custom ByteIsla
+    when islaPuede() { Button -> $onFijar class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "{$texto}" } }
+  }
+}

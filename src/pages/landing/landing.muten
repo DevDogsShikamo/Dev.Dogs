@@ -277,7 +277,7 @@ Page class("lp2") {
       List class("rv-grid") {
         each rvItems as r {
           Article class("rv-card") {
-            Stack class("rv-stars") aria(label: "{r.rating} de 5 estrellas") {
+            Stack class("rv-stars") aria(label: r.rating + " de 5 estrellas") {
               Icon "lucide:star"
               Icon "lucide:star" class("rv-off" when r.rating < 2)
               Icon "lucide:star" class("rv-off" when r.rating < 3)

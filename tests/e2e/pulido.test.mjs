@@ -192,7 +192,7 @@ test('P3b: the schedule editor blocks a slot that ends before it starts', async 
   await page.close()
 })
 
-test('P3b: an outing can start at any minute and needs a name; the owner has Perros in the mobile bar', async () => {
+test('P3b: an outing can start at any minute and needs a name; the owner has Perros in the phone menu', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
   await page.getByRole('button', { name: 'Agregar', exact: true }).filter({ visible: true }).first().click()
@@ -207,6 +207,8 @@ test('P3b: an outing can start at any minute and needs a name; the owner has Per
   assert.ok(await until(async () => (await stored())?.hora === '21:40'), 'stored with its minutes')
 
   await page.setViewportSize({ width: 390, height: 844 })
-  assert.ok(await shown(page.locator('.dd-tabbar').getByRole('button', { name: 'Perros', exact: true })), 'Perros in the tab bar')
+  await page.locator('.dd-tabbar').getByRole('button', { name: 'Más', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Más secciones' }).getByRole('button', { name: 'Perros', exact: true }).click()
+  assert.ok(await shown(page.getByRole('heading', { name: 'Perros', exact: true })), 'Perros opens from the phone menu')
   await page.close()
 })

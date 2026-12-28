@@ -1,0 +1,25 @@
+# Full-screen sheet with the pickup stops on a map: today's of the walker (dashboard) and those of one outing (business
+# portal). The page mounts the map and its buttons in the slot. A stop without a point is listed, never drawn.
+part RutaMapa(titulo: text, etiqueta: text, paradas: list<Parada>, onLlegar: action, onCerrar: action) {
+  Stack class("dd-cal-scrim dd-mapa-scrim") {
+    Stack class("dd-cal-sheet dd-mapa-sheet") aria(role: "dialog", modal: true, label: $etiqueta) {
+      Stack class("dd-cat-formhead") {
+        Title "{$titulo}" h3
+        Button -> $onCerrar class("dd-cal-sheet-x") aria(label: "Cerrar mapa") { Icon "lucide:x" }
+      }
+      slot
+      List class("dd-mapa-paradas") aria(label: "Paradas") {
+        each $paradas as p {
+          Stack class("dd-mapa-parada") {
+            Stack class("txt") {
+              Span "{p.hora} · {p.nombre}" class("nm")
+              when p.tiene and p.nota != "" { Span "{p.nota}" class("sub") }
+              when not p.tiene { Span "Sin punto de recogida" class("sub") }
+            }
+            when p.tiene { Button "Cómo llegar" -> $onLlegar(p.lat, p.lng) class("dd-gchip") }
+          }
+        }
+      }
+    }
+  }
+}

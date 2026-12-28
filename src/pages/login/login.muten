@@ -79,6 +79,7 @@ Page class("glogin") {
         Text "¿Te invitaron?" class("muted t-sm")
         Link "Usa tu código" -> "/unirse" class("glink t-sm")
       }
+      when auth.enPruebas { Stack class("gsignup") { Link "Catálogo de la interfaz" -> "/catalogo" class("glink t-sm") } }
     }
 
     Stack class("gbar") {

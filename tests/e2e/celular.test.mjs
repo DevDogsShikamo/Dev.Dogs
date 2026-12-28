@@ -50,7 +50,7 @@ async function loginAs(actor) {
   await page.getByPlaceholder('••••••••').fill(password)
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await page.waitForURL(`**/${PORTAL[actor]}`, { timeout: 60_000 })
-  await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().waitFor({ timeout: 60_000 })
+  await page.getByRole('button', { name: 'Inicio', exact: true }).filter({ visible: true }).first().waitFor({ timeout: 60_000 })
   await page.waitForLoadState('networkidle')
   return page
 }
@@ -126,8 +126,24 @@ test('business: each dog of an outing fits in its chip and the buttons go below'
   await page.close()
 })
 
+test('business: the agenda and the days, move and reschedule sheets fit in the phone', async () => {
+  const page = await loginAs('OWNER')
+  await go(page, 'Agenda')
+  await page.getByRole('button', { name: 'Reprogramar', exact: true }).first().click()
+  await page.getByRole('dialog', { name: 'Reprogramar salida' }).waitFor()
+  assert.deepEqual(await problems(page), [], 'Reprogramar')
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await go(page, 'Salidas')
+  await page.getByRole('button', { name: 'Cambiar días' }).first().click()
+  await page.getByRole('button', { name: 'Mover a otra salida', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Mover a otra salida' }).waitFor()
+  assert.deepEqual(await problems(page), [], 'Mover')
+  await page.close()
+})
+
 test('business: large amounts of money stay inside their boxes in the reports', async () => {
   const page = await loginAs('OWNER')
+  await go(page, 'Más')
   await go(page, 'Reportes')
   await page.locator('.dd-rep-kpi .v').first().waitFor({ timeout: 30_000 })
   await page.locator('.dd-rep-kpi .v').evaluateAll((els) => els.forEach((e) => { e.textContent = '$12.345.678' }))

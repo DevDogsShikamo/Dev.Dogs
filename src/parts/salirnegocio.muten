@@ -11,7 +11,7 @@ part SalirNegocio(abierto: bool, onPedir: action, onSi: action, onNo: action) {
         Text "¿Salir del negocio? Pierdes el acceso a sus datos y se cierra tu sesión. Tu historial se conserva. Para volver necesitas una nueva invitación." class("dd-cli-hint")
         Stack class("acts") {
           Button "Sí, salir del negocio" -> $onSi class("dd-cat-add dd-danger")
-          Button "Cancelar" -> $onNo class("dd-cat-add")
+          Button "Cancelar" -> $onNo class("dd-cat-add dd-alt")
         }
       }
     }

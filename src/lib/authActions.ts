@@ -3,6 +3,7 @@
 // The publishable key is public by design; RLS on the DB is what protects data.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
+import { perrosDe } from "./relaciones.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
 // the computer's address), and by the test site, whose page is marked at build (`npm run build:pruebas`,
@@ -16,6 +17,8 @@ const isLocal = typeof location !== "undefined" && location.protocol === "http:"
 const override = isLocal ? (window as unknown as { __DD_CFG?: Partial<Cfg> }).__DD_CFG : undefined;
 const enDesarrollo = typeof __MUTEN_DEV__ !== "undefined" && __MUTEN_DEV__;
 const pruebas = isLocal || enDesarrollo || (typeof document !== "undefined" && document.querySelector('meta[name="dd-entorno"][content="pruebas"]') !== null);
+/** The catalogue of the UI (/catalogo) opens only here. */
+export const esPruebas = () => pruebas;
 const base: Cfg = pruebas
   ? { url: "https://ruutxrqocwphzufenzti.supabase.co", key: "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a", fotos: "https://devdogs-fotos-staging.devdogsco.workers.dev", web: "https://devdogs-pruebas.devdogsco.workers.dev" }
   : { url: "https://agutaluxzruuthbbagkh.supabase.co", key: "sb_publishable_2OTPocZUTdUcLo18VmmDWg_sksO5uqj", fotos: "https://devdogs-fotos.devdogsco.workers.dev", web: "" }; // fotos: walk-photo Worker (S5b). web: missing until there is a domain; the real phone app needs it
@@ -25,9 +28,10 @@ const cfg: Cfg = {
   fotos: (override && override.fotos) || base.fotos,
   web: base.web,
 };
-// Inside the phone app (Capacitor) the page lives at https://localhost: whatever leaves the app (an invitation, the
-// link of a mail) carries the public address instead.
-const enApp = typeof window !== "undefined" && "Capacitor" in window;
+// Inside the phone app (Capacitor) the page lives at https://localhost, and inside the Windows one (Tauri) at
+// https://tauri.localhost: whatever leaves the app (an invitation, the link of a mail) carries the public address instead.
+const enTelefono = typeof window !== "undefined" && "Capacitor" in window;
+const enApp = enTelefono || (typeof window !== "undefined" && "isTauri" in window);
 export const web = enApp ? cfg.web : typeof location === "undefined" ? "" : location.origin;
 
 // PKCE: an auth link (Google, recovery, email confirmation) returns with ?code=…, exchanged with a secret only
@@ -51,7 +55,7 @@ g.__ddWeb = web;
 g.__ddFotos = cfg.fotos; // FotoUpload.js / ClienteBridge.js talk to the photo Worker at this origin
 
 // Downloads and notices of the phone app. The web never loads that code.
-export const telefono = enApp ? import("./telefono") : null;
+export const telefono = enTelefono ? import("./telefono") : null;
 
 // ---- Shared session resolver (single source of truth for identity) ----------
 // Every data bridge (DataBootstrap, Empresa/Reportes/Salidas, Cliente, Horario)
@@ -323,4 +327,4 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
 }
 
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, pageAll, perroFoto, perroFotos };
+g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

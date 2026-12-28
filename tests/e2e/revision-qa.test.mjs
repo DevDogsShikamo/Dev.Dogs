@@ -76,8 +76,10 @@ test('QA-1: the 30-day report by walker counts only finished walks', async () =>
     const page = await loginAs('OWNER')
     await go(page, 'Reportes')
     await page.getByText('Por paseador (30d)').waitFor({ timeout: 30_000 })
-    await page.waitForTimeout(4000)
-    const rows = await page.locator('.dd-cat-item').filter({ hasText: 'Walker Co2' }).allTextContents()
+    const fila = page.locator('.dd-cat-item').filter({ hasText: 'Walker Co2' })
+    await fila.first().waitFor({ timeout: 20_000 }).catch(() => {}) // the title comes before the rows; without walks there is none
+    await page.waitForTimeout(1000)
+    const rows = await fila.allTextContents()
     await page.close()
     return rows.join('|')
   }

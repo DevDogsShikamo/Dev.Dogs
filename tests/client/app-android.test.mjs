@@ -15,7 +15,7 @@ test('AP-1: the address of an Android app (https://localhost) is not taken for t
   assert.equal(es('http://127.0.0.1:5173/login'), true)
   assert.equal(es('https://localhost/login'), false, 'Android')
   assert.equal(es('capacitor://localhost/login'), false, 'iPhone')
-  assert.equal(es('http://tauri.localhost/login'), false, 'Windows')
+  for (const w of ['http', 'https']) assert.equal(es(w + '://tauri.localhost/login'), false, 'Windows')
   assert.equal(es('https://devdogs.example/login'), false)
 })
 
@@ -60,18 +60,19 @@ test('links that leave the app carry the public web address, never the phone (ht
 
 test('the web never loads the code of the phone app', () => {
   const src = read('src/lib/authActions.ts')
-  assert.match(src, /export const telefono = enApp \? import\("\.\/telefono"\) : null/)
+  assert.match(src, /export const telefono = enTelefono \? import\("\.\/telefono"\) : null/)
   for (const f of ['src/lib/export.ts', 'src/lib/isla.js', 'src/components/ByteIsla.js', 'src/lib/authActions.ts']) assert.doesNotMatch(read(f), /from "(@capacitor\/|\.\/telefono)/, f)
 })
 
 test('the app does not register the service worker: its files are already on the phone', () => {
   const registros = (ventana) => {
     let n = 0
-    const w = { addEventListener: (t, f) => { if (t === 'load') f() }, ...ventana }
+    const w = { addEventListener: (t, f) => { if (t === 'load') f() }, location: { pathname: '/login' }, ...ventana }
     const navigator = { serviceWorker: { register: () => { n++; return Promise.resolve() } } }
     new Function('window', 'navigator', 'sessionStorage', 'localStorage', read('public/boot.js'))(w, navigator, { getItem: () => null }, {})
     return n
   }
   assert.equal(registros({}), 1, 'the web does')
   assert.equal(registros({ Capacitor: {} }), 0)
+  assert.equal(registros({ isTauri: true }), 0, 'Windows')
 })

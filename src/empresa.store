@@ -1,5 +1,7 @@
 # Estado del portal EMPRESA — agrega sobre muchos paseadores y clientes del negocio.
 # Datos in: bridge EmpresaBridge (profiles por rol + prestaciones de hoy agregadas).
+use coduenioAgregar, coduenioQuitar, perroPrincipal, negocioRenombrar from "~/lib/data.ts"
+
 entity PaseadorRow {
   id        text
   nombre    text
@@ -47,7 +49,9 @@ entity Salida { id text  nombre text  zona text  hora text  horaNum number  minN
 entity Pendiente { id text  fecha text  perro text  servicio text  monto number }
 # Agenda semanal (multi-paseador): cabeceras de día + salidas por (día, hora, servicio, paseador).
 entity AgendaDia  { fecha text  label text  count number }
-entity AgendaItem { fecha text  hora text  tipo text  servicio text  cuidador text  dogs number  cancelados number  estado text  color text  recibido text  entrega text }
+entity AgendaItem { fecha text  grupoId text  hora text  horaNum number  minNum number  tipo text  servicio text  cuidador text  dogs number  cancelados number  estado text  color text  recibido text  entrega text }
+# A stop of the route map of one outing (RutaBridge); same shape as grupos.Parada, which the walker keeps for offline.
+entity RutaParada { id text  nombre text  hora text  lat number  lng number  nota text  tiene bool }
 # A dog of an outing (active membership) and its weekdays: d1..d7 = Monday..Sunday, dias = their label. Same shape
 # as grupos.Miembro; kept here because grupos.store persists state and this portal keeps nothing on the device (P8).
 entity SalidaPerro { id text  grupoId text  perroId text  nombre text  dias text  d1 bool  d2 bool  d3 bool  d4 bool  d5 bool  d6 bool  d7 bool }
@@ -82,8 +86,26 @@ state {
   resenas      = [] : list<ResenaNeg>
   miembros     = [] : list<SalidaPerro>
   sinAsignar   = [] : list<ServicioSinAsignar>
+  ruta         = [] : list<RutaParada>
+  # Part DuenosPerro: the dog on screen and the co-owner whose removal is being asked. Part NegocioNombre: the editor and its draft.
+  duenosPerro  = "" : text
+  coQuitar     = "" : text
+  renForm      = false : bool
+  renNombre    = "" : text
   loaded       = false : bool
 }
+action setRuta(rows: list<RutaParada>) mutates ruta { ruta.set(rows) }
+action rutaLimpiar mutates ruta { ruta.reset() }
+# Owners of a dog and name of the business: only the owner of the business (the RPCs refuse anyone else).
+action duenosDe(perro: text) mutates duenosPerro, coQuitar { duenosPerro.set(perro)  coQuitar.set("") }
+action principalSet(cid: text) { perroPrincipal(duenosPerro, cid) }
+action coAgregar(cid: text) { coduenioAgregar(duenosPerro, cid) }
+action coPedir(cid: text) mutates coQuitar { coQuitar.set(cid) }
+action coNo mutates coQuitar { coQuitar.set("") }
+action coSi mutates coQuitar { coduenioQuitar(duenosPerro, coQuitar)  coQuitar.set("") }
+action renAbrir(nombre: text) mutates renNombre, renForm { renNombre.set(nombre)  renForm.set(true) }
+action renCerrar mutates renForm { renForm.set(false) }
+action renGuardar mutates renForm { negocioRenombrar(renNombre)  renForm.set(false) }
 action setMiembros(rows: list<SalidaPerro>) mutates miembros { miembros.set(rows) }
 action setSinAsignar(rows: list<ServicioSinAsignar>) mutates sinAsignar { sinAsignar.set(rows) }
 # Optimistic: a removed dog and an assigned booking leave their lists at once (the RPC's refresh reconciles).
@@ -135,7 +157,8 @@ action setStats(hoy: number, prog: number, curso: number, fin: number) mutates p
   paseosHoy.set(hoy)  programados.set(prog)  enCurso.set(curso)  finalizados.set(fin)
 }
 # Limpia los datos del negocio al hacer logout (dispositivo compartido).
-action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, miembros, sinAsignar, loaded {
+action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, miembros, sinAsignar, loaded {
+  ruta.reset()  coQuitar.set("")  renForm.set(false)
   miembros.reset()  sinAsignar.reset()  resenas.reset()  paseadores.reset()  clientes.reset()  gestion.reset()  invitaciones.reset()  codigoNuevo.set("")  codigoEmail.set("")  duenos.reset()  salidas.reset()  pendientes.reset()  agendaDias.reset()  agenda.reset()  ingresosDia.reset()  topServicios.reset()  porPaseador.reset()
   paseosHoy.set(0)  programados.set(0)  enCurso.set(0)  finalizados.set(0)  perrosTot.set(0)  loaded.set(false)
 }

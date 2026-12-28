@@ -1,0 +1,27 @@
+# The dog sheet both portals open (part PerroFicha): the dog on screen and the editor of how it gets on with another
+# dog. Only the owner of the business writes a relation (RLS); it is saved in both dogs (relacionSet in data.ts).
+use relacionSet, relacionQuitar from "~/lib/data.ts"
+
+state {
+  perro     = "" : text
+  relOpen   = false : bool
+  relPerro  = "" : text
+  relNivel  = "cuidado" : text
+  relNota   = "" : text
+  relMotivo = "" : text
+  # The other dog of the relation whose removal is being asked.
+  relQuitar = "" : text
+}
+
+action ver(id: text) mutates perro, relOpen, relQuitar { perro.set(id)  relOpen.set(false)  relQuitar.set("") }
+action cerrar mutates perro, relOpen, relQuitar { perro.set("")  relOpen.set(false)  relQuitar.set("") }
+action relNueva mutates relOpen, relPerro, relNivel, relNota, relMotivo { relPerro.set("")  relNivel.set("cuidado")  relNota.set("")  relMotivo.set("")  relOpen.set(true) }
+action relEditar(otro: text, nivel: text, nota: text, motivo: text) mutates relOpen, relPerro, relNivel, relNota, relMotivo { relPerro.set(otro)  relNivel.set(nivel)  relNota.set(nota)  relMotivo.set(motivo)  relOpen.set(true) }
+action relCerrar mutates relOpen { relOpen.set(false) }
+action relPickPerro(id: text) mutates relPerro { relPerro.set(id) }
+action relPickNivel(n: text) mutates relNivel { relNivel.set(n) }
+action relPickMotivo(m: text) mutates relMotivo { if relMotivo == m { relMotivo.set("") } else { relMotivo.set(m) } }
+action relGuardar mutates relOpen { relacionSet(perro, relPerro, relNivel, relNota, relMotivo)  relOpen.set(false) }
+action relPedir(otro: text) mutates relQuitar { relQuitar.set(otro) }
+action relNo mutates relQuitar { relQuitar.set("") }
+action relBorrar mutates relQuitar { relacionQuitar(perro, relQuitar)  relQuitar.set("") }

@@ -5,7 +5,7 @@ part BajaConfirm(nombre: text, onSi: action, onNo: action) {
     Text "¿Dar de baja a {$nombre}? Pierde el acceso a tu negocio y sus servicios futuros quedan sin asignar. Su historial se conserva." class("dd-cli-hint")
     Stack class("acts") {
       Button "Sí, dar de baja" -> $onSi class("dd-cat-add dd-danger")
-      Button "Cancelar" -> $onNo class("dd-cat-add")
+      Button "Cancelar" -> $onNo class("dd-cat-add dd-alt")
     }
   }
 }
