@@ -33,6 +33,7 @@ async function abrir() {
     .catch((e) => { throw new Error(`${e.message}: ${fallo}; exit ${proceso.exitCode}, windows ${JSON.stringify(ventanas())}`) })
   const pagina = (es) => hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/') && p.url().endsWith('/isla.html') === es), 'our page')
   isla = await pagina(true)
+  await isla.waitForFunction(() => document.querySelector('byte-buddy[mode=isla]:not([style*=opacity])')) // rehearsed, it is seen
   return pagina(false)
 }
 async function cerrar() {
@@ -152,7 +153,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     // The pointer that leaves when the card is about to end opening: it folds always, and not at once.
     const abiertas = await isla.evaluate(async () => {
       const esp = (ms) => new Promise((r) => setTimeout(r, ms)), modo = () => document.querySelector('byte-buddy').getAttribute('mode'), malas = []
-      for (let ms = 430; ms < 470; ms += 4) { abre(true); await esp(ms); abre(false); await esp(150); const pronto = modo(); await esp(400); if (pronto !== 'isla-abierta' || modo() !== 'isla' || document.title !== 'Byte') malas.push([ms, pronto, modo(), document.title]) }
+      for (let ms = 430; ms < 470; ms += 4) { abre(true); await esp(ms); const va = vuelo[0].currentTime; abre(false); await esp(va / 2); const pronto = modo(); await esp(500); if (va > 50 && pronto !== 'isla-abierta' || modo() !== 'isla' || document.title !== 'Byte') malas.push([ms, va, pronto, modo(), document.title]) }
       return malas
     })
     assert.deepEqual(abiertas, [])

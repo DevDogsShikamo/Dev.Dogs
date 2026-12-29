@@ -63,7 +63,8 @@ Actions inside the island (the owner will say which), the route and the distance
 - The owner saw the pill jump while opening: the program changed the size and then the place of the window, and the page drew itself again later. Found again in a film of the screen.
 - The third version, the component whole: the Windows program again; the island in the browser with 192 rounds of the pointer, clicks, the arrow and "Abrir app" at random moments.
   Found by the frame by frame test: the eyes jumped at the end of the fold when they were looking at the pointer. Found by the random rounds: leaving just as the card ended opening
-  left it open, because it waited for the end of the animation. Found in the pictures: the card of the component measured 836 px and not 760.
+  left it open, because it waited for the end of the animation. Measured in the program: the first opening lost 132 ms while the card was painted for the first time, so it is
+  rehearsed once, unseen, when the program starts, and now it moves every 7 ms from the first one (a screen of 144 Hz). The first fold still stops once, for about 50 ms; the next ones do not. Found in the pictures: the card of the component measured 836 px and not 760.
 - Pending: A4 (GitHub builds the Mac program after the push), a second screen, a full-screen program.
 
 ## 8. The touchpad (2026-12-29)

@@ -84,6 +84,12 @@ function pliega() {
   document.title = "Byte";
 }
 
+// The computer takes a moment to paint the card the first time, and it jumped: it opens and folds once, unseen, when the program starts.
+isla.style.cssText = "opacity:0.01;pointer-events:none";
+crece();
+setTimeout(gira, PASO, false);
+setTimeout(() => { isla.style.cssText = ""; }, 2 * PASO + 2 * SITIO);
+
 const enUnRato = (si, ms) => { clearTimeout(raton); if (!fija) raton = setTimeout(abre, ms, si); };
 const aMano = (si) => { clearTimeout(raton); fija = si; abre(si); };
 // Folded with Escape, the island changes under a pointer that is still, and the browser says that it enters again.
