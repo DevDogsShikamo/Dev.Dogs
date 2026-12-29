@@ -47,8 +47,9 @@ const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProf
 const byte = () => ventanas().find((v) => /^Byte( abierta)?$/.test(v.titulo))
 const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
 const centro = (v) => v.x + v.ancho / 2
-const dice = () => isla.locator('#isla').textContent()
-const flecha = async () => { if (!await isla.locator('#isla.isla-abierta').count()) await isla.locator('.isla-pildora').click(); await isla.locator('.isla-abrir').click() }
+const dice = () => isla.locator('byte-buddy').getAttribute('titulo')
+const pastilla = () => isla.locator('byte-buddy[mode=isla]')
+const flecha = async () => { if (await pastilla().count()) await pastilla().click(); await isla.locator('byte-buddy .abrir').click() }
 
 test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false : `there is no ${EXE}` }, async (t) => {
   let page = await abrir()
@@ -94,9 +95,9 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(cerrada.encima, true)
     assert.equal(cerrada.y, 0)
     assert.ok(Math.abs(centro(cerrada) - pantalla / 2) <= 1, JSON.stringify([cerrada, pantalla]))
-    assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 256 / 48) < 0.1, JSON.stringify(cerrada))
+    assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 164 / 64) < 0.1, JSON.stringify(cerrada))
     assert.equal(cerrada.esquina, false, 'what is beside the closed pill is of the window behind')
-    const mira = (que) => isla.evaluate((q) => document.documentElement.dispatchEvent(new PointerEvent(q)), que)
+    const mira = (que) => isla.evaluate((q) => document.querySelector('byte-buddy').dispatchEvent(new PointerEvent(q)), que)
     const abierta = () => hasta(() => { const v = byte(); return v.alto > cerrada.alto * 4 && v }, 'it opens')
     const doblada = () => hasta(() => byte().alto === cerrada.alto, 'it folds')
     await mira('pointerenter')
@@ -105,13 +106,12 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     if (process.env.DEVDOGS_FOTO) await espera(8_000) // time to look at it
     await mira('pointerleave')
     await doblada()
-    await isla.locator('.isla-pildora').click()
+    await pastilla().click()
     await abierta()
     await mira('pointerleave')
     await espera(900)
     assert.ok(byte().alto > cerrada.alto * 4, 'a click keeps it open')
-    await isla.locator('.isla-pildora').click()
-    await mira('pointerleave')
+    await isla.locator('byte-buddy .x').click()
     await doblada()
     // IS-4: any other word, or one of the main window, does nothing.
     await page.evaluate(() => { document.title = 'Byte abierta' })
@@ -120,16 +120,19 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await isla.evaluate(() => { document.title = 'Byte' })
   })
 
-  await t.test('IS-6: it grows from the middle and never jumps, neither the card nor Byte', async () => {
+  await t.test("IS-6: it grows from the middle and never jumps, neither the card nor Byte's eyes", async () => {
+    // What is seen of the island and where Byte's left eye is, in each frame: the pill, or the card cut to a part of itself.
     const mide = () => isla.evaluate(() => new Promise((listo) => {
-      const cuadros = [], fondo = getComputedStyle(document.querySelector('#isla'), '::before')
+      const cuadros = [], byte = document.querySelector('byte-buddy'), $ = (s) => byte.shadowRoot.querySelector(s)
       const cuadro = () => {
-        const b = document.querySelector('byte-buddy').getBoundingClientRect(), n = (p) => Math.round(parseFloat(fondo[p]) * 10) / 10
-        cuadros.push({ izquierda: n('left'), derecha: n('right'), abajo: n('bottom'), x: b.x, y: b.y, ancho: innerWidth })
+        const tarjeta = $('.panel'), c = (tarjeta || $('.surface')).getBoundingClientRect(), ojo = $(tarjeta ? '.eye.l' : '#eyeLb').getBoundingClientRect()
+        const corte = tarjeta ? getComputedStyle(tarjeta).clipPath.match(/inset\((.*?)( round|\))/)[1].split(' ').map((n) => Math.max(0, parseFloat(n))) : [0]
+        const [arriba, dcha = arriba, abajo = arriba, izda = dcha] = corte
+        cuadros.push({ izquierda: c.left + izda, derecha: innerWidth - c.right + dcha, abajo: innerHeight - c.bottom + abajo, x: ojo.x + ojo.width / 2, y: ojo.y + ojo.height / 2, ancho: innerWidth })
         if (cuadros.length < 90) requestAnimationFrame(cuadro); else listo(cuadros)
       }
       cuadro()
-      document.querySelector('.isla-pildora').click()
+      if ($('.x')) $('.x').click(); else byte.click()
     }))
     // Each value goes from one end to the other without turning back, and in more than a few steps.
     const suave = (c, campo, baja) => {
@@ -139,13 +142,20 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     }
     for (const abre of [true, false]) {
       const c = await mide()
-      assert.ok(c.every((q) => q.izquierda === q.derecha), 'the same on both sides')
+      assert.ok(c.every((q) => Math.abs(q.izquierda - q.derecha) < 1), 'the same on both sides')
       assert.equal(new Set(c.map((q) => q.ancho)).size, 1, 'its window does not change')
-      assert.equal(c.at(-1).izquierda, abre ? 0 : 72)
+      assert.ok(Math.abs(c.at(-1).izquierda - (abre ? 32 : 346)) < 1, 'it ends at its size: ' + c.at(-1).izquierda)
       for (const campo of ['izquierda', 'abajo', 'x']) suave(c, campo, abre)
       suave(c, 'y', !abre)
     }
     await espera(700)
+    // The pointer that leaves when the card is about to end opening: it folds always, and not at once.
+    const abiertas = await isla.evaluate(async () => {
+      const esp = (ms) => new Promise((r) => setTimeout(r, ms)), modo = () => document.querySelector('byte-buddy').getAttribute('mode'), malas = []
+      for (let ms = 430; ms < 470; ms += 4) { abre(true); await esp(ms); abre(false); await esp(150); const pronto = modo(); await esp(400); if (pronto !== 'isla-abierta' || modo() !== 'isla' || document.title !== 'Byte') malas.push([ms, pronto, modo(), document.title]) }
+      return malas
+    })
+    assert.deepEqual(abiertas, [])
   })
 
   await t.test('A2, A3: closing the window leaves the island; the arrow, or opening the program again, brings the app back', async () => {

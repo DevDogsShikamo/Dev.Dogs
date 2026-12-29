@@ -1,5 +1,5 @@
 // Byte's island: his face and one line about the next outing on the home (ByteIsla.js), and what the island of the desktop
-// program says (src-tauri/isla, docs/sdd/TASK-043.md). Rest = the next outing; notice = from 15 minutes before it until it starts. Never the "isla-abierta" of the component: it draws a simulated route.
+// program says (src-tauri/isla, docs/sdd/TASK-043.md). Rest = the next outing; notice = from 15 minutes before it until it starts.
 const MIN = 60000;
 const BYTE = "/manual/byte-buddy-face.js";
 
@@ -46,8 +46,8 @@ function corto(nombre) {
 }
 
 // What the island says at `ahora` (ms). filas = [{ fecha, hora, tipo, estado, perro, perroId, mensual }]. falta = minutes
-// to the start, clave = its instant (0 without outing), aviso = "" out of the last 15 minutes. corto = when, without
-// naming anybody (the closed pill), cuenta = the same in the last 15 minutes; luego = the three outings after it (the open one).
+// to the start, clave = its instant (0 without outing), aviso = "" out of the last 15 minutes. titulo = whose outing, corto = when,
+// without naming anybody, cuenta = the same in the last 15 minutes; luego = the three outings after it.
 export function islaVista(filas, ahora, lang) {
   const t = TXT[lang], porHora = new Map();
   for (const f of filas) {
@@ -55,7 +55,7 @@ export function islaVista(filas, ahora, lang) {
     const i = Date.parse(`${f.fecha}T${f.hora}:00-05:00`); // NaN without a time
     if (i > ahora) porHora.set(i, [...(porHora.get(i) || []), f]);
   }
-  if (!porHora.size) return { reposo: t.nada, aviso: "", falta: Infinity, clave: 0, corto: "", cuenta: "", luego: [] };
+  if (!porHora.size) return { reposo: t.nada, aviso: "", falta: Infinity, clave: 0, titulo: "", corto: "", cuenta: "", luego: [] };
   const [[inicio, salen], ...resto] = [...porHora].sort((a, b) => a[0] - b[0]);
   const quienes = (fs) => {
     const perros = [...new Map(fs.map((f) => [f.perroId, corto(f.perro)])).values()];
@@ -63,11 +63,11 @@ export function islaVista(filas, ahora, lang) {
   };
   const cuando = (f) => `${diaCorto(f.fecha, ahora, lang)}\u00a0${f.hora}`;
   const uno = salen[0], falta = Math.ceil((inicio - ahora) / MIN), pronto = falta <= 15;
-  const sujeto = `${salen.every((f) => f.tipo === uno.tipo) ? t.tipo[uno.tipo] : t.varios} ${quienes(salen)} ${t.es}`;
+  const titulo = `${salen.every((f) => f.tipo === uno.tipo) ? t.tipo[uno.tipo] : t.varios} ${quienes(salen)}`, sujeto = `${titulo} ${t.es}`;
   const dia = cerca(uno.fecha, ahora, lang) || t.el + escrita(uno.fecha, lang, { weekday: "long", month: "long" });
   return {
     reposo: sujeto + t.cuando(dia, uno.hora), aviso: pronto ? sujeto + t.en(falta) : "", falta, clave: inicio,
-    corto: cuando(uno), cuenta: pronto ? mayuscula(t.en(falta)) : "", luego: resto.slice(0, 3).map(([, fs]) => cuando(fs[0]) + " " + quienes(fs)),
+    titulo, corto: cuando(uno), cuenta: pronto ? mayuscula(t.en(falta)) : "", luego: resto.slice(0, 3).map(([, fs]) => cuando(fs[0]) + " " + quienes(fs)),
   };
 }
 
@@ -127,7 +127,7 @@ function tic() {
   // "Nothing ahead" needs a read of today; until then, only the face.
   const texto = aviso || (v.clave || fechaCo(leidoEn) === fechaCo(ahora) ? v.reposo : "");
   // Before the first read it stays quiet, and the island says to open the app.
-  if (programa && rol) programa.postMessage({ texto, corto: (aviso && v.cuenta) || v.corto, luego: v.luego, aviso: !!aviso, lang: idioma() });
+  if (programa && rol) programa.postMessage({ titulo: v.titulo || texto, cuando: v.corto, aviso: aviso && v.cuenta, luego: v.luego, lang: idioma() });
   if (!casa) return;
   casa.classList.toggle("dd-isla-aviso", !!aviso);
   poner(casa.querySelector(".dd-isla-texto"), texto);

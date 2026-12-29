@@ -67,13 +67,15 @@ test('a name is text, and a very long one is cut so the countdown is still read'
 test('BP-1: the pill says when and never whom; the card also has the three outings after it', () => {
   const filas = [fila({ perro: 'Rex' }), fila({ hora: '16:00', perro: 'Luna' }), fila({ hora: '16:00', perro: 'Toby' }), fila({ hora: '17:00', perro: '<b>x</b>', tipo: 'bano' }),
     fila({ fecha: '2026-12-27', hora: '08:00', perro: 'Kira' }), fila({ fecha: '2027-01-04', hora: '08:00', perro: 'Noha' })]
-  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego } = islaVista(filas, en(dia, hora), lang); return [plano(corto + cuenta), luego.map(plano)] }
+  const titulos = []
+  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego, titulo } = islaVista(filas, en(dia, hora), lang); titulos.push(titulo); return [plano(corto + cuenta), luego.map(plano)] }
   assert.deepEqual(v(HOY, '09:00'), ['Hoy 15:00', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
   assert.deepEqual(v(HOY, '14:48'), ['Hoy 15:00En 12 min', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
   assert.deepEqual(v(HOY, '17:00'), ['Mañana 08:00', ['Lun 4 ene 08:00 Noha']])
   assert.deepEqual(v('2026-12-27', '08:00'), ['Lun 4 ene 08:00', []])
   assert.deepEqual(v('2027-01-04', '08:00'), ['', []])
   assert.deepEqual(v(HOY, '17:00', 'en'), ['Tomorrow 08:00', ['Mon Jan 4 08:00 Noha']])
+  assert.deepEqual(titulos, ['El paseo de Rex', 'El paseo de Rex', 'El paseo de Kira', 'El paseo de Noha', '', 'The walk with Kira'])
 })
 
 test('in English the day is the real one too: the phone knows the walks of the whole week', () => {

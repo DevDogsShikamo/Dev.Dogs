@@ -45,22 +45,29 @@ async function loginAs(actor, { telefono = false, programa = false, guardada = t
   return page
 }
 const dice = (page, texto) => page.locator('.dd-isla-texto').first().filter({ hasText: texto }).waitFor({ timeout: 30_000 })
-// The program's island, closed: it says an hour and names nobody.
-const pildora = (isla, nombre, abierta) => isla.getByRole('button', { name: nombre, exact: true, expanded: abierta })
+// The program's island, closed: it tells an hour, only to a screen reader, and names nobody.
+const pildora = (isla, nombre) => isla.getByRole('button', { name: nombre, exact: true, expanded: false })
 const cerrada = async (isla, nombre) => {
-  await pildora(isla, nombre, false).waitFor({ timeout: 30_000 })
-  await isla.locator('.isla-info').waitFor({ state: 'hidden', timeout: 5_000 }) // the names fade as it folds
-  assert.doesNotMatch(await isla.evaluate(() => document.body.innerText), /img|Rex|paseo/)
+  await pildora(isla, nombre).waitFor({ timeout: 30_000 })
+  assert.equal((await isla.evaluate(() => document.body.innerText)).trim(), '')
+}
+const brilla = (isla) => isla.locator('byte-buddy[mode=isla]').evaluate((b) => getComputedStyle(b).filter !== 'none')
+const tarjeta = (isla) => isla.locator('byte-buddy[mode=isla-abierta]')
+// IS-7: what is seen is what the app says, never the walk of the component's example.
+const sinEjemplo = async (isla) => {
+  assert.equal(await isla.locator('byte-buddy .map').isVisible(), false)
+  assert.doesNotMatch(await isla.locator('byte-buddy .panel').innerText(), /Max|Laura|Estimado|km/)
 }
 async function abrirIsla(page) {
   const isla = await page.context().newPage()
   const errores = []
   isla.on('pageerror', (e) => errores.push(e.message)).on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
   await isla.clock.install({ time: new Date(`${day(0)}T00:20:00-05:00`) })
-  await isla.setViewportSize({ width: 400, height: 204 })
+  await isla.setViewportSize({ width: 824, height: 366 })
   await isla.goto(`${app.url}/isla.html`)
-  return { isla, errores, info: isla.locator('.isla-info p') }
+  return { isla, errores, titulo: isla.locator('byte-buddy h2'), detalle: isla.locator('byte-buddy .ttl p'), marca: isla.locator('byte-buddy .tag') }
 }
+const plano = (s) => s.replaceAll('\u00a0', ' ')
 const aviso = (page) => page.locator('.dd-isla-aviso').count()
 const go = (page, name) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first().click()
 // Nothing of a name became HTML, and nothing is wider than the screen.
@@ -91,35 +98,43 @@ test('IS-1, IS-2: the island of the program says the same, opens with a click, k
   const page = await loginAs('CLIENT', { programa: true })
   await dice(page, `El paseo de ${CORTO} es hoy a las 00:40`)
   assert.equal(await page.getByRole('button', { name: 'Mantener a la vista' }).count(), 0, 'it is there without asking')
-  const { isla, errores, info } = await abrirIsla(page)
+  const { isla, errores, titulo, detalle, marca } = await abrirIsla(page)
   await cerrada(isla, 'Byte: Hoy 00:40')
-  await isla.waitForFunction(() => document.querySelector('byte-buddy')?.shadowRoot, null, { timeout: 15_000 }) // Byte's script, allowed by the CSP
-  await pildora(isla, 'Byte: Hoy 00:40', false).click()
+  await pildora(isla, 'Byte: Hoy 00:40').click()
   assert.equal(await isla.title(), 'Byte abierta')
-  await info.filter({ hasText: `El paseo de ${CORTO} es hoy a las 00:40` }).waitFor()
-  assert.equal(await isla.locator('#isla img').count(), 0)
+  await titulo.filter({ hasText: `El paseo de ${CORTO}` }).waitFor()
+  assert.equal(plano(await detalle.textContent()), 'Hoy 00:40')
+  assert.equal(await marca.isVisible(), false)
+  await sinEjemplo(isla)
+  assert.equal(await isla.locator('img').count(), 0)
   assert.equal(await isla.evaluate(() => globalThis.__xss), undefined, 'the name of a dog ran as code')
   assert.ok(await isla.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), 'the card is larger than its window')
-  await pildora(isla, 'Byte: Hoy 00:40', true).press('Enter') // with the keyboard too
+  await isla.getByRole('button', { name: 'Cerrar la isla' }).click()
   await cerrada(isla, 'Byte: Hoy 00:40')
-  await isla.clock.fastForward(500)
   assert.equal(await isla.title(), 'Byte')
-  await pildora(isla, 'Byte: Hoy 00:40', false).press('Enter')
-  const flecha = isla.getByRole('button', { name: 'Abrir DevDogs', exact: true })
-  assert.equal((await flecha.textContent()).trim(), '', 'an arrow, not a text')
-  await flecha.click()
+  await pildora(isla, 'Byte: Hoy 00:40').press('Enter') // with the keyboard too, and the focus goes with it
+  await tarjeta(isla).waitFor()
+  await isla.keyboard.press('Escape')
+  await cerrada(isla, 'Byte: Hoy 00:40')
+  await isla.keyboard.press('Enter')
+  await tarjeta(isla).waitFor()
+  await isla.getByRole('button', { name: 'Abrir la app de DevDogs', exact: true }).click()
   assert.equal(await isla.title(), 'Byte app')
+  await cerrada(isla, 'Byte: Hoy 00:40')
+  assert.equal(await brilla(isla), false)
 
   await go(page, 'Agenda') // the island of the page is gone; the other one goes on. The clock is one for both windows
   await page.clock.fastForward('08:00')
-  await pildora(isla, 'Byte: En 12 min', false).click()
-  await info.filter({ hasText: `El paseo de ${CORTO} es en 12 min` }).waitFor()
-  assert.equal(await isla.locator('#isla.isla-aviso').count(), 1)
+  await pildora(isla, 'Byte: En 12 min').waitFor({ timeout: 30_000 })
+  assert.equal(await brilla(isla), true, 'closed, a notice is seen')
+  await pildora(isla, 'Byte: En 12 min').click()
+  await marca.filter({ hasText: 'En 12 min' }).waitFor()
 
   await go(page, 'Perfil')
   await page.getByRole('button', { name: /Cerrar sesión/ }).click()
-  await info.filter({ hasText: 'Entra a DevDogs y te cuento qué hay hoy.' }).waitFor({ timeout: 5_000 })
-  assert.doesNotMatch(await isla.evaluate(() => document.body.textContent), /img|Rex/)
+  await titulo.filter({ hasText: 'Entra a DevDogs y te cuento qué hay hoy.' }).waitFor({ timeout: 5_000 })
+  assert.doesNotMatch(await isla.evaluate(() => document.body.outerHTML + document.querySelector('byte-buddy').shadowRoot.textContent), /img|Rex/)
+  await sinEjemplo(isla)
   await page.waitForURL('**/login', { timeout: 30_000 })
   assert.deepEqual(errores, [])
   await page.context().close()
@@ -129,16 +144,18 @@ test('IS-2: office, on another week of the agenda; and when the app stops answer
   const page = await loginAs('OFFICE', { programa: true })
   await dice(page, `El paseo de ${CORTO} es hoy a las 00:40`)
   await limpia(page)
-  const { isla, info } = await abrirIsla(page)
+  const { isla, titulo } = await abrirIsla(page)
   await go(page, 'Agenda')
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
   await isla.clock.runFor(20_000)
-  await pildora(isla, 'Byte: Hoy 00:40', false).click()
-  await info.filter({ hasText: `El paseo de ${CORTO} es hoy a las 00:40` }).waitFor()
+  await pildora(isla, 'Byte: Hoy 00:40').click()
+  await titulo.filter({ hasText: `El paseo de ${CORTO}` }).waitFor()
   await page.goto('about:blank')
   await isla.clock.runFor(41_000)
-  await info.filter({ hasText: 'Entra a DevDogs y te cuento qué hay hoy.' }).waitFor()
-  await pildora(isla, 'Byte', true).waitFor()
+  await titulo.filter({ hasText: 'Entra a DevDogs y te cuento qué hay hoy.' }).waitFor()
+  await sinEjemplo(isla)
+  await isla.keyboard.press('Escape')
+  await pildora(isla, 'Byte').waitFor()
   await page.context().close()
 })
 

@@ -5,7 +5,11 @@ aparecer como una alert o anuncio, la idea es que sea parecido a una navbar pero
 Troko" and "Para web no tiene que tener la opción pero para el programa de Windows y Mac sí". It replaces the "Computer" part of [TASK-041](TASK-041.md).
 
 Same day, on seeing the first version, a dark bar: "No me gusta la barra oscura, quítale la barra oscura porque nunca te pedí que la hicieras como Troko visualmente, sino
-la manera que estaba como aplicación". So Troko is the reference of **how it works**, never of how it looks: the look is the white pill of Byte that was already there.
+la manera que estaba como aplicación". So Troko is the reference of **how it works**, never of how it looks.
+
+Same day, on seeing the second one, Byte inside a white pill of ours with the hour beside him: "Recuerda cómo está planteada la isla en Byte, esta tiene un fondo blanco el
+cual no debe de tener, porque el componente completo es la isla, se abre y debe de pasar al modo isla abierta". So the island **is** the component of Byte's package,
+`<byte-buddy>`, and nothing is drawn around it: closed it is its `mode="isla"`, open its `mode="isla-abierta"`.
 
 ## 1. The reference
 Troko Desk (https://trokotec.com/desk/, its page and the island drawn in it; the program was not installed): a black bar stuck to the top edge in the middle, only its
@@ -18,28 +22,30 @@ open; it is there from the start.
 | Where | Only the program (Windows and Mac). The browser has no button and no window; Byte's bubble inside the page stays. The phone keeps its widget |
 | Appears | By itself when the program starts, before signing in too |
 | Place | At the top edge, in the middle of the main screen, above the other programs. It cannot be dragged |
-| Closed | White pill, round, 16 x 2.75 rem, a quarter of rem below the edge: Byte and when: "Hoy 15:00". In a notice (15 min before) its border and its letters are lilac: "En 12 min". Never dark, never a name |
-| Opens | 260 ms with the pointer on it, or a click or Enter, which keep it open until the next one. Closes 420 ms after the pointer leaves |
-| Open | White card, 25 x 12.5 rem: what is next, up to three outings after it, and the arrow to the app |
-| How it opens | Smoothly, growing from the middle to its size in 0.4 s, and Byte goes with it to his place; it folds the same way back. With reduced motion, at once |
-| Signed out, or nothing heard from the app | Byte and "Entra a DevDogs y te cuento qué hay hoy." |
+| Closed | Byte's `isla` as it is, 2.75 rem high, a quarter of rem below the edge. No text: a screen reader hears when ("Byte: Hoy 15:00"), never a name. In a notice (15 min before) it glows in Byte's blue |
+| Opens | 260 ms with the pointer on it, or a click or Enter, which keep it open until its arrow or Escape. Opened by the pointer, it closes 420 ms after it leaves; a click on the card keeps it |
+| Open | Byte's `isla-abierta` at its size, 760 x 330: his eyes and "Abrir app"; what is next and when, "En 12 min" in a notice, the arrow that folds it, and up to three outings after it. Where the component draws the route of a walk there is none: DevDogs keeps no routes yet, and the one the component brings is an example |
+| How it opens | Smoothly, growing from the middle to its size in 0.4 s: Byte's eyes go to their place and the rest of his face fades; it folds the same way back. With reduced motion, at once |
+| Signed out, or nothing heard from the app | "Entra a DevDogs y te cuento qué hay hoy." |
 | Closing the app's window | The window hides and the island stays. An icon by the clock has "Abrir DevDogs", "Byte arriba de la pantalla" (on/off) and "Salir" |
 
 ## 3. How
 - The island is a page of its own (`src-tauri/isla/`), copied into `dist/` only for the program (`scripts/isla.mjs`). The program opens it; no page opens a window.
 - It knows nothing by itself: it asks on a `BroadcastChannel` every 10 s and the app's page answers with what to write (`tic` in `src/lib/isla.js`). Nothing is stored.
+- The component takes from the app `titulo`, `detalle`, `aviso` and what goes below as its children (`public/manual/byte-buddy-face.js`); without `titulo` it draws the walk, as in the manual.
 - As before, the page may ask nothing of the program (WN-2): its title says what it is, `Byte` or `Byte abierta`, or gives the one order left, `Byte app`.
-- What moves is only the drawing (`isla.css`, `isla.js`). A window that changes its size draws its page again a moment later, and the pill jumped: on Windows the window
+- What moves is only the drawing (`isla.js`: the card is cut to the shape of the pill and the cut grows). A window that changes its size draws its page again a moment later, and the pill jumped: on Windows the window
   always has the size of the card and is cut to the pill while closed (`SetWindowRgn`), so the clicks beside the pill go to what is behind. On Mac it still changes its size.
 - One program at a time: opening it again shows the one that runs (`tauri-plugin-single-instance`).
 
 ## 4. Attack tests
-- IS-1 The closed bar names nobody; a dog called with HTML or 300 letters is text and leaves nothing outside the card.
+- IS-1 The closed island names nobody; a dog called with HTML or 300 letters is text and leaves nothing outside the card.
 - IS-2 Signing out, also without a signal, empties the island at once; if the app's page stops answering, it empties by itself in 30 s.
 - IS-3 A session that is not kept (TASK-040) ends when the window is closed, although the program goes on.
 - IS-4 The island cannot go to another address or call anybody (its CSP has no `connect-src`), and any other title does nothing.
 - IS-5 Neither the web nor the phone carries the island's page, and no browser offers the window.
-- IS-6 Frame by frame, opening and folding: the same on both sides, never backwards, Byte without a jump, and its window does not change.
+- IS-6 Frame by frame, opening and folding: the same on both sides, never backwards, Byte's eyes without a jump, and its window does not change. Turned around at any moment, it always folds.
+- IS-7 The example route of the component is never shown: not signed out, not before the first read, not with nothing ahead.
 
 ## 5. Acceptance
 - A1 The program opened on a PC: the pill is there without a click, its window at y = 0 and centred; it opens with the pointer and with a click, folds, and the arrow brings the
@@ -47,7 +53,7 @@ open; it is there from the start.
 - A4 The Mac program is built by GitHub and a picture of it running is looked at.
 
 ## 6. Out of scope
-Actions inside the island (the owner will say which), voice, starting with the computer, hiding over a full-screen video, the notch of a Mac (there it goes under the menu bar).
+Actions inside the island (the owner will say which), the route and the distance of a walk in progress (they need the place of the walker during the walk, kept with permission), voice, starting with the computer, hiding over a full-screen video, the notch of a Mac (there it goes under the menu bar).
 
 ## 7. Checked (2026-12-29)
 - The Windows program compiled on this PC and opened for real (`tests/windows/`, 8 of 8, screen at 125 %): A1, A2 (closing; not "Salir", which nobody clicked), A3, WN-1 to WN-3,
@@ -55,6 +61,9 @@ Actions inside the island (the owner will say which), voice, starting with the c
 - The browser suite, 179 of 181; the two others (L7 WALKER_IND, "unverified: the chain…") passed alone afterwards. The pill after the change of how it opens, 6 of 6. Client 252 of 252.
 - Found by the real program and not by the browser: the island loaded `http://tauri.localhost`, another origin than the app's `https`, and rejected its own page.
 - The owner saw the pill jump while opening: the program changed the size and then the place of the window, and the page drew itself again later. Found again in a film of the screen.
+- The third version, the component whole: the Windows program again; the island in the browser with 192 rounds of the pointer, clicks, the arrow and "Abrir app" at random moments.
+  Found by the frame by frame test: the eyes jumped at the end of the fold when they were looking at the pointer. Found by the random rounds: leaving just as the card ended opening
+  left it open, because it waited for the end of the animation. Found in the pictures: the card of the component measured 836 px and not 760.
 - Pending: A4 (GitHub builds the Mac program after the push), a second screen, a full-screen program.
 
 ## 8. The touchpad (2026-12-29)

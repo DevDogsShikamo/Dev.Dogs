@@ -17,7 +17,7 @@
  *   <byte-buddy mode="ventana" style="width:320px"></byte-buddy>
  *
  *   <byte-buddy mode="isla" style="width:240px"></byte-buddy>
- *   <byte-buddy mode="isla-abierta" style="width:360px"><b>Paseo de Max</b><br>Sale en 10 min</byte-buddy>
+ *   <byte-buddy mode="isla-abierta" style="width:760px"></byte-buddy>
  *
  * sin-fondo: en el modo completo quita la ventana blanca; Byte queda sobre el fondo de la página.
  * Islas: tocar mode="isla" la abre (pasa a "isla-abierta"); la abierta se cierra con su botón o Escape.
@@ -28,6 +28,8 @@
  *       la app lo activa unos 10 min antes de llegar al punto de entrega.
  *     mascota, paseador. Muestra distancia restante con barra, km recorridos y tiempo de paseo.
  *     Es solo información general: el botón "Abrir DevDogs" avisa "byte-abrir-app" para abrir la app completa.
+ *     titulo, detalle, aviso (y lang="en"): lo que dice la app cuando no hay un paseo en curso; en lugar de la ruta van
+ *       los hijos de la etiqueta: <byte-buddy mode="isla-abierta" titulo="El paseo de Max" detalle="Hoy 15:00">…</byte-buddy>
  *   Antes de cambiar emite el evento "byte-isla" (detail.abierta); con preventDefault() se cancela.
  *   toggle="off" desactiva el toque si la app quiere controlarlo ella misma.
  * quieto (isla y ventana): mira al frente y solo parpadea. Es para tenerlo siempre a la vista: la animación continua
@@ -319,7 +321,7 @@
   TEMPLATES['isla-abierta'] = '<div class="chroma"><div class="surface open bloom panel" part="panel">'
     + '<div class="haze"></div>'
     + '<aside class="side"><div class="eyes" aria-hidden="true"><div class="eye l"></div><div class="eye r"></div></div>'
-    + '<button class="abrir" data-abrir aria-label="Abrir la app de DevDogs" title="Abrir la app de DevDogs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg><span>Abrir app</span></button>'
+    + '<button class="abrir" data-abrir aria-label="Abrir la app de DevDogs" title="Abrir la app de DevDogs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg><span data-f="abrir">Abrir app</span></button>'
     + '</aside>'
     + '<section class="info"><header><div class="ttl"><h2 data-f="titulo"></h2><p data-f="sub"></p></div>'
     + '<span class="tag" data-f="modo"></span><button class="x" data-close aria-label="Cerrar la isla"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></header>'
@@ -330,7 +332,7 @@
     + '</svg>'
     + '<div class="left"><div class="bar" role="progressbar" aria-label="Avance del paseo" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
     + '<div class="hud"><div><span class="lab">Distancia, km</span><b data-f="km"></b></div><div><span class="lab">Tiempo</span><b data-f="tiempo"></b></div><div><span class="lab">Faltan, km</span><b data-f="rest"></b></div></div></div>'
-    + '</div>'
+    + '</div><slot></slot>'
     + '</section></div></div>';
   var ISLA_CSS = {
     isla: ':host{display:inline-block;width:270px;line-height:0}:host(:not([toggle=off])) .surface{cursor:pointer}:host(:focus-visible){outline:2px solid #7fc6ff;outline-offset:4px;border-radius:36px}:host(:focus){outline:none}:host(:focus-visible){outline:2px solid #7fc6ff}' + ISLA_BASE
@@ -358,7 +360,8 @@
       + 'header{display:grid;grid-template-columns:minmax(0,1fr) auto 38px;gap:10px;align-items:center}'
       + 'h2{margin:0;font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl p{margin:1px 0 0;font-size:13px;color:#6b7686}'
       + '.tag{padding:5px 10px;border-radius:20px;background:rgba(40,110,200,.12);color:#3e6ea8;font-size:12px;font-weight:700;white-space:nowrap}'
-      + ':host([en-vivo]) .tag{background:#2a8ff0;color:#fff}'
+      + ':host(:is([en-vivo],[aviso])) .tag{background:#2a8ff0;color:#fff}.tag:empty{visibility:hidden}'
+      + ':host([titulo]) .map,:host(:not([titulo])) slot{display:none}:host([titulo]) h2{white-space:normal}'
       + '.x{width:38px;height:38px;border-radius:12px;border:0;background:rgba(40,110,200,.08);display:grid;place-items:center;color:#4a5466}.x:hover{background:rgba(40,110,200,.15)}'
       + '.map{position:relative;min-height:0}'
       // línea fina con brillo suave, como un trazado de GPS
@@ -501,8 +504,16 @@
       var q = done.getPointAtLength(L * p); dog.setAttribute('transform', 'translate(' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ') scale(' + dog.dataset.s + ')');
       barI.style.width = (p * 100).toFixed(2) + '%';
     }
-    geom();
-    host._upd = function () { geom(); };
+    // lo que dice la app: sin ruta que dibujar
+    function dice() {
+      var en = host.lang === 'en', abrir = root.querySelector('.abrir'), x = root.querySelector('.x');
+      set('titulo', A('titulo', '')); set('sub', A('detalle', '')); set('modo', A('aviso', ''));
+      set('abrir', en ? 'Open app' : 'Abrir app'); abrir.title = en ? 'Open the DevDogs app' : 'Abrir la app de DevDogs';
+      abrir.setAttribute('aria-label', abrir.title); x.setAttribute('aria-label', en ? 'Close the island' : 'Cerrar la isla');
+    }
+    var dicho = host.hasAttribute('titulo');
+    host._upd = dicho ? dice : geom;
+    host._upd();
     // cada cuadro: el avance estimado crece con el tiempo, como una barra de carga; al abrir, se dibuja desde cero
     function frame(now) {
       var to = objetivo(), intro = reduced ? 1 : Math.min(1, (now - opened) / 1100), e = 1 - Math.pow(1 - intro, 3);
@@ -510,7 +521,7 @@
       draw(shown); textos(shown);
       if (alive) raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
+    if (!dicho) raf = requestAnimationFrame(frame);
     var onClick = function (e) {
       // la isla es solo para información general; para todo lo demás, la app completa
       if (e.target.closest('[data-abrir]')) host.dispatchEvent(new CustomEvent('byte-abrir-app', { bubbles: true, composed: true }));
@@ -535,7 +546,7 @@
   }
   var STARTS = { completo: startCompleto, ventana: startVentana, isla: startIslaCerrada, 'isla-abierta': startIslaAbierta };
   class ByteBuddy extends HTMLElement {
-    static get observedAttributes() { return ['mode', 'sin-fondo', 'mascota', 'paseador', 'ruta', 'inicio', 'duracion', 'en-vivo', 'posicion', 'llega-en']; }
+    static get observedAttributes() { return ['mode', 'sin-fondo', 'mascota', 'paseador', 'ruta', 'inicio', 'duracion', 'en-vivo', 'posicion', 'llega-en', 'titulo', 'detalle', 'aviso']; }
     connectedCallback() {
       if (!this._wired) {
         this._wired = true;
