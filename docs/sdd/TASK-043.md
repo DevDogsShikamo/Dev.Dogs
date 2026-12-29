@@ -56,3 +56,14 @@ Actions inside the island (the owner will say which), voice, starting with the c
 - Found by the real program and not by the browser: the island loaded `http://tauri.localhost`, another origin than the app's `https`, and rejected its own page.
 - The owner saw the pill jump while opening: the program changed the size and then the place of the window, and the page drew itself again later. Found again in a film of the screen.
 - Pending: A4 (GitHub builds the Mac program after the push), a second screen, a full-screen program.
+
+## 8. The touchpad (2026-12-29)
+Owner: "al usar el mouse pad en el aplicativo se desliza el contenido y hace que aparezca overflow". Three causes, no page was too wide:
+- D1 With a notice on top (terms, trial), a short section measured a window plus the notice, so it slid and showed a scroll bar. The portal, the manual and the verification now
+  fill what the notice leaves. In the program, business account: 8 of 11 sections slid 47 px without having more to show, now none. A long one still scrolls.
+- D2 With a sheet or a modal open, the page behind moved. It stays still.
+- D3 WebView2 stretches the whole page at its edges, sideways too. `overscroll-behavior: none`, only with `isTauri` (`public/boot.js`): the web keeps its swipe back and the phone its pull.
+  In the program, points of the screen moved by a gesture: 547 168 to 801 517 before, 0 after.
+
+`tests/ui/deslizar.test.mjs`. The look did not change: compared section by section with the build before it. Gestures were sent by the debugging port, not by a real touchpad.
+Left as it was: on a long section with a notice on top, the foot of the side menu is cut by the height of the notice until the page is scrolled.
