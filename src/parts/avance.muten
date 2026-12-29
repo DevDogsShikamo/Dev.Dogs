@@ -1,7 +1,0 @@
-# How much of the day is done: the thick bar and the same in words.
-part Avance(pct: number, texto: text) {
-  Stack class("dd-avance") {
-    Stack class("dd-avance-b") aria(hidden: true) style(a: "{$pct}%") { Span "" }
-    Span "{$texto}"
-  }
-}

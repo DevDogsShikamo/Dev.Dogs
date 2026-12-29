@@ -1,7 +1,7 @@
 # What could not be read, said where its rows or numbers would be (TASK-039). Most places use it through Lectura.
 part SinLeer() {
   Stack class("dd-ph dd-ph-corto") aria(role: "alert") {
-    Stack class("dd-pi") { Icon "fluent-emoji-flat:satellite-antenna" }
+    Stack class("dd-pi") { Icon "lucide:wifi-off" }
     Title "{i18n.d.lc.titulo}" h2
     Text "{i18n.d.lc.texto}"
     Button "{i18n.d.lc.boton}" -> lecturas.reintentar class("dd-cat-add")

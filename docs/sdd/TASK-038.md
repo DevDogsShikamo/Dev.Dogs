@@ -1,5 +1,7 @@
 # TASK-038 — The app looks like Duolingo, with DevDogs' own colours
 
+> **Undone by the owner on 2026-12-29** ([TASK-042](TASK-042.md)). Kept as history: nothing here describes the app.
+
 Owner request, 2026-12-28: "Rediseñame el front de la aplicación para que se vea la UI como Duolingo."
 
 Reference, not a copy: its language (flat colour, thick lines, solid lower edges, one round letter, a mascot that talks, a

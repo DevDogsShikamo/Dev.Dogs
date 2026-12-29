@@ -2,7 +2,7 @@
 
 ## 1. Metadata
 - Task ID: TASK-041 · Status: TESTING · Priority: HIGH · Branch: fix/listas-sin-conexion (after TASK-039 and 040)
-- Created: 2026-12-29 · Depends on: TASK-033 (Android widget), TASK-037 (Windows app), TASK-038 (look)
+- Created: 2026-12-29 · Depends on: TASK-033 (Android widget), TASK-037 (Windows app)
 
 ## 2. Decision (from the owner, 2026-12-29)
 "El widget de las aplicaciones debe de ser como lo había planteado en byte, debe de ser una píldora que se pueda desplegar para dar información

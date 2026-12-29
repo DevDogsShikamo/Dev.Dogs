@@ -30,7 +30,7 @@ function mount(el, inputs, on) {
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function paint() {
     btn.disabled = busy;
-    btn.textContent = busy ? "Subiendo…" : pending ? "Reintentar subida" : perro ? "Cambiar foto" : "Agregar foto";
+    btn.textContent = busy ? "Subiendo…" : pending ? "↻ Reintentar subida" : perro ? "📷 Cambiar foto" : "📷 Agregar foto";
   }
   function setBusy(v) { busy = v; paint(); }
 

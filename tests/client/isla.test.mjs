@@ -1,7 +1,7 @@
 // Byte's island (src/lib/isla.js): which outing it speaks of and what it says at a given minute.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diaCorto, islaVista, salidasPaseador } from '../../src/lib/isla.js'
+import { islaVista, salidasPaseador, diaCorto } from '../../src/lib/isla.js'
 
 process.env.TZ = 'Asia/Tokyo' // the times are Colombian whatever the device says
 const en = (dia, hora) => Date.parse(`${dia}T${hora.length === 5 ? hora + ':00' : hora}-05:00`)

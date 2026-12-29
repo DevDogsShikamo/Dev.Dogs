@@ -151,7 +151,7 @@ function armar(raiz, html) {
 }
 
 function montar(el) {
-  armar(el, '<byte-buddy sin-fondo quieto></byte-buddy><p class="dd-isla-texto"></p>');
+  armar(el, '<byte-buddy mode="isla" toggle="off" quieto></byte-buddy><p class="dd-isla-texto"></p>');
   pagina = el;
   if (!leidoEn) pedidoEn = Date.now(); // the first read of the page is on its way
   if (!reloj) {

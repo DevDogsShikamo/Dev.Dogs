@@ -1,7 +1,0 @@
-# One number of the bar at the top of the home, with its icon (the slot); it opens the section that holds it.
-part Cifra(n: number, nombre: text, ir: text, onIr: action) {
-  Button -> $onIr($ir) class("dd-cifra") {
-    slot
-    Stack class("dd-cifra-t") { Span "{$n}" class("v")  Span "{$nombre}" class("l") }
-  }
-}

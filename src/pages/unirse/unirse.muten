@@ -50,67 +50,83 @@ effect { ajustarCampos(0, true) }
 
 Page class("glogin") {
 
-  Stack class("gtop") { Link "" -> "/" { Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm") } }
-
-  Stack class("gform-body") {
-    ByteDice(titulo: "Únete con tu código", detalle: "Úsalo con el mismo correo al que te invitó tu negocio.")
-
-    Stack class("gfield") {
-      Stack class("gfield-body") {
-        Text "Tu nombre" class("gfield-label")
-        SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
-      }
+  Stack class("glogin-photo") {
+    Stack class("glogin-back") {
+      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
     }
-
-    Stack class("gfield") class("gfield-err" when email.length > 0 and not emailOk) {
-      Stack class("gfield-body") {
-        Text "Correo" class("gfield-label")
-        SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo")
-      }
-      when email.length > 0 and not emailOk {
-        Text "Correo inválido" class("gfield-hint")
-      }
-    }
-
-    Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
-      Stack class("gfield-body") {
-        Text "Contraseña" class("gfield-label")
-        Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
-      }
-      when pw.length > 0 and not pwOk {
-        Text "Usa mayúscula y número" class("gfield-hint")
-      }
-    }
-
-    Stack class("gfield") {
-      Stack class("gfield-body") {
-        Text "Código de invitación" class("gfield-label")
-        SearchField bind(codigo) "XXXXXXX-XXXXXXX" class("gfield-input") aria(label: "Código de invitación")
-      }
-    }
-
-    when codigo.length < 13 {
-      Text "DevDogs es la herramienta que usa tu negocio de cuidado de perros. Para entrar, pídele a tu negocio que te invite: te enviará un código o un link de invitación." class("muted t-sm")
-    }
-
-    Documento(tipo: docTipo, numero: docNumero, invalido: docMal, autoriza: autorizaDoc, onAutorizar: toggleDoc)
-    Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
-    Mantener()
-
-    when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-
-    Stack class("gsignup") {
-      Text "¿Tienes un negocio de cuidado de perros?" class("muted t-sm")
-      Link "Regístralo" -> "/signup" class("glink t-sm")
+    Stack class("glogin-photo-in") {
+      Title "Te invitaron a un negocio." h1 class("glogin-h")
+      Text "Ingresa el código con el mismo correo al que te invitaron y quedarás dentro del equipo." class("glogin-sub")
     }
   }
 
-  Stack class("gbar") {
-    Button -> submit class("gbar-cta") disabled when not valido {
-      Span "Unirme"
-    }
-  }
+  Stack class("glogin-form") {
+    Stack class("gform-body") {
 
-  Custom SupaAuthForm inputs(mode: "join", email: @email, pw: @pw, nombre: @nombre, codigo: @codigo, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
-  Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
+      Stack class("gdiv") { Span "Únete con tu código" }
+
+      Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:user" }
+        Stack class("gfield-body") {
+          Text "Tu nombre" class("gfield-label")
+          SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
+        }
+      }
+
+      Stack class("gfield") class("gfield-err" when email.length > 0 and not emailOk) {
+        Stack class("gfield-ic") { Icon "lucide:mail" }
+        Stack class("gfield-body") {
+          Text "Correo" class("gfield-label")
+          SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo")
+        }
+        when email.length > 0 and not emailOk {
+          Text "Correo inválido" class("gfield-hint")
+        }
+      }
+
+      Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
+        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-body") {
+          Text "Contraseña" class("gfield-label")
+          Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
+        }
+        when pw.length > 0 and not pwOk {
+          Text "Usa mayúscula y número" class("gfield-hint")
+        }
+      }
+
+      Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:ticket" }
+        Stack class("gfield-body") {
+          Text "Código de invitación" class("gfield-label")
+          SearchField bind(codigo) "XXXXXXX-XXXXXXX" class("gfield-input") aria(label: "Código de invitación")
+        }
+      }
+
+      when codigo.length < 13 {
+        Text "DevDogs es la herramienta que usa tu negocio de cuidado de perros. Para entrar, pídele a tu negocio que te invite: te enviará un código o un link de invitación." class("muted t-sm")
+      }
+
+      Documento(tipo: docTipo, numero: docNumero, invalido: docMal, autoriza: autorizaDoc, onAutorizar: toggleDoc)
+      Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
+      Mantener()
+
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+
+      Stack class("gsignup") {
+        Text "¿Tienes un negocio de cuidado de perros?" class("muted t-sm")
+        Link "Regístralo" -> "/signup" class("glink t-sm")
+      }
+    }
+
+    Stack class("gbar") {
+      Button -> submit class("gbar-cta") disabled when not valido {
+        Span "Unirme"
+        Icon "lucide:arrow-right"
+      }
+    }
+
+    Custom SupaAuthForm inputs(mode: "join", email: @email, pw: @pw, nombre: @nombre, codigo: @codigo, politica: @politicaAceptada, docTipo: @docTipo, docNumero: @docNumero, docAutorizacion: @docAutorizada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+    Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
+  }
 }

@@ -4,11 +4,11 @@
 const ES = {
   nav: { menu: "Menú", inicio: "Inicio", agenda: "Agenda", grupos: "Grupos", perros: "Perros", perfil: "Perfil" },
   rol: { paseador: "Paseador" },
-  dash: { saludo: "Buen día,", tenes: "Tienes", grupoW: "grupo", gruposW: "grupos", h1b: "para hoy", perroHoy: "perro hoy", perrosHoy: "perros hoy", empezar: "Empezar", enCurso: "En curso", de: "de", hechos: "terminados", sinHoy: "Sin grupos para hoy", fijar: "Mantener a la vista" },
+  dash: { saludo: "Buen día 👋", tenes: "Tienes", grupoW: "grupo", gruposW: "grupos", h1b: "para hoy", perroHoy: "perro hoy", perrosHoy: "perros hoy", proximo: "Próximo grupo", sinHoy: "Sin grupos para hoy", fijar: "Mantener a la vista" },
   ag: { dia: "Día", semana: "Semana", mes: "Mes", hoy: "Hoy", titulo: "Agenda de paseos", misServicios: "Mis servicios", categorias: "Categorías" },
   svc: { paseos: "Paseos", guarderia: "Guardería", veterinaria: "Veterinaria", descanso: "Descanso", adiestramiento: "Adiestramiento" },
   ficha: { perrosGrupo: "Perros del grupo", perro: "perro", perros: "perros" },
-  gr: { grupos: "Grupos", hoy: "Grupos de hoy", timeline: "Por hora", organizar: "Organizar", sinHoy: "Sin grupos hoy", sinHoySub: "No tienes grupos programados para hoy.", hintPerro: "Arrastra un perro a otro grupo, o arrastra un grupo (por su cabecera) a otra franja horaria." },
+  gr: { grupos: "Grupos", hoy: "Grupos de hoy", timeline: "Timeline", organizar: "Organizar", sinHoy: "Sin grupos hoy", sinHoySub: "No tienes grupos programados para hoy.", hintPerro: "Arrastra un perro a otro grupo, o arrastra un grupo (por su cabecera) a otra franja horaria." },
   pr: { titulo: "Perros", agregar: "Agregar", sin: "Sin perros todavía", sinSub: "Agrega tu primer perro con el botón de arriba.", datos: "Datos del perro", buscar: "Buscar por nombre o raza", desc: "Descripción", sinResultados: "Ningún perro coincide con tu búsqueda", editar: "Editar", relaciones: "Cómo se lleva con otros perros", sinRel: "Sin relaciones marcadas", agregarRel: "Agregar relación", elegirPerro: "¿Con qué perro?", nivel: "Nivel", nota: "Nota (opcional)", notaPh: "Ej. se toleran pero no cerca de la comida", guardarRel: "Guardar relación", relHint: "Las relaciones con otros perros se agregan desde la ficha del perro.", relWalkHint: "Marca según cómo se comportan EN EL PASEO (contigo), no en casa." },
   rel: { cuidado: "Con cuidado", tolera: "Se toleran en paseo", no_tolera: "No se pueden ni ver" },
   mot: { titulo: "Motivo (opcional)", agresion: "Agresión", reactividad: "Reactividad", tamano: "Tamaño/energía", celos: "Celos/recursos", celo: "Celo" },
@@ -29,7 +29,7 @@ const ES = {
 const EN = {
   nav: { menu: "Menu", inicio: "Home", agenda: "Schedule", grupos: "Groups", perros: "Dogs", perfil: "Profile" },
   rol: { paseador: "Walker" },
-  dash: { saludo: "Good morning,", tenes: "You have", grupoW: "group", gruposW: "groups", h1b: "today", perroHoy: "dog today", perrosHoy: "dogs today", empezar: "Start", enCurso: "On the way", de: "of", hechos: "done", sinHoy: "No groups today", fijar: "Keep in view" },
+  dash: { saludo: "Good morning 👋", tenes: "You have", grupoW: "group", gruposW: "groups", h1b: "today", perroHoy: "dog today", perrosHoy: "dogs today", proximo: "Next group", sinHoy: "No groups today", fijar: "Keep in view" },
   ag: { dia: "Day", semana: "Week", mes: "Month", hoy: "Today", titulo: "Walk schedule", misServicios: "My services", categorias: "Categories" },
   svc: { paseos: "Walks", guarderia: "Daycare", veterinaria: "Vet", descanso: "Break", adiestramiento: "Training" },
   ficha: { perrosGrupo: "Dogs in the group", perro: "dog", perros: "dogs" },

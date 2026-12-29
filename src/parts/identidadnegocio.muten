@@ -3,7 +3,8 @@ part IdentidadNegocio() {
   Stack class("dd-pf-team") {
     Title "Datos legales del negocio" h2
     Text "Tus clientes los ven en su portal; la ley pide que el proveedor se identifique." class("dd-rel-hint")
-    Text "Una cédula o un pasaporte se muestra a tus clientes y paseadores solo con sus últimos 4 dígitos." class("dd-rel-hint")
+    when auth.isPaseador { Text "Tu cédula o pasaporte se muestra a tus clientes solo con sus últimos 4 dígitos." class("dd-rel-hint") }
+    when not auth.isPaseador { Text "Una cédula o un pasaporte se muestra a tus clientes y paseadores solo con sus últimos 4 dígitos." class("dd-rel-hint") }
     Lectura(lista: "identidad")
     when (lecturas.leidas contains "identidad") and not identidad.hay { Text "Aún no registras los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-rel-hint") }
     # Over data that could not be read, "Guardar" would replace what the clients see.

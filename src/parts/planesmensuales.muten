@@ -1,12 +1,13 @@
 # The monthly plans of the business and the sheet that activates one (planes.store): empresa Reportes and the independent
-# walker's Planes mensuales. Each page draws the heading, with the button that opens the sheet.
+# walker's Planes mensuales. Each page draws the heading, with the button that opens the sheet, and what a plan is.
 part PlanesMensuales() {
-  Stack class("dd-cat-list") {
-    Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-cli-hint")
+  Stack class("dd-lectura") {
     Lectura(lista: "planes")
     when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
-    each planes.planes as pl {
-      PlanItem(pl: pl, cancelId: planes.cancela, onPedir: planes.cancelarPedir, onSi: planes.cancelarSi, onNo: planes.cancelarNo)
+    Stack class("dd-cat-list") {
+      each planes.planes as pl {
+        PlanItem(pl: pl, cancelId: planes.cancela, onPedir: planes.cancelarPedir, onSi: planes.cancelarSi, onNo: planes.cancelarNo)
+      }
     }
     when planes.form {
       Stack class("dd-cal-scrim") {

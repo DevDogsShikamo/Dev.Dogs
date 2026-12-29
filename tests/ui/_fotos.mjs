@@ -38,7 +38,7 @@ export async function abrir() {
   }
   const quieta = async (page) => {
     await page.addStyleTag({ content: QUIETO })
-    await page.evaluate(async () => { if (document.querySelector('byte-buddy')) await customElements.whenDefined('byte-buddy'); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
+    await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
     // The app starts with it ticked and the web does not (TASK-040, S9): the pictures compare the look.
     for (const caja of await page.getByRole('checkbox', { name: 'Mantener la sesión iniciada' }).all()) await caja.evaluate((e) => { if (e.checked) e.click() })
   }

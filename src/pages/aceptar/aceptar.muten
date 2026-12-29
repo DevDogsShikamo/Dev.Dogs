@@ -24,27 +24,37 @@ action aceptarPol mutates acepta, verPol { acepta.set(true) verPol.set(false) }
 
 Page class("glogin") {
 
-  Stack class("gtop") { Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm") }
-
-  Stack class("gform-body") {
-    ByteDice(titulo: "Antes de continuar", detalle: "Revisa la versión vigente de nuestros Términos y Política de tratamiento de datos.")
-    Title "Actualizamos nuestros Términos y Política de tratamiento de datos" h2 class("pv-h1")
-    Text "Para seguir usando DevDogs, lee la versión vigente y acéptala. Si no deseas aceptarla, puedes cerrar sesión." class("muted t-sm")
-
-    Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
-
-    when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-
-    Stack class("gsignup") {
-      Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+  Stack class("glogin-photo") {
+    Stack class("glogin-back") {
+      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
+    }
+    Stack class("glogin-photo-in") {
+      Title "Antes de continuar" h1 class("glogin-h")
+      Text "Revisa la versión vigente de nuestros Términos y Política de tratamiento de datos." class("glogin-sub")
     }
   }
 
-  Stack class("gbar") {
-    Button -> aceptar class("gbar-cta") disabled when not acepta {
-      Span "Aceptar y continuar"
-    }
-  }
+  Stack class("glogin-form") {
+    Stack class("gform-body") {
+      Title "Actualizamos nuestros Términos y Política de tratamiento de datos" h2 class("pv-h1")
+      Text "Para seguir usando DevDogs, lee la versión vigente y acéptala. Si no deseas aceptarla, puedes cerrar sesión." class("muted t-sm")
 
-  Custom SupaAuthForm inputs(mode: "aceptar", politica: @politicaAceptada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+      Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
+
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+
+      Stack class("gsignup") {
+        Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+      }
+    }
+
+    Stack class("gbar") {
+      Button -> aceptar class("gbar-cta") disabled when not acepta {
+        Span "Aceptar y continuar"
+        Icon "lucide:arrow-right"
+      }
+    }
+
+    Custom SupaAuthForm inputs(mode: "aceptar", politica: @politicaAceptada, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+  }
 }
