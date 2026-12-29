@@ -192,7 +192,7 @@ Si quieres empezar sin estos datos, repite el paso 10 ese mismo día. No borres 
 
 ## E. Publicar el sitio de prueba
 
-Está listo y sin publicar. No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
+Publicado el 2026-12-29 en `https://devdogs-pruebas.devdogsco.workers.dev`: comprobados la sesión con su cookie, el límite de intentos, el mapa y una foto. Falta el paso 3; los demás quedan para repetirlo (el 4 solo, tras cada cambio). No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
 
 1. **Claude**, desde `worker/`: `npx wrangler@4 deploy --env staging`. Y `didit-sesion`, que cambió: `supabase functions deploy didit-sesion --project-ref ruutxrqocwphzufenzti`.
 2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost,https://tauri.localhost` (las dos últimas son las apps de Android y de Windows). Sirve para `didit-sesion`, sin volver a desplegarla ([guía](https://supabase.com/docs/guides/functions/secrets)).
