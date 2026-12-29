@@ -21,6 +21,9 @@ if ("serviceWorker" in navigator && !enApp) {
 // An app opens in the portal, or in the login: the public page is for whoever does not have it yet.
 if (enApp && window.location.pathname === "/") window.history.replaceState(null, "", "/app");
 
+// The desktop program is a window, not a browser: at the end of the page the touchpad must not stretch it (WebView2, WKWebView).
+if (window.isTauri) window.document.documentElement.style.overscrollBehavior = "none";
+
 // A session that is not kept lives in its tab (src/lib/sesion.js leaves the mark): everything the app stores follows it.
 try {
   var real = window.__ddLocal = window.localStorage;
