@@ -4,12 +4,14 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { leida, pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
 import { perrosDe } from "./relaciones.js";
+import { guardado, temporal } from "./sesion.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
 // the computer's address), and by the test site, whose page is marked at build (`npm run build:pruebas`,
 // scripts/csp-inject.mjs); anywhere else the production constants are used. Test hook: the E2E harness may still set
 // window.__DD_CFG = { url, key, fotos }, honoured ONLY on localhost, whatever the page sets elsewhere.
 // Publishable keys are public by design (RLS protects the data).
+const g = globalThis as Record<string, unknown>; // also the bridge to the Custom (.js) files, which run inlined and cannot import
 type Cfg = { url: string; key: string; fotos: string; web: string };
 declare const __MUTEN_DEV__: boolean; // Muten writes it: true in `muten dev`, false in `muten bundle`
 // http only: inside the Android and iPhone apps the page lives at https://localhost and capacitor://localhost.
@@ -34,13 +36,24 @@ const enTelefono = typeof window !== "undefined" && "Capacitor" in window;
 const enApp = enTelefono || (typeof window !== "undefined" && "isTauri" in window);
 export const web = enApp ? cfg.web : typeof location === "undefined" ? "" : location.origin;
 
+// The session: kept on this device or only in this tab, and on the published web with the token that lasts in a cookie
+// (sesion.js). The apps and the web installed as one start with the box ticked.
+const enNavegador = typeof window !== "undefined";
+const real = enNavegador ? (window as unknown as { __ddLocal?: Storage }).__ddLocal || localStorage : (undefined as unknown as Storage);
+/** What the box "Mantener la sesión iniciada" starts with. */
+export const mantenerInicial = () => enApp || (enNavegador && matchMedia("(display-mode: standalone)").matches);
+const caja = guardado({ real, cookie: enNavegador && !enApp && location.protocol === "https:", porDefecto: mantenerInicial() });
+/** What the person chose in it, for the next sign-in. */
+export const mantenerSesion = (si: boolean): void => caja.mantener(si);
+// supabase-js would tell every tab about the session of one, tokens included, and tabs may be of different people now. The
+// kept ones learn of a sign-out from the "storage" event below.
+g.BroadcastChannel = undefined;
+
 // PKCE: an auth link (Google, recovery, email confirmation) returns with ?code=…, exchanged with a secret only
 // this browser holds, so a link carrying someone else's session cannot sign the visitor in (ATK-13). The price:
 // the link works only in the browser where it was asked for.
-export const supa: SupabaseClient = createClient(cfg.url, cfg.key, { auth: { flowType: "pkce" } });
+export const supa: SupabaseClient = createClient(cfg.url, cfg.key, { auth: { flowType: "pkce", storage: caja.almacen }, global: { fetch: caja.fetch } });
 
-// Bridge to the Custom (.js) files, which run inlined and cannot import.
-const g = globalThis as Record<string, unknown>;
 // A recovery exchange in this page load: /nueva-clave (SupaAuthForm "nueva") opens its form only after it.
 g.__ddRecovery = false;
 supa.auth.onAuthStateChange((event) => {
@@ -110,18 +123,19 @@ g.__ddSesion = resolveSesion;
 
 // Fire-and-forget side effect callable from a Muten action.
 // Clears the cached identity so the next login resolves a fresh session.
-export function signOut(): void {
+// Only this session, unless `todas`: signing out of a borrowed computer leaves the phone as it was.
+export function signOut(todas = false): void {
   // Byte's floating window shows a dog's name above every program: it goes before the server answers.
-  (g.documentPictureInPicture as { window: Window | null } | undefined)?.window?.close();
+  const byte = (g.documentPictureInPicture as { window: Window | null } | undefined)?.window;
+  if (byte && "isTauri" in g) byte.document.title = "Byte fuera"; // the program closes it with its frame (src/lib/isla.js)
+  else byte?.close();
   // Offline the revoke call fails and supabase-js then keeps the session (even scope "local" calls
   // the server), so the stored token is dropped by hand and the device purged. The server-side
   // refresh token stays valid until it expires: it cannot be revoked without a network.
-  supa.auth.signOut().then((r) => {
-    if (r && r.error) {
-      localStorage.removeItem(authKey);
-      purge();
-    }
-  });
+  const aMano = () => { void caja.almacen.removeItem(authKey); purge(); };
+  // supabase-js tries to renew an expired token for half a minute first. Nobody waits that long to leave a borrowed computer.
+  if (!navigator.onLine) aMano();
+  else Promise.race([supa.auth.signOut({ scope: todas ? "global" : "local" }), new Promise<{ error: unknown }>((r) => { if (!todas) setTimeout(r, 4000, { error: "tarde" }); })]).then((r) => { if (r && r.error) aMano(); });
   sesionMemo = null;
 }
 
@@ -160,7 +174,7 @@ function purge(): void {
   // if a photo cache ever appears: no photo survives the end of a session.
   if (typeof caches !== "undefined") caches.keys().then((ks) => ks.filter((k) => /^fotos/i.test(k)).forEach((k) => caches.delete(k)));
   // The offline walker map (tiles of the day's pickup area) goes too.
-  if (typeof indexedDB !== "undefined") purgeDbs(indexedDB);
+  if (typeof indexedDB !== "undefined" && !temporal()) purgeDbs(indexedDB); // a session of one tab never made it
   supa.removeAllChannels();
   sesionMemo = null;
   // A hard reload is what clears the in-memory stores (TypeScript cannot call store actions).
@@ -183,6 +197,13 @@ supa.auth.onAuthStateChange((event, session) => {
   ) {
     purge();
   }
+});
+
+// Another tab of the same kept session signed out, changed the person, or renewed the token.
+if (enNavegador) window.addEventListener("storage", (e) => {
+  if (e.key !== authKey || !e.oldValue || temporal()) return;
+  if (JSON.parse(e.oldValue).user?.id !== currentUid()) purge();
+  else void supa.realtime.setAuth(); // live updates keep the token they were given
 });
 
 // ---- Shared bridge utilities (globalThis.__ddUtils) --------------------------
@@ -272,7 +293,7 @@ function askMode(x: number, y: number, title: string, onMode: (modo: string) => 
   });
 }
 
-// Active memberships of a group (grupo_membresias + perros(nombre)) → the grupos.miembros / empresa.miembros rows, with the
+// Active memberships of a group (grupo_membresias + perros(nombre)) → the rows of miembro.store, with the
 // weekdays the recurrence covers (d1..d7 = Monday..Sunday; recurrencia_aplica in 20260101000002_grupos.sql) and
 // their label. Used by DataBootstrap (independent walker) and SalidasBridge (business).
 type Membresia = { perro_id: string; activo?: boolean; recurrencia?: { tipo?: string; dias?: string[] }; perros?: { nombre?: string } };

@@ -1,14 +1,27 @@
-# The site (dist/) on Cloudflare: static files only, no Worker script. Requests to static files are free.
+# The site (dist/) on Cloudflare: static files, which are free, and one small Worker for /sesion (sesion.js).
 # Only the TEST site is configured: `npm run publicar:pruebas` builds it against staging and publishes it at
 # https://devdogs-pruebas.devdogsco.workers.dev. Production is added at release, with its domain (docs/produccion.md).
 # Response headers: public/_headers.
 name = "devdogs"
+main = "sesion.js"
 compatibility_date = "2026-12-25"
 workers_dev = false
 
 [env.pruebas]
 workers_dev = true
 
+[env.pruebas.vars]
+SUPABASE_URL = "https://ruutxrqocwphzufenzti.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_NRvDO2c8jegK4xAKHpA7PQ_N_pBn-5a"
+
+# Renewals of a session per address: Supabase counts all of them as coming from Cloudflare.
+[[env.pruebas.ratelimits]]
+name = "LIMITE"
+namespace_id = "40"
+simple = { limit = 10, period = 60 }
+
 [env.pruebas.assets]
 directory = "../dist"
+binding = "ASSETS"
+run_worker_first = ["/sesion"]
 not_found_handling = "single-page-application"

@@ -32,6 +32,7 @@ get valido = nombre.length > 1 and emailOk and pwOk and codigo.length > 12 and a
 get version = politicaVersion()
 get politicaAceptada = acepta ? politicaVersion() : ""
 get docOk = okDoc(docTipo, docNumero)
+get docMal = docNumero.length > 0 and not docOk
 # The authorization version travels only once the box is ticked (identidad_guardar refuses anything else).
 get docAutorizada = autorizaDoc ? autorizacionDocVersion() : ""
 action toggleDoc mutates autorizaDoc { autorizaDoc.toggle() }
@@ -92,29 +93,9 @@ Page class("glogin") {
       Text "DevDogs es la herramienta que usa tu negocio de cuidado de perros. Para entrar, pídele a tu negocio que te invite: te enviará un código o un link de invitación." class("muted t-sm")
     }
 
-    Stack class("su-fields su-doc") {
-      Stack class("gfield") {
-        Stack class("gfield-body") {
-          Text "Tipo de documento" class("gfield-label")
-          Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
-        }
-      }
-      Stack class("gfield") class("gfield-err" when docNumero.length > 0 and not docOk) {
-        Stack class("gfield-body") {
-          Text "Número de documento" class("gfield-label")
-          SearchField bind(docNumero) "1012345678" class("gfield-input") aria(label: "Número de documento")
-        }
-        when docNumero.length > 0 and not docOk { Text "Documento inválido" class("gfield-hint") }
-      }
-    }
-    Stack class("gconsent") {
-      Button -> toggleDoc class("gconsent-line") class("gconsent-ok" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
-        when autorizaDoc { Icon "lucide:square-check" }
-        when not autorizaDoc { Icon "lucide:square" }
-        Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
-      }
-    }
+    Documento(tipo: docTipo, numero: docNumero, invalido: docMal, autoriza: autorizaDoc, onAutorizar: toggleDoc)
     Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
+    Mantener()
 
     when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
 

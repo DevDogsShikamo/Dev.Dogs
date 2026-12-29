@@ -201,7 +201,7 @@ export function miembroBaja(userId: string): void {
     done("No se pudo dar de baja", function () { toast("Listo: ya no tiene acceso a tu negocio. Su historial se conserva."); refresh(); }));
 }
 // Account deletion (cuenta_eliminar): only from a clean account (cuenta_pendientes); a business owner goes through
-// support. Accepted, the account is deactivated for 30 days and every session closes (signOut defaults to scope global).
+// support. Accepted, the account is deactivated for 30 days and every session closes.
 export function cuentaEliminar(): void {
   supa.rpc("cuenta_eliminar").then(function (res) {
     const m = String((res.error && res.error.message) || "");
@@ -215,7 +215,7 @@ export function cuentaEliminar(): void {
     if (res.error && exigeConfirmacion(res.error)) { pedirConfirmacion(cuentaEliminar, refresh); return; }
     if (res.error) { toast(errMsg(res.error, "No se pudo eliminar la cuenta")); refresh(); return; }
     toast("Tu cuenta se eliminará en 30 días. Si vuelves a entrar antes, la recuperas.");
-    signOut();
+    signOut(true);
   });
 }
 // The client ends his own monthly plan: it runs to the end of the month already charged (payments are in advance).
@@ -235,7 +235,7 @@ export function miembroSalir(): void {
   supa.rpc("miembro_salir").then(function (res) {
     if (res.error) { toast(errMsg(res.error, "No se pudo salir del negocio")); return; }
     toast("Saliste del negocio.");
-    signOut();
+    signOut(true);
   });
 }
 

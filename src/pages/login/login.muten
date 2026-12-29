@@ -57,6 +57,8 @@ Page class("glogin") {
       when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: "Borrar contraseña") { Icon "lucide:x" } }
     }
 
+    Mantener()
+
     when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
 
     Stack class("gsignup") { Link "¿Olvidaste tu contraseña?" -> "/nueva-clave" class("glink t-sm") }

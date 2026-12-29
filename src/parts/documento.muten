@@ -1,0 +1,27 @@
+# The person's document and the permission to use it: sign up, join and finish the sign-up. The page keeps what is written.
+part Documento(tipo: text, numero: text, invalido: bool, autoriza: bool, onAutorizar: action) {
+  Stack class("su-docs") {
+    Stack class("su-fields su-doc") {
+      Stack class("gfield") {
+        Stack class("gfield-body") {
+          Text "Tipo de documento" class("gfield-label")
+          Select bind($tipo) options(CC, CE, PPT, PAS) "Elige" class("gfield-input") aria(label: "Tipo de documento")
+        }
+      }
+      Stack class("gfield") class("gfield-err" when $invalido) {
+        Stack class("gfield-body") {
+          Text "Número de documento" class("gfield-label")
+          SearchField bind($numero) "1012345678" class("gfield-input") aria(label: "Número de documento")
+        }
+        when $invalido { Text "Documento inválido" class("gfield-hint") }
+      }
+    }
+    Stack class("gconsent") {
+      Button -> $onAutorizar class("gconsent-line") class("gconsent-ok" when $autoriza) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
+        when $autoriza { Icon "lucide:square-check" }
+        when not $autoriza { Icon "lucide:square" }
+        Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
+      }
+    }
+  }
+}

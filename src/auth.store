@@ -1,7 +1,7 @@
 # Global auth state, backed by Supabase Auth via the SupaSession/SupaAuthForm bridges.
 # Now role-aware: after login the profile (rol + negocio) is mirrored here, and
 # app.muten routes each rol to its portal.
-use signOut, esPruebas from "~/lib/authActions.ts"
+use signOut, esPruebas, mantenerInicial, mantenerSesion, currentUid from "~/lib/authActions.ts"
 use politicaVista from "~/lib/politica.js"
 
 entity Session { loggedIn bool  userId text  userName text  rol text  negocioId text  isOwner bool  politica text  sinPerfil bool  aceptacion text  negocioNombre text  baja bool  identidad text  identidadGracia text }
@@ -35,15 +35,21 @@ state {
   # Name of the business (the role notice names it, the client portal shows who provides the service).
   negocioNombre = "" : text persist
   authError = ""    : text
+  mantenerCambio = false : bool
+  # The session is stored already, though the page could not go on (a refused invitation): the box would decide nothing now.
+  mantenerHecho = false : bool
   # Permiso de finanzas (lo informa ReportesBridge desde has_finanzas()). Solo gobierna la UI; el servidor decide.
   finanzas  = false : bool
 }
+
+# The box "Mantener la sesión iniciada" (Mantener, TASK-040): the device says what it starts with, a touch changes it.
+get mantener = mantenerInicial() != mantenerCambio
+action alternarMantener mutates mantenerCambio { mantenerCambio.toggle()  mantenerSesion(mantener) }
 
 # Test build or localhost: only there /catalogo opens.
 get enPruebas = esPruebas()
 
 get isPaseador = rol == "paseador"
-get isEmpresa  = rol == "empresa"
 get isCliente  = rol == "cliente"
 # Empleado de gestión = trabaja en la oficina (rol empresa) pero NO es el dueño.
 get isGestion  = rol == "empresa" and not isOwner
@@ -89,7 +95,7 @@ action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId
   authError.set("")
 }
 
-action setError(msg: text) mutates authError { authError.set(msg) }
+action setError(msg: text) mutates authError, mantenerHecho { authError.set(msg)  mantenerHecho.set(currentUid() != "") }
 # Live re-check (SupaAuthForm "watch" in the portals): a current policy version this open session has not
 # accepted shows the policy notice bar in the shell, on the same page and without logging out.
 action setPolitica(v: text) mutates politicaPendiente { politicaPendiente.set(v) }

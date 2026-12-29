@@ -26,11 +26,12 @@ const WIDGET = `    <receiver android:name=".ByteWidget" android:label="@string/
         </receiver>
     `
 
-// Idempotent. allowBackup=false: the session and the people's data stay out of the Google account's backup.
+// Idempotent. allowBackup=false: the session and the people's data stay out of the Google account's backup. Android 12 and
+// newer look at the second attribute for the copy to a new phone (nativo/android/res/xml/dd_sin_copia.xml).
 export function manifiesto(xml) {
   for (const parte of ['android:allowBackup="', '</activity>', '</application>']) if (!xml.includes(parte)) throw new Error(`android.mjs: ${parte} not found in AndroidManifest.xml; the template changed`)
   const faltan = PERMISOS.filter((p) => !xml.includes(`android.permission.${p}"`))
-  return xml.replace(/android:allowBackup="[^"]*"/, 'android:allowBackup="false"')
+  return xml.replace(/android:allowBackup="[^"]*"(\s+android:dataExtractionRules="[^"]*")?/, 'android:allowBackup="false" android:dataExtractionRules="@xml/dd_sin_copia"')
     .replace('</activity>', () => (xml.includes('android:scheme="devdogs"') ? '' : VUELTA) + '</activity>')
     .replace('</application>', () => (xml.includes('.ByteWidget"') ? '' : WIDGET) + '</application>')
     .replace('</manifest>', () => faltan.map((p) => `    <uses-permission android:name="android.permission.${p}" />\n`).join('') + '</manifest>')

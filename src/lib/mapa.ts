@@ -10,6 +10,7 @@
 //  - Privacy: the device position (yo / centrar) only moves a marker and the camera; nothing here sends or stores it.
 // MapLibre, pmtiles and the basemap style load lazily (separate chunks) the first time a map opens.
 import { supa } from "./authActions";
+import { temporal } from "./sesion.js";
 import { bboxDe, leerTile, prepararTiles, tilesFor, TOPE_BYTES } from "./mapaTiles.js";
 
 const ARCHIVO = "colombia-20261102"; // R2 key m/colombia-20261102.pmtiles (Protomaps daily build 2026-11-02)
@@ -91,6 +92,7 @@ let preparando = false;
 async function preparar(puntos: Punto[], estado: Estado): Promise<void> {
   const bbox = bboxDe(puntos, MARGEN_KM);
   if (!bbox) { estado("Sin puntos de recogida para preparar el mapa"); return; }
+  if (temporal()) { estado("Para ver el mapa sin conexión, entra con «Mantener la sesión iniciada»"); return; } // nothing stays on this device
   if (preparando || !archivo) return;
   preparando = true;
   estado("Descargando…");

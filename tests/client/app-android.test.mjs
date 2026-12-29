@@ -36,7 +36,12 @@ test('AP-1: the app carries its own files: it never loads the page from an addre
 
 test('AP-3: Android does not copy the session or the data to the Google account, and asks only for the location', () => {
   const xml = manifiesto(PLANTILLA)
-  assert.match(xml, /android:allowBackup="false"/)
+  assert.match(xml, /android:allowBackup="false" android:dataExtractionRules="@xml\/dd_sin_copia"/)
+  const reglas = read('nativo/android/res/xml/dd_sin_copia.xml')
+  for (const copia of ['cloud-backup', 'device-transfer']) { // S10: neither the cloud nor a new phone
+    const [, dentro] = reglas.match(new RegExp(`<${copia}>([\\s\\S]*?)</${copia}>`))
+    assert.deepEqual(dentro.match(/domain="\w+"/g), ['root', 'file', 'database', 'sharedpref', 'external'].map((d) => `domain="${d}"`))
+  }
   assert.deepEqual(xml.match(/android\.permission\.\w+/g).sort(), ['android.permission.ACCESS_COARSE_LOCATION', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.INTERNET'])
   assert.equal(manifiesto(xml), xml, 'a second sync changes nothing')
   assert.throws(() => manifiesto('<manifest></manifest>'), /allowBackup/, 'a template that changed is not passed over in silence')
