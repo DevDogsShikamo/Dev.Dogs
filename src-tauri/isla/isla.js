@@ -35,15 +35,29 @@ pinta(null);
 pregunta();
 setInterval(pregunta, 10000);
 
-// The window grows before the card and shrinks after it, so the card always moves inside.
-let raton = 0, marco = 0, fija = false;
+// The window makes room before the card grows and takes it back when it has shrunk, so all that is seen moving is the card.
+const PASO = 400, SITIO = 50; // ms: PASO is the --paso of isla.css; SITIO, what the program takes to hear the title
+const cara = $("byte-buddy");
+let raton = 0, marco = 0, fija = false, abierta = false, vuelo = [];
 function abre(si) {
-  if (isla.classList.contains("isla-abierta") === si) return;
+  if (abierta === si) return;
+  abierta = si;
   clearTimeout(marco);
-  if (si) document.title = "Byte abierta";
-  else marco = setTimeout(() => { document.title = "Byte"; }, 350);
-  isla.classList.toggle("isla-abierta", si);
   pildora.setAttribute("aria-expanded", String(si));
+  if (si) { document.title = "Byte abierta"; marco = setTimeout(mueve, SITIO); }
+  else { mueve(); marco = setTimeout(() => { document.title = "Byte"; }, PASO + SITIO); }
+}
+// Byte's place changes at once in the page: he is drawn where he was and goes to the new one along with the card.
+function mueve() {
+  const de = cara.getBoundingClientRect();
+  vuelo.forEach((v) => v.cancel());
+  isla.classList.toggle("isla-abierta", abierta);
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const a = cara.getBoundingClientRect(), como = { duration: PASO, easing: "cubic-bezier(.4,0,.2,1)" }, transformOrigin = "0 0";
+  vuelo = [
+    pildora.animate([{ transform: `translate(${de.x - a.x}px,${de.y - a.y}px)` }, { transform: "none" }], como),
+    cara.animate([{ transformOrigin, transform: `scale(${de.width / a.width})` }, { transformOrigin, transform: "none" }], como),
+  ];
 }
 const enUnRato = (si, ms) => { clearTimeout(raton); if (!fija) raton = setTimeout(abre, ms, si); };
 document.documentElement.addEventListener("pointerenter", () => enUnRato(true, 260));

@@ -21,6 +21,7 @@ open; it is there from the start.
 | Closed | White pill, round, 16 x 2.75 rem, a quarter of rem below the edge: Byte and when: "Hoy 15:00". In a notice (15 min before) its border and its letters are lilac: "En 12 min". Never dark, never a name |
 | Opens | 260 ms with the pointer on it, or a click or Enter, which keep it open until the next one. Closes 420 ms after the pointer leaves |
 | Open | White card, 25 x 12.5 rem: what is next, up to three outings after it, and the arrow to the app |
+| How it opens | Smoothly, growing from the middle to its size in 0.4 s, and Byte goes with it to his place; it folds the same way back. With reduced motion, at once |
 | Signed out, or nothing heard from the app | Byte and "Entra a DevDogs y te cuento qué hay hoy." |
 | Closing the app's window | The window hides and the island stays. An icon by the clock has "Abrir DevDogs", "Byte arriba de la pantalla" (on/off) and "Salir" |
 
@@ -28,6 +29,8 @@ open; it is there from the start.
 - The island is a page of its own (`src-tauri/isla/`), copied into `dist/` only for the program (`scripts/isla.mjs`). The program opens it; no page opens a window.
 - It knows nothing by itself: it asks on a `BroadcastChannel` every 10 s and the app's page answers with what to write (`tic` in `src/lib/isla.js`). Nothing is stored.
 - As before, the page may ask nothing of the program (WN-2): its title says what it is, `Byte` or `Byte abierta`, or gives the one order left, `Byte app`.
+- What moves is only the drawing (`isla.css`, `isla.js`). A window that changes its size draws its page again a moment later, and the pill jumped: on Windows the window
+  always has the size of the card and is cut to the pill while closed (`SetWindowRgn`), so the clicks beside the pill go to what is behind. On Mac it still changes its size.
 - One program at a time: opening it again shows the one that runs (`tauri-plugin-single-instance`).
 
 ## 4. Attack tests
@@ -36,6 +39,7 @@ open; it is there from the start.
 - IS-3 A session that is not kept (TASK-040) ends when the window is closed, although the program goes on.
 - IS-4 The island cannot go to another address or call anybody (its CSP has no `connect-src`), and any other title does nothing.
 - IS-5 Neither the web nor the phone carries the island's page, and no browser offers the window.
+- IS-6 Frame by frame, opening and folding: the same on both sides, never backwards, Byte without a jump, and its window does not change.
 
 ## 5. Acceptance
 - A1 The program opened on a PC: the pill is there without a click, its window at y = 0 and centred; it opens with the pointer and with a click, folds, and the arrow brings the
@@ -46,8 +50,9 @@ open; it is there from the start.
 Actions inside the island (the owner will say which), voice, starting with the computer, hiding over a full-screen video, the notch of a Mac (there it goes under the menu bar).
 
 ## 7. Checked (2026-12-29)
-- The Windows program compiled on this PC and opened for real (`tests/windows/`, 7 of 7 with the first look; with the white pill, the 6 that need no session; screen at 125 %): A1, A2 (closing; not "Salir", which nobody clicked), A3, WN-1 to WN-3,
-  IS-3, IS-4, and with a session: kept after a restart, told by the island with the app hidden, gone from it on sign-out. Looked at in pictures of the screen: closed, open.
-- The island in the browser suite, 6 of 6 (IS-1, IS-2, IS-3, IS-5); client 252 of 252; catalogue 11 of 11.
+- The Windows program compiled on this PC and opened for real (`tests/windows/`, 8 of 8, screen at 125 %): A1, A2 (closing; not "Salir", which nobody clicked), A3, WN-1 to WN-3,
+  IS-3, IS-4, IS-6, and with a session: kept after a restart, told by the pill with the app hidden, gone from it on sign-out. Filmed frame by frame, opening and folding.
+- The browser suite, 179 of 181; the two others (L7 WALKER_IND, "unverified: the chain…") passed alone afterwards. The pill after the change of how it opens, 6 of 6. Client 252 of 252.
 - Found by the real program and not by the browser: the island loaded `http://tauri.localhost`, another origin than the app's `https`, and rejected its own page.
+- The owner saw the pill jump while opening: the program changed the size and then the place of the window, and the page drew itself again later. Found again in a film of the screen.
 - Pending: A4 (GitHub builds the Mac program after the push), a second screen, a full-screen program.

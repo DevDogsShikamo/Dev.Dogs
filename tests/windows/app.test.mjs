@@ -41,7 +41,7 @@ async function cerrar() {
 }
 after(async () => { if (proceso) await cerrar(); if (!suya) rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
 
-// The windows of our process, as Windows sees them, in units of a screen at 100 %: [{ titulo, encima, ancho, alto, x, y, minimizada }].
+// The windows of our process, as Windows sees them, and what is seen of each: [{ titulo, encima, ancho, alto, x, y, minimizada, esquina }].
 // "…-siw" is how the single-instance plugin hears the second start: empty, nobody sees it.
 const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo && !v.titulo.endsWith('-siw'))
 const byte = () => ventanas().find((v) => /^Byte( abierta)?$/.test(v.titulo))
@@ -89,18 +89,19 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(ventanas().length, 2)
   })
 
-  await t.test('A1: the island is there by itself, stuck to the middle of the top edge; it opens with the pointer or a click, and folds', async () => {
-    const cerrada = byte(), pantalla = await page.evaluate(() => screen.width)
+  await t.test('A1: the island is there by itself, at the middle of the top edge, and takes no click that is not on it; it opens with the pointer or a click, and folds', async () => {
+    const cerrada = byte(), pantalla = await page.evaluate(() => screen.width * devicePixelRatio)
     assert.equal(cerrada.encima, true)
     assert.equal(cerrada.y, 0)
     assert.ok(Math.abs(centro(cerrada) - pantalla / 2) <= 1, JSON.stringify([cerrada, pantalla]))
     assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 256 / 48) < 0.1, JSON.stringify(cerrada))
+    assert.equal(cerrada.esquina, false, 'what is beside the closed pill is of the window behind')
     const mira = (que) => isla.evaluate((q) => document.documentElement.dispatchEvent(new PointerEvent(q)), que)
     const abierta = () => hasta(() => { const v = byte(); return v.alto > cerrada.alto * 4 && v }, 'it opens')
     const doblada = () => hasta(() => byte().alto === cerrada.alto, 'it folds')
     await mira('pointerenter')
     const v = await abierta()
-    assert.ok(v.y === 0 && Math.abs(centro(v) - centro(cerrada)) <= 1, JSON.stringify(v))
+    assert.ok(v.y === 0 && v.esquina && Math.abs(centro(v) - centro(cerrada)) <= 1, JSON.stringify(v))
     if (process.env.DEVDOGS_FOTO) await espera(8_000) // time to look at it
     await mira('pointerleave')
     await doblada()
@@ -117,6 +118,34 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     for (const t of ['Byte fuera', 'byte abierta', 'Byte app ya']) { await isla.evaluate((t) => { document.title = t }, t); await espera(300) }
     assert.equal(ventanas().filter((v) => v.alto === cerrada.alto).length, 1)
     await isla.evaluate(() => { document.title = 'Byte' })
+  })
+
+  await t.test('IS-6: it grows from the middle and never jumps, neither the card nor Byte', async () => {
+    const mide = () => isla.evaluate(() => new Promise((listo) => {
+      const cuadros = [], fondo = getComputedStyle(document.querySelector('#isla'), '::before')
+      const cuadro = () => {
+        const b = document.querySelector('byte-buddy').getBoundingClientRect(), n = (p) => Math.round(parseFloat(fondo[p]) * 10) / 10
+        cuadros.push({ izquierda: n('left'), derecha: n('right'), abajo: n('bottom'), x: b.x, y: b.y, ancho: innerWidth })
+        if (cuadros.length < 90) requestAnimationFrame(cuadro); else listo(cuadros)
+      }
+      cuadro()
+      document.querySelector('.isla-pildora').click()
+    }))
+    // Each value goes from one end to the other without turning back, and in more than a few steps.
+    const suave = (c, campo, baja) => {
+      const v = c.map((q) => (baja ? -q[campo] : q[campo]))
+      assert.ok(v.every((n, i) => !i || n >= v[i - 1] - 0.6), campo + ' turns back: ' + v)
+      assert.ok(new Set(v).size > 6, campo + ' jumps: ' + v)
+    }
+    for (const abre of [true, false]) {
+      const c = await mide()
+      assert.ok(c.every((q) => q.izquierda === q.derecha), 'the same on both sides')
+      assert.equal(new Set(c.map((q) => q.ancho)).size, 1, 'its window does not change')
+      assert.equal(c.at(-1).izquierda, abre ? 0 : 72)
+      for (const campo of ['izquierda', 'abajo', 'x']) suave(c, campo, abre)
+      suave(c, 'y', !abre)
+    }
+    await espera(700)
   })
 
   await t.test('A2, A3: closing the window leaves the island; the arrow, or opening the program again, brings the app back', async () => {

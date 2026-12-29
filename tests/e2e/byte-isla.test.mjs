@@ -49,6 +49,7 @@ const dice = (page, texto) => page.locator('.dd-isla-texto').first().filter({ ha
 const pildora = (isla, nombre, abierta) => isla.getByRole('button', { name: nombre, exact: true, expanded: abierta })
 const cerrada = async (isla, nombre) => {
   await pildora(isla, nombre, false).waitFor({ timeout: 30_000 })
+  await isla.locator('.isla-info').waitFor({ state: 'hidden', timeout: 5_000 }) // the names fade as it folds
   assert.doesNotMatch(await isla.evaluate(() => document.body.innerText), /img|Rex|paseo/)
 }
 async function abrirIsla(page) {
@@ -101,7 +102,7 @@ test('IS-1, IS-2: the island of the program says the same, opens with a click, k
   assert.ok(await isla.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight), 'the card is larger than its window')
   await pildora(isla, 'Byte: Hoy 00:40', true).press('Enter') // with the keyboard too
   await cerrada(isla, 'Byte: Hoy 00:40')
-  await isla.clock.fastForward(400)
+  await isla.clock.fastForward(500)
   assert.equal(await isla.title(), 'Byte')
   await pildora(isla, 'Byte: Hoy 00:40', false).press('Enter')
   const flecha = isla.getByRole('button', { name: 'Abrir DevDogs', exact: true })

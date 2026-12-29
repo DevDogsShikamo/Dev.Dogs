@@ -36,8 +36,8 @@ fn mostrar(app: &AppHandle) {
 // (src-tauri/isla/isla.js). Any other title does nothing.
 fn obedecer(isla: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
     match titulo {
-        "Byte" => medir(isla, CERRADA),
-        "Byte abierta" => medir(isla, ABIERTA),
+        "Byte" => medir(isla, false),
+        "Byte abierta" => medir(isla, true),
         "Byte app" => {
             mostrar(isla.app_handle());
             Ok(())
@@ -46,13 +46,35 @@ fn obedecer(isla: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
     }
 }
 
-// Always stuck to the middle of the top of the main screen.
-fn medir(isla: &WebviewWindow, medida: LogicalSize<f64>) -> tauri::Result<()> {
+// Always at the middle of the top of the main screen. A window that changes its size makes the pill jump, because its page is drawn
+// again a moment later: on Windows it always has the size of the open card, and is cut to the pill while it is closed.
+fn medir(isla: &WebviewWindow, abierta: bool) -> tauri::Result<()> {
     if let Some(pantalla) = isla.primary_monitor()? {
-        let (area, nueva) = (pantalla.work_area(), medida.to_physical::<u32>(pantalla.scale_factor()));
+        let (area, escala) = (pantalla.work_area(), pantalla.scale_factor());
+        let nueva = if abierta || cfg!(windows) { ABIERTA } else { CERRADA }.to_physical::<u32>(escala);
         isla.set_size(nueva)?;
         isla.set_position(PhysicalPosition::new(area.position.x + (area.size.width as i32 - nueva.width as i32) / 2, area.position.y))?;
+        #[cfg(windows)]
+        recortar(isla, if abierta { ABIERTA } else { CERRADA }.to_physical(escala), nueva.width as i32)?;
     }
+    Ok(())
+}
+
+// What is outside this rectangle, in the middle of the top of the window, is not of the window: the clicks go to what is behind.
+#[cfg(windows)]
+fn recortar(isla: &WebviewWindow, parte: tauri::PhysicalSize<i32>, ancho: i32) -> tauri::Result<()> {
+    use std::ffi::c_void;
+    #[link(name = "gdi32")]
+    extern "system" {
+        fn CreateRectRgn(izquierda: i32, arriba: i32, derecha: i32, abajo: i32) -> *mut c_void;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowRgn(ventana: *mut c_void, region: *mut c_void, dibujar: i32) -> i32;
+    }
+    let lado = (ancho - parte.width) / 2;
+    // SAFETY: the window is ours and alive, and from here on Windows owns the region.
+    unsafe { SetWindowRgn(isla.hwnd()?.0, CreateRectRgn(lado, 0, lado + parte.width, parte.height), 1) };
     Ok(())
 }
 
@@ -77,7 +99,7 @@ fn crear_isla(app: &App) -> tauri::Result<()> {
             let _ = obedecer(&isla, &titulo);
         })
         .build()?;
-    medir(&isla, CERRADA)?;
+    medir(&isla, false)?;
     isla.show()
 }
 
