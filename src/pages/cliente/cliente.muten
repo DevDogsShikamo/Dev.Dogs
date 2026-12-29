@@ -345,7 +345,7 @@ Stack class("dd-app") {
                   Stack class("dd-sv-ic") { Icon "lucide:calendar" }
                   Stack class("dd-cat-info") {
                     Stack class("nmline") { Span "{p.servicio}" class("nm")  Span "{estadoLabel(p.estado)}" class("cd") }
-                    Span "{p.perro} · {p.fecha} {p.hora}" class("meta")
+                    Span "{p.perro} · {diaCorto(p.fecha)} {p.hora}" class("meta")
                   }
                   when p.cancelable {
                     Stack class("acts") {

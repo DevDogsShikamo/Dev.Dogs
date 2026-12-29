@@ -77,7 +77,7 @@ const problems = (page) => page.evaluate(() => {
 
 test('client: the walks and the dogs read in full, with their buttons below', async () => {
   const page = await loginAs('CLIENT')
-  await page.locator('.dd-cat-item').filter({ hasText: `Rex · ${day(1)}` }).first().waitFor({ timeout: 30_000 })
+  await page.locator('.dd-cat-item').filter({ hasText: `Rex · ${diaCorto(day(1))}` }).first().waitFor({ timeout: 30_000 })
   assert.deepEqual(await problems(page), [], 'Inicio')
   for (const section of ['Mis perros', 'Reservar', 'Agenda']) {
     await go(page, section)
