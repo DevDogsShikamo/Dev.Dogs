@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, aprobar, tempUser, DOC } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
-import { acceptConditions, approveHere, autoconfirmSignup, confirmByCode, fillDocument, signupByCode, startApp, acceptPolicy } from './_app.mjs'
+import { acceptConditions, acceptPolicy, approveHere, autoconfirmSignup, confirmByCode, fillDocument, iniciar, signupByCode, startApp } from './_app.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
 
 let app
@@ -149,9 +149,7 @@ test('someone who left without typing the code gets it when signing in, only wit
     const page = await newPage('/login')
     const pedidos = await signupByCode(page)
     const entrar = async (clave) => {
-      await page.getByPlaceholder('tu@correo.com').fill(email)
-      await page.getByPlaceholder('••••••••').fill(clave)
-      await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+      await iniciar(page, email, clave)
     }
     await entrar('OtraClave1')
     await page.getByText('Correo o contraseña incorrectos.').waitFor({ timeout: 30_000 })
@@ -172,9 +170,7 @@ test('an existing account can still log in and reaches its portal', async () => 
     assert.equal((await u.client.rpc('provision_negocio', { p_rol: 'empresa', p_nombre: 'Login E2E', p_politica: POLITICA_VERSION, ...DOC })).error, null)
     aprobar(u.id)
     const page = await newPage('/login')
-    await page.getByPlaceholder('tu@correo.com').fill(u.email)
-    await page.getByPlaceholder('••••••••').fill(u.password)
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await iniciar(page, u.email, u.password)
     await acceptConditions(page) // new owners and clients accept the role notice or the business terms
     await page.waitForURL('**/empresa', { timeout: 30_000 })
     await page.close()

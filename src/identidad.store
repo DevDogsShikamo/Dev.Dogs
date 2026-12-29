@@ -1,0 +1,21 @@
+# Legal identity of the business (Ley 1480 art. 50 and 53): the owner's editor, in both portals (parts/identidadnegocio.muten).
+# Not persisted; the bridges load it only for the owner, and the RPC validates.
+use negocioIdentidadGuardar from "~/lib/data.ts"
+
+entity NegocioLegal { razon_social text  doc_tipo text  doc_numero text  direccion text  telefono text  correo text }
+
+state {
+  razon     = "" : text
+  tipo      = "NIT" : text
+  numero    = "" : text
+  direccion = "" : text
+  telefono  = "" : text
+  correo    = "" : text
+  hay       = false : bool
+}
+
+action cargar(rows: list<NegocioLegal>) mutates razon, tipo, numero, direccion, telefono, correo, hay {
+  if rows.length > 0 { razon.set(rows.at(0).razon_social)  tipo.set(rows.at(0).doc_tipo)  numero.set(rows.at(0).doc_numero)  direccion.set(rows.at(0).direccion)  telefono.set(rows.at(0).telefono)  correo.set(rows.at(0).correo)  hay.set(true) }
+}
+action elegirTipo(t: text) mutates tipo { tipo.set(t) }
+action guardar { negocioIdentidadGuardar(razon, tipo, numero, direccion, telefono, correo) }

@@ -6,7 +6,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, aprobar, credentials, seed, tempUser, DOC } from '../security/_actors.mjs'
-import { startApp, acceptPolicy, consentLine, isAccepted, policyBar, policyDoc } from './_app.mjs'
+import { acceptPolicy, consentLine, iniciar, isAccepted, policyBar, policyDoc, startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION, versionVisible } from '../../src/lib/politica.js'
 
 // The version S7 seeded and S5b retired (still in `politicas`, vigente = false).
@@ -53,9 +53,7 @@ async function login({ email, password }) {
   page.on('console', (m) => { if (m.type() === 'error' && /Maximum call stack|RangeError/.test(m.text())) page.errors.push(`console: ${m.text()}`) })
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) page.visited.push(new URL(f.url()).pathname) })
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   return page
 }
 const settle = async (page) => { await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500) }

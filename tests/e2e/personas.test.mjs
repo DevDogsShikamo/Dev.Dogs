@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { admin, aprobar, credentials, ids, seed, tempUser } from '../security/_actors.mjs'
 import { dropDog } from '../security/_attacks.mjs'
 import { POLITICA_VERSION } from '../../src/lib/politica.js'
-import { confirmByCode, startApp } from './_app.mjs'
+import { confirmByCode, iniciar, startApp } from './_app.mjs'
 
 const A = ids.negocios.A
 const PERRO = 'Bimba F2'
@@ -41,9 +41,7 @@ after(async () => {
 async function login({ email, password }, portal) {
   const page = await app.newPage()
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${portal}`, { timeout: 60_000 })
   if (portal !== 'completar-registro') await page.getByRole('button', { name: 'Perfil', exact: true }).first().waitFor({ timeout: 60_000 })
   await page.waitForLoadState('networkidle')

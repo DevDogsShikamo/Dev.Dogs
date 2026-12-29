@@ -1,0 +1,40 @@
+# The dogs of each group (the walker's groups, the business's outings) and the sheet that adds one with its days, or changes
+# them (editar). Not persisted: the business portal keeps nothing on the device (P8), so it must not load grupos.store.
+# d1..d7 = Monday..Sunday. grupo = "" closes the sheet (parts/miembrosalida.muten); the RPC validates.
+use grupoAgregarPerro from "~/lib/data.ts"
+
+# A dog of a group (active membership) and its weekdays: d1..d7 = Monday..Sunday, dias = their label.
+entity Miembro { id text  grupoId text  perroId text  nombre text  dias text  d1 bool  d2 bool  d3 bool  d4 bool  d5 bool  d6 bool  d7 bool }
+
+state {
+  miembros = [] : list<Miembro>
+  grupo  = "" : text
+  nombre = "" : text
+  perro  = "" : text
+  editar = false : bool
+  d1 = true : bool
+  d2 = true : bool
+  d3 = true : bool
+  d4 = true : bool
+  d5 = true : bool
+  d6 = true : bool
+  d7 = true : bool
+}
+
+action setMiembros(rows: list<Miembro>) mutates miembros { miembros.set(rows) }
+# Optimistic: a removed dog leaves its list at once (the RPC's refresh reconciles).
+action quitar(key: text) mutates miembros { miembros.remove where id == key }
+action limpiar mutates miembros { miembros.reset() }
+action agregar(gid: text, gnombre: text) mutates grupo, nombre, perro, editar, d1, d2, d3, d4, d5, d6, d7 {
+  grupo.set(gid)  nombre.set(gnombre)  perro.set("")  editar.set(false)
+  d1.set(true)  d2.set(true)  d3.set(true)  d4.set(true)  d5.set(true)  d6.set(true)  d7.set(true)
+}
+action dias(gid: text, gnombre: text, pid: text, a1: bool, a2: bool, a3: bool, a4: bool, a5: bool, a6: bool, a7: bool) mutates grupo, nombre, perro, editar, d1, d2, d3, d4, d5, d6, d7 {
+  grupo.set(gid)  nombre.set(gnombre)  perro.set(pid)  editar.set(true)
+  d1.set(a1)  d2.set(a2)  d3.set(a3)  d4.set(a4)  d5.set(a5)  d6.set(a6)  d7.set(a7)
+}
+action todos mutates d1, d2, d3, d4, d5, d6, d7 { d1.set(true)  d2.set(true)  d3.set(true)  d4.set(true)  d5.set(true)  d6.set(true)  d7.set(true) }
+action semana mutates d1, d2, d3, d4, d5, d6, d7 { d1.set(true)  d2.set(true)  d3.set(true)  d4.set(true)  d5.set(true)  d6.set(false)  d7.set(false) }
+action elegir(pid: text) mutates perro { perro.set(pid) }
+action cerrar mutates grupo { grupo.set("") }
+action guardar mutates grupo { grupoAgregarPerro(grupo, perro, d1, d2, d3, d4, d5, d6, d7)  grupo.set("") }

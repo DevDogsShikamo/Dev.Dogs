@@ -4,7 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { credentials, seed } from '../security/_actors.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 
 const PORTAL = { OWNER: 'empresa', OFFICE: 'empresa', WALKER_CO: 'app', WALKER_IND: 'app', CLIENT: 'cliente' }
 let app
@@ -27,9 +27,7 @@ async function login(actor) {
   })
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   return page
 }
 const settle = async (page) => { await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500) }

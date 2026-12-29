@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, aprobar, ids, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { sql } from '../security/_sql.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
 
 let app
@@ -33,9 +33,7 @@ async function login({ email, password }) {
   // muten dev keeps one /_reload stream open per load and Chromium allows 6 per host: these tests reload many times.
   await page.route('**/_reload', (r) => r.abort())
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   return page
 }
 const estado = (id, e) => sql(`update public.identidad_personas set didit_estado = '${e}' where user_id = '${id}'`)

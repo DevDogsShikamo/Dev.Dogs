@@ -52,9 +52,6 @@ entity AgendaDia  { fecha text  label text  count number }
 entity AgendaItem { fecha text  grupoId text  hora text  horaNum number  minNum number  tipo text  servicio text  cuidador text  dogs number  cancelados number  estado text  color text  recibido text  entrega text }
 # A stop of the route map of one outing (RutaBridge); same shape as grupos.Parada, which the walker keeps for offline.
 entity RutaParada { id text  nombre text  hora text  lat number  lng number  nota text  tiene bool }
-# A dog of an outing (active membership) and its weekdays: d1..d7 = Monday..Sunday, dias = their label. Same shape
-# as grupos.Miembro; kept here because grupos.store persists state and this portal keeps nothing on the device (P8).
-entity SalidaPerro { id text  grupoId text  perroId text  nombre text  dias text  d1 bool  d2 bool  d3 bool  d4 bool  d5 bool  d6 bool  d7 bool }
 # A booking nobody is assigned to yet (a service without an outing).
 entity ServicioSinAsignar { id text  fecha text  hora text  servicio text  perro text }
 # Reseña de un cliente (solo el jefe la lee y la modera; RLS).
@@ -84,7 +81,6 @@ state {
   agendaDias   = [] : list<AgendaDia>
   agenda       = [] : list<AgendaItem>
   resenas      = [] : list<ResenaNeg>
-  miembros     = [] : list<SalidaPerro>
   sinAsignar   = [] : list<ServicioSinAsignar>
   ruta         = [] : list<RutaParada>
   # Part DuenosPerro: the dog on screen and the co-owner whose removal is being asked. Part NegocioNombre: the editor and its draft.
@@ -105,10 +101,8 @@ action coSi mutates coQuitar { coduenioQuitar(duenosPerro, coQuitar)  coQuitar.s
 action renAbrir(nombre: text) mutates renNombre, renForm { renNombre.set(nombre)  renForm.set(true) }
 action renCerrar mutates renForm { renForm.set(false) }
 action renGuardar mutates renForm { negocioRenombrar(renNombre)  renForm.set(false) }
-action setMiembros(rows: list<SalidaPerro>) mutates miembros { miembros.set(rows) }
 action setSinAsignar(rows: list<ServicioSinAsignar>) mutates sinAsignar { sinAsignar.set(rows) }
-# Optimistic: a removed dog and an assigned booking leave their lists at once (the RPC's refresh reconciles).
-action miembroDel(key: text) mutates miembros { miembros.remove where id == key }
+# Optimistic: an assigned booking leaves its list at once (the RPC's refresh reconciles).
 action sinAsignarDel(sid: text) mutates sinAsignar { sinAsignar.remove where id == sid }
 get nResenas = resenas.length
 action setResenas(rows: list<ResenaNeg>) mutates resenas { resenas.set(rows) }
@@ -155,8 +149,8 @@ action setStats(hoy: number, prog: number, curso: number, fin: number) mutates p
   paseosHoy.set(hoy)  programados.set(prog)  enCurso.set(curso)  finalizados.set(fin)
 }
 # Limpia los datos del negocio al hacer logout (dispositivo compartido).
-action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, miembros, sinAsignar {
+action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, sinAsignar {
   ruta.reset()  coQuitar.set("")  renForm.set(false)
-  miembros.reset()  sinAsignar.reset()  resenas.reset()  paseadores.reset()  clientes.reset()  gestion.reset()  invitaciones.reset()  codigoNuevo.set("")  codigoEmail.set("")  duenos.reset()  salidas.reset()  pendientes.reset()  agendaDias.reset()  agenda.reset()  ingresosDia.reset()  topServicios.reset()  porPaseador.reset()
+  sinAsignar.reset()  resenas.reset()  paseadores.reset()  clientes.reset()  gestion.reset()  invitaciones.reset()  codigoNuevo.set("")  codigoEmail.set("")  duenos.reset()  salidas.reset()  pendientes.reset()  agendaDias.reset()  agenda.reset()  ingresosDia.reset()  topServicios.reset()  porPaseador.reset()
   paseosHoy.set(0)  programados.set(0)  enCurso.set(0)  finalizados.set(0)  perrosTot.set(0)
 }

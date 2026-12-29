@@ -71,6 +71,7 @@ test('the walker sees today\'s stops on the map, and it still renders offline fr
   const { email, password } = credentials('WALKER_CO')
   await page.getByPlaceholder('tu@correo.com').fill(email)
   await page.getByPlaceholder('••••••••').fill(password)
+  await page.getByRole('checkbox', { name: 'Mantener la sesión iniciada' }).check() // the map without a signal needs it
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await page.waitForURL('**/app', { timeout: 60_000 })
   await page.getByRole('button', { name: 'Perfil', exact: true }).first().waitFor({ timeout: 60_000 })

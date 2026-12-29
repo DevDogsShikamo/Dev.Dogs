@@ -1,0 +1,33 @@
+# "Datos legales del negocio" (identidad.store): the independent walker's and the company owner's profile.
+part IdentidadNegocio() {
+  Stack class("dd-pf-team") {
+    Title "Datos legales del negocio" h2
+    Text "Tus clientes los ven en su portal; la ley pide que el proveedor se identifique." class("dd-rel-hint")
+    Text "Una cédula o un pasaporte se muestra a tus clientes y paseadores solo con sus últimos 4 dígitos." class("dd-rel-hint")
+    Lectura(lista: "identidad")
+    when (lecturas.leidas contains "identidad") and not identidad.hay { Text "Aún no registras los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-rel-hint") }
+    # Over data that could not be read, "Guardar" would replace what the clients see.
+    when lecturas.leidas contains "identidad" {
+      Stack class("dd-gform") {
+        Span "Nombre o razón social" class("dd-hor-lbl")
+        SearchField bind(identidad.razon) "Nombre o razón social"
+        Span "Tipo de documento" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          Button "NIT" -> identidad.elegirTipo("NIT") class("dd-gchip") class("on" when identidad.tipo == "NIT")
+          Button "Cédula de ciudadanía" -> identidad.elegirTipo("CC") class("dd-gchip") class("on" when identidad.tipo == "CC")
+          Button "Cédula de extranjería" -> identidad.elegirTipo("CE") class("dd-gchip") class("on" when identidad.tipo == "CE")
+          Button "Pasaporte" -> identidad.elegirTipo("PAS") class("dd-gchip") class("on" when identidad.tipo == "PAS")
+        }
+        Span "Número de documento" class("dd-hor-lbl")
+        SearchField bind(identidad.numero) "Número de documento"
+        Span "Dirección de notificaciones" class("dd-hor-lbl")
+        SearchField bind(identidad.direccion) "Dirección de notificaciones"
+        Span "Teléfono" class("dd-hor-lbl")
+        SearchField bind(identidad.telefono) "Teléfono"
+        Span "Correo" class("dd-hor-lbl")
+        SearchField bind(identidad.correo) "correo@ejemplo.com"
+        Button "Guardar" -> identidad.guardar class("dd-cat-add dd-hor-save")
+      }
+    }
+  }
+}

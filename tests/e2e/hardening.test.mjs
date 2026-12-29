@@ -1,14 +1,12 @@
 // S6 client hardening in a real browser against STAGING: what stays on the device per role (CC-1),
 // the purge at the end of a session (CC-2), the walker outbox (CC-3) and the CSP (CC-5b).
-// CC-6b (signup email check) is covered by tests/client/hardening.test.mjs: the check is not wired
-// into the signup page, so there is no request to observe in the browser.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, ids, seed } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
 import { readFileSync } from 'node:fs'
 import { CSP } from '../../csp.config.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 
 const PHONE = { WALKER_CO: '+57 300 111 0001', CLIENT: '+57 300 222 0002' }
 const PORTAL_URL = { OWNER: 'empresa', OFFICE: 'empresa', CLIENT: 'cliente', WALKER_CO: 'app', WALKER_CO2: 'app' }
@@ -59,6 +57,7 @@ async function loginAs(actor, { csp = false } = {}) {
   const { email, password } = credentials(actor)
   await page.getByPlaceholder('tu@correo.com').fill(email)
   await page.getByPlaceholder('••••••••').fill(password)
+  await page.getByRole('checkbox', { name: 'Mantener la sesión iniciada' }).check() // what stays on the device is what this file attacks
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
   await page.waitForURL(`**/${PORTAL_URL[actor]}`, { timeout: 30_000 })
   await page.getByRole('button', { name: 'Perfil', exact: true }).waitFor({ timeout: 60_000 }) // cold dev server
@@ -208,9 +207,7 @@ test('CC-2d: the next user on the same device sees none of the previous data and
   // An op of A that somehow survived (parked) must not be replayed by B.
   await seedOp(a, uidA, { p_ids: [GHOST], p_estado: 'en_curso' })
   const { email, password } = credentials('WALKER_CO2')
-  await a.getByPlaceholder('tu@correo.com').fill(email)
-  await a.getByPlaceholder('••••••••').fill(password)
-  await a.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(a, email, password)
   await a.waitForURL('**/app', { timeout: 30_000 })
   await a.evaluate(() => window.dispatchEvent(new Event('online')))
   await a.waitForTimeout(3000)
@@ -271,9 +268,7 @@ test('CC-5b: the production bundle under the real CSP boots, registers its worke
     await page.waitForURL('**/signup')
     await page.goBack()
     const { email, password } = credentials('WALKER_CO')
-    await page.getByPlaceholder('tu@correo.com').fill(email)
-    await page.getByPlaceholder('••••••••').fill(password)
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+    await iniciar(page, email, password)
     await page.waitForURL('**/app', { timeout: 30_000 })
     await page.getByRole('button', { name: 'Perfil', exact: true }).waitFor()
     await page.waitForLoadState('networkidle')

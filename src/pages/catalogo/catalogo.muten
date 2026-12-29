@@ -167,6 +167,7 @@ Page class("dd-app") {
             Span "Sin zonas definidas todavía" class("dd-zn-empty")
           }
           Stack class("dd-zn-add") { SearchField bind(texto) "Agregar zona"  Button "Agregar" -> nada class("dd-cat-add") }
+          Mantener()
         }
 
         # ---- Lists ----

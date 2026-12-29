@@ -178,8 +178,6 @@ Stack class("dd-app") {
   Custom PoliticaBridge on(secciones: polSecs, meta: polMeta, lectura: lecturas.anotar)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas, lectura: lecturas.anotar)
   Custom Toast
-  # Byte's widget (phone app): the section one of its buttons asks for.
-  Custom IrBridge inputs(destinos: "reservar perfil") on(ir: go)
   # Vigía de red (O4): alimenta el aviso offline del shell.
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, volvio: lecturas.reintentar)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
@@ -628,7 +626,7 @@ Stack class("dd-app") {
             }
           }
           # Ley 1480 art. 50 and 53: who provides the service, as the business recorded it.
-          Stack class("dd-rs") id("dd-contacto") {
+          Stack class("dd-rs") {
             Span "Quién te presta el servicio" class("dd-emp-lbl")
             each cliente.identidad as n {
               Stack class("dd-perro-facts") {

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, aprobar, seed, tempUser, DOC } from '../security/_actors.mjs'
 import { loadConfig } from '../security/_env.mjs'
-import { confirmByCode, policyBar, startApp } from './_app.mjs'
+import { confirmByCode, iniciar, policyBar, startApp } from './_app.mjs'
 import { POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../../src/lib/politica.js'
 
 const neutral = (email) => `Si existe una cuenta con ${email}, te enviamos un código. Revisa también la carpeta de spam.`
@@ -36,9 +36,7 @@ async function walker() {
 async function login({ email, password }) {
   const page = await app.newPage()
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL('**/app', { timeout: 60_000 })
   return page
 }

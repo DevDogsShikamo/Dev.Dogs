@@ -1,12 +1,27 @@
 # Monthly plans of the business (owner and finance office; empresa and the independent walker). Data in:
 # PlanesBridge. Not persisted (data-protection P8). fin = "" while active; a cancelled plan runs until fin.
+use planMensualActivar, planMensualCancelar from "~/lib/data.ts"
+
 entity PlanMensual { id text  perroId text  perro text  servicioId text  servicio text  precio number  desde text  fin text  activo bool }
 
 state {
-  planes = [] : list<PlanMensual>
+  planes   = [] : list<PlanMensual>
+  # The activation form (dog + monthly service) and the plan whose cancellation is being asked.
+  form     = false : bool
+  perro    = "" : text
+  servicio = "" : text
+  cancela  = "" : text
 }
 
 get nPlanes = planes.length
 
 action setPlanes(rows: list<PlanMensual>) mutates planes { planes.set(rows) }
 action limpiar mutates planes { planes.reset() }
+action abrir mutates form, perro, servicio { perro.set("")  servicio.set("")  form.set(true) }
+action cerrar mutates form { form.set(false) }
+action elegirPerro(id: text) mutates perro { perro.set(id) }
+action elegirServicio(id: text) mutates servicio { servicio.set(id) }
+action activar mutates form { planMensualActivar(perro, servicio)  form.set(false) }
+action cancelarPedir(id: text) mutates cancela { cancela.set(id) }
+action cancelarNo mutates cancela { cancela.set("") }
+action cancelarSi mutates cancela { planMensualCancelar(cancela)  cancela.set("") }

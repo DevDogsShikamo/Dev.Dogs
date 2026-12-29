@@ -9,7 +9,6 @@ state {
 
 # Diccionario del idioma actual. Se accede como i18n.d.nav.inicio (reactivo).
 get d = dict(lang)
-get isEn = lang == "en"
 
 action toggle mutates lang {
   if lang == "es" { lang.set("en") } else { lang.set("es") }

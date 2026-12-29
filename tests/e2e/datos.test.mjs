@@ -10,7 +10,7 @@ import sharp from 'sharp'
 import { admin, as, credentials, day, ids, seed } from '../security/_actors.mjs'
 import { dropDog } from '../security/_attacks.mjs'
 import { loadConfig } from '../security/_env.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 
 const FOTOS = (() => { try { return loadConfig().fotosUrl } catch { return undefined } })()
 const live = FOTOS ? { timeout: 180_000 } : { skip: 'FOTOS_URL is not set (the staging photo Worker)' }
@@ -69,9 +69,7 @@ async function loginAs(actor) {
   })
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${PORTAL[actor]}`, { timeout: 60_000 })
   await page.getByRole('button', { name: 'Perfil', exact: true }).first().waitFor({ timeout: 60_000 })
   await page.waitForLoadState('networkidle')
