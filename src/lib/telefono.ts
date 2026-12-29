@@ -1,5 +1,5 @@
 // What only the phone app does. authActions.ts loads this file inside the app; the web never downloads it.
-import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import { registerPlugin } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { Share } from "@capacitor/share";
@@ -7,7 +7,8 @@ import { currentUid, supa, toast } from "./authActions";
 import { pageAll } from "./localData.js";
 import { avisosDe } from "./avisos.js";
 import { fechaCo } from "./isla.js";
-import { botonesDe, cuadrosDe } from "./widget.js";
+import { temporal } from "./sesion.js";
+import { cuadrosDe } from "./widget.js";
 
 // ---- Downloads: a WebView ignores <a download>, so the phone's own "share or save" sheet opens with the file ----
 const CARPETA = "exportes";
@@ -25,20 +26,10 @@ export function compartir(nombre: string, archivo: Blob): void {
 }
 
 // ---- Byte's widget on the home screen (nativo/android) ----
-const Byte = registerPlugin<{
-  poner(o: { datos: string }): Promise<void>;
-  fijar(): Promise<void>;
-  addListener(evento: "ir", f: (e: { a: string }) => void): Promise<PluginListenerHandle>;
-}>("Byte");
+const Byte = registerPlugin<{ poner(o: { datos: string }): Promise<void>; fijar(): Promise<void> }>("Byte");
 // "Mantener a la vista" (isla.js).
 (globalThis as Record<string, unknown>).__ddByteFijar = () =>
   Byte.fijar().catch(() => toast("Mantén presionada la pantalla de inicio, toca Widgets y elige DevDogs"));
-// A button of the widget: IrBridge.js opens the section, now or once the portal is on screen.
-Byte.addListener("ir", ({ a }) => {
-  sessionStorage.setItem("dd:ir", a);
-  if (["/app", "/empresa", "/cliente"].includes(location.pathname)) window.dispatchEvent(new Event("dd:ir"));
-  else location.assign("/app");
-}).catch(() => undefined); // only Android has the widget
 
 // ---- Notices and widget with the app closed: the phone does them itself, no server ------------------------------
 type Fila = { fecha: string; estado: string; tipo: string; detalle: { hora?: string; mensualidad?: string } | null; perros: { id: string; nombre: string; en_celo: boolean; enfermedad_contagiosa: boolean } | null };
@@ -47,9 +38,10 @@ async function programar(): Promise<void> {
   const uid = currentUid();
   const puestos = (await LocalNotifications.getPending()).notifications;
   const quitar = (n: { id: number }[]) => (n.length ? LocalNotifications.cancel({ notifications: n.map(({ id }) => ({ id })) }) : undefined);
-  if (!uid) { await Byte.poner({ datos: "" }); await quitar(puestos); await LocalNotifications.removeAllDeliveredNotifications(); return; }
+  // Signed out, or a session that ends when the app closes: nothing of it stays outside the app.
+  if (!uid || temporal()) { await Byte.poner({ datos: "" }); await quitar(puestos); await LocalNotifications.removeAllDeliveredNotifications(); return; }
 
-  const [{ data: perfil, error: sinPerfil }, { data: dueno }] = await Promise.all([supa.from("profiles").select("rol").eq("id", uid).maybeSingle(), supa.rpc("is_owner")]);
+  const { data: perfil, error: sinPerfil } = await supa.from("profiles").select("rol").eq("id", uid).maybeSingle();
   if (sinPerfil) return; // no signal: what is scheduled stays
   const rol = perfil?.rol, ahora = Date.now(), dias = rol === "empresa" ? 1 : 7; // the outings of a whole business are many
   let filas: Fila[] = [];
@@ -71,7 +63,7 @@ async function programar(): Promise<void> {
   const lang = rol === "paseador" && (globalThis as { __lang?: string }).__lang === "en" ? "en" : "es";
   const avisos = rol === "empresa" ? [] : avisosDe(salidas, ahora, lang); // the walker and the client are told, not the office
   if (currentUid() !== uid) return; // signed out while it read
-  await Byte.poner({ datos: rol ? JSON.stringify({ cuadros: cuadrosDe(salidas, ahora, lang, dias), botones: botonesDe(rol, dueno === true, lang) }) : "" });
+  await Byte.poner({ datos: rol ? JSON.stringify({ cuadros: cuadrosDe(salidas, ahora, lang, dias), abrir: lang === "en" ? "Open DevDogs" : "Abrir DevDogs" }) : "" });
 
   await quitar(puestos.filter((p) => !avisos.some((a) => a.id === p.id)));
   if (!avisos.length) return;

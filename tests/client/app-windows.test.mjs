@@ -20,6 +20,14 @@ test('WN-2: a page can ask nothing of Windows: no commands, no permissions, no g
   assert.doesNotMatch(rust, /invoke_handler|tauri::command|\.plugin\(/)
 })
 
+test('BP-5: Byte\'s window understands five titles, and only its own window is listened to', () => {
+  const rust = read('src-tauri/src/main.rs').replaceAll('\r', '')
+  assert.deepEqual([...rust.match(/match titulo \{([\s\S]*?)\n    \}\n/)[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1]), ['"Byte"', '"Byte abierta"', '"Byte mover"', '"Byte fuera"', '"Byte app"', '_'])
+  assert.equal(rust.match(/on_document_title_changed/g).length, 1)
+  const isla = read('src/lib/isla.js')
+  for (const [rem, px] of [['16, 4.5', '256.0, 72.0'], ['23, 12', '368.0, 192.0']]) assert.ok(isla.includes(`[${rem}]`) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
+})
+
 test('WN-3: what opens outside the window is https and nothing else', () => {
   const rust = read('src-tauri/src/main.rs')
   assert.equal(rust.match(/open_url/g).length, 1)

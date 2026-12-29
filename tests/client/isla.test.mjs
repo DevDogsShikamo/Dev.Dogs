@@ -64,6 +64,23 @@ test('a name is text, and a very long one is cut so the countdown is still read'
   assert.equal(largo, `El paseo de ${'🐕'.repeat(23)}… y ${'x'.repeat(23)}… es en 10 min`)
 })
 
+test('BP-1: the pill says when and never whom; the card also has the three outings after it', () => {
+  const filas = [fila({ perro: 'Rex' }), fila({ hora: '16:00', perro: 'Luna' }), fila({ hora: '16:00', perro: 'Toby' }), fila({ hora: '17:00', perro: '<b>x</b>', tipo: 'bano' }),
+    fila({ fecha: '2026-12-27', hora: '08:00', perro: 'Kira' }), fila({ fecha: '2027-01-04', hora: '08:00', perro: 'Noha' })]
+  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego } = islaVista(filas, en(dia, hora), lang); return [plano(corto + cuenta), luego.map(plano)] }
+  assert.deepEqual(v(HOY, '09:00'), ['Hoy 15:00', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
+  assert.deepEqual(v(HOY, '14:48'), ['Hoy 15:00En 12 min', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
+  assert.deepEqual(v(HOY, '17:00'), ['Mañana 08:00', ['Lun 4 ene 08:00 Noha']])
+  assert.deepEqual(v('2026-12-27', '08:00'), ['Lun 4 ene 08:00', []])
+  assert.deepEqual(v('2027-01-04', '08:00'), ['', []])
+  assert.deepEqual(v(HOY, '17:00', 'en'), ['Tomorrow 08:00', ['Mon Jan 4 08:00 Noha']])
+})
+
+test('in English the day is the real one too: the phone knows the walks of the whole week', () => {
+  const el = (fecha) => vista([fila({ fecha })], AHORA, 'en').dice
+  assert.deepEqual([el(HOY), el('2026-12-27'), el('2027-01-04')], ['The walk with Max is today at 15:00', 'The walk with Max is tomorrow at 15:00', 'The walk with Max is on Monday January 4 at 15:00'])
+})
+
 test('walker: only the dogs that go out in a group not started, in both languages', () => {
   const grupos = [{ gkey: 'a', estado: 'programado' }, { gkey: 'b', estado: 'en_curso' }]
   const perro = (o) => ({ ...fila(), gkey: 'a', celo: false, contagio: false, nombre: 'Toby', perro: undefined, ...o })
@@ -100,7 +117,7 @@ async function pantalla(t, hora, lee, tienda = true) {
   pon('document', Object.assign(new EventTarget(), { hidden: false, defaultView: { customElements: { get: () => true } } }))
   const isla = await import(`../../src/lib/isla.js?${t.name}`) // its own state in each test
   const clases = new Set()
-  const el = { isConnected: true, ownerDocument: document, classList: { add: (c) => clases.add(c), toggle: (c, si) => (si ? clases.add(c) : clases.delete(c)) }, set innerHTML(_) { this.children = [{}, { textContent: '' }, { textContent: '' }] } }
+  const el = { isConnected: true, ownerDocument: document, classList: { add: (c) => clases.add(c), toggle: (c, si) => (si ? clases.add(c) : clases.delete(c)) }, set innerHTML(_) { this.children = [{}, { textContent: '' }, { textContent: '' }] }, querySelector(c) { return this.children[c === '.dd-isla-texto' ? 1 : 2] } }
   const p = { isla, lee, lecturas: 0, dichas: [], linea: () => plano(el.children[1].textContent), voz: () => el.children[2].textContent, aviso: () => clases.has('dd-isla-aviso'), duerme: (hasta) => { ahora = hasta } }
   p.pasan = (ms) => {
     for (const fin = ahora + ms; ;) {

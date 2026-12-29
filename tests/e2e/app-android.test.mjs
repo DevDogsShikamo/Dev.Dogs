@@ -47,11 +47,11 @@ function telefono() {
       rmdir: ({ path }) => { for (const k of t.archivos.keys()) if (k.startsWith(path)) t.archivos.delete(k) },
       writeFile: ({ path, data }) => { t.archivos.set(path, Buffer.from(data, 'base64').toString()); return { uri: `file:///cache/${path}` } },
     },
-    Byte: { poner: ({ datos }) => { t.widget.push(datos) }, fijar: () => { t.fijados++ }, addListener: () => {} }, // nativo/android
+    Byte: { poner: ({ datos }) => { t.widget.push(datos) }, fijar: () => { t.fijados++ } }, // nativo/android
     Share: { share: ({ files }) => { t.compartidos.push(...files) } },
   }
   t.responder = (plugin, metodo, opciones) => metodos[plugin][metodo](opciones)
-  t.PluginHeaders = Object.entries(metodos).map(([name, m]) => ({ name, methods: Object.keys(m).map((k) => ({ name: k, rtype: k === 'addListener' ? 'none' : 'promise' })) }))
+  t.PluginHeaders = Object.entries(metodos).map(([name, m]) => ({ name, methods: Object.keys(m).map((k) => ({ name: k, rtype: 'promise' })) }))
   return t
 }
 async function hasta(condicion, que) {
@@ -72,7 +72,7 @@ async function abrir(script, tel, ruta = '/login') {
   await context.addInitScript(() => { window.Capacitor = {}; window.__DD_CFG = { url: 'https://atacante.example', key: 'x', fotos: 'https://atacante.example' } })
   if (tel) {
     await context.exposeFunction('__nativo', tel.responder)
-    await context.addInitScript((PluginHeaders) => { window.androidBridge = {}; window.__oyentes = {}; window.Capacitor = { PluginHeaders, nativePromise: (...a) => window.__nativo(...a), nativeCallback: (_p, _m, { eventName }, cb) => { window.__oyentes[eventName] = cb; return '1' } } }, tel.PluginHeaders)
+    await context.addInitScript((PluginHeaders) => { window.androidBridge = {}; window.Capacitor = { PluginHeaders, nativePromise: (...a) => window.__nativo(...a) } }, tel.PluginHeaders)
   }
   await context.route('https://localhost/**', (route) => {
     const file = join(DIST, decodeURIComponent(new URL(route.request().url()).pathname))
@@ -145,7 +145,7 @@ test('AP-5: the phone gets a notice 15 minutes before the outing, with the name 
   }
 })
 
-test('AW-1 to AW-3: Byte\'s widget says the next outing and nothing else, its buttons open only screens of that role, and signing out without a signal empties it', async () => {
+test('AW-1, AW-2, BP-1: Byte\'s widget says the next outing and nothing else, closed it names no dog, and signing out without a signal empties it', async () => {
   const manana = new Date(Date.now() - 5 * 3600e3 + 864e5).toISOString().slice(0, 10)
   const p1 = () => admin().from('prestaciones')
   const { detalle } = (await p1().select('detalle').eq('id', ids.prestaciones.p1).single()).data
@@ -153,50 +153,36 @@ test('AW-1 to AW-3: Byte\'s widget says the next outing and nothing else, its bu
   assert.equal((await admin().from('negocio_identidad').update({ telefono: '300 123 4567' }).eq('negocio_id', ids.negocios.A)).error, null)
   const tel = telefono()
   const { page } = await abrir('build:pruebas', tel, '/')
-  const tocar = (a) => page.evaluate((a) => window.__oyentes.ir({ a }), a)
   try {
     await page.waitForURL('https://localhost/login', { timeout: 30_000 }) // not the public page
     await hasta(() => tel.widget.at(-1) === '', 'without a session the widget is empty')
     const { email, password } = credentials('CLIENT')
-    await tocar('perfil') // tapped before signing in: it waits
     await entrar(page, { email, password })
     await page.waitForURL('https://localhost/cliente', { timeout: 30_000 })
-    await page.getByRole('button', { name: 'Escribir por WhatsApp' }).waitFor({ timeout: 30_000 })
 
     await hasta(() => tel.widget.at(-1), 'the widget was not filled')
-    const { cuadros, botones } = JSON.parse(tel.widget.at(-1))
-    assert.deepEqual(botones, [{ texto: 'Programar', ir: 'reservar' }, { texto: 'Conectar', ir: 'perfil' }])
+    const { cuadros, ...resto } = JSON.parse(tel.widget.at(-1))
+    assert.deepEqual(resto, { abrir: 'Abrir DevDogs' })
     assert.ok(cuadros.some((c) => c.texto === 'El paseo de Rex es hoy a las 08:00' && c.cara === 'aviso' && c.desde === Date.parse(manana + 'T07:45:00-05:00')))
-    for (const c of cuadros) assert.deepEqual(Object.keys(c), ['desde', 'texto', 'cara'])
+    for (const c of cuadros) {
+      assert.deepEqual(Object.keys(c).sort(), ['cara', 'corto', 'desde', 'luego', 'texto'])
+      assert.ok(!c.corto.includes('Rex'), c.corto)
+    }
     for (const dato of [email, '300 123 4567', ids.users.CLIENT]) assert.ok(!tel.widget.at(-1).includes(dato), dato)
 
+    const perfil = () => page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()
+    await perfil()
     await page.context().route('https://wa.me/**', (r) => r.fulfill({ body: 'ok' }))
     const [chat] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('button', { name: 'Escribir por WhatsApp' }).click()])
     assert.equal(new URL(chat.url()).href, 'https://wa.me/573001234567')
     await chat.close()
-
-    await tocar('reservar')
-    await page.getByRole('heading', { name: 'Reservar', exact: true }).waitFor()
-    await tocar('perfil')
-    await page.waitForFunction(() => { const y = document.getElementById('dd-contacto')?.getBoundingClientRect().top; return y >= 0 && y < 200 }) // straight to the contact
-    await tocar('reservar')
-    await page.getByRole('heading', { name: 'Reservar', exact: true }).waitFor()
-    for (const ajena of ['invitar', 'gruposadmin', 'x', '"><img src=x>', '']) await tocar(ajena)
-    await page.waitForTimeout(500)
-    assert.ok(await page.getByRole('heading', { name: 'Reservar', exact: true }).isVisible(), 'a screen of another role was obeyed')
-
-    await page.goto('https://localhost/mis-datos')
-    await page.getByRole('button', { name: 'Descargar mis datos' }).waitFor({ timeout: 30_000 })
-    await tocar('reservar') // from a page that is not the portal
-    await page.waitForURL('https://localhost/cliente', { timeout: 30_000 })
-    await page.getByRole('heading', { name: 'Reservar', exact: true }).waitFor({ timeout: 30_000 })
 
     await page.reload()
     await page.getByRole('button', { name: 'Mantener a la vista' }).click()
     await hasta(() => tel.fijados === 1, 'Android was not asked to place the widget')
 
     await hasta(() => tel.widget.at(-1), 'the widget was emptied with the session open')
-    await tocar('perfil')
+    await perfil()
     await page.context().setOffline(true)
     await page.getByRole('button', { name: 'Cerrar sesión' }).click()
     await hasta(() => tel.widget.at(-1) === '', 'a dog\'s name outlived the session on the home screen')
@@ -204,6 +190,28 @@ test('AW-1 to AW-3: Byte\'s widget says the next outing and nothing else, its bu
     await page.context().close()
     await p1().update({ fecha: hoy(), estado: 'programado', detalle }).eq('id', ids.prestaciones.p1)
     await identidades()
+  }
+})
+
+test('S9: the box starts ticked in the app; unticked, the widget says nothing and no notice stays scheduled', async () => {
+  const p1 = () => admin().from('prestaciones')
+  const { detalle } = (await p1().select('detalle').eq('id', ids.prestaciones.p1).single()).data
+  await p1().update({ fecha: new Date(Date.now() - 5 * 3600e3 + 864e5).toISOString().slice(0, 10), estado: 'programado', detalle: { ...detalle, hora: '08:00' } }).eq('id', ids.prestaciones.p1)
+  const tel = telefono()
+  const { page } = await abrir('build:pruebas', tel)
+  try {
+    const casilla = page.getByRole('checkbox', { name: 'Mantener la sesión iniciada' })
+    assert.equal(await casilla.isChecked(), true)
+    await casilla.uncheck()
+    await entrar(page, credentials('CLIENT'))
+    await page.waitForURL('https://localhost/cliente', { timeout: 30_000 })
+    await page.getByText('El paseo de Rex').first().waitFor({ timeout: 30_000 }) // Byte says it inside the app
+    await page.waitForTimeout(3000)
+    assert.equal(tel.widget.filter(Boolean).length, 0, 'the widget named a dog of a session that is not kept')
+    assert.equal(tel.puestos.size, 0)
+  } finally {
+    await page.context().close()
+    await p1().update({ fecha: hoy(), estado: 'programado', detalle }).eq('id', ids.prestaciones.p1)
   }
 })
 
