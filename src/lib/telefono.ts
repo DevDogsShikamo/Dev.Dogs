@@ -63,7 +63,7 @@ async function programar(): Promise<void> {
   const lang = rol === "paseador" && (globalThis as { __lang?: string }).__lang === "en" ? "en" : "es";
   const avisos = rol === "empresa" ? [] : avisosDe(salidas, ahora, lang); // the walker and the client are told, not the office
   if (currentUid() !== uid) return; // signed out while it read
-  await Byte.poner({ datos: rol ? JSON.stringify({ cuadros: cuadrosDe(salidas, ahora, lang, dias), abrir: lang === "en" ? "Open DevDogs" : "Abrir DevDogs" }) : "" });
+  await Byte.poner({ datos: rol ? JSON.stringify({ cuadros: cuadrosDe(salidas, ahora, lang, dias) }) : "" });
 
   await quitar(puestos.filter((p) => !avisos.some((a) => a.id === p.id)));
   if (!avisos.length) return;

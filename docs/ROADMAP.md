@@ -30,7 +30,7 @@
 | TASK-038 | The whole app in Duolingo's visual language, with DevDogs' colours and Byte | TESTING | TASK-035 | HIGH |
 | TASK-039 | What could not be read is said, in every list | TESTING | TASK-038 | HIGH |
 | TASK-040 | The session stays only if the person says so; on the web the token that lasts is in a cookie | TESTING | TASK-032 | HIGH |
-| TASK-041 | Byte is a pill that unfolds, with one small button to the app | TESTING | TASK-033, TASK-037 | HIGH |
+| TASK-041 | Byte outside the app: a widget on the phone, a pill that unfolds on the computer | TESTING | TASK-033, TASK-037 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 

@@ -90,7 +90,10 @@ test('client: the floating window says the same, keeps itself up to date and clo
   await cerrada(ventana, 'Byte: Hoy 00:40')
   await page.evaluate(() => { window.focus = () => { globalThis.__alFrente = true } })
   await pildora(ventana, 'Byte: Hoy 00:40', false).press('Enter')
-  await ventana.getByRole('button', { name: 'Abrir DevDogs' }).click()
+  const flecha = ventana.getByRole('button', { name: 'Abrir DevDogs', exact: true })
+  assert.equal(await flecha.locator('svg').count(), 1)
+  assert.equal((await flecha.textContent()).trim(), '', 'an arrow, not a text')
+  await flecha.click()
   assert.equal(await page.evaluate(() => globalThis.__alFrente), true, 'the app did not come forward')
   await page.getByRole('button', { name: 'Mantener a la vista' }).click() // again: the same one stays
   await page.waitForTimeout(500)

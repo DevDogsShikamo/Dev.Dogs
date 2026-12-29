@@ -145,7 +145,7 @@ test('AP-5: the phone gets a notice 15 minutes before the outing, with the name 
   }
 })
 
-test('AW-1, AW-2, BP-1: Byte\'s widget says the next outing and nothing else, closed it names no dog, and signing out without a signal empties it', async () => {
+test('AW-1, AW-2: Byte\'s widget says the next outing and nothing else, and signing out without a signal empties it', async () => {
   const manana = new Date(Date.now() - 5 * 3600e3 + 864e5).toISOString().slice(0, 10)
   const p1 = () => admin().from('prestaciones')
   const { detalle } = (await p1().select('detalle').eq('id', ids.prestaciones.p1).single()).data
@@ -162,12 +162,9 @@ test('AW-1, AW-2, BP-1: Byte\'s widget says the next outing and nothing else, cl
 
     await hasta(() => tel.widget.at(-1), 'the widget was not filled')
     const { cuadros, ...resto } = JSON.parse(tel.widget.at(-1))
-    assert.deepEqual(resto, { abrir: 'Abrir DevDogs' })
+    assert.deepEqual(resto, {})
     assert.ok(cuadros.some((c) => c.texto === 'El paseo de Rex es hoy a las 08:00' && c.cara === 'aviso' && c.desde === Date.parse(manana + 'T07:45:00-05:00')))
-    for (const c of cuadros) {
-      assert.deepEqual(Object.keys(c).sort(), ['cara', 'corto', 'desde', 'luego', 'texto'])
-      assert.ok(!c.corto.includes('Rex'), c.corto)
-    }
+    for (const c of cuadros) assert.deepEqual(Object.keys(c).sort(), ['cara', 'desde', 'luego', 'texto'])
     for (const dato of [email, '300 123 4567', ids.users.CLIENT]) assert.ok(!tel.widget.at(-1).includes(dato), dato)
 
     const perfil = () => page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()

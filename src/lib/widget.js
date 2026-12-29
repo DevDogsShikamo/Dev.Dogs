@@ -19,6 +19,6 @@ export function cuadrosDe(filas, ahora, lang, dias) {
     // "Nothing ahead" is only known for the day it was read.
     const sabe = desde < fin && (v.clave || fechaCo(desde) === hoy);
     const cara = v.aviso ? "aviso" : hora < 6 || hora >= 22 ? "dormido" : "tranquilo";
-    return { desde, cara, ...(sabe ? { texto: v.reposo, corto: v.corto, luego: v.luego } : { texto: NUEVO[lang], corto: "", luego: [] }) };
+    return { desde, cara, ...(sabe ? { texto: v.reposo, luego: v.luego } : { texto: NUEVO[lang], luego: [] }) };
   }).filter((c, i, todos) => !i || JSON.stringify({ ...c, desde: 0 }) !== JSON.stringify({ ...todos[i - 1], desde: 0 }));
 }

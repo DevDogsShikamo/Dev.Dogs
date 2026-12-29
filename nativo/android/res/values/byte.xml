@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="byte_nombre">Byte</string>
-    <string name="byte_descripcion">Byte te dice cuál es el próximo paseo. Tócalo para ver más.</string>
+    <string name="byte_descripcion">Byte te dice cuál es el próximo paseo. Tócalo para abrir DevDogs.</string>
     <string name="byte_sin_datos">Entra a DevDogs y te aviso de los paseos.</string>
-    <string name="byte_abrir">Abrir DevDogs</string>
 
     <style name="ByteLuego">
         <item name="android:layout_width">match_parent</item>

@@ -172,7 +172,7 @@ export function islaPuede() { return "documentPictureInPicture" in globalThis ||
 function armarVentana(raiz, w, rem) {
   const t = TXT[idioma()], d = w.document, sinMarco = "isTauri" in globalThis;
   armar(raiz, '<button type="button" class="dd-isla-pildora" aria-expanded="false"><byte-buddy mode="isla" toggle="off" quieto></byte-buddy><span></span></button>'
-    + `<button type="button" class="dd-cat-add dd-isla-abrir">${t.abrir}</button><div class="dd-isla-info"><p class="dd-isla-texto"></p><ul><li></li><li></li><li></li></ul></div>`
+    + `<button type="button" class="dd-cat-add dd-isla-abrir" aria-label="${t.abrir}" title="${t.abrir}">${FLECHA}</button><div class="dd-isla-info"><p class="dd-isla-texto"></p><ul><li></li><li></li><li></li></ul></div>`
     + (sinMarco ? `<button type="button" class="dd-isla-quitar" aria-label="${t.quitar}" title="${t.quitar}">×</button>` : ""));
   const pildora = raiz.firstChild;
   const reposo = () => { d.title = sinMarco && raiz.classList.contains("dd-isla-abierta") ? "Byte abierta" : "Byte"; };
@@ -192,6 +192,8 @@ function armarVentana(raiz, w, rem) {
   raiz.onpointerdown = (e) => { x = e.screenX; y = e.screenY; };
   raiz.onpointermove = (e) => { if (e.buttons === 1 && Math.hypot(e.screenX - x, e.screenY - y) > 4) { x = NaN; pide("Byte mover"); } };
 }
+// lucide:arrow-right; an Icon only exists in a .muten.
+const FLECHA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>';
 const MEDIDA = [[16, 4.5], [23, 12]]; // rem, closed and open: the same as main.rs
 
 // "Mantener a la vista": needs the click that calls it. signOut (authActions.ts) closes the window.

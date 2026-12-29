@@ -748,7 +748,8 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-isla-ventana .dd-isla p::before{content:none}
 .dd-isla-ventana .dd-isla-info ul{margin:0.4rem 0 0;padding:0;list-style:none;color:var(--dim)}
 .dd-isla-ventana .dd-isla-info li{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.dd-app.dd-isla-ventana .dd-isla-abrir{min-height:2.5rem;padding:0.4rem 0.7rem;font-size:0.85rem}
+.dd-app.dd-isla-ventana .dd-isla-abrir{justify-self:center;min-height:2.5rem;padding:0.4rem 1.4rem}
+.dd-app.dd-isla-ventana .dd-isla-abrir svg{width:1.6rem;height:1.6rem}
 .dd-isla-ventana .dd-isla-aviso{background:var(--nav);color:#fff}
 .dd-isla-ventana .dd-isla-aviso ul{color:var(--color-line)}
 /* In the Windows app the window has neither frame nor ground: it is the pill itself. */

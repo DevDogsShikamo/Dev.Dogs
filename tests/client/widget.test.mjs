@@ -1,4 +1,4 @@
-// Byte's widget (docs/sdd/TASK-033.md): the frames the page leaves for the days the app stays closed, and its buttons.
+// Byte's widget on the phone (docs/sdd/TASK-041.md): the frames the page leaves for the days the app stays closed.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -18,8 +18,7 @@ test('it says the next outing, changes face 15 minutes before, and goes on to th
   const c = cuadrosDe([fila(), fila({ fecha: '2026-12-29', hora: '08:00', perro: 'Luna', perroId: 'l' })], en('07:10'), 'es', 7)
   assert.deepEqual(cara(a(c, en('07:10'))), { desde: en('07:10'), texto: 'El paseo de Rex es hoy a las 15:00', cara: 'tranquilo' })
   assert.equal(a(c, en('14:44')).cara, 'tranquilo')
-  assert.equal(a(c, en('14:45')).corto, 'Hoy\u00a015:00', 'nobody repaints it every minute: it says the hour, not how long is left')
-  assert.deepEqual(cara(a(c, en('14:45'))), { desde: en('14:45'), texto: 'El paseo de Rex es hoy a las 15:00', cara: 'aviso' })
+  assert.deepEqual(cara(a(c, en('14:45'))), { desde: en('14:45'), texto: 'El paseo de Rex es hoy a las 15:00', cara: 'aviso' }, 'nobody repaints it every minute: it says the hour')
   assert.deepEqual(cara(a(c, en('15:00'))), { desde: en('15:00'), texto: 'El paseo de Luna es mañana a las 08:00', cara: 'tranquilo' })
   assert.equal(a(c, en('22:30')).cara, 'dormido')
   assert.deepEqual(cara(a(c, en('00:00', '2026-12-29'))), { desde: en('00:00', '2026-12-29'), texto: 'El paseo de Luna es hoy a las 08:00', cara: 'dormido' })
@@ -50,15 +49,14 @@ test('the frames are in order, begin now and do not repeat: each one is an alarm
   const muchas = Array.from({ length: 70 }, (_, i) => fila({ fecha: new Date(en('08:00') + (i % 7) * 864e5).toISOString().slice(0, 10), hora: String(8 + Math.floor(i / 7)).padStart(2, '0') + ':00' }))
   const c = cuadrosDe(muchas, en('05:00'), 'es', 7)
   assert.equal(c[0].desde, en('05:00'))
-  assert.ok(c.every((x, i) => !i || (x.desde > c[i - 1].desde && (['texto', 'cara', 'corto'].some((k) => x[k] !== c[i - 1][k]) || x.luego.join() !== c[i - 1].luego.join()))))
+  assert.ok(c.every((x, i) => !i || (x.desde > c[i - 1].desde && (['texto', 'cara'].some((k) => x[k] !== c[i - 1][k]) || x.luego.join() !== c[i - 1].luego.join()))))
   assert.ok(c.length < 200)
 })
 
 test('AW-2, AW-4: only the dog, the service and the hour, whatever the dog is called', () => {
   const c = cuadrosDe([fila({ perro: '"}<img src=x onerror=alert(1)>'.repeat(9), telefono: '3001234567', direccion: 'Calle 1' })], en('09:00'), 'es', 7)
-  assert.deepEqual(Object.keys(c[0]), ['desde', 'cara', 'texto', 'corto', 'luego'])
+  assert.deepEqual(Object.keys(c[0]), ['desde', 'cara', 'texto', 'luego'])
   assert.ok(c[0].texto.length < 80)
-  assert.equal(c[0].corto, 'Hoy\u00a015:00', 'the closed pill names nobody')
   assert.deepEqual(JSON.parse(JSON.stringify(c)), c)
   assert.doesNotMatch(JSON.stringify(c), /3001234567|Calle/)
 })
@@ -67,11 +65,11 @@ test('the walker who uses the app in English reads it in English', () => {
   assert.equal(cuadrosDe([fila()], en('09:00'), 'en', 7)[0].texto, 'The walk with Rex is today at 15:00')
 })
 
-test('BP-1: out of what it knows, the pill is only Byte: no hour and no list', () => {
+test('out of what it knows, he only asks to open the app: no list', () => {
   const c = cuadrosDe([fila(), fila({ hora: '16:00', perro: 'Luna', perroId: 'l' })], en('09:00'), 'es', 7)
   assert.deepEqual(a(c, en('09:00')).luego, ['Hoy\u00a016:00 Luna'])
-  const { texto, corto, luego } = a(c, en('00:00', '2026-12-29'))
-  assert.deepEqual([texto, corto, luego], [NUEVO, '', []])
+  const { texto, luego } = a(c, en('00:00', '2026-12-29'))
+  assert.deepEqual([texto, luego], [NUEVO, []])
 })
 
 test('A5: nothing of the old buttons is left: no section travels from the widget into a portal', () => {
@@ -97,15 +95,15 @@ test('every face of the frames is drawn in the native part', () => {
   }
 })
 
-test('BP-4: a touch reaches only our own widget and is not taken for the alarm; the app reads nothing of what opens it', () => {
+test('BP-4, A2: a touch anywhere opens the app and does nothing else, and the app reads nothing of what opens it', () => {
   const java = read('nativo/android/java/com/devdogsco/pruebas/ByteWidget.java')
-  assert.match(java, /new Intent\(c, ByteWidget\.class\)\.setAction\(TOCAR\)/)
+  assert.equal(java.match(/setOnClickPendingIntent\((.*?), PendingIntent\.getActivity\(c, 0, new Intent\(c, MainActivity\.class\)/)?.[1], 'R.id.byte_widget')
+  assert.equal(java.match(/setOnClickPendingIntent|setAction/g).length, 1)
   assert.equal(java.match(/PendingIntent\.get(Broadcast|Activity)\(/g).length, java.match(/FLAG_IMMUTABLE/g).length)
   assert.doesNotMatch(java + read('nativo/android/java/com/devdogsco/pruebas/BytePlugin.java'), /Extra|getData\(/)
   const layout = read('nativo/android/res/layout/byte_widget.xml')
   for (const [, id] of java.matchAll(/R\.id\.(\w+)/g)) assert.ok(layout.includes(`"@+id/${id}"`), id)
-  assert.match(java, /poner\(v, R\.id\.byte_corto, corto, letra\)/, 'BP-1: the closed pill gets the hour and no name')
-  assert.match(java, /datos\.isEmpty\(\)\) e\.remove\("abierta"\)/, 'BP-3: signing out folds it')
+  assert.doesNotMatch(java + layout, /pildora|abierta|byte_abrir|byte_corto/, 'A5: the pill is only on the computer')
 })
 
 test('WhatsApp opens with the country code, however the person typed the number', () => {

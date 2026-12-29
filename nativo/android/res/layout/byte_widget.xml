@@ -1,114 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A closed pill or the open card (ByteWidget.java); the rest of the cells is transparent. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Byte and what he says; a touch anywhere opens the app (ByteWidget.java). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/byte_widget"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/byte_fondo"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="12dp">
 
+    <ImageView
+        android:id="@+id/byte_cara"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="10dp"
+        android:layout_weight="38"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter"
+        android:src="@drawable/byte_tranquilo" />
+
+    <!-- What does not fit is lost from below: the outing that comes first is never the one cut. -->
     <LinearLayout
-        android:id="@+id/byte_pildora"
-        android:layout_width="wrap_content"
-        android:layout_height="64dp"
-        android:layout_gravity="center"
-        android:background="@drawable/byte_fondo"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="22dp">
-
-        <!-- Taller than the pill: Byte peeps out of it. -->
-        <FrameLayout
-            android:layout_width="92dp"
-            android:layout_height="match_parent">
-
-            <ImageView
-                android:id="@+id/byte_cara_pildora"
-                android:layout_width="92dp"
-                android:layout_height="92dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/byte_tranquilo" />
-        </FrameLayout>
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="62"
+        android:orientation="vertical">
 
         <TextView
-            android:id="@+id/byte_corto"
-            android:layout_width="wrap_content"
+            android:id="@+id/byte_texto"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:maxLines="1"
+            android:ellipsize="end"
+            android:maxLines="4"
+            android:text="@string/byte_sin_datos"
             android:textColor="@color/dd_ink"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/byte_luego1"
+            style="@style/ByteLuego" />
+
+        <TextView
+            android:id="@+id/byte_luego2"
+            style="@style/ByteLuego" />
+
+        <TextView
+            android:id="@+id/byte_luego3"
+            style="@style/ByteLuego" />
     </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/byte_tarjeta"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/byte_fondo"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="12dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="10dp"
-            android:layout_weight="38"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/byte_cara"
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1"
-                android:importantForAccessibility="no"
-                android:scaleType="fitCenter"
-                android:src="@drawable/byte_tranquilo" />
-
-            <TextView
-                android:id="@+id/byte_abrir"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:background="@drawable/byte_boton"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="@string/byte_abrir"
-                android:textColor="@color/dd_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <!-- What does not fit is lost from below: the outing that comes first is never the one cut. -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="62"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/byte_texto"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="4"
-                android:text="@string/byte_sin_datos"
-                android:textColor="@color/dd_ink"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/byte_luego1"
-                style="@style/ByteLuego" />
-
-            <TextView
-                android:id="@+id/byte_luego2"
-                style="@style/ByteLuego" />
-
-            <TextView
-                android:id="@+id/byte_luego3"
-                style="@style/ByteLuego" />
-        </LinearLayout>
-    </LinearLayout>
-</FrameLayout>
+</LinearLayout>
