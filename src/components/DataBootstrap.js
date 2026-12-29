@@ -18,7 +18,6 @@ function mount(el, inputs, on) {
   var MESC_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   var DIAS_ES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   var DIAS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  var EMO = ["🐕", "🐩", "🦮", "🐺", "🐶", "🐕‍🦺"];
   function EN() { return globalThis.__lang === "en"; }
   // Date helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
@@ -166,7 +165,6 @@ function mount(el, inputs, on) {
             return {
               id: g.gid, titulo: g.svc || cap(g.tipo), desde: g.hora, hasta: p(hh) + ":" + p(mm), endNum: endN,
               mins: Math.round(durH * 60), count: count,
-              c1: count > 0 ? EMO[0] : "", c2: count > 1 ? EMO[1] : "", c3: count > 2 ? EMO[2] : "",
               extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? grupoEstado(g.estados) : "programado", gkey: k,
               presIds: g.presIds.join(","), recibido: g.recibido, entrega: g.entrega, prox: false
             };
@@ -330,7 +328,7 @@ function mount(el, inputs, on) {
   window.addEventListener("supa:refresh", loadAll);
   // Código recién creado (data.ts invitarCrear): se entrega una vez a la página.
   window.addEventListener("invite:code", function (e) { if (on.codigoNuevo) on.codigoNuevo(e.detail); });
-  // Solo grupos-hoy depende del idioma (etiqueta de fecha + emojis).
+  // Solo grupos-hoy depende del idioma (etiqueta de fecha).
   window.addEventListener("lang:changed", loadGruposHoy);
   window.addEventListener("isla:refresh", loadGruposHoy); // Byte's island, before a notice (lib/isla.js)
 

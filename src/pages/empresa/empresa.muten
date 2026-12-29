@@ -9,7 +9,7 @@ use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
 use comoLlegar from "~/lib/mapa.ts"
 use whatsappAbrir from "~/lib/whatsapp.js"
-use islaPuede, islaFijar, islaEmpresa from "~/lib/isla.js"
+use islaPuede, islaFijar, islaEmpresa, diaCorto from "~/lib/isla.js"
 use todayISO from "~/lib/cal.ts"
 
 # An outing for Byte's island (IslaEmpresaBridge). It goes to lib/isla.js and is kept nowhere else.
@@ -372,7 +372,7 @@ Stack class("dd-app") {
   # Byte's widget (phone app): the section one of its buttons asks for.
   Custom IrBridge inputs(destinos: "salidas clientes paseadores") on(ir: go)
   Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
-  Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
+  Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
   Custom PlanesBridge on(planes: planes.setPlanes)
   Custom SalidasBridge on(salidas: empresa.setSalidas, miembros: empresa.setMiembros)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
@@ -814,7 +814,7 @@ Stack class("dd-app") {
               Span "Servicios sin asignar" class("dd-agrp-h")
               each empresa.sinAsignar as b {
                 Stack class("dd-agrp-item") {
-                  Span "{b.fecha}" class("dd-agrp-hora")
+                  Span "{diaCorto(b.fecha)}" class("dd-agrp-hora")
                   Stack class("dd-agrp-info") {
                     Span "{b.servicio}" class("nm")
                     Span "{b.perro} {b.hora}" class("meta")
@@ -855,7 +855,7 @@ Stack class("dd-app") {
                   Span "{e.hora}" class("dd-agrp-hora")
                   Stack class("dd-agrp-info") {
                     Span "{e.servicio}" class("nm")
-                    Span "{e.cuidador} · {e.dogs} 🐕" class("meta")
+                    Span "{e.cuidador} · {e.dogs} {plural(e.dogs, "perro", "perros")}" class("meta")
                     when e.cancelados > 0 { Span "{e.cancelados} {plural(e.cancelados, "cancelada", "canceladas")} por el cliente" class("meta") }
                     # Pickup and drop-off times marked in modo paseo.
                     when e.recibido { Span "Recibido {e.recibido}" class("meta") }
@@ -883,7 +883,7 @@ Stack class("dd-app") {
                   Stack class("dd-cli-paseo") {
                     Stack class("dd-va-item") {
                       Icon "lucide:calendar-off"
-                      Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
+                      Stack class("info") { Span "{diaCorto(v.desde)} → {diaCorto(v.hasta)}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
                       Button -> pedir("cierre", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
                     }
                     when conf == "cierre" and confId == v.desde { Confirmar(texto: "¿Quitar estos días sin servicio? Los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: cierreDel, onNo: confNo) }
@@ -946,16 +946,20 @@ Stack class("dd-app") {
             }
           }
 
-          Span "Por paseador (30d)" class("dd-emp-lbl")
-          Stack class("dd-cat-list") {
-            each empresa.porPaseador as pp {
-              Stack class("dd-cat-item") {
-                Stack class("av") { Span "{initial(pp.nombre)}" }
-                Stack class("dd-cat-info") {
-                  Stack class("nmline") { Span "{pp.nombre}" class("nm") }
-                  Span "{pp.paseos} {plural(pp.paseos, "paseo", "paseos")}" class("meta")
+          when reportes.estado == "listo" {
+            Stack class("dd-rep-body") {
+              Span "Por paseador (30d)" class("dd-emp-lbl")
+              Stack class("dd-cat-list") {
+                each empresa.porPaseador as pp {
+                  Stack class("dd-cat-item") {
+                    Stack class("av") { Span "{initial(pp.nombre)}" }
+                    Stack class("dd-cat-info") {
+                      Stack class("nmline") { Span "{pp.nombre}" class("nm") }
+                      Span "{pp.paseos} {plural(pp.paseos, "paseo", "paseos")}" class("meta")
+                    }
+                    Span "{cop(pp.monto)}" class("dd-rep-monto")
+                  }
                 }
-                Span "{cop(pp.monto)}" class("dd-rep-monto")
               }
             }
           }
@@ -1015,7 +1019,7 @@ Stack class("dd-app") {
                       when p.foto == "" { Icon "fluent-emoji-flat:dog-face" }
                     }
                     Stack class("dd-cat-info") {
-                      Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("cd") }  when p.relN > 0 { Span "⚠ {p.relN}" class("dd-rel-badge dd-relb-{p.relWorst}") }  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
+                      Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("cd") }  when p.relN > 0 { Stack class("dd-rel-badge dd-relb-{p.relWorst}") { Icon "lucide:triangle-alert"  Span "{p.relN}" } }  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
                       when p.tamano { Span "{rasgoLabel(p.tamano)}" class("meta") }
                       Span "{estadoCertificado(p.certificado)}" class("meta")
                     }

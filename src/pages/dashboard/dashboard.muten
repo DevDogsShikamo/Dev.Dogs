@@ -9,7 +9,7 @@ use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
 use estadoCertificado, certificadoVigente from "~/lib/kiara.js"
 use mapaCentrar, mapaPreparar, comoLlegar from "~/lib/mapa.ts"
-use islaPuede, islaFijar from "~/lib/isla.js"
+use islaPuede, islaFijar, diaCorto from "~/lib/isla.js"
 
 # Panel del paseador — portado FIEL del artifact "Panel DevDogs".
 # Navegación responsive (píldora en móvil, sidebar en escritorio) con cambio de sección.
@@ -366,7 +366,7 @@ Stack class("dd-app") {
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
   # Monthly plans of his business (only the owner reads them; a company walker fetches nothing).
   Custom PlanesBridge on(planes: planes.setPlanes)
-  Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, pendientes: empresa.setPendientes)
+  Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, pendientes: empresa.setPendientes)
   when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre) }
   when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer) }
   # Toast de avisos (errores de escritura optimista).
@@ -626,7 +626,7 @@ Stack class("dd-app") {
               Span "Servicios sin asignar" class("dd-agrp-h")
               each grupos.sinAsignar as b {
                 Stack class("dd-agrp-item") {
-                  Span "{b.fecha}" class("dd-agrp-hora")
+                  Span "{diaCorto(b.fecha)}" class("dd-agrp-hora")
                   Stack class("dd-agrp-info") {
                     Span "{b.servicio}" class("nm")
                     Span "{b.perro} {b.hora}" class("meta")
@@ -663,7 +663,7 @@ Stack class("dd-app") {
                       Stack class("dd-cli-paseo") {
                         Stack class("dd-va-item") {
                           Icon "lucide:palmtree"
-                          Stack class("info") { Span "{v.desde} → {v.hasta}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
+                          Stack class("info") { Span "{diaCorto(v.desde)} → {diaCorto(v.hasta)}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
                           Button -> pedir("vaca", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar / Remove") { Icon "lucide:trash-2" }
                         }
                         when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible y los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
@@ -851,9 +851,9 @@ Stack class("dd-app") {
                               Span "{e.titulo}" class("dd-cal-et")
                               Stack class("dd-cal-etime") { Icon "lucide:clock"  Span "{e.desde} – {e.hasta}" }
                               Stack class("dd-cal-eav") {
-                                when e.c1 { Span "{e.c1}" }
-                                when e.c2 { Span "{e.c2}" }
-                                when e.c3 { Span "{e.c3}" }
+                                when e.count >= 1 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                                when e.count >= 2 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                                when e.count >= 3 { Stack { Icon "fluent-emoji-flat:dog-face" } }
                                 when e.extra > 0 { Span "+{e.extra}" class("more") }
                               }
                             }
@@ -951,9 +951,9 @@ Stack class("dd-app") {
                         }
                       }
                       Stack class("dd-gr-dogs") {
-                        when g.c1 { Stack { Icon "fluent-emoji-flat:dog-face" } }
-                        when g.c2 { Stack { Icon "fluent-emoji-flat:dog-face" } }
-                        when g.c3 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                        when g.count >= 1 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                        when g.count >= 2 { Stack { Icon "fluent-emoji-flat:dog-face" } }
+                        when g.count >= 3 { Stack { Icon "fluent-emoji-flat:dog-face" } }
                         when g.extra > 0 { Span "+{g.extra}" class("more") }
                       }
                     }
@@ -1522,7 +1522,7 @@ Stack class("dd-app") {
                           cuidado   -> Span "{i18n.d.soc.cuidado}" class("dd-soc dd-soc-cuidado")
                           selectivo -> Span "{i18n.d.soc.selectivo}" class("dd-soc dd-soc-selectivo")
                         }
-                        when p.relN > 0 { Span "⚠ {p.relN}" class("dd-rel-badge dd-relb-{p.relWorst}") }
+                        when p.relN > 0 { Stack class("dd-rel-badge dd-relb-{p.relWorst}") { Icon "lucide:triangle-alert"  Span "{p.relN}" } }
                         when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }
                         when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") }
                       }

@@ -187,4 +187,6 @@ test('diaCorto: today, tomorrow and the short date of any other day, by the cloc
   assert.equal(diaCorto('2027-01-01', ahora), 'Mañana')
   assert.equal(diaCorto('2027-01-04', ahora), 'Lun 4 ene')
   assert.equal(diaCorto('2026-12-30', ahora), 'Mié 30 dic')
+  assert.equal(diaCorto('2025-12-30', ahora), 'Mar 30 dic 2025', 'a past year is said')
+  assert.equal(diaCorto('', ahora), '', 'a plan without a date')
 })

@@ -7,8 +7,8 @@ part PlanItem(pl: PlanMensual, cancelId: text, onPedir: action, onSi: action, on
       Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:tear-off-calendar" }
       Stack class("dd-cat-info") {
         Stack class("nmline") { Span "{$pl.perro}" class("nm")  Span "{$pl.servicio}" class("cd") }
-        when $pl.activo { Span "{cop($pl.precio)} al mes · desde {$pl.desde}" class("meta") }
-        when not $pl.activo { Span "{cop($pl.precio)} al mes · termina el {$pl.fin}" class("meta") }
+        when $pl.activo { Span "{cop($pl.precio)} al mes · desde {lower(diaCorto($pl.desde))}" class("meta") }
+        when not $pl.activo { Span "{cop($pl.precio)} al mes · hasta {lower(diaCorto($pl.fin))}" class("meta") }
       }
       when $pl.activo { Button "Cancelar plan" -> $onPedir($pl.id) class("dd-cat-add dd-alt dd-danger") }
     }

@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
 import { startApp } from './_app.mjs'
+import { diaCorto } from '../../src/lib/isla.js'
 
 const A = ids.negocios.A
 const u = ids.users
@@ -95,7 +96,9 @@ test('client: the agenda starts with the next walk and leaves the past ones at t
   const past = await page.locator('.dd-cat-list .dd-cat-item').evaluateAll((els) => els.map((e) => e.classList.contains('dd-cli-past')))
   assert.deepEqual(past, [...past].sort((a, b) => a - b))
   const cuando = await page.locator('.dd-cat-list .dd-cat-item:not(.dd-cli-past) .meta:first-of-type').allTextContents()
-  const dias = cuando.map((t) => t.match(/\d{4}-\d\d-\d\d( \d\d:\d\d)?/)?.[0]).filter(Boolean)
+  // "Rex · Mañana 08:00" back to its date, to compare them.
+  const fechas = Array.from({ length: 120 }, (_, i) => day(i))
+  const dias = cuando.map((t) => { const f = fechas.find((d) => t.includes(` · ${diaCorto(d)} `)); return f && f + (t.match(/ \d\d:\d\d/)?.[0] ?? '') }).filter(Boolean)
   assert.ok(new Set(dias).size > 1, `precondition: upcoming walks on different days (${dias})`)
   assert.deepEqual(dias, [...dias].sort(), 'the next walk first')
   await page.close()

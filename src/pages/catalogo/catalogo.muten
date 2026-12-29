@@ -3,6 +3,7 @@
 screen catalogo
 
 use cop from "~/lib/money.ts"
+use diaCorto from "~/lib/isla.js"
 
 meta { title "Catálogo de la interfaz — DevDogs" }
 
@@ -17,7 +18,7 @@ state {
   opcion   = "paseo" : text
   muestra  = { nombre: "Nala", raza: "Criolla", peso: 12, castrado: true } : MuestraPerro
   invitaciones = [ { id: "i1", rol: "cliente", email: "correo@example.com", vence: "31 dic" } ] : list
-  planesDemo   = [ { id: "p1", perro: "Nala", servicio: "Paseo de 1 hora", precio: 320000, desde: "1 dic", fin: "", activo: true } ] : list
+  planesDemo   = [ { id: "p1", perro: "Nala", servicio: "Paseo de 1 hora", precio: 320000, desde: "2025-12-01", fin: "", activo: true } ] : list
   caminoDemo = [
     { hora: "07:00", titulo: "Salida Norte", detalle: "5 perros", estado: "finalizado", globo: "" }
     { hora: "08:30", titulo: "Salida Cedritos", detalle: "4 perros", estado: "en_curso", globo: "En curso" }
@@ -177,7 +178,7 @@ Page class("dd-app") {
                 Button -> nada class("dd-cat-open") aria(label: "Ver ficha de Nala") {
                   Stack class("av") { Span "N" }
                   Stack class("dd-cat-info") {
-                    Stack class("nmline") { Span "Nala" class("nm")  Span "Mediano" class("cd")  Span "Cuidado" class("dd-soc dd-soc-cuidado")  Span "⚠ 1" class("dd-rel-badge dd-relb-cuidado") }
+                    Stack class("nmline") { Span "Nala" class("nm")  Span "Mediano" class("cd")  Span "Cuidado" class("dd-soc dd-soc-cuidado")  Stack class("dd-rel-badge dd-relb-cuidado") { Icon "lucide:triangle-alert"  Span "1" } }
                     Span "Criolla · 12 kg" class("meta")
                     Span "Come después del paseo." class("obs")
                   }
@@ -375,6 +376,13 @@ Page class("dd-app") {
             Text "Invita a tu primer paseador con el botón de arriba."
           }
           Stack class("dd-next-empty") { Icon "fluent-emoji-flat:hot-beverage"  Span "Sin grupos para hoy" }
+          # What could not be read is said, never drawn as empty.
+          Stack class("dd-ph") {
+            Stack class("dd-pi") { Icon "fluent-emoji-flat:satellite-antenna" }
+            Title "No pudimos cargar el reporte" h2
+            Text "Revisa tu conexión. No mostramos las cifras hasta poder leerlas todas."
+            Button "Reintentar" -> elegir("uno") class("dd-cat-add")
+          }
         }
 
         # ---- Byte ----

@@ -955,7 +955,8 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app :is(h1,h2,h3){font-weight:900;letter-spacing:-.01em}
 .dd-app button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .dd-app svg{stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
-.dd-app svg[viewBox="0 0 32 32"]{stroke:none}
+.dd-app svg[viewBox="0 0 32 32"],.dd-app .mu-chart{stroke:none}
+.dd-app .mu-chart-bar{fill:var(--color-accion)}
 /* The drawn paw prints come almost black: they take the lilac of the app. */
 .dd-app svg [fill="#321b41"]{fill:var(--color-accion)}
 
@@ -1209,8 +1210,9 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-cal-etime{display:flex;flex-direction:row;align-items:center;gap:0.25rem;font-size:0.64rem;color:var(--dim);font-weight:700;padding-left:0.35rem;white-space:nowrap}
 .dd-app .dd-cal-etime svg{width:0.7rem;height:0.7rem}
 .dd-app .dd-cal-eav{display:flex;flex-direction:row;align-items:center;padding-left:0.35rem;margin-top:auto}
-.dd-app .dd-cal-eav span{width:1.2rem;height:1.2rem;border-radius:999px;border:0.12rem solid var(--panel);margin-left:-0.3rem;display:flex;align-items:center;justify-content:center;font-size:0.62rem;background:var(--bg)}
-.dd-app .dd-cal-eav span:first-child{margin-left:0}
+.dd-app .dd-cal-eav svg{width:0.85rem;height:0.85rem}
+.dd-app .dd-cal-eav > *{width:1.2rem;height:1.2rem;border-radius:999px;border:0.12rem solid var(--panel);margin-left:-0.3rem;display:flex;align-items:center;justify-content:center;font-size:0.62rem;background:var(--bg)}
+.dd-app .dd-cal-eav > :first-child{margin-left:0}
 .dd-app .dd-cal-eav .more{width:auto;height:auto;border:0;background:none;margin-left:0.3rem;font-size:0.62rem;color:var(--dim);font-weight:700}
 /* A one-hour block fits its title and its hours; the dogs show from about 75 minutes on (they used to push the title out). */
 .dd-app .dd-cal-ev{container-type:size}
@@ -1445,8 +1447,9 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 /* ---- Fila del catálogo como botón (abre la ficha) ---- */
 .dd-app .dd-cat-open{flex:1 1 auto;min-width:0;display:flex;flex-direction:row;align-items:center;gap:0.9rem;text-align:left;background:none;padding:0;border-radius:0.8rem}
 .dd-app .dd-cat-open:hover .nm{color:var(--color-accion)}
-/* Badge de resumen en la lista: ⚠ N, coloreado por el peor nivel. */
-.dd-app .dd-rel-badge{font-size:0.8rem;font-weight:800;border-radius:999px;padding:0.12rem 0.5rem}
+/* Badge de resumen en la lista: aviso y N, coloreado por el peor nivel. */
+.dd-app .dd-rel-badge svg{width:0.85rem;height:0.85rem}
+.dd-app .dd-rel-badge{display:flex;flex-direction:row;align-items:center;gap:0.25rem;font-size:0.8rem;font-weight:800;border-radius:999px;padding:0.12rem 0.5rem}
 .dd-app .dd-relb-cuidado{color:var(--color-cuidado);background:var(--color-cuidadosoft)}
 .dd-app .dd-relb-tolera{color:var(--color-tolera);background:var(--color-tolerasoft)}
 .dd-app .dd-relb-no_tolera{color:var(--color-peligro);background:var(--color-peligrosoft)}
@@ -1549,10 +1552,10 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-org-drop.over{background:var(--purple-soft);outline-color:var(--purple)}
 .dd-app .dd-org-empty{font-size:0.72rem;color:var(--dim);text-align:center;padding:0.35rem}
 .dd-app .dd-org-chip{display:flex;flex-direction:row;align-items:center;gap:0.5rem;width:100%;text-align:left;background:var(--bg);border:0.125rem solid var(--line);border-radius:999px;padding:0.3rem 0.7rem 0.3rem 0.3rem;font:inherit;font-weight:700;font-size:0.85rem;color:var(--ink);cursor:grab;touch-action:none}
-.dd-app .dd-org-chip img,.dd-app .dd-org-chip .e{width:1.9rem;height:1.9rem;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--panel);border:0.125rem solid var(--line);flex:0 0 auto;font-size:0.95rem}
+.dd-app .dd-org-chip img{width:1.9rem;height:1.9rem;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--panel);border:0.125rem solid var(--line);flex:0 0 auto;font-size:0.95rem}
 .dd-app .dd-org-chip.dragging{opacity:.35}
 .dd-org-ghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;display:flex;flex-direction:row;align-items:center;gap:0.5rem;background:#fff;border:0.0625rem solid var(--color-lilac);border-radius:999px;padding:0.3rem 0.7rem 0.3rem 0.3rem;font:inherit;font-weight:700;font-size:0.85rem;box-shadow:0 0.6rem 1.4rem -0.4rem rgba(30,20,60,.5)}
-.dd-org-ghost img,.dd-org-ghost .e{width:1.9rem;height:1.9rem;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f4f2fb}
+.dd-org-ghost img{width:1.9rem;height:1.9rem;border-radius:999px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:#f4f2fb}
 .dd-org-ghost .nm{white-space:nowrap}
 .dd-org-gghost{position:fixed;left:0;top:0;z-index:9999;pointer-events:none;width:14rem;background:#fff;border:0.0625rem solid var(--color-lilac);border-radius:1rem;overflow:hidden;opacity:.95;box-shadow:0 0.9rem 2rem -0.4rem rgba(30,20,60,.55)}
 body.dd-org-grabbing{cursor:grabbing}

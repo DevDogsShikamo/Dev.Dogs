@@ -99,7 +99,10 @@ export function resolveSesion(): Promise<Sesion> {
       .select("negocio_id")
       .eq("id", id)
       .single()
-      .then((pr) => ({ uid: id, negocioId: (pr.data && pr.data.negocio_id) || null }));
+      .then((pr) => {
+        if (pr.error) sesionMemo = null; // a failed read is not an answer: the next call asks again
+        return { uid: id, negocioId: (pr.data && pr.data.negocio_id) || null };
+      });
   });
   return sesionMemo;
 }

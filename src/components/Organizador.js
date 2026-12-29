@@ -110,7 +110,7 @@ function mount(el, inputs, on) {
       chip.type = "button";
       chip.dataset.perro = p.id;
       chip.dataset.grupo = g.id;
-      chip.innerHTML = (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '<span class="e">🐕</span>') +
+      chip.innerHTML = '<img src="' + esc(p.foto || "/perro.svg") + '" alt="">' +
         '<span class="nm">' + esc(p.nombre) + '</span>';
       chip.addEventListener("pointerdown", onChipDown);
       drop.appendChild(chip);
