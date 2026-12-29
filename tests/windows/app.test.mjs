@@ -38,8 +38,8 @@ async function cerrar() {
 }
 after(async () => { if (proceso) await cerrar(); if (!suya) rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
 
-// The windows of our process, as Windows sees them: [{ titulo, encima, ancho, alto }].
-const ventanas = (cierra = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...cierra], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo)
+// The windows of our process, as Windows sees them: [{ titulo, encima, ancho, alto, x, y, minimizada }].
+const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo)
 const byte = () => ventanas().find((v) => v.titulo === 'Byte')
 // A click of the person: the browser asks for one before it opens a floating window.
 const fijar = async (page) => {
@@ -89,9 +89,13 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     const v = await hasta(byte, 'the window of Byte')
     assert.equal(v.encima, true)
     assert.ok(v.alto < v.ancho && v.ancho < 900, JSON.stringify(v))
-    await page.evaluate(() => documentPictureInPicture.window.close()) // as signOut does, and then the page is loaded again
+    const titulo = (t) => page.evaluate((t) => { documentPictureInPicture.window.document.title = t }, t)
+    await page.evaluate(() => { document.title = 'Byte fuera' }) // BP-5: the main window is not listened to, nor any other word
+    for (const t of ['Byte cerrar', 'DevDogs Pruebas', 'byte fuera', 'Byte fuera ya']) { await titulo(t); await espera(300) }
+    assert.deepEqual(ventanas().map((v) => v.titulo).sort(), ['Byte', 'DevDogs Pruebas'])
+    await titulo('Byte fuera') // as signOut does, and then the page is loaded again
+    await hasta(() => !byte(), 'Byte leaves with his frame')
     await page.reload()
-    await hasta(() => !byte(), 'Byte leaves with the page')
     await fijar(page)
     await hasta(byte, 'Byte comes back')
     await page.reload()
@@ -114,7 +118,24 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await hasta(byte, 'the window of Byte')
     assert.equal(ventanas().filter((v) => v.titulo === 'Byte').length, 1)
     assert.match(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('.dd-isla').textContent), /\S/)
+    const pulsa = (s) => page.evaluate((s) => documentPictureInPicture.window.document.querySelector(s).click(), s)
+    const pildora = byte()
+    await pulsa('.dd-isla-pildora')
+    const tarjeta = await hasta(() => { const v = byte(); return v.alto > pildora.alto * 2 && v }, 'the pill unfolds')
+    assert.ok(Math.abs(pildora.x + pildora.ancho / 2 - tarjeta.x - tarjeta.ancho / 2) <= 1 && tarjeta.y === pildora.y, JSON.stringify([pildora, tarjeta]))
+    ventanas(['-Minimiza', 'DevDogs Pruebas'])
+    const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
+    await hasta(() => app().minimizada, 'the app is minimised')
+    await pulsa('.dd-isla-abrir')
+    await hasta(() => !app().minimizada, 'Byte brings the app back')
     if (process.env.DEVDOGS_FOTO) await espera(20_000) // time to look at it
+    await espera(500) // the title goes back to "Byte abierta"
+    await pulsa('.dd-isla-pildora')
+    await hasta(() => byte().alto === pildora.alto, 'and folds')
+    await pulsa('.dd-isla-quitar')
+    await hasta(() => !byte(), 'the x takes it away')
+    await page.getByRole('button', { name: 'Mantener a la vista' }).click()
+    await hasta(byte, 'and it can come back')
     await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()
     await page.getByRole('button', { name: /Cerrar sesión/ }).filter({ visible: true }).first().click()
     await hasta(() => !byte(), 'Byte leaves with the session')

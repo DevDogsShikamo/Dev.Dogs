@@ -14,11 +14,10 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-// Byte on the home screen. It decides nothing: out of the frames the page left (src/lib/widget.js) it paints the one of
-// this moment, and asks Android to wake it at the next.
+// Byte on the home screen (docs/sdd/TASK-041.md): he says what comes next, and a touch opens the app. He decides
+// nothing: out of the frames the page left (src/lib/widget.js) it paints the one of this moment, and asks Android to wake it at the next.
 public class ByteWidget extends AppWidgetProvider {
-    static final String IR = "ir";
-    private static final int[] BOTONES = { R.id.byte_boton1, R.id.byte_boton2 };
+    private static final int[] LUEGO = { R.id.byte_luego1, R.id.byte_luego2, R.id.byte_luego3 };
 
     static void guardar(Context c, String datos) {
         guardado(c).edit().putString("datos", datos).apply();
@@ -29,7 +28,7 @@ public class ByteWidget extends AppWidgetProvider {
         return c.getSharedPreferences("byte", Context.MODE_PRIVATE);
     }
 
-    // Placed, resized, the hourly update, the phone restarted or our alarm: always the same.
+    // Placed, resized, the hourly update, the phone restarted or our alarm.
     @Override
     public void onReceive(Context c, Intent intent) {
         super.onReceive(c, intent);
@@ -42,11 +41,10 @@ public class ByteWidget extends AppWidgetProvider {
         if (m.getAppWidgetIds(yo).length == 0) return;
 
         String texto = c.getString(R.string.byte_sin_datos), cara = "dormido";
-        JSONArray botones = new JSONArray();
+        JSONArray luego = new JSONArray();
         long ahora = System.currentTimeMillis(), proximo = 0;
         try {
-            JSONObject datos = new JSONObject(guardado(c).getString("datos", ""));
-            JSONArray cuadros = datos.getJSONArray("cuadros");
+            JSONArray cuadros = new JSONObject(guardado(c).getString("datos", "")).getJSONArray("cuadros");
             for (int i = 0; i < cuadros.length() && proximo == 0; i++) {
                 JSONObject cuadro = cuadros.getJSONObject(i);
                 // The first one stands even if the clock of the phone went back.
@@ -54,25 +52,22 @@ public class ByteWidget extends AppWidgetProvider {
                 else {
                     texto = cuadro.getString("texto");
                     cara = cuadro.getString("cara");
+                    // What a previous version of the app left does not have it.
+                    luego = cuadro.has("luego") ? cuadro.getJSONArray("luego") : new JSONArray();
                 }
             }
-            botones = datos.getJSONArray("botones");
         } catch (JSONException e) {
             // Nobody has signed in: the text above.
         }
 
+        // The phone's home keeps the views between one painting and the next: everything is set, both ways.
+        boolean aviso = cara.equals("aviso");
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.byte_widget);
-        v.setTextViewText(R.id.byte_texto, texto);
-        v.setImageViewResource(R.id.byte_cara,
-            cara.equals("aviso") ? R.drawable.byte_aviso : cara.equals("dormido") ? R.drawable.byte_dormido : R.drawable.byte_tranquilo);
-        v.setOnClickPendingIntent(android.R.id.background, abrir(c, 0, null));
-        for (int i = 0; i < BOTONES.length; i++) {
-            JSONObject b = botones.optJSONObject(i);
-            v.setViewVisibility(BOTONES[i], b == null ? View.GONE : View.VISIBLE);
-            if (b == null) continue;
-            v.setTextViewText(BOTONES[i], b.optString("texto"));
-            v.setOnClickPendingIntent(BOTONES[i], abrir(c, i + 1, b.optString("ir")));
-        }
+        v.setInt(R.id.byte_widget, "setBackgroundResource", aviso ? R.drawable.byte_fondo_aviso : R.drawable.byte_fondo);
+        v.setImageViewResource(R.id.byte_cara, aviso ? R.drawable.byte_aviso : cara.equals("dormido") ? R.drawable.byte_dormido : R.drawable.byte_tranquilo);
+        poner(v, R.id.byte_texto, texto, c.getColor(aviso ? R.color.dd_surface : R.color.dd_ink));
+        for (int i = 0; i < LUEGO.length; i++) poner(v, LUEGO[i], luego.optString(i), c.getColor(aviso ? R.color.dd_line : R.color.dd_dim));
+        v.setOnClickPendingIntent(R.id.byte_widget, PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         m.updateAppWidget(yo, v);
 
         // Not exact and without waking the phone: nobody looks at the home screen with the screen off.
@@ -82,9 +77,9 @@ public class ByteWidget extends AppWidgetProvider {
         else alarmas.set(AlarmManager.RTC, proximo, despertar);
     }
 
-    private static PendingIntent abrir(Context c, int cual, String seccion) {
-        Intent i = new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (seccion != null) i.putExtra(IR, seccion);
-        return PendingIntent.getActivity(c, cual, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    private static void poner(RemoteViews v, int id, String texto, int color) {
+        v.setTextViewText(id, texto);
+        v.setTextColor(id, color);
+        v.setViewVisibility(id, texto.isEmpty() ? View.GONE : View.VISIBLE);
     }
 }

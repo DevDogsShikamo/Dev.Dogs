@@ -14,16 +14,17 @@ function mount(el, inputs, on) {
     if (!supa || !on.salidas) return;
     negocio().then(function (neg) {
       if (!neg) return;
-      var nombres = {};
+      var nombres = {}, sinNombre = "";
       var todas = globalThis.__ddUtils.pageAll;   // whole lists past the 1000-row cap; orders end in id
       todas(function () { return supa.from("profiles").select("id,nombre").eq("negocio_id", neg).eq("rol", "paseador").order("id"); }).then(function (pr) {
-        if (!(pr && pr.error)) (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || "Paseador"; });
+        if (pr.error) sinNombre = "Paseador";   // somebody has it, whose name could not be read
+        else (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || "Paseador"; });
         todas(function () {
           return supa.from("grupos")
             .select("id,nombre,zona,hora,duracion_min,color,servicio_id,cuidador_id,servicios(nombre),grupo_membresias(perro_id,activo,recurrencia,perros(nombre))")
             .eq("negocio_id", neg).eq("activo", true).order("hora").order("id");
         }).then(function (res) {
-            if (res && res.error) return;
+            if (!globalThis.__ddUtils.leida(on, "salidas", res)) return;
             // The dogs of each outing, with their weekdays (Agregar perro / Quitar).
             var miembros = [];
             (res.data || []).forEach(function (g) { miembros = miembros.concat(globalThis.__ddUtils.miembros(g.id, g.grupo_membresias)); });
@@ -34,7 +35,7 @@ function mount(el, inputs, on) {
                 horaNum: parseInt(String(g.hora || "8"), 10) || 8, minNum: parseInt(String(g.hora || "").slice(3, 5), 10) || 0, duracion: g.duracion_min || 60,
                 color: g.color || "purple", servicioId: g.servicio_id || "",
                 servicio: (g.servicios && g.servicios.nombre) || "",
-                cuidadorId: g.cuidador_id || "", cuidadorNombre: (g.cuidador_id && nombres[g.cuidador_id]) || ""
+                cuidadorId: g.cuidador_id || "", cuidadorNombre: (g.cuidador_id && (nombres[g.cuidador_id] || sinNombre)) || ""
               };
             });
             on.salidas(rows);

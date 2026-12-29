@@ -4,6 +4,9 @@
 - Task ID: TASK-033 · Status: IMPLEMENTING · Priority: HIGH · Branch: feat/widget-byte
 - Created: 2026-12-28 · Depends on: TASK-032 (Android app)
 
+**Since 2026-12-29 the two buttons are gone**: the widget is a pill that unfolds, with one button that opens the app ([TASK-041](TASK-041.md)). What this page
+says of "Programar", "Conectar", `IrBridge` and AW-3 is history.
+
 ## 2. Decision (from the owner, 2026-12-28)
 - "Tiene que ser como un duolingo, que tenga un widget de byte, para notificar, conectar y programar."
 

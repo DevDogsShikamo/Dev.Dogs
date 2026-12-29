@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
-import { confirmByCode, startApp } from './_app.mjs'
+import { confirmByCode, iniciar, startApp } from './_app.mjs'
 
 const { d0, d1, d3, d5, dI } = ids.perros
 const { g1, g2 } = ids.grupos
@@ -47,9 +47,7 @@ async function login(actor) {
   })
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${PORTAL[actor]}`, { timeout: 60_000 })
   await page.getByRole('button', { name: 'Perfil', exact: true }).first().waitFor({ timeout: 60_000 })
   await page.waitForLoadState('networkidle')

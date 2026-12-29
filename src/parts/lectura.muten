@@ -1,0 +1,13 @@
+# A list before it is read: a skeleton while it is not known, the notice when it failed, nothing once it was read. Its rows
+# and its empty text go next to it, the empty text `when lecturas.leidas contains "<lista>"`. lista = its name in lecturas.store.
+part Lectura(lista: text) {
+  Stack class("dd-lectura") {
+    when not (lecturas.leidas contains $lista) and not (lecturas.fallidas contains $lista) {
+      Stack class("skel-col") aria(role: "status", label: "Cargando") {
+        Stack class("skel-b skel-line")
+        Stack class("skel-b skel-line")
+      }
+    }
+    when lecturas.fallidas contains $lista { SinLeer() }
+  }
+}

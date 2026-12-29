@@ -4,7 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, day, ids, seed } from '../security/_actors.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 import { diaCorto } from '../../src/lib/isla.js'
 
 const A = ids.negocios.A
@@ -32,9 +32,7 @@ async function login(actor, portal) {
   const page = await app.newPage()
   const { email, password } = credentials(actor)
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${portal}`, { timeout: 60_000 })
   await page.waitForLoadState('networkidle')
   return page

@@ -1,7 +1,10 @@
 // S6: pure rules behind the end-of-session purge and the offline outbox (design section 7).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { classify, incidenteFallido, opsFor, pageAll, purgeKeys, shouldPurge } from '../../src/lib/localData.js'
+import { readFileSync } from 'node:fs'
+import { transformSync } from 'esbuild'
+import * as local from '../../src/lib/localData.js'
+const { classify, incidenteFallido, opsFor, pageAll, purgeKeys, shouldPurge } = local
 
 const base = { event: 'INITIAL_SESSION', session: null, online: true, hasToken: false, loggedIn: true }
 
@@ -65,6 +68,40 @@ test('opsFor splits the queue into the current user ops and the parked ones, kee
   assert.deepEqual(opsFor(q, '').mine, [], 'no user id replays nothing')
   assert.deepEqual(opsFor(q, null).mine, [])
   assert.deepEqual(opsFor('not a list', 'a'), { mine: [], parked: [] })
+})
+
+// outbox.ts in front of a server that answers when the test says so.
+function cola(inicial = []) {
+  const m = new Map([['dd:outbox', JSON.stringify(inicial)]]), avisos = [], llamadas = []
+  const js = transformSync(readFileSync(new URL('../../src/lib/outbox.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'cjs' }).code
+  const supa = { rpc: (name, params) => new Promise((contesta) => llamadas.push({ name, params, contesta })), auth: { onAuthStateChange() {} } }
+  const module = { exports: {} }
+  new Function('module', 'exports', 'require', 'window', 'navigator', 'localStorage', 'CustomEvent', 'setTimeout', js)(module, module.exports,
+    (n) => (n === './authActions' ? { supa, currentUid: () => 'a', toast: (t) => avisos.push(t) } : local),
+    { dispatchEvent() {}, addEventListener() {} }, { onLine: true }, { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, class {}, () => {})
+  return { ...module.exports, avisos, llamadas, m, guardadas: () => JSON.parse(m.get('dd:outbox') || '[]').map((o) => o.params.n) }
+}
+const paso = () => new Promise((r) => setImmediate(r))
+const cambio = (n, uid = 'a') => ({ kind: 'rpc', name: 'paseo_marcar', params: { n }, uid, at: n })
+
+test('S6: a change saved while the queue is going out is not lost, whatever the server answers to the others', async () => {
+  for (const [respuesta, quedan] of [[{ data: null, error: null, status: 200 }, [9, 3]], [{ error: { message: 'fetch failed' }, status: 0 }, [1, 9, 3]], [{ error: { code: 'P0001' }, status: 400 }, [9, 3]]]) {
+    const q = cola([cambio(1), cambio(9, 'b')])
+    q.flush()
+    q.rpcOrQueue('paseo_no_salio', { n: 3 }) // the walker goes on working
+    q.llamadas[1].contesta({ error: { message: 'fetch failed' }, status: 0 }); await paso()
+    assert.deepEqual(q.guardadas(), [1, 9, 3])
+    q.llamadas[0].contesta(respuesta); await paso()
+    assert.deepEqual(q.guardadas(), quedan)
+  }
+})
+
+test('a queue cleared by a sign-out while it was going out does not come back', async () => {
+  const q = cola([cambio(1), cambio(2)])
+  q.flush()
+  q.m.delete('dd:outbox') // purgeKeys
+  q.llamadas[0].contesta({ error: { message: 'fetch failed' }, status: 0 }); await paso()
+  assert.deepEqual(q.guardadas(), [])
 })
 
 test('classify tells a network failure from an auth failure and a server rejection', () => {

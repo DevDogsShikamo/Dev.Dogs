@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { confirmByCode, startApp } from './_app.mjs'
+import { confirmByCode, iniciar, startApp } from './_app.mjs'
 
 const PHONE = { WALKER_CO: '+57 300 111 0001', CLIENT: '+57 300 222 0002' }
 const MONEY = /"(?:precio_aplicado|precio_mensual|salario_fijo)":\s*\d|"precio":\s*\d/
@@ -43,9 +43,7 @@ async function loginAs(actor, portal, nav) {
   page.finanzasChecked = page.waitForResponse((r) => r.url().includes('/rpc/has_finanzas'), { timeout: 30_000 }).catch(() => null)
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${portal}`, { timeout: 30_000 })
   await page.getByRole('button', { name: nav, exact: true }).waitFor()
   await page.waitForLoadState('networkidle')

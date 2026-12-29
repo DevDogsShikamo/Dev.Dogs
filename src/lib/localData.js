@@ -55,6 +55,14 @@ export function incidenteFallido(params, error, uid, at) {
   return { id: params.p_id || at, uid, texto: params.p_descripcion, motivo, at }
 }
 
+// Tells the page whether a list was read (lecturas.store, TASK-039) and returns whether the answer can be used: what
+// could not be read is never drawn as empty.
+export function leida(on, lista, res) {
+  const ok = !!res && !res.error
+  on.lectura(lista, ok ? 'listo' : 'fallo')
+  return ok
+}
+
 // Reads a whole PostgREST list past the server's row cap (1000 on Supabase), one .range() page at a time.
 // `build` returns a FRESH query (a builder runs once) whose order ends in a unique column, so pages neither
 // overlap nor skip rows. An error on any page is returned as the error: never a silently partial list.

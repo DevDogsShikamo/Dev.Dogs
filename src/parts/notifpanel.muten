@@ -10,7 +10,8 @@ part NotifPanel(onIr: action) {
         Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
       }
       when notif.sinLeer > 0 { Button "Marcar todas como leídas" -> notif.todas class("dd-gchip dd-notif-todas") }
-      when notif.notifs.length == 0 {
+      Lectura(lista: "avisos")
+      when (lecturas.leidas contains "avisos") and notif.notifs.length == 0 {
         Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:bell" }  Text "Sin notificaciones por ahora." }
       }
       Stack class("dd-cat-list") {

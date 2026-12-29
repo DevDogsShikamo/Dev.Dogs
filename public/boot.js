@@ -21,6 +21,12 @@ if ("serviceWorker" in navigator && !enApp) {
 // An app opens in the portal, or in the login: the public page is for whoever does not have it yet.
 if (enApp && window.location.pathname === "/") window.history.replaceState(null, "", "/app");
 
+// A session that is not kept lives in its tab (src/lib/sesion.js leaves the mark): everything the app stores follows it.
+try {
+  var real = window.__ddLocal = window.localStorage;
+  Object.defineProperty(window, "localStorage", { configurable: true, get: function () { return sessionStorage.getItem("dd_temporal") ? sessionStorage : real; } });
+} catch (e) { /* storage unavailable */ }
+
 // Finishes a purge started by authActions.ts: the previous page rewrites its in-memory state to
 // localStorage while unloading, so the keys are removed again before the app boots.
 try {
@@ -29,5 +35,6 @@ try {
     Object.keys(localStorage).forEach(function (k) {
       if (k.indexOf("muten:") === 0 || k.indexOf("dd:") === 0) localStorage.removeItem(k);
     });
+    sessionStorage.removeItem("dd_temporal"); // last: until here localStorage is the one of the ended session
   }
 } catch (e) { /* storage unavailable */ }

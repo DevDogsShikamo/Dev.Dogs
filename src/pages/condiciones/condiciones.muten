@@ -28,6 +28,8 @@ get esTerminos = auth.aceptacionPendiente == "terminos_negocio"
 get negocio = auth.negocioNombre
 # A business policy is accepted in the version that was loaded and read, not in a constant.
 get version = esPolitica ? polVer : condicionesVersion(auth.aceptacionPendiente)
+# Policies that could not be read cannot be opened to accept them.
+get sinTexto = esPolitica and not (lecturas.leidas contains "politica")
 get titulo  = esAviso ? "Quién presta el servicio" : (esPolitica ? "Políticas del negocio" : "Términos para negocios")
 get resumen = esAviso ? "Cómo funciona el servicio de " + negocio + "." : (esPolitica ? "Las políticas de servicio de " + negocio + "." : "Las condiciones para operar tu negocio en DevDogs.")
 action polSecs(rows: list<PolSec>) mutates secs { secs.set(rows) }
@@ -81,6 +83,7 @@ Page class("glogin") {
       }
     }
 
+    when esPolitica { Stack { Lectura(lista: "politica") } }
     when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
 
     Stack class("gsignup") {
@@ -89,11 +92,11 @@ Page class("glogin") {
   }
 
   Stack class("gbar") {
-    Button -> abrir class("gbar-cta") {
+    Button -> abrir class("gbar-cta") disabled when sinTexto {
       Span "Leer y aceptar"
     }
   }
 
-  Custom PoliticaBridge on(secciones: polSecs, meta: polMeta)
+  Custom PoliticaBridge on(secciones: polSecs, meta: polMeta, lectura: lecturas.anotar)
   Custom SupaAuthForm inputs(mode: "condiciones", tipo: @tipo, version: @version, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
 }

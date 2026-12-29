@@ -4,9 +4,11 @@
 
 use std::sync::atomic::{AtomicU32, Ordering};
 use tauri::webview::{NewWindowFeatures, NewWindowResponse};
-use tauri::{AppHandle, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 const BLANCO: &str = "about:blank"; // what the browser's floating window opens with (src/lib/isla.js fills it)
+const PILDORA: LogicalSize<f64> = LogicalSize::new(256.0, 72.0);
+const TARJETA: LogicalSize<f64> = LogicalSize::new(368.0, 192.0);
 
 fn es_nuestra(url: &Url) -> bool {
     url.scheme() == "https" && url.host_str() == Some("tauri.localhost")
@@ -32,6 +34,42 @@ fn cerrar_byte(app: &AppHandle) {
     }
 }
 
+// WebView2 lets no page resize, move or raise its window, and ours may ask Windows nothing. What Byte needs goes in the
+// title of his window (src/lib/isla.js): five words that carry no data. Any other title does nothing.
+fn obedecer(ventana: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
+    match titulo {
+        "Byte" => medir(ventana, PILDORA),
+        "Byte abierta" => medir(ventana, TARJETA),
+        "Byte mover" => ventana.start_dragging(),
+        "Byte fuera" => ventana.destroy(),
+        "Byte app" => match ventana.app_handle().get_webview_window("main") {
+            Some(principal) => principal.unminimize().and_then(|()| principal.set_focus()),
+            None => Ok(()),
+        },
+        _ => Ok(()),
+    }
+}
+
+// It grows and shrinks around the middle of its top, and never past the edge of the screen it is on.
+fn medir(ventana: &WebviewWindow, medida: LogicalSize<f64>) -> tauri::Result<()> {
+    let (antes, nueva) = (ventana.outer_size()?, medida.to_physical::<u32>(ventana.scale_factor()?));
+    if antes == nueva {
+        return Ok(()); // the title goes back to this after each order, also in the middle of a drag
+    }
+    let sitio = ventana.outer_position()?;
+    ventana.set_size(nueva)?;
+    if let Some(pantalla) = ventana.current_monitor()? {
+        let area = pantalla.work_area();
+        let tope = |desde: i32, cabe: u32, ocupa: u32| desde + (cabe as i32 - ocupa as i32).max(0);
+        let x = sitio.x + (antes.width as i32 - nueva.width as i32) / 2;
+        ventana.set_position(PhysicalPosition::new(
+            x.clamp(area.position.x, tope(area.position.x, area.size.width, nueva.width)),
+            sitio.y.clamp(area.position.y, tope(area.position.y, area.size.height, nueva.height)),
+        ))?;
+    }
+    Ok(())
+}
+
 fn ventana_byte(app: &AppHandle, pedida: NewWindowFeatures) -> tauri::Result<WebviewWindow> {
     // Two windows cannot share a name. The previous one is not closed here: doing it while WebView2 opens this one hangs the page.
     static NUMERO: AtomicU32 = AtomicU32::new(0);
@@ -39,18 +77,24 @@ fn ventana_byte(app: &AppHandle, pedida: NewWindowFeatures) -> tauri::Result<Web
     let ventana = WebviewWindowBuilder::new(app, nombre, WebviewUrl::External(BLANCO.parse().expect("a valid address")))
         .window_features(pedida)
         .title("Byte")
-        .inner_size(368.0, 96.0)
+        .inner_size(PILDORA.width, PILDORA.height)
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .resizable(false)
         .always_on_top(true)
         .skip_taskbar(true)
         .maximizable(false)
         .minimizable(false)
         .on_navigation(|url| url.as_str() == BLANCO)
+        .on_document_title_changed(|ventana, titulo| {
+            let _ = obedecer(&ventana, &titulo);
+        })
         .build()?;
     if let Some(pantalla) = app.primary_monitor()? {
         let (area, propia) = (pantalla.work_area(), ventana.outer_size()?);
-        let x = area.position.x + area.size.width as i32 - propia.width as i32;
-        let y = area.position.y + area.size.height as i32 - propia.height as i32;
-        ventana.set_position(PhysicalPosition::new(x, y))?;
+        let x = area.position.x + (area.size.width as i32 - propia.width as i32) / 2;
+        ventana.set_position(PhysicalPosition::new(x, area.position.y))?;
     }
     Ok(ventana)
 }

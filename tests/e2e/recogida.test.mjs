@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, ids, seed } from '../security/_actors.mjs'
 import { dropDog } from '../security/_attacks.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 
 const A = ids.negocios.A
 const PORTAL = { OWNER: 'empresa', CLIENT: 'cliente' }
@@ -46,9 +46,7 @@ async function loginAs(actor) {
   })
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${PORTAL[actor]}`, { timeout: 60_000 })
   await page.getByRole('button', { name: 'Perfil', exact: true }).first().waitFor({ timeout: 60_000 })
   await page.waitForLoadState('networkidle')
@@ -62,12 +60,15 @@ const go = async (page, name) => {
 test('the owner saves the pickup point from its location; the business sees it and removes it', { timeout: 240_000 }, async () => {
   const client = await loginAs('CLIENT')
   await go(client, 'Mis perros')
-  // The stored point answers late (a slow network): it must not wipe the location read and the note typed meanwhile.
+  // The stored point answers late (a slow network): until then nothing can be written over it.
   let release
   const held = new Promise((r) => { release = r })
   await client.route('**/rest/v1/rpc/recogida_de', async (r) => { await held; await r.continue() })
   await client.locator('.dd-cat-item', { hasText: DOG }).getByRole('button', { name: 'Editar', exact: true }).click()
   const sheet = client.locator('.dd-cal-sheet .dd-recogida')
+  await sheet.getByRole('status', { name: 'Cargando' }).waitFor({ timeout: 30_000 })
+  assert.equal(await sheet.getByRole('button').count(), 0, 'a point could be saved over one not read yet')
+  release()
   await sheet.getByText('Sin punto de recogida', { exact: false }).waitFor({ timeout: 30_000 })
   assert.equal(await client.evaluate(() => window.__geoReads), 0, 'the location was read before the tap')
   await sheet.getByRole('button', { name: 'Usar mi ubicación actual' }).click()
@@ -75,9 +76,6 @@ test('the owner saves the pickup point from its location; the business sees it a
   await sheet.getByText('La precisión es baja (± 120 m)', { exact: false }).waitFor()
   assert.equal(await client.evaluate(() => window.__geoReads), 1)
   await sheet.getByPlaceholder(/Nota para el paseador/).fill('Portería torre 2')
-  release()
-  await client.waitForLoadState('networkidle')
-  await sheet.getByText('Nueva ubicación: 6.24420, -75.58121', { exact: false }).waitFor()
   await client.context().route('https://www.openstreetmap.org/**', (r) => r.fulfill({ contentType: 'text/html', body: 'map' }))
   const popup = client.waitForEvent('popup')
   await sheet.getByRole('button', { name: 'Ver en el mapa', exact: true }).click()

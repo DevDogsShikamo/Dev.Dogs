@@ -4,7 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { credentials, seed } from '../security/_actors.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 
 let app
 before(async () => {
@@ -41,9 +41,7 @@ test('a client opens the manual from Perfil and sees the owner pages (fewer than
   const page = await app.newPage()
   const { email, password } = credentials('CLIENT')
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL('**/cliente', { timeout: 60_000 })
   await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()
   await page.getByRole('link', { name: 'Manual de uso' }).click()

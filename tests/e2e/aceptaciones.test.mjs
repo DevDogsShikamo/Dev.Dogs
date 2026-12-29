@@ -6,7 +6,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, aprobar, credentials, ids, seed, tempUser, DOC } from '../security/_actors.mjs'
-import { acceptConditions, conditionsButton, policyBar, policyDoc, startApp, understandButton } from './_app.mjs'
+import { acceptConditions, conditionsButton, iniciar, policyBar, policyDoc, startApp, understandButton } from './_app.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION, versionVisible } from '../../src/lib/politica.js'
 
 let app
@@ -32,9 +32,7 @@ async function login({ email, password }) {
   page.on('pageerror', (e) => page.errors.push(`pageerror: ${e.message}`))
   page.on('console', (m) => { if (m.type() === 'error' && /Maximum call stack|RangeError/.test(m.text())) page.errors.push(`console: ${m.text()}`) })
   await page.goto(`${app.url}/login`)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   return page
 }
 const settle = async (page) => { await page.waitForLoadState('networkidle'); await page.waitForTimeout(1500) }

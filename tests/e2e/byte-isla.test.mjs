@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
 import { dropDog, makeDog } from '../security/_attacks.mjs'
-import { startApp } from './_app.mjs'
+import { iniciar, startApp } from './_app.mjs'
 
 const NOMBRE = '<img src=x onerror=window.__xss=1>', CORTO = '<img src=x onerror=wind…'
 const PORTAL = { CLIENT: 'cliente', WALKER_CO: 'app', OFFICE: 'empresa' }
@@ -37,13 +37,17 @@ async function loginAs(actor, { telefono = false } = {}) {
   await page.clock.install({ time: new Date(`${day(0)}T00:20:00-05:00`) })
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${PORTAL[actor]}`, { timeout: 60_000 })
   return page
 }
-const dice = (page, texto) => page.locator('.dd-isla > p').first().filter({ hasText: texto }).waitFor({ timeout: 30_000 })
+const dice = (page, texto) => page.locator('.dd-isla-texto').first().filter({ hasText: texto }).waitFor({ timeout: 30_000 })
+const pildora = (ventana, nombre, abierta) => ventana.getByRole('button', { name: nombre, exact: true, expanded: abierta })
+// Closed, the window says an hour and names nobody.
+const cerrada = async (ventana, nombre) => {
+  await pildora(ventana, nombre, false).waitFor({ timeout: 30_000 })
+  assert.doesNotMatch(await ventana.evaluate(() => document.body.innerText), /img|Rex|paseo/)
+}
 const aviso = (page) => page.locator('.dd-isla-aviso').count()
 const go = (page, name) => page.getByRole('button', { name, exact: true }).filter({ visible: true }).first().click()
 // Nothing of a name became HTML, and nothing is wider than the screen.
@@ -77,9 +81,20 @@ test('client: the floating window says the same, keeps itself up to date and clo
   const abre = page.context().waitForEvent('page')
   await page.getByRole('button', { name: 'Mantener a la vista' }).click()
   const ventana = await abre
-  await dice(ventana, `El paseo de ${CORTO} es hoy a las 00:40`)
+  await cerrada(ventana, 'Byte: Hoy 00:40')
   await ventana.waitForFunction(() => document.querySelector('byte-buddy')?.shadowRoot, null, { timeout: 15_000 }) // Byte's script, allowed by the CSP
+  await pildora(ventana, 'Byte: Hoy 00:40', false).click()
+  await dice(ventana, `El paseo de ${CORTO} es hoy a las 00:40`)
   await limpia(ventana)
+  await pildora(ventana, 'Byte: Hoy 00:40', true).press('Enter') // with the keyboard too
+  await cerrada(ventana, 'Byte: Hoy 00:40')
+  await page.evaluate(() => { window.focus = () => { globalThis.__alFrente = true } })
+  await pildora(ventana, 'Byte: Hoy 00:40', false).press('Enter')
+  const flecha = ventana.getByRole('button', { name: 'Abrir DevDogs', exact: true })
+  assert.equal(await flecha.locator('svg').count(), 1)
+  assert.equal((await flecha.textContent()).trim(), '', 'an arrow, not a text')
+  await flecha.click()
+  assert.equal(await page.evaluate(() => globalThis.__alFrente), true, 'the app did not come forward')
   await page.getByRole('button', { name: 'Mantener a la vista' }).click() // again: the same one stays
   await page.waitForTimeout(500)
   assert.equal(ventana.isClosed(), false)
@@ -89,6 +104,8 @@ test('client: the floating window says the same, keeps itself up to date and clo
   await page.clock.fastForward('08:00')
   await dice(ventana, `El paseo de ${CORTO} es en 12 min`)
   assert.equal(await aviso(ventana), 1)
+  await pildora(ventana, 'Byte: En 12 min', true).click()
+  await cerrada(ventana, 'Byte: En 12 min')
 
   const cierra = ventana.waitForEvent('close', { timeout: 30_000 })
   await go(page, 'Perfil')
@@ -106,6 +123,7 @@ test('office: the next outing of the whole business, named, on the home and in t
   const abre = page.context().waitForEvent('page')
   await page.getByRole('button', { name: 'Mantener a la vista' }).click()
   const ventana = await abre
+  await pildora(ventana, 'Byte: Hoy 00:40', false).click()
   await dice(ventana, `El paseo de ${CORTO} es hoy a las 00:40`)
   await go(page, 'Agenda')
   await page.getByRole('button', { name: 'Semana siguiente' }).click()

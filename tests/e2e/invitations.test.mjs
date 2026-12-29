@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, approveHere, autoconfirmSignup, fillDocument, myIdentity, startApp, acceptPolicy } from './_app.mjs'
+import { acceptConditions, acceptPolicy, approveHere, autoconfirmSignup, fillDocument, iniciar, myIdentity, startApp } from './_app.mjs'
 
 let app
 before(async () => { await seed(); app = await startApp() }, { timeout: 120_000 })
@@ -21,9 +21,7 @@ async function loginAs(actor, portal = 'app', nav = 'Perfil') {
   const page = await app.newPage()
   await page.goto(`${app.url}/login`)
   const { email, password } = credentials(actor)
-  await page.getByPlaceholder('tu@correo.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(password)
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await iniciar(page, email, password)
   await page.waitForURL(`**/${portal}`, { timeout: 30_000 })
   await page.getByRole('button', { name: nav, exact: true }).waitFor()
   await page.getByRole('button', { name: nav, exact: true }).click()

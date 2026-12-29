@@ -21,7 +21,7 @@
     session profile, never from the URL.
 - **Pages**: `src/pages/<route>/<route>.muten`. `dashboard` is role-aware (paseador/empresa/cliente).
 - **Global state**: `.store` files — `auth`, `paseador`, `agenda`, `empresa`, `servicios`, `estadisticas`, `signup`.
-- **Escapes**: `src/lib/*.ts` for `use` logic (e.g. `tiempo.ts`, `money.ts`); `src/components/*.js` for
+- **Escapes**: `src/lib/*.ts` for `use` logic (e.g. `money.ts`); `src/components/*.js` for
   `Custom` widgets (`Aurora.js` WebGL footer; `SupaAuthForm.js` headless auth bridge).
 
 ## 3. Authentication & session
@@ -32,7 +32,7 @@
   constraint). On auth success it loads the profile (rol + negocio) and reports the full session into
   the `auth` store via `on(session)`.
 - `auth.store` mirrors: `loggedIn`, `userId`, `userName`, `rol`, `negocioId`, `slug` (persisted).
-  Derived: `isPaseador/isEmpresa/isCliente`, `canWalker/canBusiness/canClient`.
+  Derived: `isPaseador/isCliente`, `canWalker/canBusiness/canClient`.
 
 ## 4. Authorization (two layers)
 

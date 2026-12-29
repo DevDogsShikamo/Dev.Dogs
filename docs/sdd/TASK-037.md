@@ -15,7 +15,8 @@
   and keeps it 7 days. The repository is public, so [it costs nothing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
   and anyone with a GitHub account can download the installer: it carries nothing that is not already in the repository.
 - **Byte's window.** The page asks for the browser's floating window, as in Chrome. WebView2 opens a big ordinary window for it, below the
-  others (seen on 2026-12-28), but it asks the program first: ours answers with a small one that stays above. `src/lib/isla.js` does not change.
+  others (seen on 2026-12-28), but it asks the program first: ours answers with a small one that stays above.
+  Since 2026-12-29 it is a pill without a frame ([TASK-041](TASK-041.md)).
 - **What leaves the window.** A link to WhatsApp or to a map opens in the person's browser. Didit opens inside and comes back by itself.
 - The business portal had no island: here it has one, because the office is who works at a computer.
 

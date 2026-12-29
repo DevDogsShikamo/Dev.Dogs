@@ -27,11 +27,15 @@
 | TASK-035 | Buttons and their layout, with Duolingo as the reference | TESTING | TASK-034 | HIGH |
 | TASK-036 | In the app each person does everything their permission allows | TESTING | TASK-030 | HIGH |
 | TASK-037 | The Windows app, built by GitHub, with Byte's window above the others | TESTING | TASK-032 | HIGH |
+| TASK-038 | The whole app in Duolingo's visual language, with DevDogs' colours and Byte | TESTING | TASK-035 | HIGH |
+| TASK-039 | What could not be read is said, in every list | TESTING | TASK-038 | HIGH |
+| TASK-040 | The session stays only if the person says so; on the web the token that lasts is in a cookie | TESTING | TASK-032 | HIGH |
+| TASK-041 | Byte outside the app: a widget on the phone, a pill that unfolds on the computer | TESTING | TASK-033, TASK-037 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-037, in progress. Only TASK-001, 002, 005, 030, 031,
-032 to 037 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-041, in progress. Only TASK-001, 002, 005, 030, 031,
+032 to 041 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
 - **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.
@@ -52,7 +56,8 @@ acceptance to be COMPLETED.
 ## Current focus
 
 1. The apps ([TASK-032](sdd/TASK-032.md)): the owner's main focus since 2026-12-26. Android first, with Byte's widget on the home
-   screen ([TASK-033](sdd/TASK-033.md)), then Windows ([TASK-037](sdd/TASK-037.md)). Their look: [TASK-038](sdd/TASK-038.md).
+   screen ([TASK-033](sdd/TASK-033.md)), then Windows ([TASK-037](sdd/TASK-037.md)). Their look: [TASK-038](sdd/TASK-038.md);
+   the session: [TASK-040](sdd/TASK-040.md); Byte's pill: [TASK-041](sdd/TASK-041.md).
 2. The human's part of the opening: company data and lawyer, domain, accounts.
 3. Then the opening day, in the order of [produccion.md](produccion.md).
 

@@ -250,7 +250,7 @@ Page class("vf") {
     }
   }
 
-  Custom MisDatosBridge on(perfil: cargar)
+  Custom MisDatosBridge on(perfil: cargar, lectura: lecturas.anotar)
   Custom Inclinacion on(tilt: setTilt, vista: setVista)
   Custom Toast
 }

@@ -116,7 +116,7 @@ Tú, en [Edge Functions > Secrets](https://supabase.com/dashboard/project/agutal
 
 | Nombre | Valor | La usan |
 |---|---|---|
-| `ALLOWED_ORIGINS` | `https://<dominio>`, sin `/` al final | `check-email`, `didit-sesion` |
+| `ALLOWED_ORIGINS` | `https://<dominio>`, sin `/` al final | `didit-sesion` |
 | `DIDIT_API_KEY` | Paso 6 | `didit-sesion`, `didit-webhook` |
 | `DIDIT_WORKFLOW_ID` | Flujo de solo documento | `didit-sesion` |
 | `DIDIT_WORKFLOW_FACIAL_ID` | Flujo con rostro | `didit-sesion` |
@@ -126,7 +126,7 @@ Tú, en [Edge Functions > Secrets](https://supabase.com/dashboard/project/agutal
 Claude (las que empiezan por `SUPABASE_` las pone Supabase; aquí `--yes` es tu aprobación en el chat):
 
 ```bash
-npx supabase@3 functions deploy check-email didit-sesion --project-ref agutaluxzruuthbbagkh --yes
+npx supabase@3 functions deploy didit-sesion --project-ref agutaluxzruuthbbagkh --yes
 npx supabase@3 functions deploy didit-webhook whatsapp-webhook --no-verify-jwt --project-ref agutaluxzruuthbbagkh --yes
 ```
 
@@ -195,7 +195,7 @@ Si quieres empezar sin estos datos, repite el paso 10 ese mismo día. No borres 
 Está listo y sin publicar. No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
 
 1. **Claude**, desde `worker/`: `npx wrangler@4 deploy --env staging`. Y `didit-sesion`, que cambió: `supabase functions deploy didit-sesion --project-ref ruutxrqocwphzufenzti`.
-2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost,https://tauri.localhost` (las dos últimas son las apps de Android y de Windows). Sirve para `check-email` y `didit-sesion`, sin volver a desplegarlas ([guía](https://supabase.com/docs/guides/functions/secrets)).
+2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost,https://tauri.localhost` (las dos últimas son las apps de Android y de Windows). Sirve para `didit-sesion`, sin volver a desplegarla ([guía](https://supabase.com/docs/guides/functions/secrets)).
 3. **Tú**, en [URL Configuration](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/auth/url-configuration) > Redirect URLs, agrega tres: esa dirección sola, con `/login` y con `/nueva-clave`. La primera hace que el enlace de registro vuelva a este sitio ([guía](https://supabase.com/docs/guides/auth/redirect-urls)).
 4. **Claude**, con Node 22.19 o más nuevo: `npm run publicar:pruebas`.
 5. **Comprobar** desde un celular con datos: dice "Sitio de prueba", entra una cuenta de demostración y se ven una foto y el mapa. **Volver atrás:** borrar el Worker `devdogs-pruebas` en Cloudflare.

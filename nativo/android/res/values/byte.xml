@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="byte_nombre">Byte</string>
-    <string name="byte_descripcion">Byte te dice cuál es el próximo paseo y te lleva a programar y a conectar.</string>
+    <string name="byte_descripcion">Byte te dice cuál es el próximo paseo. Tócalo para abrir DevDogs.</string>
     <string name="byte_sin_datos">Entra a DevDogs y te aviso de los paseos.</string>
+
+    <style name="ByteLuego">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">@color/dd_dim</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:visibility">gone</item>
+    </style>
 </resources>

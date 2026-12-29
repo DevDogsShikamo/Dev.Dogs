@@ -1,0 +1,46 @@
+# The sheet that adds a dog to a group, or changes its days (miembro.store): the walker's groups, or the business's
+# outings. The slot holds what only the business has: moving the dog to another outing.
+part MiembroSalida() {
+  when miembro.grupo != "" {
+    Stack class("dd-cal-scrim") {
+      Stack class("dd-cal-scrimbg") on(click: miembro.cerrar)
+      Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+        Stack class("dd-cat-formhead") {
+          when miembro.editar { Title "Días de paseo · {miembro.nombre}" h3 }
+          when not miembro.editar { Title "Agregar perro · {miembro.nombre}" h3 }
+          Button -> miembro.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+        }
+        Stack class("dd-gform") {
+          when not miembro.editar {
+            Stack class("dd-gform") {
+              Span "Perro" class("dd-hor-lbl")
+              Stack class("dd-gsvc") {
+                each catalogo.perros as p {
+                  when (miembro.miembros.count where grupoId == miembro.grupo and perroId == p.id) == 0 {
+                    Button "{p.nombre}" -> miembro.elegir(p.id) class("dd-gchip") class("on" when miembro.perro == p.id)
+                  }
+                }
+              }
+            }
+          }
+          Span "Días" class("dd-hor-lbl")
+          Stack class("dd-gsvc") {
+            Button "Todos los días" -> miembro.todos class("dd-gchip")
+            Button "Lunes a viernes" -> miembro.semana class("dd-gchip")
+          }
+          Stack class("dd-gsvc") {
+            Checkbox bind(miembro.d1) "Lun"
+            Checkbox bind(miembro.d2) "Mar"
+            Checkbox bind(miembro.d3) "Mié"
+            Checkbox bind(miembro.d4) "Jue"
+            Checkbox bind(miembro.d5) "Vie"
+            Checkbox bind(miembro.d6) "Sáb"
+            Checkbox bind(miembro.d7) "Dom"
+          }
+          slot
+          Button "Guardar" -> miembro.guardar class("dd-cat-add dd-hor-save") disabled when miembro.perro == ""
+        }
+      }
+    }
+  }
+}

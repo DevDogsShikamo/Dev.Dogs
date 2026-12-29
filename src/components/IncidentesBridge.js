@@ -29,7 +29,7 @@ function mount(el, inputs, on) {
     if (!globalThis.__supa) return;
     var n = Math.max(PAGE, items.length);
     pedir(0, n).then(function (res) {
-      if (!res || res.error) return; // no pisar con vacío si la red falló
+      if (!globalThis.__ddUtils.leida(on, "incidentes", res)) return;
       var rows = res.data || [];
       items = rows.slice(0, n).map(fila);
       emit(rows, n);

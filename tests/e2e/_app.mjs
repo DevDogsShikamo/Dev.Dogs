@@ -54,6 +54,13 @@ ${build.stderr}`)
   return { child: { kill: () => http.close() }, url, http }
 }
 
+// Fills the sign-in page and sends it; where it lands is for the test to wait.
+export async function iniciar(page, email, password) {
+  await page.getByPlaceholder('tu@correo.com').fill(email)
+  await page.getByPlaceholder('••••••••').fill(password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+
 export async function startApp({ bundle = false } = {}) {
   const cfg = loadConfig() // refuses production values
   const server = bundle ? startBundle() : startServer()

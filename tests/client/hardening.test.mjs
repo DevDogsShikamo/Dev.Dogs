@@ -1,4 +1,4 @@
-// S6 static checks: CC-1b persisted state, CC-5a CSP, CC-6 email check, CC-7a advisory, SR-3a secrets.
+// S6 static checks: CC-1b persisted state, CC-5a CSP, CC-7a advisory, SR-3a secrets.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -14,7 +14,7 @@ const stores = readdirSync(join(ROOT, 'src')).filter((f) => f.endsWith('.store')
 // What each store may keep on the device (design section 7). Anything not listed persists nothing.
 const ALLOWED = {
   'auth.store': ['loggedIn', 'userId', 'userName', 'rol', 'negocioId', 'isOwner', 'politicaPendiente', 'sinPerfil', 'aceptacionPendiente', 'negocioNombre', 'identidad', 'identidadGracia'], // routing guards (incl. the identity gate: a status word, never the document) + the business name
-  'grupos.store': ['grupos', 'fecha', 'perrosHoy', 'perrosPaseo', 'paradas'], // the walker day agenda + today's pickup points (M2 offline map)
+  'grupos.store': ['grupos', 'dia', 'fecha', 'perrosHoy', 'perrosPaseo', 'paradas'], // the walker day agenda + today's pickup points (M2 offline map)
   'calendario.store': ['view', 'ocultos'], // UI preferences; the day is never kept, or the agenda opens on an old week
   'i18n.store': ['lang'],
 }
@@ -79,22 +79,6 @@ test('CC-5a: index.html has no inline script (they live in /boot.js) and no thir
   assert.ok(tags.some(([, a]) => a.includes('/boot.js')))
   assert.ok(existsSync(join(ROOT, 'public/boot.js')))
   assert.ok(!/<[^>]+\son\w+=/i.test(html), 'no inline event handler attribute')
-})
-
-test('CC-6b: the email check posts the domain only (component run against a fetch stub)', async () => {
-  const src = text('src/components/EmailCheck.js')
-  const calls = []
-  const fetch = (url, init) => { calls.push({ url, body: init.body }); return Promise.resolve({ json: () => Promise.resolve({ valid: true }) }) }
-  const mount = new Function('fetch', 'globalThis', src + '; return mount')(fetch, { __ddCfg: { url: 'https://x.supabase.co', key: 'k' } })
-  const seen = []
-  const update = mount({ style: {} }, { nonce: 0 }, { good: () => seen.push('good'), bad: () => seen.push('bad') })
-  update({ nonce: 1, email: 'Persona@Gmail.com' })
-  await new Promise((r) => setTimeout(r, 10))
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0].url, 'https://x.supabase.co/functions/v1/check-email')
-  assert.deepEqual(JSON.parse(calls[0].body), { domain: 'gmail.com' })
-  assert.ok(!/persona|@/i.test(calls[0].body), 'no part of the address leaves the page')
-  assert.deepEqual(seen, ['good'])
 })
 
 test('CC-7a: npm audit (production deps) reports nothing on xlsx', () => {

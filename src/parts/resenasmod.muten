@@ -7,7 +7,8 @@ part ResenasMod(onAprobar: action, onRechazar: action) {
     Text "Solo se publican las aprobadas cuyo autor aceptó mostrar su nombre." class("dd-cli-hint")
     Text "Causas de rechazo: ofensiva o discriminatoria, contiene datos personales, no es sobre el servicio, o falsa o spam. Su autor ve la causa." class("dd-cli-hint")
     Text "Solo puedes rechazar una reseña por estas causas; una opinión negativa no es causa de rechazo." class("dd-cli-hint")
-    when empresa.nResenas == 0 {
+    Lectura(lista: "resenas")
+    when (lecturas.leidas contains "resenas") and empresa.nResenas == 0 {
       Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:star" }  Title "Sin reseñas" h2  Text "Tus clientes pueden dejar una reseña después de un servicio finalizado." }
     }
     Stack class("dd-cat-list") {

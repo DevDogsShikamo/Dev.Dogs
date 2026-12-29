@@ -72,7 +72,7 @@ function mount(el, inputs, on) {
 
       // Mis perros (perro_duenos activos → perros).
       supa.from("perro_duenos").select("perro_id,rol,perros(id,nombre,raza,tamano,conducta,tips,sociabilidad,foto_at,activo,en_celo,enfermedad_contagiosa,certificado_salud)").eq("dueno_id", s.uid).eq("estado", "activo").then(function (res) {
-        if (res && res.error) return;
+        if (!U.leida(on, "perros", res)) { U.leida(on, "paseos", res); return; }   // the walks are asked for by dog
         var rows = res.data || [];
         var perros = [], ids = [], vivos = [], planes = {};
         rows.forEach(function (r) {
@@ -88,7 +88,6 @@ function mount(el, inputs, on) {
         }
         emitPerros();
         U.perroFotos(vivos).then(function (n) { if (n) emitPerros(); });
-        if (on.loaded) on.loaded(true);
 
         // Monthly plans of my dogs (RLS: the dog's owners read them): "Plan mensual: Paseo", plus its end once cancelled.
         if (on.misPerros && ids.length) {
@@ -107,7 +106,7 @@ function mount(el, inputs, on) {
         // Mis paseos (prestaciones de esos perros).
         if (on.misPaseos && ids.length) {
           todas(function () { return supa.from("prestaciones").select("id,fecha,estado,tipo,detalle,perro_id,cobros(precio_aplicado,cobrable,cobrado),perros(nombre),servicios(nombre)").in("perro_id", ids).order("fecha").order("id"); }).then(function (pr) {
-            if (pr && pr.error) return;
+            if (!U.leida(on, "paseos", pr)) return;
             var t = today();
             // Device clock, like today(): the server re-checks with the Bogotá clock.
             var nd = new Date(), ahora = String(nd.getHours()).padStart(2, "0") + ":" + String(nd.getMinutes()).padStart(2, "0");
@@ -150,13 +149,13 @@ function mount(el, inputs, on) {
               if (on.misFotos) mostrar(tags);
             });
           });
-        } else if (on.misPaseos) { on.misPaseos([]); if (on.misFotos) on.misFotos([]); if (on.novedades) on.novedades([]); }
+        } else if (on.misPaseos) { on.lectura("paseos", "listo"); on.misPaseos([]); if (on.misFotos) on.misFotos([]); if (on.novedades) on.novedades([]); }
       });
 
       // Salidas disponibles del negocio (para reservar).
       if (on.salidas && s.negocioId) {
         todas(function () { return supa.from("grupos").select("id,zona,hora,servicio_id,servicios(nombre,tipo)").eq("negocio_id", s.negocioId).eq("activo", true).order("hora").order("id"); }).then(function (gr) {
-          if (gr && gr.error) return;
+          if (!U.leida(on, "salidas", gr)) return;
           var sal = (gr.data || []).map(function (g) {
             var svc = g.servicios || {};
             return { id: g.id, zona: g.zona || "", hora: g.hora || "08:00", servicio: svc.nombre || "", servicioId: g.servicio_id || "", tipo: svc.tipo || "paseo" };
@@ -175,7 +174,7 @@ function mount(el, inputs, on) {
       // Mi reseña del negocio (RLS: solo la mía). A rejection carries one of the four fixed causes, shown to me.
       if (on.miResena && s.negocioId) {
         supa.from("resenas").select("rating,texto,publicar_nombre,estado,motivo_rechazo").eq("autor_id", s.uid).eq("negocio_id", s.negocioId).then(function (rr) {
-          if (rr && rr.error) return;
+          if (!U.leida(on, "resena", rr)) return;
           on.miResena((rr.data || []).map(function (r) { return { rating: r.rating, texto: r.texto || "", publicar: !!r.publicar_nombre, estado: r.estado || "", motivo: MOTIVOS[r.motivo_rechazo] ? "No publicada: " + MOTIVOS[r.motivo_rechazo] : "No publicada" }; }));
         });
       }
@@ -184,7 +183,7 @@ function mount(el, inputs, on) {
       // masks a personal ID (CC/CE/PAS) to its last 4 digits; the table itself is for the owner and the office.
       if (on.identidad && s.negocioId) {
         supa.rpc("negocio_identidad_publica").then(function (ir) {
-          if (ir && ir.error) return;
+          if (!U.leida(on, "identidad", ir)) return;
           on.identidad(ir.data || []);
         });
       }
@@ -210,7 +209,7 @@ function mount(el, inputs, on) {
       // Catálogo de servicios del negocio (para pedir baño/guardería/corte/etc.).
       if (on.servicios && s.negocioId) {
         todas(function () { return supa.from("servicios").select("id,nombre,tipo,modelo_cobro,tarifas(precio)").eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id"); }).then(function (svr) {
-          if (svr && svr.error) return;
+          if (!U.leida(on, "servicios", svr)) return;
           var svs = (svr.data || []).map(function (r) {
             var mensual = r.modelo_cobro === "mensual";
             return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", precio: mensual ? 0 : ((r.tarifas && r.tarifas.precio) || 0), modelo: mensual ? "mensual" : "por_uso" };

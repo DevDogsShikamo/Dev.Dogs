@@ -1,0 +1,38 @@
+# The monthly plans of the business and the sheet that activates one (planes.store): empresa Reportes and the independent
+# walker's Planes mensuales. Each page draws the heading, with the button that opens the sheet.
+part PlanesMensuales() {
+  Stack class("dd-cat-list") {
+    Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-cli-hint")
+    Lectura(lista: "planes")
+    when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
+    each planes.planes as pl {
+      PlanItem(pl: pl, cancelId: planes.cancela, onPedir: planes.cancelarPedir, onSi: planes.cancelarSi, onNo: planes.cancelarNo)
+    }
+    when planes.form {
+      Stack class("dd-cal-scrim") {
+        Stack class("dd-cal-scrimbg") on(click: planes.cerrar)
+        Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cat-formhead") {
+            Title "Activar plan mensual" h3
+            Button -> planes.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+          }
+          Stack class("dd-gform") {
+            Span "Perro" class("dd-hor-lbl")
+            Stack class("dd-gsvc") {
+              each catalogo.perros as p { Button "{p.nombre}" -> planes.elegirPerro(p.id) class("dd-gchip") class("on" when planes.perro == p.id) }
+            }
+            Span "Servicio mensual" class("dd-hor-lbl")
+            when (lecturas.leidas contains "servicios") and (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-cli-hint") }
+            Stack class("dd-gsvc") {
+              each servicios.servicios as sv where sv.modelo == "mensual" {
+                Button "{sv.nombre} · {cop(sv.precio)}" -> planes.elegirServicio(sv.id) class("dd-gchip") class("on" when planes.servicio == sv.id)
+              }
+            }
+            Text "Se cobra ahora el mes en curso completo." class("dd-cli-hint")
+            Button "Activar plan" -> planes.activar class("dd-cat-add dd-hor-save") disabled when planes.perro == "" or planes.servicio == ""
+          }
+        }
+      }
+    }
+  }
+}

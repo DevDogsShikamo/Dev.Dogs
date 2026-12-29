@@ -37,7 +37,8 @@ function mount(el, inputs, on) {
     var n = Math.min(Math.max(PAGE, w.raw.length), 99);
     supa().rpc("notificaciones_sin_leer").then(function (r) { if (r && !r.error) w.on.sinLeer(r.data || 0); });
     supa().rpc("notificaciones_mias", { p_limit: n + 1 }).then(function (r) {
-      if (!r || r.error) return; // keep what is shown if the network failed
+      if (!globalThis.__ddUtils.leida(w.on, "avisos", r)) return;
+      w.leido = true;
       var rows = r.data || [];
       w.raw = rows.slice(0, n);
       w.on.items(w.raw.map(fila));
@@ -58,6 +59,7 @@ function mount(el, inputs, on) {
   window.addEventListener("focus", load);
   document.addEventListener("visibilitychange", load);
   window.addEventListener("notificaciones:refresh", load);
+  window.addEventListener("supa:refresh", function () { if (!w.leido) load(); });   // "Reintentar"
   window.addEventListener("notificaciones:mas", verMas);
   setInterval(load, 2 * 60 * 1000);
   setTimeout(load, 0);

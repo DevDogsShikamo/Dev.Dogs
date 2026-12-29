@@ -167,6 +167,7 @@ Page class("dd-app") {
             Span "Sin zonas definidas todavía" class("dd-zn-empty")
           }
           Stack class("dd-zn-add") { SearchField bind(texto) "Agregar zona"  Button "Agregar" -> nada class("dd-cat-add") }
+          Mantener()
         }
 
         # ---- Lists ----
@@ -376,13 +377,8 @@ Page class("dd-app") {
             Text "Invita a tu primer paseador con el botón de arriba."
           }
           Stack class("dd-next-empty") { Icon "fluent-emoji-flat:hot-beverage"  Span "Sin grupos para hoy" }
-          # What could not be read is said, never drawn as empty.
-          Stack class("dd-ph") {
-            Stack class("dd-pi") { Icon "fluent-emoji-flat:satellite-antenna" }
-            Title "No pudimos cargar el reporte" h2
-            Text "Revisa tu conexión. No mostramos las cifras hasta poder leerlas todas."
-            Button "Reintentar" -> elegir("uno") class("dd-cat-add")
-          }
+          # What could not be read is said, never drawn as empty: a list says it with Lectura(lista: "…").
+          SinLeer()
         }
 
         # ---- Byte ----
