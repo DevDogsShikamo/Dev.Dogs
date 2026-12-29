@@ -28,7 +28,7 @@ test('IS-4: Byte\'s island is told by its title, only its own window is listened
   assert.match(rust, /on_navigation\(\|url\| es_nuestra\(url\) && url\.path\(\) == "\/isla\.html"\)/)
   assert.match(read('src-tauri/isla/isla.html'), /content="default-src 'none'; (?!.*connect-src)/)
   const css = read('src-tauri/isla/isla.css')
-  for (const [rem, px] of [['width:17rem;height:2.25rem', '272.0, 36.0'], ['width:25rem;height:12.5rem', '400.0, 200.0']]) assert.ok(css.includes(rem) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
+  for (const [rem, px] of [['width:16rem;height:2.75rem', '256.0, 48.0'], ['width:25rem;height:12.5rem', '400.0, 204.0']]) assert.ok(css.includes(rem) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
 })
 
 test('IS-3: closing the window of the app hides it, and tells the page', () => {

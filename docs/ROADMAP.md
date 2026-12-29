@@ -32,7 +32,7 @@
 | TASK-040 | The session stays only if the person says so; on the web the token that lasts is in a cookie | TESTING | TASK-032 | HIGH |
 | TASK-041 | Byte outside the app: a widget on the phone, a pill that unfolds on the computer | TESTING | TASK-033, TASK-037 | HIGH |
 | TASK-042 | The look goes back to the one before the redesign; the owner leads each change | TESTING | TASK-038 | HIGH |
-| TASK-043 | Byte's island in the program for Windows and Mac, like Troko's; the web has none | TESTING | TASK-037, TASK-041 | HIGH |
+| TASK-043 | Byte's pill in the program for Windows and Mac, which works like Troko's; the web has none | TESTING | TASK-037, TASK-041 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 

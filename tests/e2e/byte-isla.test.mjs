@@ -56,7 +56,7 @@ async function abrirIsla(page) {
   const errores = []
   isla.on('pageerror', (e) => errores.push(e.message)).on('console', (m) => { if (m.type() === 'error') errores.push(m.text()) })
   await isla.clock.install({ time: new Date(`${day(0)}T00:20:00-05:00`) })
-  await isla.setViewportSize({ width: 400, height: 200 })
+  await isla.setViewportSize({ width: 400, height: 204 })
   await isla.goto(`${app.url}/isla.html`)
   return { isla, errores, info: isla.locator('.isla-info p') }
 }

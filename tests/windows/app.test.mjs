@@ -94,7 +94,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(cerrada.encima, true)
     assert.equal(cerrada.y, 0)
     assert.ok(Math.abs(centro(cerrada) - pantalla / 2) <= 1, JSON.stringify([cerrada, pantalla]))
-    assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 272 / 36) < 0.1, JSON.stringify(cerrada))
+    assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 256 / 48) < 0.1, JSON.stringify(cerrada))
     const mira = (que) => isla.evaluate((q) => document.documentElement.dispatchEvent(new PointerEvent(q)), que)
     const abierta = () => hasta(() => { const v = byte(); return v.alto > cerrada.alto * 4 && v }, 'it opens')
     const doblada = () => hasta(() => byte().alto === cerrada.alto, 'it folds')

@@ -7,8 +7,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::webview::NewWindowResponse;
 use tauri::{App, AppHandle, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
-const CERRADA: LogicalSize<f64> = LogicalSize::new(272.0, 36.0); // the same as src-tauri/isla/isla.css, in rem
-const ABIERTA: LogicalSize<f64> = LogicalSize::new(400.0, 200.0);
+const CERRADA: LogicalSize<f64> = LogicalSize::new(256.0, 48.0); // src-tauri/isla/isla.css, in rem, and its 0.25 of air above
+const ABIERTA: LogicalSize<f64> = LogicalSize::new(400.0, 204.0);
 
 fn es_nuestra(url: &Url) -> bool {
     matches!((url.scheme(), url.host_str()), ("https", Some("tauri.localhost")) | ("tauri", Some("localhost"))) // Windows, Mac
