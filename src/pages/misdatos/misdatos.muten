@@ -119,7 +119,7 @@ Page class("pv") {
       Title "Tus datos" h2
       Lectura(lista: "misdatos")
       when lecturas.leidas contains "misdatos" {
-        Stack class("dd-lectura") {
+        Stack class("dd-suelto") {
           Text "Nombre: {datos.nombre}" class("md-dato")
           Text "Correo: {datos.email}" class("md-dato")
           when datos.telefono != "" { Text "Teléfono: {datos.telefono}" class("md-dato") }

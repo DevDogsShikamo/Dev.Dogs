@@ -3,8 +3,9 @@
   "productName": "DevDogs Pruebas",
   "version": "0.1.0",
   "identifier": "com.devdogsco.pruebas",
-  "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build:pruebas" },
+  "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build:pruebas && node scripts/isla.mjs" },
   "app": {
+    "macOSPrivateApi": true,
     "windows": [
       { "label": "main", "create": false, "title": "DevDogs Pruebas", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 560, "useHttpsScheme": true }
     ],

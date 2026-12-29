@@ -1,5 +1,7 @@
 # TASK-041 — Byte outside the app: a widget on the phone, a pill that unfolds on the computer
 
+**Replaced on 2026-12-29 by [TASK-043](TASK-043.md): everything here about the computer.** The phone's widget is as written.
+
 ## 1. Metadata
 - Task ID: TASK-041 · Status: TESTING · Priority: HIGH · Branch: fix/listas-sin-conexion (after TASK-039 and 040)
 - Created: 2026-12-29 · Depends on: TASK-033 (Android widget), TASK-037 (Windows app)

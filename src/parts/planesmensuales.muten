@@ -1,7 +1,7 @@
 # The monthly plans of the business and the sheet that activates one (planes.store): empresa Reportes and the independent
 # walker's Planes mensuales. Each page draws the heading, with the button that opens the sheet, and what a plan is.
 part PlanesMensuales() {
-  Stack class("dd-lectura") {
+  Stack class("dd-suelto") {
     Lectura(lista: "planes")
     when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
     Stack class("dd-cat-list") {

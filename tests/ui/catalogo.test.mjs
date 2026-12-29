@@ -58,7 +58,7 @@ test('U2: nothing changed without being approved (npm run ui:aceptar)', async ()
 // Shared and not a piece: with the reason.
 const FUERA = {
   'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only a mark for the tests',
-  'dd-lectura': 'draws nothing: it only joins its rows',
+  'dd-suelto': 'draws nothing: it only joins its rows',
   'gback-wm': 'decoration', 'gconsent-ok': 'needs the document read to the end (tests/e2e/consent.test.mjs)',
   cnt: 'two different pieces with one name', mn: 'two different pieces with one name',
   pv: 'legal text', 'pv-h1': 'legal text', 'pv-meta': 'legal text', 'pv-pre': 'legal text', 'pv-sec': 'legal text', 'pv-wrap': 'legal text',

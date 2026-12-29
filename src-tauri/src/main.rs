@@ -1,17 +1,17 @@
-// The Windows app (docs/sdd/TASK-037.md): a window with the pages of dist/, and Byte's small one above the other
-// programs. The pages can ask nothing of Windows: there are no commands and no capabilities (tauri.conf.json).
+// The desktop program (docs/sdd/TASK-037.md and TASK-043.md): a window with the pages of dist/, Byte's island at the top of
+// the screen, and an icon by the clock. The pages can ask nothing of the computer: there are no commands and no capabilities.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::sync::atomic::{AtomicU32, Ordering};
-use tauri::webview::{NewWindowFeatures, NewWindowResponse};
-use tauri::{AppHandle, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::webview::NewWindowResponse;
+use tauri::{App, AppHandle, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
-const BLANCO: &str = "about:blank"; // what the browser's floating window opens with (src/lib/isla.js fills it)
-const PILDORA: LogicalSize<f64> = LogicalSize::new(256.0, 72.0);
-const TARJETA: LogicalSize<f64> = LogicalSize::new(368.0, 192.0);
+const CERRADA: LogicalSize<f64> = LogicalSize::new(272.0, 36.0); // the same as src-tauri/isla/isla.css, in rem
+const ABIERTA: LogicalSize<f64> = LogicalSize::new(400.0, 200.0);
 
 fn es_nuestra(url: &Url) -> bool {
-    url.scheme() == "https" && url.host_str() == Some("tauri.localhost")
+    matches!((url.scheme(), url.host_str()), ("https", Some("tauri.localhost")) | ("tauri", Some("localhost"))) // Windows, Mac
 }
 
 // Didit checks the document in this window and comes back by itself (supabase/functions/didit-sesion).
@@ -26,111 +26,130 @@ fn abrir_fuera(url: &Url) {
     }
 }
 
-fn cerrar_byte(app: &AppHandle) {
-    for (nombre, ventana) in app.webview_windows() {
-        if nombre != "main" {
-            let _ = ventana.destroy();
-        }
+fn mostrar(app: &AppHandle) {
+    if let Some(principal) = app.get_webview_window("main") {
+        let _ = principal.show().and_then(|()| principal.unminimize()).and_then(|()| principal.set_focus());
     }
 }
 
-// WebView2 lets no page resize, move or raise its window, and ours may ask Windows nothing. What Byte needs goes in the
-// title of his window (src/lib/isla.js): five words that carry no data. Any other title does nothing.
-fn obedecer(ventana: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
+// The island's page may ask the program nothing, so it says in its title what it is, or gives its only order
+// (src-tauri/isla/isla.js). Any other title does nothing.
+fn obedecer(isla: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
     match titulo {
-        "Byte" => medir(ventana, PILDORA),
-        "Byte abierta" => medir(ventana, TARJETA),
-        "Byte mover" => ventana.start_dragging(),
-        "Byte fuera" => ventana.destroy(),
-        "Byte app" => match ventana.app_handle().get_webview_window("main") {
-            Some(principal) => principal.unminimize().and_then(|()| principal.set_focus()),
-            None => Ok(()),
-        },
+        "Byte" => medir(isla, CERRADA),
+        "Byte abierta" => medir(isla, ABIERTA),
+        "Byte app" => {
+            mostrar(isla.app_handle());
+            Ok(())
+        }
         _ => Ok(()),
     }
 }
 
-// It grows and shrinks around the middle of its top, and never past the edge of the screen it is on.
-fn medir(ventana: &WebviewWindow, medida: LogicalSize<f64>) -> tauri::Result<()> {
-    let (antes, nueva) = (ventana.outer_size()?, medida.to_physical::<u32>(ventana.scale_factor()?));
-    if antes == nueva {
-        return Ok(()); // the title goes back to this after each order, also in the middle of a drag
-    }
-    let sitio = ventana.outer_position()?;
-    ventana.set_size(nueva)?;
-    if let Some(pantalla) = ventana.current_monitor()? {
-        let area = pantalla.work_area();
-        let tope = |desde: i32, cabe: u32, ocupa: u32| desde + (cabe as i32 - ocupa as i32).max(0);
-        let x = sitio.x + (antes.width as i32 - nueva.width as i32) / 2;
-        ventana.set_position(PhysicalPosition::new(
-            x.clamp(area.position.x, tope(area.position.x, area.size.width, nueva.width)),
-            sitio.y.clamp(area.position.y, tope(area.position.y, area.size.height, nueva.height)),
-        ))?;
+// Always stuck to the middle of the top of the main screen.
+fn medir(isla: &WebviewWindow, medida: LogicalSize<f64>) -> tauri::Result<()> {
+    if let Some(pantalla) = isla.primary_monitor()? {
+        let (area, nueva) = (pantalla.work_area(), medida.to_physical::<u32>(pantalla.scale_factor()));
+        isla.set_size(nueva)?;
+        isla.set_position(PhysicalPosition::new(area.position.x + (area.size.width as i32 - nueva.width as i32) / 2, area.position.y))?;
     }
     Ok(())
 }
 
-fn ventana_byte(app: &AppHandle, pedida: NewWindowFeatures) -> tauri::Result<WebviewWindow> {
-    // Two windows cannot share a name. The previous one is not closed here: doing it while WebView2 opens this one hangs the page.
-    static NUMERO: AtomicU32 = AtomicU32::new(0);
-    let nombre = format!("byte-{}", NUMERO.fetch_add(1, Ordering::Relaxed));
-    let ventana = WebviewWindowBuilder::new(app, nombre, WebviewUrl::External(BLANCO.parse().expect("a valid address")))
-        .window_features(pedida)
+fn crear_isla(app: &App) -> tauri::Result<()> {
+    let isla = WebviewWindowBuilder::new(app, "byte", WebviewUrl::App("isla.html".into()))
+        .use_https_scheme(true) // like the window of the app: they only hear each other from the same address
         .title("Byte")
-        .inner_size(PILDORA.width, PILDORA.height)
+        .inner_size(CERRADA.width, CERRADA.height)
         .decorations(false)
         .transparent(true)
         .shadow(false)
         .resizable(false)
         .always_on_top(true)
+        .visible_on_all_workspaces(true)
         .skip_taskbar(true)
-        .maximizable(false)
-        .minimizable(false)
-        .on_navigation(|url| url.as_str() == BLANCO)
-        .on_document_title_changed(|ventana, titulo| {
-            let _ = obedecer(&ventana, &titulo);
+        .focused(false)
+        .accept_first_mouse(true)
+        .visible(false)
+        .on_navigation(|url| es_nuestra(url) && url.path() == "/isla.html")
+        .on_new_window(|_, _| NewWindowResponse::Deny)
+        .on_document_title_changed(|isla, titulo| {
+            let _ = obedecer(&isla, &titulo);
         })
         .build()?;
-    if let Some(pantalla) = app.primary_monitor()? {
-        let (area, propia) = (pantalla.work_area(), ventana.outer_size()?);
-        let x = area.position.x + (area.size.width as i32 - propia.width as i32) / 2;
-        ventana.set_position(PhysicalPosition::new(x, area.position.y))?;
+    medir(&isla, CERRADA)?;
+    isla.show()
+}
+
+// The icon by the clock: with the window closed it is the way back, and the way out.
+fn crear_icono(app: &App) -> tauri::Result<()> {
+    let abrir = MenuItem::with_id(app, "abrir", "Abrir DevDogs", true, None::<&str>)?;
+    let byte = CheckMenuItem::with_id(app, "byte", "Byte arriba de la pantalla", true, true, None::<&str>)?;
+    let salir = MenuItem::with_id(app, "salir", "Salir", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&abrir, &byte, &salir])?;
+    let mut icono = TrayIconBuilder::new().tooltip("DevDogs Pruebas").menu(&menu).show_menu_on_left_click(false);
+    if let Some(dibujo) = app.default_window_icon() {
+        icono = icono.icon(dibujo.clone());
     }
-    Ok(ventana)
+    icono
+        .on_menu_event(move |app, evento| match evento.id().as_ref() {
+            "abrir" => mostrar(app),
+            "byte" => {
+                if let Some(isla) = app.get_webview_window("byte") {
+                    let _ = if byte.is_checked().unwrap_or(true) { isla.show() } else { isla.hide() };
+                }
+            }
+            "salir" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|icono, evento| {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = evento {
+                mostrar(icono.app_handle());
+            }
+        })
+        .build(app)?;
+    Ok(())
 }
 
 fn main() {
     tauri::Builder::default()
+        // Opened again: the one that runs comes forward, instead of a second island on top of the first.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| mostrar(app)))
         .setup(|app| {
-            let (al_navegar, al_abrir) = (app.handle().clone(), app.handle().clone());
             WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?
-                .on_navigation(move |url| {
+                .on_navigation(|url| {
                     if es_nuestra(url) || es_didit(url) {
-                        // Signing out loads the page again. WebView2 closes Byte's page, but leaves its frame.
-                        cerrar_byte(&al_navegar);
                         return true;
                     }
                     abrir_fuera(url);
                     false
                 })
-                .on_new_window(move |url, pedida| {
-                    if url.as_str() == BLANCO {
-                        if let Ok(window) = ventana_byte(&al_abrir, pedida) {
-                            return NewWindowResponse::Create { window };
-                        }
-                    } else {
-                        abrir_fuera(&url);
-                    }
+                .on_new_window(|url, _| {
+                    abrir_fuera(&url);
                     NewWindowResponse::Deny
                 })
                 .build()?;
+            crear_isla(app)?;
+            crear_icono(app)?;
             Ok(())
         })
         .on_window_event(|ventana, evento| {
-            if ventana.label() == "main" && matches!(evento, WindowEvent::Destroyed) {
-                ventana.app_handle().exit(0);
+            let WindowEvent::CloseRequested { api, .. } = evento else { return };
+            api.prevent_close();
+            if ventana.label() == "main" {
+                let _ = ventana.hide();
+                // A session that is not kept ends here, as when the program closed (src/lib/authActions.ts).
+                if let Some(pagina) = ventana.app_handle().get_webview_window("main") {
+                    let _ = pagina.eval("globalThis.__ddCerrada?.()");
+                }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("the app could not start");
+        .build(tauri::generate_context!())
+        .expect("the app could not start")
+        .run(|_app, _evento| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _evento {
+                mostrar(_app);
+            }
+        });
 }

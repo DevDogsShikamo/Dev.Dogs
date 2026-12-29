@@ -1,13 +1,13 @@
 // The Windows app (docs/sdd/TASK-037.md), read in the code. tests/windows/ opens the built program.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const cfg = JSON.parse(read('src-tauri/tauri.conf.json'))
 
 test('WN-1: the installer always carries the test page, under the id of a test app', () => {
-  assert.equal(cfg.build.beforeBuildCommand, 'npm run build:pruebas', 'the mark of the test site is written before Tauri reads dist/')
+  assert.equal(cfg.build.beforeBuildCommand, 'npm run build:pruebas && node scripts/isla.mjs', 'the mark of the test site is written before Tauri reads dist/')
   assert.equal(cfg.build.frontendDist, '../dist')
   assert.match(cfg.identifier, /\.pruebas$/, 'the real app will have its own id, so both can be installed')
   assert.equal(cfg.app.windows[0].useHttpsScheme, true, 'the address the photo Worker and the functions of staging let in')
@@ -17,15 +17,29 @@ test('WN-2: a page can ask nothing of Windows: no commands, no permissions, no g
   assert.deepEqual(cfg.app.security.capabilities, [])
   assert.equal(cfg.app.withGlobalTauri, undefined)
   const rust = read('src-tauri/src/main.rs')
-  assert.doesNotMatch(rust, /invoke_handler|tauri::command|\.plugin\(/)
+  assert.doesNotMatch(rust, /invoke_handler|tauri::command/)
+  assert.deepEqual(rust.match(/\.plugin\([\w:]+/g), ['.plugin(tauri_plugin_single_instance::init'], 'it gives the page nothing to call')
 })
 
-test('BP-5: Byte\'s window understands five titles, and only its own window is listened to', () => {
+test('IS-4: Byte\'s island is told by its title, only its own window is listened to, and it can neither leave its page nor call anybody', () => {
   const rust = read('src-tauri/src/main.rs').replaceAll('\r', '')
-  assert.deepEqual([...rust.match(/match titulo \{([\s\S]*?)\n    \}\n/)[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1]), ['"Byte"', '"Byte abierta"', '"Byte mover"', '"Byte fuera"', '"Byte app"', '_'])
+  assert.deepEqual([...rust.match(/match titulo \{([\s\S]*?)\n    \}\n/)[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1]), ['"Byte"', '"Byte abierta"', '"Byte app"', '_'])
   assert.equal(rust.match(/on_document_title_changed/g).length, 1)
-  const isla = read('src/lib/isla.js')
-  for (const [rem, px] of [['16, 4.5', '256.0, 72.0'], ['23, 12', '368.0, 192.0']]) assert.ok(isla.includes(`[${rem}]`) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
+  assert.match(rust, /on_navigation\(\|url\| es_nuestra\(url\) && url\.path\(\) == "\/isla\.html"\)/)
+  assert.match(read('src-tauri/isla/isla.html'), /content="default-src 'none'; (?!.*connect-src)/)
+  const css = read('src-tauri/isla/isla.css')
+  for (const [rem, px] of [['width:17rem;height:2.25rem', '272.0, 36.0'], ['width:25rem;height:12.5rem', '400.0, 200.0']]) assert.ok(css.includes(rem) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
+})
+
+test('IS-3: closing the window of the app hides it, and tells the page', () => {
+  assert.match(read('src-tauri/src/main.rs'), /prevent_close\(\);[\s\S]*\.hide\(\);[\s\S]*__ddCerrada/)
+  assert.match(read('src/lib/authActions.ts'), /g\.__ddCerrada = \(\) => \{ if \(temporal\(\) && currentUid\(\)\) signOut\(\); \};/)
+})
+
+test('IS-5: only the program carries the island, and no page opens a window by itself', () => {
+  for (const f of ['public/isla.html', 'public/isla.js', 'public/isla.css']) assert.equal(existsSync(new URL(`../../${f}`, import.meta.url)), false, f)
+  for (const s of ['build', 'build:pruebas', 'android:pruebas', 'publicar:pruebas']) assert.doesNotMatch(JSON.parse(read('package.json')).scripts[s], /isla/)
+  for (const f of ['src/lib/isla.js', 'src/lib/authActions.ts', 'src-tauri/isla/isla.js']) assert.doesNotMatch(read(f), /documentPictureInPicture|window\.open/, f)
 })
 
 test('WN-3: what opens outside the window is https and nothing else', () => {
@@ -34,8 +48,8 @@ test('WN-3: what opens outside the window is https and nothing else', () => {
   assert.match(rust, /if url\.scheme\(\) == "https" \{\s*let _ = tauri_plugin_opener::open_url/)
 })
 
-test('WN-5: the build on GitHub has no secret, only reads, and every action is pinned to a commit', () => {
-  const yml = read('.github/workflows/windows.yml')
+for (const f of ['windows', 'mac']) test(`WN-5: the build on GitHub (${f}) has no secret, only reads, and every action is pinned to a commit`, () => {
+  const yml = read(`.github/workflows/${f}.yml`)
   assert.match(yml, /^permissions:\r?\n {2}contents: read\r?$/m)
   assert.equal(yml.match(/permissions:/g).length, 1)
   assert.doesNotMatch(yml, /secrets\.|pull_request|github\.event|GITHUB_TOKEN/)

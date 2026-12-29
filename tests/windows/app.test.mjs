@@ -1,4 +1,4 @@
-// The built Windows program (docs/sdd/TASK-037.md), opened for real: `npm run windows:pruebas`, or another copy in
+// The built Windows program (docs/sdd/TASK-037.md and TASK-043.md), opened for real: `npm run escritorio:pruebas`, or another copy in
 // DEVDOGS_EXE (GitHub installs it first). Playwright drives its WebView2 through the debugging port that Microsoft documents for tests, with a
 // throwaway data folder. The part with a session needs .env.test: GitHub has none and skips it.
 import { after, test } from 'node:test'
@@ -17,7 +17,8 @@ const suya = process.env.WEBVIEW2_USER_DATA_FOLDER // given by whoever runs it: 
 const datos = suya || mkdtempSync(join(tmpdir(), 'devdogs-'))
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 const PUERTO = join(datos, 'EBWebView/DevToolsActivePort') // WebView2 picks a free port and writes it here
-let proceso
+const MUESTRA = { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0' }
+let proceso, isla
 
 async function hasta(f, que, ms = 30_000) {
   for (const fin = Date.now() + ms; Date.now() < fin; await espera(250)) { const r = await f(); if (r) return r }
@@ -25,12 +26,14 @@ async function hasta(f, que, ms = 30_000) {
 }
 async function abrir() {
   rmSync(PUERTO, { force: true })
-  proceso = spawn(EXE, { env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0' } })
+  proceso = spawn(EXE, { env: MUESTRA })
   let fallo = 'no port yet'
   const conectar = async () => chromium.connectOverCDP(`http://127.0.0.1:${readFileSync(PUERTO, 'utf8').split('\n')[0].trim()}`).catch((e) => { fallo = e.message; return null })
   const navegador = await hasta(() => existsSync(PUERTO) && conectar(), 'the program did not open its page')
     .catch((e) => { throw new Error(`${e.message}: ${fallo}; exit ${proceso.exitCode}, windows ${JSON.stringify(ventanas())}`) })
-  return hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/')), 'our page')
+  const pagina = (es) => hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/') && p.url().endsWith('/isla.html') === es), 'our page')
+  isla = await pagina(true)
+  return pagina(false)
 }
 async function cerrar() {
   if (proceso.exitCode === null) { proceso.kill(); await hasta(() => proceso.exitCode !== null || proceso.signalCode, 'closing') }
@@ -38,15 +41,14 @@ async function cerrar() {
 }
 after(async () => { if (proceso) await cerrar(); if (!suya) rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
 
-// The windows of our process, as Windows sees them: [{ titulo, encima, ancho, alto, x, y, minimizada }].
-const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo)
-const byte = () => ventanas().find((v) => v.titulo === 'Byte')
-// A click of the person: the browser asks for one before it opens a floating window.
-const fijar = async (page) => {
-  await page.evaluate(() => { document.addEventListener('click', () => { documentPictureInPicture.requestWindow({ width: 300, height: 90 }).then((w) => { w.document.body.textContent = 'Nala' }) }, { once: true, capture: true }) })
-  await page.mouse.click(5, 300)
-  await page.waitForFunction(() => documentPictureInPicture.window?.document.body.textContent === 'Nala')
-}
+// The windows of our process, as Windows sees them, in units of a screen at 100 %: [{ titulo, encima, ancho, alto, x, y, minimizada }].
+// "…-siw" is how the single-instance plugin hears the second start: empty, nobody sees it.
+const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo && !v.titulo.endsWith('-siw'))
+const byte = () => ventanas().find((v) => /^Byte( abierta)?$/.test(v.titulo))
+const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
+const centro = (v) => v.x + v.ancho / 2
+const dice = () => isla.locator('#isla').textContent()
+const flecha = async () => { if (!await isla.locator('#isla.isla-abierta').count()) await isla.locator('.isla-pildora').click(); await isla.locator('.isla-abrir').click() }
 
 test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false : `there is no ${EXE}` }, async (t) => {
   let page = await abrir()
@@ -61,7 +63,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(await page.evaluate(() => globalThis.__ddWeb), 'https://devdogs-pruebas.devdogsco.workers.dev')
     assert.equal(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)), 0)
     assert.deepEqual(otros.filter((h) => h !== 'ruutxrqocwphzufenzti.supabase.co'), [])
-    assert.deepEqual(ventanas().map((v) => v.titulo), ['DevDogs Pruebas'])
+    assert.deepEqual(ventanas().map((v) => v.titulo).sort(), ['Byte', 'DevDogs Pruebas'])
   })
 
   await t.test('WN-2: foreign code in the page cannot call Windows', async () => {
@@ -72,7 +74,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     ].map(([c, a]) => Promise.race([window.__TAURI_INTERNALS__.invoke(c, a).then(() => c + ' worked', () => ''), new Promise((r) => setTimeout(r, 4000, ''))]))))
     assert.deepEqual(intentos.filter(Boolean), [])
     assert.equal(await page.evaluate(() => typeof window.__TAURI__), 'undefined')
-    assert.equal(ventanas().length, 1)
+    assert.equal(ventanas().length, 2)
   })
 
   await t.test('WN-3: neither a link nor a script takes the window elsewhere, nor opens a file', async () => {
@@ -81,75 +83,94 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
       await espera(400)
       assert.equal(new URL(page.url()).origin, 'https://tauri.localhost', a)
     }
-    assert.equal(ventanas().length, 1)
+    await isla.evaluate(() => { location.href = '/login' })
+    await espera(400)
+    assert.equal(isla.url(), 'https://tauri.localhost/isla.html')
+    assert.equal(ventanas().length, 2)
   })
 
-  await t.test('WN-4: Byte stays above the other programs in a small window, and goes when the page is loaded again', async () => {
-    await fijar(page)
-    const v = await hasta(byte, 'the window of Byte')
-    assert.equal(v.encima, true)
-    assert.ok(v.alto < v.ancho && v.ancho < 900, JSON.stringify(v))
-    const titulo = (t) => page.evaluate((t) => { documentPictureInPicture.window.document.title = t }, t)
-    await page.evaluate(() => { document.title = 'Byte fuera' }) // BP-5: the main window is not listened to, nor any other word
-    for (const t of ['Byte cerrar', 'DevDogs Pruebas', 'byte fuera', 'Byte fuera ya']) { await titulo(t); await espera(300) }
-    assert.deepEqual(ventanas().map((v) => v.titulo).sort(), ['Byte', 'DevDogs Pruebas'])
-    await titulo('Byte fuera') // as signOut does, and then the page is loaded again
-    await hasta(() => !byte(), 'Byte leaves with his frame')
-    await page.reload()
-    await fijar(page)
-    await hasta(byte, 'Byte comes back')
-    await page.reload()
-    await hasta(() => !byte(), 'and leaves')
+  await t.test('A1: the island is there by itself, stuck to the middle of the top edge; it opens with the pointer or a click, and folds', async () => {
+    const cerrada = byte(), pantalla = await page.evaluate(() => screen.width)
+    assert.equal(cerrada.encima, true)
+    assert.equal(cerrada.y, 0)
+    assert.ok(Math.abs(centro(cerrada) - pantalla / 2) <= 1, JSON.stringify([cerrada, pantalla]))
+    assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 272 / 36) < 0.1, JSON.stringify(cerrada))
+    const mira = (que) => isla.evaluate((q) => document.documentElement.dispatchEvent(new PointerEvent(q)), que)
+    const abierta = () => hasta(() => { const v = byte(); return v.alto > cerrada.alto * 4 && v }, 'it opens')
+    const doblada = () => hasta(() => byte().alto === cerrada.alto, 'it folds')
+    await mira('pointerenter')
+    const v = await abierta()
+    assert.ok(v.y === 0 && Math.abs(centro(v) - centro(cerrada)) <= 1, JSON.stringify(v))
+    if (process.env.DEVDOGS_FOTO) await espera(8_000) // time to look at it
+    await mira('pointerleave')
+    await doblada()
+    await isla.locator('.isla-pildora').click()
+    await abierta()
+    await mira('pointerleave')
+    await espera(900)
+    assert.ok(byte().alto > cerrada.alto * 4, 'a click keeps it open')
+    await isla.locator('.isla-pildora').click()
+    await mira('pointerleave')
+    await doblada()
+    // IS-4: any other word, or one of the main window, does nothing.
+    await page.evaluate(() => { document.title = 'Byte abierta' })
+    for (const t of ['Byte fuera', 'byte abierta', 'Byte app ya']) { await isla.evaluate((t) => { document.title = t }, t); await espera(300) }
+    assert.equal(ventanas().filter((v) => v.alto === cerrada.alto).length, 1)
+    await isla.evaluate(() => { document.title = 'Byte' })
   })
 
-  await t.test('WN-4: with a session: it is still there after a restart, and signing out closes Byte', { skip: existsSync(join(RAIZ, '.env.test')) ? false : 'without .env.test' }, async () => {
+  await t.test('A2, A3: closing the window leaves the island; the arrow, or opening the program again, brings the app back', async () => {
+    ventanas(['-Cierra', 'DevDogs Pruebas'])
+    await hasta(() => !app(), 'the window hides')
+    await espera(1000)
+    assert.equal(proceso.exitCode, null)
+    await flecha()
+    await hasta(app, 'the arrow brings it back')
+    ventanas(['-Minimiza', 'DevDogs Pruebas'])
+    await hasta(() => app().minimizada, 'the app is minimised')
+    await flecha()
+    await hasta(() => !app().minimizada, 'and from there too')
+    ventanas(['-Cierra', 'DevDogs Pruebas'])
+    await hasta(() => !app(), 'the window hides')
+    const otra = spawn(EXE, { env: MUESTRA })
+    await hasta(() => otra.exitCode !== null, 'the second one ends by itself')
+    await hasta(app, 'and shows the first')
+    assert.equal(ventanas().length, 2)
+  })
+
+  await t.test('with a session: kept after a restart, told by the island, and gone from it on sign-out', { skip: existsSync(join(RAIZ, '.env.test')) ? false : 'without .env.test' }, async () => {
     const { credentials, seed } = await import('../security/_actors.mjs')
     await seed()
     const { email, password } = credentials('WALKER_CO')
-    await page.getByPlaceholder('tu@correo.com').fill(email)
-    await page.getByPlaceholder('••••••••').fill(password)
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-    await page.waitForURL('https://tauri.localhost/app', { timeout: 60_000 })
+    const entra = async (guardada) => {
+      await page.getByPlaceholder('tu@correo.com').fill(email)
+      await page.getByPlaceholder('••••••••').fill(password)
+      await page.getByRole('checkbox', { name: 'Mantener la sesión iniciada' }).setChecked(guardada)
+      await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+      await page.waitForURL('https://tauri.localhost/app', { timeout: 60_000 })
+      await hasta(async () => !/Entra a DevDogs/.test(await dice()), 'the island hears from the app')
+    }
+    assert.match(await dice(), /Entra a DevDogs/)
+    await entra(true)
     await espera(2000)
     await cerrar()
     page = await abrir()
     await page.waitForURL('https://tauri.localhost/app', { timeout: 60_000 })
-    for (let i = 0; i < 2; i++) await page.getByRole('button', { name: 'Mantener a la vista' }).click()
-    await hasta(byte, 'the window of Byte')
-    assert.equal(ventanas().filter((v) => v.titulo === 'Byte').length, 1)
-    assert.match(await page.evaluate(() => documentPictureInPicture.window.document.querySelector('.dd-isla').textContent), /\S/)
-    const pulsa = (s) => page.evaluate((s) => documentPictureInPicture.window.document.querySelector(s).click(), s)
-    const pildora = byte()
-    await pulsa('.dd-isla-pildora')
-    const tarjeta = await hasta(() => { const v = byte(); return v.alto > pildora.alto * 2 && v }, 'the pill unfolds')
-    assert.ok(Math.abs(pildora.x + pildora.ancho / 2 - tarjeta.x - tarjeta.ancho / 2) <= 1 && tarjeta.y === pildora.y, JSON.stringify([pildora, tarjeta]))
-    ventanas(['-Minimiza', 'DevDogs Pruebas'])
-    const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
-    await hasta(() => app().minimizada, 'the app is minimised')
-    await pulsa('.dd-isla-abrir')
-    await hasta(() => !app().minimizada, 'Byte brings the app back')
-    if (process.env.DEVDOGS_FOTO) await espera(20_000) // time to look at it
-    await espera(500) // the title goes back to "Byte abierta"
-    await pulsa('.dd-isla-pildora')
-    await hasta(() => byte().alto === pildora.alto, 'and folds')
-    await pulsa('.dd-isla-quitar')
-    await hasta(() => !byte(), 'the x takes it away')
-    await page.getByRole('button', { name: 'Mantener a la vista' }).click()
-    await hasta(byte, 'and it can come back')
-    await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()
-    await page.getByRole('button', { name: /Cerrar sesión/ }).filter({ visible: true }).first().click()
-    await hasta(() => !byte(), 'Byte leaves with the session')
-    await page.waitForURL('https://tauri.localhost/login', { timeout: 30_000 })
-  })
-
-  await t.test('WN-4: closing the app closes Byte, and nothing goes on running', async () => {
-    await cerrar() // the sign-out may still be loading the page again
-    page = await abrir()
-    await page.getByPlaceholder('tu@correo.com').waitFor()
-    await fijar(page)
-    await hasta(byte, 'the window of Byte')
+    await hasta(async () => !/Entra a DevDogs/.test(await dice()), 'the island hears from the app')
     ventanas(['-Cierra', 'DevDogs Pruebas'])
-    await hasta(() => proceso.exitCode !== null, 'the program ends')
-    assert.equal(proceso.exitCode, 0)
+    await hasta(() => !app(), 'the window hides')
+    await espera(35_000) // hidden, the app goes on answering
+    assert.doesNotMatch(await dice(), /Entra a DevDogs/)
+    assert.ok(page.url().endsWith('/app'), 'a kept session goes on')
+    await flecha()
+    await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().click()
+    await page.evaluate(() => { window.deAntes = true })
+    await page.getByRole('button', { name: /Cerrar sesión/ }).filter({ visible: true }).first().click()
+    await hasta(async () => /Entra a DevDogs/.test(await dice()), 'the island forgets', 5_000)
+    await hasta(() => page.evaluate(() => !window.deAntes && location.pathname === '/login').catch(() => false), 'the page starts again')
+    await entra(false) // IS-3
+    ventanas(['-Cierra', 'DevDogs Pruebas'])
+    await page.waitForURL('https://tauri.localhost/login', { timeout: 30_000 })
+    assert.match(await dice(), /Entra a DevDogs/)
   })
 })

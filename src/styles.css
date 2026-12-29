@@ -975,7 +975,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-saldo-l{font-size:0.8rem;color:#92620e;font-weight:700}
 .dd-app .dd-saldo-v{font-size:1.3rem;font-weight:800;color:#7a4e0a}
 .dd-app .dd-saldo .chev{width:1.1rem;height:1.1rem;color:#b98a2e;flex:0 0 auto}
-/* Byte's island (lib/isla.js): his face and one line, on the home and in the floating window. The notice turns it dark. */
+/* Byte's island (lib/isla.js): his face and one line, on the home. The notice turns it dark. */
 .dd-app .dd-isla-fila{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem;margin:0 0 var(--dd-gap)}
 .dd-app .dd-isla{display:flex;flex-direction:row;align-items:center;gap:0.2rem;min-width:0;max-width:100%;padding:0.6rem 1.4rem 0.6rem 0.2rem;border-radius:62rem;background:var(--panel);border:0.0625rem solid var(--line)}
 .dd-app .dd-isla byte-buddy{flex:none;width:clamp(6.5rem,30vw,8.5rem);aspect-ratio:27/7}
@@ -984,27 +984,6 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-isla-aviso{background:var(--nav);border-color:var(--nav);color:#fff}
 .dd-app .dd-isla-fijar{display:flex;flex-direction:row;align-items:center;gap:0.45rem;padding:0.6rem 0.8rem;font-size:0.85rem}
 .dd-app .dd-isla-fijar svg{width:1rem;height:1rem}
-/* The floating window: a pill, and the card it unfolds into. The notice turns either dark. */
-.dd-isla-ventana{margin:0;height:100vh}
-.dd-isla-ventana .dd-isla{flex:1;display:grid;place-content:center;gap:0.5rem 0.9rem;padding:0.3rem;background:var(--panel);box-sizing:border-box;overflow:auto}
-.dd-isla-ventana .dd-isla-pildora{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.5rem;min-height:3rem;border-radius:62rem;color:inherit;font:inherit;font-weight:800;white-space:nowrap;cursor:pointer}
-.dd-isla-ventana .dd-isla byte-buddy{width:7.5rem;aspect-ratio:27/7;pointer-events:none}
-.dd-isla-ventana .dd-isla:not(.dd-isla-abierta)>:is(.dd-isla-abrir,.dd-isla-info,.dd-isla-quitar),.dd-isla-ventana .dd-isla-abierta .dd-isla-pildora span{display:none}
-.dd-isla-ventana .dd-isla-abierta{grid-template:auto auto/auto minmax(0,1fr);align-content:safe center;padding:0.75rem 1rem}
-.dd-isla-ventana .dd-isla-info{grid-area:1/2/3/3;align-self:center;font-size:0.9rem;line-height:1.35}
-.dd-isla-ventana .dd-isla .dd-isla-texto{padding:0;border:0;background:none;color:inherit;font-size:1rem}
-.dd-isla-ventana .dd-isla-info ul{margin:0.4rem 0 0;padding:0;list-style:none;color:var(--dim)}
-.dd-isla-ventana .dd-isla-info li{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.dd-app.dd-isla-ventana .dd-isla-abrir{justify-self:center;min-height:2.5rem;padding:0.4rem 1.4rem}
-.dd-app.dd-isla-ventana .dd-isla-abrir svg{width:1.6rem;height:1.6rem}
-.dd-isla-ventana .dd-isla-aviso{background:var(--nav);color:#fff}
-.dd-isla-ventana .dd-isla-aviso ul{color:var(--color-line)}
-/* In the Windows app the window has neither frame nor ground: it is the pill itself. */
-.dd-app.dd-isla-suelta{background:none;user-select:none}
-.dd-isla-suelta .dd-isla{border:0.125rem solid var(--line);border-radius:2.25rem}
-.dd-isla-suelta .dd-isla-aviso{border-color:var(--nav)}
-.dd-isla-suelta .dd-isla-quitar{position:absolute;top:0.4rem;right:0.7rem;width:1.75rem;height:1.75rem;color:inherit;font-size:1.25rem;line-height:1;cursor:pointer}
-.dd-isla-suelta .dd-isla-info{padding-right:1rem}
 
 .dd-h1{font-size:clamp(1.9rem,7vw,2.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin:0 0 var(--dd-gap-sm);display:flex;flex-direction:column}
 
@@ -1998,7 +1977,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .gmant-h{ margin:0; font-size:0.75rem; line-height:1.35; color:var(--color-muted); }
 .gmant label:has(>input){display:flex;flex-direction:row;align-items:center;gap:0.5rem;min-height:2.75rem;cursor:pointer}
 .gmant input{flex:none;width:1.4rem;height:1.4rem;margin:0;accent-color:var(--color-accion)}
-.dd-lectura,.dd-app .dd-rep-body{display:contents}
-.dd-app .dd-lectura + .dd-lectura > .dd-emp-lbl{margin-top:1rem}
+.dd-lectura,.dd-suelto,.dd-app .dd-rep-body{display:contents}
+.dd-app .dd-suelto + .dd-suelto > .dd-emp-lbl{margin-top:1rem}
 .dd-ph-corto{min-height:0;padding:1.25rem 0}
 .dd-ph-corto h2{font-size:1.15rem}

@@ -74,7 +74,7 @@
         { tipo: 'byte', mode: 'isla', ancho: 270 },
         { tipo: 'filas', items: [
           { t: 'Te avisa 15 minutos antes', d: 'La isla se pone oscura y cuenta los minutos que faltan.' },
-          { t: 'Se queda a la vista', d: 'En un computador con Chrome o Edge, toca «Mantener a la vista»: Byte aparece en una ventana pequeña, encima de tus otros programas. Se cierra sola al cerrar sesión.' } ] },
+          { t: 'Se queda a la vista', d: 'En el programa para computador, Byte está siempre arriba de la pantalla: pásale el mouse y se abre. En la app del celular, toca «Mantener a la vista» para poner su widget en la pantalla de inicio.' } ] },
         { tipo: 'nota', t: 'Con DevDogs abierto', d: 'En la web, si cierras la pestaña o el navegador, Byte no puede avisarte.' } ] },
 
       { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', marca: '4', titulo: 'Reserva un paseo.', bloques: [

@@ -32,11 +32,12 @@
 | TASK-040 | The session stays only if the person says so; on the web the token that lasts is in a cookie | TESTING | TASK-032 | HIGH |
 | TASK-041 | Byte outside the app: a widget on the phone, a pill that unfolds on the computer | TESTING | TASK-033, TASK-037 | HIGH |
 | TASK-042 | The look goes back to the one before the redesign; the owner leads each change | TESTING | TASK-038 | HIGH |
+| TASK-043 | Byte's island in the program for Windows and Mac, like Troko's; the web has none | TESTING | TASK-037, TASK-041 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-042, in progress. Only TASK-001, 002, 005, 030, 031,
-032 to 042 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-043, in progress. Only TASK-001, 002, 005, 030, 031,
+032 to 043 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
 - **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.
@@ -58,7 +59,7 @@ acceptance to be COMPLETED.
 
 1. The apps ([TASK-032](sdd/TASK-032.md)): the owner's main focus since 2026-12-26. Android first, with Byte's widget on the home
    screen ([TASK-033](sdd/TASK-033.md)), then Windows ([TASK-037](sdd/TASK-037.md)). The session: [TASK-040](sdd/TASK-040.md);
-   Byte's pill: [TASK-041](sdd/TASK-041.md). Their look: the one before the redesign, and the owner leads each change
+   Byte's widget: [TASK-041](sdd/TASK-041.md), and his island on the computer: [TASK-043](sdd/TASK-043.md). Their look: the one before the redesign, and the owner leads each change
    ([TASK-042](sdd/TASK-042.md)).
 2. The human's part of the opening: company data and lawyer, domain, accounts.
 3. Then the opening day, in the order of [produccion.md](produccion.md).
