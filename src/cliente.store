@@ -35,7 +35,6 @@ state {
   # Estado de cuenta del perro seleccionado (el registro/cuenta que se ve, y se baja CSV/Excel).
   facturaPerro  = "" : text
   facturaNombre = "" : text
-  loaded        = false : bool
 }
 
 # Byte's island. From the store and not from the page: its floating window stays open on other routes.
@@ -76,6 +75,5 @@ action setMiResena(rows: list<MiResena>) mutates miResena { miResena.set(rows) }
 action setIdentidad(rows: list<NegocioLegal>) mutates identidad { identidad.set(rows) }
 action facturaAbrir(pid: text, nombre: text) mutates facturaPerro, facturaNombre { facturaPerro.set(pid)  facturaNombre.set(nombre) }
 action facturaCerrar mutates facturaPerro { facturaPerro.set("") }
-action setLoaded mutates loaded { loaded.set(true) }
 # Limpia los datos del cliente al hacer logout (dispositivo compartido).
-action limpiar mutates misPerros, misPaseos, misFotos, novedades, salidas, servicios, miResena, identidad, propuestas, loaded { propuestas.reset()  misPerros.reset()  misPaseos.reset()  misFotos.reset()  novedades.reset()  salidas.reset()  servicios.reset()  miResena.reset()  identidad.reset()  loaded.set(false) }
+action limpiar mutates misPerros, misPaseos, misFotos, novedades, salidas, servicios, miResena, identidad, propuestas { propuestas.reset()  misPerros.reset()  misPaseos.reset()  misFotos.reset()  novedades.reset()  salidas.reset()  servicios.reset()  miResena.reset()  identidad.reset() }

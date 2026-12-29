@@ -35,6 +35,9 @@ export function servicioLabel(servicio: string, detalle: unknown): string {
   return mes ? "Mensualidad " + servicio + " · " + mesLabel(mes) : servicio;
 }
 
+// A failed read downloads nothing: the file would say TOTAL 0.
+function sinLeer(): void { toast("No se pudo descargar. Revisa tu conexión e inténtalo de nuevo"); }
+
 // Trae todas las prestaciones del perro (RLS: el dueño ve las de su perro), past the 1000-row cap.
 function traerFilas(perroId: string): Promise<Fila[]> {
   return pageAll(() => supa
@@ -43,7 +46,8 @@ function traerFilas(perroId: string): Promise<Fila[]> {
     .eq("perro_id", perroId)
     .order("fecha")
     .order("id"))
-    .then((res: { data?: unknown[] | null }) => {
+    .then((res: { data?: unknown[] | null; error?: unknown }) => {
+      if (res.error) throw res.error;
       const rows = (res.data || []) as Record<string, unknown>[];
       return rows.map((r): Fila => {
         const cb = (r.cobros as { precio_aplicado?: number; cobrable?: boolean; cobrado?: boolean } | null) || {};
@@ -92,7 +96,7 @@ export function descargarEstadoCuentaCSV(perroId: string, perroNombre: string): 
     // BOM para que Excel lea bien los acentos.
     bajar("estado-de-cuenta-" + slug(perroNombre) + ".csv", "text/csv;charset=utf-8", "﻿" + lineas.join("\r\n"));
     toast("Estado de cuenta CSV descargado");
-  });
+  }).catch(sinLeer);
 }
 
 export function descargarEstadoCuentaExcel(perroId: string, perroNombre: string): void {
@@ -122,7 +126,7 @@ export function descargarEstadoCuentaExcel(perroId: string, perroNombre: string)
         toast("Estado de cuenta Excel descargado");
       })
       .catch(() => toast("No se pudo generar el Excel"));
-  });
+  }).catch(sinLeer);
 }
 
 // ---- "Exportar mes" (Reportes: owner or finance office) -------------------------------------------------
@@ -142,7 +146,8 @@ function traerMes(mes: string): Promise<FilaMes[]> {
       .select("precio_aplicado,cobrado,prestaciones!inner(fecha,estado,tipo,detalle,perro_id,perros(nombre),servicios(nombre))")
       .eq("negocio_id", s.negocioId).eq("cobrable", true).eq("prestaciones.estado", "finalizado")
       .gte("prestaciones.fecha", desde).lte("prestaciones.fecha", hasta).order("prestacion_id")),
-  ])).then(([dr, cr]: { data?: unknown[] | null }[]) => {
+  ])).then(([dr, cr]: { data?: unknown[] | null; error?: unknown }[]) => {
+    if (dr.error || cr.error) throw dr.error || cr.error;
     const duenos: Record<string, string> = {};
     ((dr.data || []) as { perro_id: string; nombre: string }[]).forEach((d) => { duenos[d.perro_id] = d.nombre || ""; });
     return ((cr.data || []) as Record<string, unknown>[]).map((c): FilaMes => {
@@ -182,7 +187,7 @@ export function exportarMesCSV(m: string): void {
     lineas.push(csvEscape(LEYENDA));
     bajar("cobros-" + mes + ".csv", "text/csv;charset=utf-8", "﻿" + lineas.join("\r\n"));
     toast("Cobros del mes descargados (CSV)");
-  });
+  }).catch(sinLeer);
 }
 
 export function exportarMesExcel(m: string): void {
@@ -206,7 +211,7 @@ export function exportarMesExcel(m: string): void {
         toast("Cobros del mes descargados (Excel)");
       })
       .catch(() => toast("No se pudo generar el Excel"));
-  });
+  }).catch(sinLeer);
 }
 
 // "Descargar mis datos": the JSON mis_datos_exportar() returns (only the caller's own personal data).

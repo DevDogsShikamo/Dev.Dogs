@@ -92,7 +92,6 @@ state {
   coQuitar     = "" : text
   renForm      = false : bool
   renNombre    = "" : text
-  loaded       = false : bool
 }
 action setRuta(rows: list<RutaParada>) mutates ruta { ruta.set(rows) }
 action rutaLimpiar mutates ruta { ruta.reset() }
@@ -152,13 +151,12 @@ action setAgenda(rows: list<AgendaItem>) mutates agenda { agenda.set(rows) }
 action cobroDel(pid: text) mutates pendientes { pendientes.remove where id == pid }
 # Optimista: reasignar paseador a una salida se refleja al instante.
 action asignarSet(sid: text, cid: text, cnom: text) mutates salidas { salidas.patch where id == sid with { cuidadorId: cid, cuidadorNombre: cnom } }
-action setLoaded mutates loaded { loaded.set(true) }
 action setStats(hoy: number, prog: number, curso: number, fin: number) mutates paseosHoy, programados, enCurso, finalizados {
   paseosHoy.set(hoy)  programados.set(prog)  enCurso.set(curso)  finalizados.set(fin)
 }
 # Limpia los datos del negocio al hacer logout (dispositivo compartido).
-action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, miembros, sinAsignar, loaded {
+action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, miembros, sinAsignar {
   ruta.reset()  coQuitar.set("")  renForm.set(false)
   miembros.reset()  sinAsignar.reset()  resenas.reset()  paseadores.reset()  clientes.reset()  gestion.reset()  invitaciones.reset()  codigoNuevo.set("")  codigoEmail.set("")  duenos.reset()  salidas.reset()  pendientes.reset()  agendaDias.reset()  agenda.reset()  ingresosDia.reset()  topServicios.reset()  porPaseador.reset()
-  paseosHoy.set(0)  programados.set(0)  enCurso.set(0)  finalizados.set(0)  perrosTot.set(0)  loaded.set(false)
+  paseosHoy.set(0)  programados.set(0)  enCurso.set(0)  finalizados.set(0)  perrosTot.set(0)
 }

@@ -52,11 +52,10 @@ function mount(el, inputs, on) {
           .select("id,nombre,raza,tamano,conducta,tips,foto_at,sociabilidad,en_celo,enfermedad_contagiosa,certificado_salud,incompatibles")
           .eq("negocio_id", s.negocioId).eq("activo", true).order("nombre").order("id");
       }).then(function (res) {
-          if (res && res.error) return;   // SWR: no pisar el cache si la red falló
+          if (!U.leida(on, "perros", res)) return;
           var raw = res.data || [];
           var r = U.perrosDe(raw);
           on.perros(r.perros);
-          if (on.loaded) on.loaded(true);
           if (on.relaciones) on.relaciones(r.relaciones);
           // Profile photos arrive from the photo Worker after the list: re-read once they are cached.
           U.perroFotos(raw).then(function (n) { if (n) loadPerros(); });
@@ -72,7 +71,7 @@ function mount(el, inputs, on) {
       if (!s.negocioId) return;
       if (on.zonas) {
         supa.from("negocios").select("zonas").eq("id", s.negocioId).single().then(function (nr) {
-          if (nr && nr.error) return;   // SWR: no pisar el cache si falló
+          if (!U.leida(on, "zonas", nr)) return;
           on.zonas((nr.data && nr.data.zonas) || []);
         });
       }
@@ -82,7 +81,7 @@ function mount(el, inputs, on) {
             .select("id,nombre,tipo,duracion_min,modelo_cobro,tarifas(precio,precio_mensual)")
             .eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id");
         }).then(function (res) {
-            if (res && res.error) return;   // SWR: no pisar el cache si falló
+            if (!U.leida(on, "servicios", res)) return;
             var rows = (res.data || []).map(function (r) {
               var mensual = r.modelo_cobro === "mensual", t = r.tarifas || {};   // tarifas: null si el rol no ve precios
               return {
@@ -107,7 +106,7 @@ function mount(el, inputs, on) {
           .select("id,nombre,zona,hora,duracion_min,color,servicio_id,servicios(nombre),grupo_membresias(perro_id,activo,recurrencia,perros(nombre))")
           .eq("negocio_id", s.negocioId).eq("activo", true).order("hora").order("id");
       }).then(function (res) {
-          if (res && res.error) return;   // SWR: no pisar el cache si falló
+          if (!U.leida(on, "salidas", res)) return;
           var miembros = [];
           var rows = (res.data || []).map(function (r) {
             miembros = miembros.concat(globalThis.__ddUtils.miembros(r.id, r.grupo_membresias));
@@ -135,7 +134,7 @@ function mount(el, inputs, on) {
           // A booking the client cancelled is not walked: it stays out of today's groups.
           .eq("cuidador_id", s.uid).eq("fecha", today()).neq("estado", "cancelado").order("id");
       }).then(function (res) {
-          if (res && res.error) return;   // no pisar con vacío si la red falló
+          if (!U.leida(on, "hoy", res)) return;
           var rows = res.data || [], groups = {}, order = [], perrosSeen = {}, perrosHoy = [], perrosPaseo = [];
           rows.forEach(function (r) {
             var d = r.detalle || {}, svc = r.servicios || {}, pobj = r.perros || {};
@@ -177,6 +176,7 @@ function mount(el, inputs, on) {
           }
           on.groups(cards);
           if (on.fecha) on.fecha(fechaLabel());
+          if (on.dia) on.dia(today());   // the stored day opens the home without signal only while it is today
           if (on.perrosHoy) on.perrosHoy(perrosHoy);
           if (on.perrosPaseo) on.perrosPaseo(perrosPaseo);
           if (on.paradas) loadParadas(rows);
@@ -217,18 +217,18 @@ function mount(el, inputs, on) {
   // ---------- STOPS OF TODAY'S MAP (M2) ----------
   // One stop per dog walked today (rows: today's prestaciones of the walker), with its pickup point when the dog has
   // one (recogida_mis_paseos, today only: the store persists it for the offline map). A failed read keeps the stored
-  // stops instead of turning every dog into "Sin punto de recogida".
+  // stops instead of turning every dog into "Sin punto de recogida"; the page shows them only when they are of today.
   function loadParadas(rows) {
     var supa = globalThis.__supa, hoy = today(), seen = {}, paradas = [];
     rows.forEach(function (r) {
       var pobj = r.perros || {}, hora = (r.detalle && r.detalle.hora) || "";
       if (!pobj.id) return;
       if (seen[pobj.id]) { if (hora && hora < seen[pobj.id].hora) seen[pobj.id].hora = hora; return; }
-      seen[pobj.id] = { id: pobj.id, nombre: pobj.nombre || "Perro", hora: hora, lat: 0, lng: 0, nota: "", tiene: false };
+      seen[pobj.id] = { id: pobj.id, nombre: pobj.nombre || "Perro", hora: hora, lat: 0, lng: 0, nota: "", tiene: false, fecha: hoy };
       paradas.push(seen[pobj.id]);
     });
     supa.rpc("recogida_mis_paseos", { p_desde: hoy, p_hasta: hoy }).then(function (res) {
-      if (!res || res.error) return;
+      if (!U.leida(on, "paradas", res)) return;
       (res.data || []).forEach(function (p) {
         var s = seen[p.perro_id];
         if (s) { s.lat = Number(p.lat); s.lng = Number(p.lng); s.nota = p.nota || ""; s.tiene = true; }
@@ -249,7 +249,7 @@ function mount(el, inputs, on) {
         return supa.from("invitaciones").select("id,rol,email,estado,expires_at").eq("negocio_id", s.negocioId)
           .eq("estado", "pendiente").gt("expires_at", new Date().toISOString()).order("created_at").order("id");
       }).then(function (res) {
-          if (res && res.error) return;   // SWR: no pisar el cache si falló
+          if (!U.leida(on, "invitaciones", res)) return;
           on.invitaciones((res.data || []).map(function (i) {
             return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString("es") };
           }));
@@ -265,12 +265,12 @@ function mount(el, inputs, on) {
     globalThis.__ddSesion().then(function (s) {
       if (!s.negocioId) return;
       U.pageAll(function () { return supa.from("profiles").select("id,nombre").eq("negocio_id", s.negocioId).eq("rol", "cliente").order("nombre").order("id"); }).then(function (cr) {
-        if (cr && cr.error) return;   // SWR: keep what is shown if the network failed
+        if (!U.leida(on, "clientes", cr)) return;
         on.clientes((cr.data || []).map(function (c) { return { id: c.id, nombre: c.nombre || "", telefono: "" }; }));
       });
       if (!on.duenos) return;
       U.pageAll(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
-        if (dr && dr.error) return;
+        if (!U.leida(on, "duenos", dr)) return;
         on.duenos((dr.data || []).map(function (d) {
           return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "" };
         }));
@@ -279,15 +279,20 @@ function mount(el, inputs, on) {
   }
 
   // ---------- LEGAL IDENTITY (Ley 1480 art. 50 and 53; the independent walker owns his business) ----------
-  function loadIdentidad() {
+  // The form lives in the page: not known each time it opens, and a retry ("falta") leaves alone what is being typed.
+  var idLeida = false;
+  on.lectura("identidad", ""); on.lectura("contacto", "");
+  function loadIdentidad(e) {
     var supa = globalThis.__supa;
     if (!supa || !on.identidad) return;
     globalThis.__ddSesion().then(function (s) {
       if (!s.negocioId) return;
       // Perfil > Ayuda: the contact of the business, which every member reads (a CC/CE/PAS shows its last 4 digits).
-      if (on.contacto) supa.rpc("negocio_identidad_publica").then(function (cr) { if (!(cr && cr.error)) on.contacto(cr.data || []); });
+      if (on.contacto) supa.rpc("negocio_identidad_publica").then(function (cr) { if (U.leida(on, "contacto", cr)) on.contacto(cr.data || []); });
+      if (idLeida && e && e.detail === "falta") return;
       supa.from("negocio_identidad").select("razon_social,doc_tipo,doc_numero,direccion,telefono,correo").eq("negocio_id", s.negocioId).maybeSingle().then(function (ir) {
-        if (ir && ir.error) return;   // SWR: keep what is shown if the network failed
+        if (!U.leida(on, "identidad", ir)) return;
+        idLeida = true;
         on.identidad(ir.data ? [ir.data] : []);
       });
     });
@@ -313,10 +318,10 @@ function mount(el, inputs, on) {
     });
   }
 
-  function loadAll() {
+  function loadAll(e) {
     loadSinAsignar();
     loadPersonas();
-    loadIdentidad();
+    loadIdentidad(e);
     loadInvitaciones();
     loadPerros();
     loadServicios();

@@ -41,7 +41,7 @@ entity PerroPaseo {
 
 # A stop of the walker's map of today (M2): one per dog with a walk today, with its pickup point when it has one
 # (recogida_mis_paseos; tiene = false is "Sin punto de recogida"). hora = its first walk today.
-entity Parada { id text  nombre text  hora text  lat number  lng number  nota text  tiene bool }
+entity Parada { id text  nombre text  hora text  lat number  lng number  nota text  tiene bool  fecha text }
 
 # Perro que sale hoy (para la fila de avatares del Inicio). Único por nombre.
 entity PerroHoy { nombre text }
@@ -83,6 +83,8 @@ entity SinAsignar { id text  fecha text  hora text  servicio text  perro text }
 state {
   grupos      = [] : list<Grupo> persist
   fecha       = "" : text persist
+  # The day of what is stored ("YYYY-MM-DD"): without signal it opens the portal only while it is today.
+  dia         = "" : text persist
   todos       = [] : list<GrupoAdmin>
   perrosHoy   = [] : list<PerroHoy> persist
   perrosPaseo = [] : list<PerroPaseo> persist
@@ -111,6 +113,7 @@ get nConflictos = conflictos.length
 
 action setGrupos(rows: list<Grupo>) mutates grupos { grupos.set(rows) }
 action setFecha(v: text) mutates fecha { fecha.set(v) }
+action setDia(v: text) mutates dia { dia.set(v) }
 action setTodos(rows: list<GrupoAdmin>) mutates todos { todos.set(rows) }
 action setPerrosHoy(rows: list<PerroHoy>) mutates perrosHoy { perrosHoy.set(rows) }
 action setPerrosPaseo(rows: list<PerroPaseo>) mutates perrosPaseo { perrosPaseo.set(rows) }
@@ -139,4 +142,4 @@ action noSalLocal(motivoArg: text) mutates perrosPaseo, noSalId { perrosPaseo.pa
 # Optimista: borrar una salida del ABM desaparece al instante.
 action grupoDel(pid: text) mutates todos { todos.remove where id == pid }
 # Limpia el cache al hacer logout (in-memory + persist).
-action limpiar mutates todos, grupos, perrosHoy, perrosPaseo, paradas, conflictos, miembros, sinAsignar { todos.reset()  grupos.reset()  perrosHoy.reset()  perrosPaseo.reset()  paradas.reset()  conflictos.reset()  miembros.reset()  sinAsignar.reset() }
+action limpiar mutates dia, todos, grupos, perrosHoy, perrosPaseo, paradas, conflictos, miembros, sinAsignar { dia.reset()  todos.reset()  grupos.reset()  perrosHoy.reset()  perrosPaseo.reset()  paradas.reset()  conflictos.reset()  miembros.reset()  sinAsignar.reset() }

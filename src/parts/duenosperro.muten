@@ -4,7 +4,8 @@
 part DuenosPerro() {
   Stack class("dd-cat-list") {
     Title "Dueños" h4
-    when (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal") == 0 {
+    Lectura(lista: "duenos")
+    when (lecturas.leidas contains "duenos") and (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal") == 0 {
       Text "Este perro aún no tiene dueño principal: elígelo abajo para que pueda comprar en la Tienda." class("dd-rel-hint")
     }
     each empresa.duenos as d where d.perroId == empresa.duenosPerro {
@@ -40,7 +41,7 @@ part DuenosPerro() {
       each empresa.clientes as c {
         Button "{c.nombre}" -> empresa.principalSet(c.id) class("dd-gchip") class("on" when (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0)
       }
-      when empresa.nClientes == 0 { Span "Aún no tienes clientes: invítalos primero." class("dd-zn-empty") }
+      when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 { Span "Aún no tienes clientes: invítalos primero." class("dd-zn-empty") }
     }
     Title "Agregar co-dueño" h4
     each empresa.clientes as c where (empresa.duenos.count where perroId == empresa.duenosPerro and id == c.id) == 0 {

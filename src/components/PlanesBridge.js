@@ -11,6 +11,7 @@ function mount(el, inputs, on) {
     globalThis.__ddSesion().then(function (s) {
       if (!s.negocioId) return;
       Promise.all([supa.rpc("is_owner"), supa.rpc("has_finanzas")]).then(function (r) {
+        if (r[0].error || r[1].error) return U.leida(on, "planes", { error: true });
         if (!(r[0].data === true || r[1].data === true)) return;
         // Every plan, past the 1000-row cap (U.pageAll; the order ends in id).
         U.pageAll(function () {
@@ -19,7 +20,7 @@ function mount(el, inputs, on) {
             .eq("negocio_id", s.negocioId).in("estado", ["activa", "cancelada"]).or("fin.is.null,fin.gte." + U.today())
             .order("inicio").order("id");
         }).then(function (res) {
-            if (res && res.error) return;   // keep what is shown if the network failed
+            if (!U.leida(on, "planes", res)) return;
             on.planes((res.data || []).map(function (p) {
               var svc = p.servicios || {}, t = svc.tarifas || {};
               return {

@@ -3,7 +3,7 @@ use perroCrear, perroActualizar, perroEliminar, perroFotoQuitar, moverPerro, gru
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use cop from "~/lib/money.ts"
-use semanaEnHoy from "~/lib/cal.ts"
+use semanaEnHoy, todayISO from "~/lib/cal.ts"
 use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
@@ -145,8 +145,10 @@ action ayudaCerrar mutates ayuda { ayuda.set(false) }
 action contactoSet(rows: list<NegocioLegal>) mutates contacto { contacto.set(rows) }
 # Invitar clientes (solo el paseador independiente, dueño de su negocio): el código se muestra una vez.
 get invValido = invEmail.length > 4
-# El Inicio sale del esqueleto con el catálogo cargado o, sin red, con la agenda del día guardada (el único dato que el paseador conserva offline).
-get inicioListo = catalogo.loaded or grupos.fecha != ""
+# El Inicio y Grupos salen del esqueleto con los paseos de hoy leídos o, sin red, con la agenda guardada (el único dato que el paseador conserva offline) si es la de hoy.
+get inicioListo = (lecturas.leidas contains "hoy") or grupos.dia == todayISO()
+get inicioFallo = not inicioListo and (lecturas.fallidas contains "hoy")
+get paradasHoy = grupos.paradas where fecha == todayISO()
 get hechos = grupos.grupos.count where estado == "finalizado"
 get avance = grupos.total == 0 ? 0 : round(100 * hechos / grupos.total)
 action invCrear mutates invEmail { invitarCrear("cliente", invEmail)  invEmail.set("") }
@@ -200,7 +202,7 @@ action moverGrupoHora(m: GrupoHoraPayload) { grupoSetHora(m.grupo, m.hora, m.fec
 action reprogramarBloqueAction(m: ReprogPayload) { reprogramarBloque(m.grupo, m.fechaOld, m.fechaNew, m.hora, m.modo) }
 
 # ---- Map of today's pickups (M2): the MapaPaseo Custom draws the points; the buttons reach it through mapa.ts ----
-get mapaPuntos = grupos.paradas where tiene
+get mapaPuntos = grupos.paradas where tiene and fecha == todayISO()
 action mapaAbrir mutates mapaOpen, mapaEstado { mapaEstado.set("")  mapaOpen.set(true) }
 action mapaCerrar mutates mapaOpen { mapaOpen.set(false) }
 action mapaEstadoSet(t: text) mutates mapaEstado { mapaEstado.set(t) }
@@ -357,24 +359,24 @@ Stack class("dd-app") {
   # ---------- BOOTSTRAP DE DATOS (montado UNA vez; hidrata los stores) ----------
   # Reemplaza los bridges por-sección: navegar ya no vuelve a pedir. Se recarga
   # solo en supa:refresh (escrituras). Se le van sumando dominios.
-  Custom PoliticaBridge on(secciones: polCargar, meta: polMeta)
-  Custom DataBootstrap on(perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, servicios: servicios.setServicios, zonas: servicios.setZonas, todos: grupos.setTodos, groups: grupos.setGrupos, fecha: grupos.setFecha, perrosHoy: grupos.setPerrosHoy, perrosPaseo: grupos.setPerrosPaseo, paradas: grupos.setParadas, conflictos: grupos.setConflictos, miembros: grupos.setMiembros, sinAsignar: grupos.setSinAsignar, clientes: empresa.setClientes, duenos: empresa.setDuenos, invitaciones: empresa.setInvitaciones, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, contacto: contactoSet, loaded: catalogo.setLoaded)
+  Custom PoliticaBridge on(secciones: polCargar, meta: polMeta, lectura: lecturas.anotar)
+  Custom DataBootstrap on(perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, servicios: servicios.setServicios, zonas: servicios.setZonas, todos: grupos.setTodos, groups: grupos.setGrupos, fecha: grupos.setFecha, dia: grupos.setDia, perrosHoy: grupos.setPerrosHoy, perrosPaseo: grupos.setPerrosPaseo, paradas: grupos.setParadas, conflictos: grupos.setConflictos, miembros: grupos.setMiembros, sinAsignar: grupos.setSinAsignar, clientes: empresa.setClientes, duenos: empresa.setDuenos, invitaciones: empresa.setInvitaciones, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, contacto: contactoSet, lectura: lecturas.anotar)
   # Calendario (reacciona a cal:nav para traer el rango visible) y horario laboral:
   # montados en el root también, para no re-pedir al entrar/salir de esas secciones.
-  Custom AgendaCalendario on(label: calendario.setLabel, mesLabel: calendario.setMesLabel, cols: calendario.setCols, mini: calendario.setMini, month: calendario.setMonth, eventos: calendario.setEventos, detalle: calendario.setDetalle, noDisp: calendario.setNoDisp, descansos: calendario.setDescansos, vacas: calendario.setVacas)
-  Custom HorarioBridge on(dias: hsetDias, franjas: hsetFranjas)
-  Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
+  Custom AgendaCalendario on(label: calendario.setLabel, mesLabel: calendario.setMesLabel, cols: calendario.setCols, mini: calendario.setMini, month: calendario.setMonth, eventos: calendario.setEventos, detalle: calendario.setDetalle, noDisp: calendario.setNoDisp, descansos: calendario.setDescansos, vacas: calendario.setVacas, lectura: lecturas.anotar)
+  Custom HorarioBridge on(dias: hsetDias, franjas: hsetFranjas, lectura: lecturas.anotar)
+  Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas, lectura: lecturas.anotar)
   # Monthly plans of his business (only the owner reads them; a company walker fetches nothing).
-  Custom PlanesBridge on(planes: planes.setPlanes)
+  Custom PlanesBridge on(planes: planes.setPlanes, lectura: lecturas.anotar)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, pendientes: empresa.setPendientes)
-  when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre) }
-  when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer) }
+  when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, lectura: lecturas.anotar) }
+  when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer, lectura: lecturas.anotar) }
   # Toast de avisos (errores de escritura optimista).
   Custom Toast
   # Byte's widget (phone app): the section one of its buttons asks for.
   Custom IrBridge inputs(destinos: "agenda gruposadmin invitar") on(ir: go)
   # Vigía de red (O4): alimenta el aviso offline del shell.
-  Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos)
+  Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos, volvio: lecturas.reintentar)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
@@ -478,7 +480,7 @@ Stack class("dd-app") {
             }
 
             # The map of today's pickups opens over this sheet.
-            when grupos.paradas.length > 0 {
+            when paradasHoy.length > 0 {
               Button -> mapaAbrir class("dd-gchip dd-mapa-ver-paseo") { Icon "lucide:map"  Span "Ver mapa" }
             }
 
@@ -498,7 +500,7 @@ Stack class("dd-app") {
 
       # ==== MAP OF TODAY'S PICKUPS (M2): full-screen sheet, from Inicio or the modo paseo ====
       when mapaOpen {
-        RutaMapa(titulo: "Recogidas de hoy", etiqueta: "Mapa de recogidas de hoy", paradas: grupos.paradas, onLlegar: llegar, onCerrar: mapaCerrar) {
+        RutaMapa(titulo: "Recogidas de hoy", etiqueta: "Mapa de recogidas de hoy", paradas: paradasHoy, onLlegar: llegar, onCerrar: mapaCerrar) {
           Custom MapaPaseo inputs(puntos: @mapaPuntos) on(estado: mapaEstadoSet)
           Stack class("dd-mapa-bar") {
             Span "{mapaEstado}" class("dd-mapa-estado") aria(live: "polite")
@@ -511,7 +513,8 @@ Stack class("dd-app") {
       }
 
       # ==== DASHBOARD: skeleton ====
-      when section == "dashboard" and not inicioListo {
+      when section == "dashboard" and inicioFallo { Stack class("dd-sec") { SinLeer() } }
+      when section == "dashboard" and not inicioListo and not inicioFallo {
         Stack class("dd-sec skel-col") {
           Stack class("skel-row") {
             Stack class("skel-b skel-circle skel-av")
@@ -570,12 +573,13 @@ Stack class("dd-app") {
                     Span "{i18n.d.dash.h1b}"
                   }
                 }
-                when grupos.paradas.length > 0 {
+                when paradasHoy.length > 0 {
                   Button -> mapaAbrir class("dd-lema-b") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" }
                 }
                 when grupos.total > 0 { Avance(pct: avance, texto: "{hechos} {i18n.d.dash.de} {grupos.total} {i18n.d.dash.hechos}") }
               }
 
+              when (lecturas.fallidas contains "paradas") and paradasHoy.length == 0 { Text "No pudimos cargar los puntos de recogida de hoy." class("dd-rel-hint") aria(role: "alert") }
               when grupos.total == 0 {
                 Stack class("dd-next-empty") { Icon "fluent-emoji-flat:hot-beverage"  Span "{i18n.d.dash.sinHoy}" }
               }
@@ -780,8 +784,8 @@ Stack class("dd-app") {
               }
 
               Span "{i18n.d.ag.categorias}" class("dd-cal-cat-head")
-              Stack class("dd-cal-cat") { Span "" class("cdot cd-purple")  Span "{i18n.d.svc.paseos}"  Span "{calendario.eventos.count where svcKey == "paseo"}" class("cnt") }
-              Stack class("dd-cal-cat") { Span "" class("cdot cd-blue")  Span "{i18n.d.svc.guarderia}"  Span "{calendario.eventos.count where svcKey == "guarderia"}" class("cnt") }
+              Stack class("dd-cal-cat") { Span "" class("cdot cd-purple")  Span "{i18n.d.svc.paseos}"  when lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "paseo"}" class("cnt") } }
+              Stack class("dd-cal-cat") { Span "" class("cdot cd-blue")  Span "{i18n.d.svc.guarderia}"  when lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "guarderia"}" class("cnt") } }
             }
 
             # ---------- ÁREA PRINCIPAL ----------
@@ -804,6 +808,7 @@ Stack class("dd-app") {
                 when auth.isOwner { Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" } }
               }
 
+              when lecturas.fallidas contains "calendario" { SinLeer() }
               # ---- Vista MES ----
               when calendario.view == "mes" {
                 Stack class("dd-cal-mgrid") {
@@ -921,15 +926,16 @@ Stack class("dd-app") {
 
           # ---- Vista TIMELINE (grupos de hoy) ----
           when not orgMode or not auth.isOwner {
-            Span "{grupos.fecha}" class("dd-gr-date")
-            when grupos.total == 0 {
+            when inicioListo { Span "{grupos.fecha}" class("dd-gr-date") }
+            when not inicioListo { Stack { Lectura(lista: "hoy") } }
+            when inicioListo and grupos.total == 0 {
               Stack class("dd-ph") {
                 Stack class("dd-pi") { Icon "fluent-emoji-flat:paw-prints" }
                 Title "{i18n.d.gr.sinHoy}" h2
                 Text "{i18n.d.gr.sinHoySub}"
               }
             }
-            when grupos.total > 0 {
+            when inicioListo and grupos.total > 0 {
               Stack class("dd-gr-rail") {
                 each grupos.grupos as g {
                   Stack class("dd-gr-stop") {
@@ -966,7 +972,8 @@ Stack class("dd-app") {
           # ---- Vista ORGANIZAR (arrastrar perros entre grupos) ----
           when orgMode and auth.isOwner {
             Text "{i18n.d.gr.hintPerro}" class("dd-gr-date")
-            Custom Organizador on(mover: moverPerroGrupo, moverGrupo: moverGrupoHora)
+            Lectura(lista: "organizador")
+            Custom Organizador on(mover: moverPerroGrupo, moverGrupo: moverGrupoHora, lectura: lecturas.anotar)
           }
         }
       }
@@ -978,9 +985,9 @@ Stack class("dd-app") {
             Span "{i18n.d.rol.paseador}" class("dd-pf-role")
           }
           Stack class("dd-pf-stats") {
-            Stack class("dd-pf-stat") { Span "{grupos.total}" class("v")  Span "{i18n.d.pf.gruposHoy}" class("l") }
-            Stack class("dd-pf-stat") { Span "{catalogo.total}" class("v")  Span "{i18n.d.pf.perrosCargo}" class("l") }
-            Stack class("dd-pf-stat") { Span "{grupos.totalAdmin}" class("v")  Span "{i18n.d.pf.gruposAct}" class("l") }
+            when inicioListo { Stack class("dd-pf-stat") { Span "{grupos.total}" class("v")  Span "{i18n.d.pf.gruposHoy}" class("l") } }
+            when lecturas.leidas contains "perros" { Stack class("dd-pf-stat") { Span "{catalogo.total}" class("v")  Span "{i18n.d.pf.perrosCargo}" class("l") } }
+            when lecturas.leidas contains "salidas" { Stack class("dd-pf-stat") { Span "{grupos.totalAdmin}" class("v")  Span "{i18n.d.pf.gruposAct}" class("l") } }
           }
           when auth.isOwner { NegocioNombre() }
           Stack class("dd-pf-list") {
@@ -1019,7 +1026,8 @@ Stack class("dd-app") {
                     Stack class("dd-perro-fact") { Span "Correo" class("k")  Span "{n.correo}" class("v") }
                   }
                 }
-                when contacto.length == 0 { Text "Tu negocio aún no registró sus datos de contacto." class("dd-rel-hint") }
+                Lectura(lista: "contacto")
+                when (lecturas.leidas contains "contacto") and contacto.length == 0 { Text "Tu negocio aún no registró sus datos de contacto." class("dd-rel-hint") }
                 Link "Manual de uso" -> "/manual" class("dd-cat-add dd-alt")
                 Link "Términos y políticas de DevDogs" -> "/politicas" class("dd-cat-add dd-alt")
               }
@@ -1054,12 +1062,14 @@ Stack class("dd-app") {
             InviteCode(code: empresa.codigoNuevo, email: empresa.codigoEmail, onCopyCode: copCod, onCopyLink: copLink, onClose: empresa.codigoCerrar)
           }
           Span "Invitaciones pendientes" class("dd-hor-lbl")
-          when empresa.invitaciones.length == 0 { Text "No tienes invitaciones pendientes." class("dd-rel-hint") }
+          Lectura(lista: "invitaciones")
+          when (lecturas.leidas contains "invitaciones") and empresa.invitaciones.length == 0 { Text "No tienes invitaciones pendientes." class("dd-rel-hint") }
           each empresa.invitaciones as iv {
             InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
           }
           Span "Tus clientes" class("dd-hor-lbl")
-          when empresa.nClientes == 0 { Text "Aún no tienes clientes." class("dd-rel-hint") }
+          Lectura(lista: "clientes")
+          when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 { Text "Aún no tienes clientes." class("dd-rel-hint") }
           Stack class("dd-cat-list") {
             each empresa.clientes as c {
               Stack class("dd-cli-paseo") {
@@ -1085,26 +1095,30 @@ Stack class("dd-app") {
             Title "Datos legales del negocio" h2
             Text "Tus clientes los ven en su portal; la ley pide que el proveedor se identifique." class("dd-rel-hint")
             Text "Tu cédula o pasaporte se muestra a tus clientes solo con sus últimos 4 dígitos." class("dd-rel-hint")
-            when not lhay { Text "Aún no registras los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-rel-hint") }
-            Stack class("dd-gform") {
-              Span "Nombre o razón social" class("dd-hor-lbl")
-              SearchField bind(lrazon) "Nombre o razón social"
-              Span "Tipo de documento" class("dd-hor-lbl")
-              Stack class("dd-gsvc") {
-                Button "NIT" -> idTipo("NIT") class("dd-gchip") class("on" when ltipo == "NIT")
-                Button "Cédula de ciudadanía" -> idTipo("CC") class("dd-gchip") class("on" when ltipo == "CC")
-                Button "Cédula de extranjería" -> idTipo("CE") class("dd-gchip") class("on" when ltipo == "CE")
-                Button "Pasaporte" -> idTipo("PAS") class("dd-gchip") class("on" when ltipo == "PAS")
+            Lectura(lista: "identidad")
+            when lcargado and not lhay { Text "Aún no registras los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-rel-hint") }
+            # Over data that could not be read, "Guardar" would replace what the clients see.
+            when lcargado {
+              Stack class("dd-gform") {
+                Span "Nombre o razón social" class("dd-hor-lbl")
+                SearchField bind(lrazon) "Nombre o razón social"
+                Span "Tipo de documento" class("dd-hor-lbl")
+                Stack class("dd-gsvc") {
+                  Button "NIT" -> idTipo("NIT") class("dd-gchip") class("on" when ltipo == "NIT")
+                  Button "Cédula de ciudadanía" -> idTipo("CC") class("dd-gchip") class("on" when ltipo == "CC")
+                  Button "Cédula de extranjería" -> idTipo("CE") class("dd-gchip") class("on" when ltipo == "CE")
+                  Button "Pasaporte" -> idTipo("PAS") class("dd-gchip") class("on" when ltipo == "PAS")
+                }
+                Span "Número de documento" class("dd-hor-lbl")
+                SearchField bind(lnum) "Número de documento"
+                Span "Dirección de notificaciones" class("dd-hor-lbl")
+                SearchField bind(ldir) "Dirección de notificaciones"
+                Span "Teléfono" class("dd-hor-lbl")
+                SearchField bind(ltel) "Teléfono"
+                Span "Correo" class("dd-hor-lbl")
+                SearchField bind(lcorreo) "correo@ejemplo.com"
+                Button "Guardar" -> idGuardar class("dd-cat-add dd-hor-save")
               }
-              Span "Número de documento" class("dd-hor-lbl")
-              SearchField bind(lnum) "Número de documento"
-              Span "Dirección de notificaciones" class("dd-hor-lbl")
-              SearchField bind(ldir) "Dirección de notificaciones"
-              Span "Teléfono" class("dd-hor-lbl")
-              SearchField bind(ltel) "Teléfono"
-              Span "Correo" class("dd-hor-lbl")
-              SearchField bind(lcorreo) "correo@ejemplo.com"
-              Button "Guardar" -> idGuardar class("dd-cat-add dd-hor-save")
             }
           }
         }
@@ -1116,12 +1130,15 @@ Stack class("dd-app") {
           Stack class("dd-hor-head") {
             Button -> go("perfil") class("dd-hor-back") aria(label: "Volver") { Icon "lucide:chevron-left" }
           }
-          PoliticaEditor(version: polVer, fecha: polFecha, error: polError, onPublicar: polPublicar) {
-            each pol as s {
-              Stack class("dd-pol-sec") {
-                Span "{s.titulo}" class("dd-hor-lbl")
-                when s.req { Span "Obligatoria" class("dd-pol-req") }
-                Textarea bind(s.texto) "{s.titulo}" aria(label: s.titulo) class("dd-pol-txt")
+          Lectura(lista: "politica")
+          when lecturas.leidas contains "politica" {
+            PoliticaEditor(version: polVer, fecha: polFecha, error: polError, onPublicar: polPublicar) {
+              each pol as s {
+                Stack class("dd-pol-sec") {
+                  Span "{s.titulo}" class("dd-hor-lbl")
+                  when s.req { Span "Obligatoria" class("dd-pol-req") }
+                  Textarea bind(s.texto) "{s.titulo}" aria(label: s.titulo) class("dd-pol-txt")
+                }
               }
             }
           }
@@ -1146,7 +1163,8 @@ Stack class("dd-app") {
               Textarea bind(incTexto) "Qué pasó, dónde y qué hiciste" aria(label: "Descripción del incidente")
             }
           }
-          when incidentes.total == 0 {
+          Lectura(lista: "incidentes")
+          when (lecturas.leidas contains "incidentes") and incidentes.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:warning" }  Text "Sin incidentes reportados." }
           }
           Stack class("dd-cat-list") {
@@ -1165,7 +1183,8 @@ Stack class("dd-app") {
             Button -> planAbrir class("dd-cat-add dd-sv-add") { Icon "lucide:plus"  Span "Activar plan mensual" }
           }
           Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-rel-hint")
-          when planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
+          Lectura(lista: "planes")
+          when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
           Stack class("dd-cat-list") {
             each planes.planes as pl {
               PlanItem(pl: pl, cancelId: planCancel, onPedir: planCancelPedir, onSi: planCancelSi, onNo: planCancelNo)
@@ -1185,7 +1204,7 @@ Stack class("dd-app") {
                     each catalogo.perros as p { Button "{p.nombre}" -> planPickPerro(p.id) class("dd-gchip") class("on" when planPerro == p.id) }
                   }
                   Span "Servicio mensual" class("dd-hor-lbl")
-                  when (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-rel-hint") }
+                  when (lecturas.leidas contains "servicios") and (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-rel-hint") }
                   Stack class("dd-gsvc") {
                     each servicios.servicios as sv where sv.modelo == "mensual" {
                       Button "{sv.nombre} · {cop(sv.precio)}" -> planPickSvc(sv.id) class("dd-gchip") class("on" when planSvc == sv.id)
@@ -1229,42 +1248,47 @@ Stack class("dd-app") {
             Title "{i18n.d.ho.titulo}" h2
           }
           Text "{i18n.d.ho.intro}" class("dd-gr-date")
+          Lectura(lista: "horario")
+          # Never an empty editor over a schedule that could not be read: "Guardar" would erase it.
+          when lecturas.leidas contains "horario" {
+            Stack {
+              Span "{i18n.d.ho.dias}" class("dd-hor-lbl")
+              Stack class("dd-hor-days") {
+                Button "{i18n.d.day.lun}" -> htoggleDia("lun") class("dd-hor-day") class("on" when hdias contains "lun")
+                Button "{i18n.d.day.mar}" -> htoggleDia("mar") class("dd-hor-day") class("on" when hdias contains "mar")
+                Button "{i18n.d.day.mie}" -> htoggleDia("mie") class("dd-hor-day") class("on" when hdias contains "mie")
+                Button "{i18n.d.day.jue}" -> htoggleDia("jue") class("dd-hor-day") class("on" when hdias contains "jue")
+                Button "{i18n.d.day.vie}" -> htoggleDia("vie") class("dd-hor-day") class("on" when hdias contains "vie")
+                Button "{i18n.d.day.sab}" -> htoggleDia("sab") class("dd-hor-day") class("on" when hdias contains "sab")
+                Button "{i18n.d.day.dom}" -> htoggleDia("dom") class("dd-hor-day") class("on" when hdias contains "dom")
+              }
 
-          Span "{i18n.d.ho.dias}" class("dd-hor-lbl")
-          Stack class("dd-hor-days") {
-            Button "{i18n.d.day.lun}" -> htoggleDia("lun") class("dd-hor-day") class("on" when hdias contains "lun")
-            Button "{i18n.d.day.mar}" -> htoggleDia("mar") class("dd-hor-day") class("on" when hdias contains "mar")
-            Button "{i18n.d.day.mie}" -> htoggleDia("mie") class("dd-hor-day") class("on" when hdias contains "mie")
-            Button "{i18n.d.day.jue}" -> htoggleDia("jue") class("dd-hor-day") class("on" when hdias contains "jue")
-            Button "{i18n.d.day.vie}" -> htoggleDia("vie") class("dd-hor-day") class("on" when hdias contains "vie")
-            Button "{i18n.d.day.sab}" -> htoggleDia("sab") class("dd-hor-day") class("on" when hdias contains "sab")
-            Button "{i18n.d.day.dom}" -> htoggleDia("dom") class("dd-hor-day") class("on" when hdias contains "dom")
-          }
+              Span "{i18n.d.ho.f1}" class("dd-hor-lbl")
+              Stack class("dd-hor-franja") {
+                Number bind(hf1d) min(5) max(20)
+                Span "{i18n.d.ho.a}" class("sep")
+                Number bind(hf1h) min(6) max(21)
+                Span "→ {hf1d}:00 – {hf1h}:00" class("dd-hor-preview")
+              }
 
-          Span "{i18n.d.ho.f1}" class("dd-hor-lbl")
-          Stack class("dd-hor-franja") {
-            Number bind(hf1d) min(5) max(20)
-            Span "{i18n.d.ho.a}" class("sep")
-            Number bind(hf1h) min(6) max(21)
-            Span "→ {hf1d}:00 – {hf1h}:00" class("dd-hor-preview")
-          }
+              Stack class("dd-hor-f2head") {
+                Button -> htoggleF2 class("dd-hor-check") class("on" when hf2on) { Icon "lucide:check" }
+                Span "{i18n.d.ho.f2}"
+              }
+              when hf2on {
+                Stack class("dd-hor-franja") {
+                  Number bind(hf2d) min(5) max(20)
+                  Span "{i18n.d.ho.a}" class("sep")
+                  Number bind(hf2h) min(6) max(21)
+                  Span "→ {hf2d}:00 – {hf2h}:00" class("dd-hor-preview")
+                }
+              }
 
-          Stack class("dd-hor-f2head") {
-            Button -> htoggleF2 class("dd-hor-check") class("on" when hf2on) { Icon "lucide:check" }
-            Span "{i18n.d.ho.f2}"
-          }
-          when hf2on {
-            Stack class("dd-hor-franja") {
-              Number bind(hf2d) min(5) max(20)
-              Span "{i18n.d.ho.a}" class("sep")
-              Number bind(hf2h) min(6) max(21)
-              Span "→ {hf2d}:00 – {hf2h}:00" class("dd-hor-preview")
+              when not hValido { Text "{i18n.d.ho.err}" class("dd-hor-err") aria(live: "polite") }
+              Button "{i18n.d.ho.guardar}" -> hguardar class("dd-cat-add dd-hor-save") disabled when not hValido
+              when hsaved { Text "{i18n.d.ho.ok}" class("dd-hor-ok") }
             }
           }
-
-          when not hValido { Text "{i18n.d.ho.err}" class("dd-hor-err") aria(live: "polite") }
-          Button "{i18n.d.ho.guardar}" -> hguardar class("dd-cat-add dd-hor-save") disabled when not hValido
-          when hsaved { Text "{i18n.d.ho.ok}" class("dd-hor-ok") }
         }
       }
 
@@ -1287,7 +1311,8 @@ Stack class("dd-app") {
                 when auth.isOwner { Button -> pedir("zona", z) class("dd-zn-x") aria(label: "Quitar / Remove") { Icon "lucide:x" } }
               }
             }
-            when servicios.zonas.length == 0 { Span "{i18n.d.zn.sin}" class("dd-zn-empty") }
+            Lectura(lista: "zonas")
+            when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Span "{i18n.d.zn.sin}" class("dd-zn-empty") }
           }
           when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
           when auth.isOwner {
@@ -1298,7 +1323,8 @@ Stack class("dd-app") {
           }
 
           Span "{i18n.d.sv.titulo}" class("dd-hor-lbl")
-          when catalogo.loaded and servicios.total == 0 {
+          Lectura(lista: "servicios")
+          when (lecturas.leidas contains "servicios") and servicios.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:label" }  Title "{i18n.d.sv.sin}" h2  Text "{i18n.d.sv.sinSub}" }
           }
 
@@ -1357,7 +1383,8 @@ Stack class("dd-app") {
             when auth.isOwner { Button -> grupoNuevo class("dd-cat-add dd-sv-add") { Icon "lucide:plus"  Span "{i18n.d.gp.agregar}" } }
           }
 
-          when grupos.totalAdmin == 0 {
+          Lectura(lista: "salidas")
+          when (lecturas.leidas contains "salidas") and grupos.totalAdmin == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:paw-prints" }  Title "{i18n.d.gp.sin}" h2  Text "{i18n.d.gp.sinSub}" }
           }
 
@@ -1412,7 +1439,7 @@ Stack class("dd-app") {
                     each servicios.zonas as z {
                       Button "{z}" -> gpickZona(z) class("dd-gchip") class("on" when gzona == z)
                     }
-                    when servicios.zonas.length == 0 { Span "{i18n.d.gp.sinZonas}" class("dd-zn-empty") }
+                    when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Span "{i18n.d.gp.sinZonas}" class("dd-zn-empty") }
                   }
                   Stack class("dd-grow") {
                     Stack class("dd-gcol") { Span "{i18n.d.gp.hora}" class("dd-hor-lbl")  Number bind(ghora) min(5) max(21) }
@@ -1490,7 +1517,8 @@ Stack class("dd-app") {
             when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "{i18n.d.pr.agregar}" } }
           }
 
-          when catalogo.loaded and catalogo.total == 0 {
+          Lectura(lista: "perros")
+          when (lecturas.leidas contains "perros") and catalogo.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:dog-face" }  Title "{i18n.d.pr.sin}" h2  Text "{i18n.d.pr.sinSub}" }
           }
 
@@ -1575,7 +1603,7 @@ Stack class("dd-app") {
                 # Pickup point (M1): the owner of an independent business saves it for his dogs.
                 when pedit != "" {
                   RecogidaPunto(titulo: "Punto de recogida") {
-                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo)
+                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
                   }
                 }
                 when pedit != "" and auth.isOwner { DuenosPerro() }

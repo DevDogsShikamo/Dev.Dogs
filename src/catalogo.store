@@ -41,7 +41,6 @@ state {
   # carga una vez por sesión; se limpia en logout.
   perros    = [] : list<PerroCat>
   relaciones = [] : list<Relacion>
-  loaded    = false : bool
 }
 
 get total = perros.length
@@ -57,6 +56,5 @@ action perroPatch(pid: text, nnombre: text, nraza: text, ntamano: text, nconduct
   perros.patch where id == pid with { nombre: nnombre, raza: nraza, tamano: ntamano, conducta: nconducta, sociabilidad: nsoc, tips: ntips, celo: ncelo, contagio: ncontagio, certificado: ncert }
 }
 action perroQuitar(pid: text) mutates perros { perros.remove where id == pid }
-action setLoaded mutates loaded { loaded.set(true) }
 # Limpia el cache al hacer logout (in-memory + persist).
-action limpiar mutates perros, relaciones, loaded { perros.reset()  relaciones.reset()  loaded.set(false) }
+action limpiar mutates perros, relaciones { perros.reset()  relaciones.reset() }

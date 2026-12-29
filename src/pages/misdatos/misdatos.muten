@@ -117,12 +117,17 @@ Page class("pv md") {
 
     Section class("pv-sec") {
       Title "Tus datos" h2
-      Text "Nombre: {datos.nombre}" class("md-dato")
-      Text "Correo: {datos.email}" class("md-dato")
-      when datos.telefono != "" { Text "Teléfono: {datos.telefono}" class("md-dato") }
-      when datos.telefono == "" { Text "Teléfono: sin registrar" class("md-dato") }
-      Text "Rol: {rolTxt}" class("md-dato")
-      Text "Negocio: {datos.negocio}" class("md-dato")
+      Lectura(lista: "misdatos")
+      when lecturas.leidas contains "misdatos" {
+        Stack {
+          Text "Nombre: {datos.nombre}" class("md-dato")
+          Text "Correo: {datos.email}" class("md-dato")
+          when datos.telefono != "" { Text "Teléfono: {datos.telefono}" class("md-dato") }
+          when datos.telefono == "" { Text "Teléfono: sin registrar" class("md-dato") }
+          Text "Rol: {rolTxt}" class("md-dato")
+          Text "Negocio: {datos.negocio}" class("md-dato")
+        }
+      }
     }
 
     # Identity document and its Didit verification, required to use the portals (20261201100002_documento_unico.sql).
@@ -223,6 +228,7 @@ Page class("pv md") {
     # server re-checks it. A business owner closes the account through support.
     Section class("pv-sec") {
       Title "Eliminar mi cuenta" h2
+      Lectura(lista: "pendientes")
       when pend.congelada {
         Text "Tu cuenta está retenida por un reporte que se está investigando: no se puede eliminar mientras tanto. Si tienes dudas, escríbenos con una solicitud más abajo." class("md-dato")
       }
@@ -296,7 +302,7 @@ Page class("pv md") {
       }
       Textarea bind(detalle) "Detalle de tu solicitud (opcional, máximo 1000 caracteres)" class("md-txt")
       Button "Enviar solicitud" -> enviar class("md-btn") disabled when detalle.length > 1000
-      when solicitudes.length == 0 { Text "Aún no has presentado solicitudes." class("pv-meta") }
+      when (lecturas.leidas contains "misdatos") and solicitudes.length == 0 { Text "Aún no has presentado solicitudes." class("pv-meta") }
       each solicitudes as s {
         Article class("md-sol") {
           Stack class("md-sol-h") {
@@ -318,7 +324,7 @@ Page class("pv md") {
       }
     }
   }
-  Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes, pendientes: setPend, paseosP: setPaseosP, salidasP: setSalidasP, planesP: setPlanesP)
+  Custom MisDatosBridge on(perfil: cargar, solicitudes: setSolicitudes, pendientes: setPend, paseosP: setPaseosP, salidasP: setSalidasP, planesP: setPlanesP, lectura: lecturas.anotar)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Custom SupaAuthForm inputs(mode: "cuenta", accion: @accion, actual: @actual, pw: @pwNueva, email: @correoNuevo, nonce: @cuentaNonce) on(failed: cuentaFallo, aviso: cuentaOk)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)

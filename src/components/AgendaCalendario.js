@@ -188,6 +188,7 @@ function mount(el, inputs, on) {
     return out;
   }
 
+  var visto = "", turno = 0, cuentas = null;   // the range drawn, the last load asked for, the walks per day of the month
   function load() {
     setL();                                   // idioma actual para nombres de mes/día
     var anchor = nav.anchor || today();
@@ -215,8 +216,14 @@ function mount(el, inputs, on) {
     on.mesLabel(MES[A.getMonth()] + " " + A.getFullYear());
     on.cols(cols);
     on.mini(buildMini(A, sel, view));
-    on.month(buildMonth(A, sel, null));
-    if (view !== "mes") { on.eventos([]); on.detalle([]); }   // clear stale blocks until query resolves
+    // Another range is not known until it answers; the same one (a refresh, another day picked) keeps what is drawn.
+    var rango = view + iso(start) + iso(end), t = ++turno;
+    if (rango !== visto) {
+      visto = rango; cuentas = null;
+      on.lectura("calendario", "");
+      on.eventos([]); on.detalle([]); on.noDisp([]); if (on.descansos) on.descansos([]);
+    }
+    on.month(buildMonth(A, sel, cuentas));
 
     // Data — query the visible range (history included: any past/future date).
     // supa se lee en cada llamada (no se captura en mount): robusto y testeable.
@@ -228,40 +235,41 @@ function mount(el, inputs, on) {
       // Horario laboral (del paseador) + días sin servicio (del negocio: negocios.cierres) → disponibilidad y descansos.
       Promise.all([
         supa.from("profiles").select("horario").eq("id", uid).single(),
-        s.negocioId ? supa.from("negocios").select("cierres").eq("id", s.negocioId).single() : Promise.resolve({ data: null })
+        s.negocioId ? supa.from("negocios").select("cierres").eq("id", s.negocioId).single() : Promise.resolve({ data: null }),
+        paseos(supa, uid, start, end)
       ]).then(function (res) {
-        var pr = res[0];
+        if (t !== turno || !globalThis.__ddUtils.leida(on, "calendario", res.filter(function (r) { return !r || r.error; })[0] || res[2])) return;
+        var pr = res[0], data = res[2].data || [];
         var horario = (pr.data && pr.data.horario) || {};
         var vacas = (res[1].data && res[1].data.cierres) || [];
         if (on.vacas) on.vacas(vacas);
         if (view !== "mes") {
           if (on.descansos) on.descansos(buildDescansos(cols, vacas));
           on.noDisp(buildNoDisp(cols, horario).concat(buildVacaOff(cols, vacas)));
-        } else { if (on.descansos) on.descansos([]); on.noDisp([]); }
+          var groups = buildGroups(data);
+          on.eventos(groups.map(eventoOf));
+          on.detalle(detalleOf(groups));
+          // Dog photos come from the photo Worker: drawn again once they are cached.
+          globalThis.__ddUtils.perroFotos(data.map(function (r) { return r.perros; })).then(function (n) { if (n) load(); });
+        } else {
+          cuentas = {};
+          data.forEach(function (r) { cuentas[r.fecha] = (cuentas[r.fecha] || 0) + 1; });
+          on.month(buildMonth(A, sel, cuentas));
+        }
       });
-      // Every row of the range (a month view can pass the 1000-row cap); the order ends in id.
-      globalThis.__ddUtils.pageAll(function () {
-        return supa.from("prestaciones")
-          .select("id,estado,tipo,fecha,grupo_id,detalle,perros(id,nombre,conducta,tips,raza,tamano,foto_at),servicios(nombre,duracion_min)")
-          .eq("cuidador_id", uid)
-          .neq("estado", "cancelado")   // a booking the client cancelled is not on the walker's calendar
-          .gte("fecha", iso(start))
-          .lte("fecha", iso(end))
-          .order("id");
-      }).then(function (res) {
-          var data = res.data || [];
-          if (view === "mes") {
-            var counts = {};
-            data.forEach(function (r) { counts[r.fecha] = (counts[r.fecha] || 0) + 1; });
-            on.month(buildMonth(A, sel, counts));
-          } else {
-            var groups = buildGroups(data);
-            on.eventos(groups.map(eventoOf));
-            on.detalle(detalleOf(groups));
-            // Dog photos come from the photo Worker: drawn again once they are cached.
-            globalThis.__ddUtils.perroFotos(data.map(function (r) { return r.perros; })).then(function (n) { if (n) load(); });
-          }
-        });
+    });
+  }
+
+  // Every row of the range (a month view can pass the 1000-row cap); the order ends in id.
+  function paseos(supa, uid, start, end) {
+    return globalThis.__ddUtils.pageAll(function () {
+      return supa.from("prestaciones")
+        .select("id,estado,tipo,fecha,grupo_id,detalle,perros(id,nombre,conducta,tips,raza,tamano,foto_at),servicios(nombre,duracion_min)")
+        .eq("cuidador_id", uid)
+        .neq("estado", "cancelado")   // a booking the client cancelled is not on the walker's calendar
+        .gte("fecha", iso(start))
+        .lte("fecha", iso(end))
+        .order("id");
     });
   }
 

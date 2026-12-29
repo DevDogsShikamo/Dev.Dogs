@@ -1,0 +1,20 @@
+# What each list of the app could read, by name (TASK-039). The loaders say it with __ddUtils.leida; the part Lectura
+# draws it. A list in neither is not known yet. An empty text, a zero, or an editor that writes back what it read is
+# shown only for a list in leidas: what could not be read is said, never drawn as empty.
+use recargarDatos from "~/lib/data.ts"
+
+state {
+  leidas   = [] : list<text>
+  fallidas = [] : list<text>
+}
+
+# estado: "listo", "fallo", or "" to forget it (another week, another dog, a page that opens again). A list already read
+# that fails on a refresh keeps what is on screen.
+action anotar(lista: text, estado: text) mutates leidas, fallidas {
+  if estado != "fallo" and fallidas contains lista { fallidas.toggle(lista) }
+  if estado == "listo" and not (leidas contains lista) { leidas.push(lista) }
+  if estado == "" and leidas contains lista { leidas.toggle(lista) }
+  if estado == "fallo" and not (leidas contains lista) and not (fallidas contains lista) { fallidas.push(lista) }
+}
+# "Reintentar", and the connection that returns (NetWatch): only if something is missing.
+action reintentar mutates fallidas { if fallidas.length > 0 { fallidas.reset()  recargarDatos() } }

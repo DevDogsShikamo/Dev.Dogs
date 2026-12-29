@@ -244,13 +244,16 @@ export function miembroSalir(): void {
 // motivo: 'agresion'|'reactividad'|'tamano'|'celos'|'celo' (o "" sin definir).
 type RelEntry = { id: string; nivel: string; nota: string; motivo?: string };
 
-// Reemplaza (o elimina, si nivel === "") la relación de `dog` hacia `other`.
-function relPut(dog: string, other: string, nivel: string, nota: string, motivo: string, done: () => void): void {
+// Reemplaza (o elimina, si nivel === "") la relación de `dog` hacia `other`. The list is written back whole: a failed
+// read stops here, or it would erase the other relations of the dog.
+function relPut(dog: string, other: string, nivel: string, nota: string, motivo: string, sigue: () => void): void {
+  const listo = done("No se pudo actualizar la relación", sigue);
   supa.from("perros").select("incompatibles").eq("id", dog).single().then(function (res) {
+    if (res.error) { listo(res); return; }
     let lst: RelEntry[] = ((res.data && (res.data as { incompatibles?: RelEntry[] }).incompatibles) || []).slice();
     lst = lst.filter(function (e) { return e && e.id !== other; });
     if (nivel) lst.push({ id: other, nivel: nivel, nota: nota || "", motivo: motivo || "" });
-    supa.from("perros").update({ incompatibles: lst }).eq("id", dog).then(done);
+    supa.from("perros").update({ incompatibles: lst }).eq("id", dog).then(listo);
   });
 }
 
@@ -258,13 +261,13 @@ function relPut(dog: string, other: string, nivel: string, nota: string, motivo:
 export function relacionSet(a: string, b: string, nivel: string, nota: string, motivo: string): void {
   if (!a || !b || a === b) return;
   const lvl = nivel || "cuidado";
-  relPut(a, b, lvl, nota || "", motivo || "", function () { relPut(b, a, lvl, nota || "", motivo || "", done("No se pudo actualizar la relación", refresh)); });
+  relPut(a, b, lvl, nota || "", motivo || "", function () { relPut(b, a, lvl, nota || "", motivo || "", refresh); });
 }
 
 // Elimina la relación entre A y B en ambos extremos.
 export function relacionQuitar(a: string, b: string): void {
   if (!a || !b) return;
-  relPut(a, b, "", "", "", function () { relPut(b, a, "", "", "", done("No se pudo actualizar la relación", refresh)); });
+  relPut(a, b, "", "", "", function () { relPut(b, a, "", "", "", refresh); });
 }
 
 // ---- Servicios + precios del paseador (schema v3) -------------------------
@@ -294,29 +297,22 @@ export function servicioEliminar(id: string): void {
 }
 
 // ---- Zonas de trabajo del negocio (negocios.zonas jsonb) ------------------
+// Written back whole: a failed read stops here, or it would erase the other zones.
+function zonasCambiar(cambio: (zonas: string[]) => string[]): void {
+  const listo = done("No se pudieron actualizar las zonas", refresh);
+  resolveSesion().then(function (s) {
+    if (!s.negocioId) return;
+    const neg = s.negocioId;
+    supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
+      if (res.error) { listo(res); return; }
+      supa.from("negocios").update({ zonas: cambio((res.data as { zonas?: string[] }).zonas || []) }).eq("id", neg).then(listo);
+    });
+  });
+}
 export function zonaAgregar(nombre: string): void {
-  if (!nombre) return;
-  resolveSesion().then(function (s) {
-    if (!s.negocioId) return;
-    const neg = s.negocioId;
-    supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
-      const zonas: string[] = ((res.data && (res.data as { zonas?: string[] }).zonas) || []).slice();
-      if (zonas.indexOf(nombre) < 0) zonas.push(nombre);
-      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas", refresh));
-    });
-  });
+  if (nombre) zonasCambiar((zonas) => zonas.includes(nombre) ? zonas : [...zonas, nombre]);
 }
-
-export function zonaQuitar(nombre: string): void {
-  resolveSesion().then(function (s) {
-    if (!s.negocioId) return;
-    const neg = s.negocioId;
-    supa.from("negocios").select("zonas").eq("id", neg).single().then(function (res) {
-      const zonas: string[] = ((res.data && (res.data as { zonas?: string[] }).zonas) || []).filter(function (z) { return z !== nombre; });
-      supa.from("negocios").update({ zonas }).eq("id", neg).then(done("No se pudo actualizar las zonas", refresh));
-    });
-  });
-}
+export function zonaQuitar(nombre: string): void { zonasCambiar((zonas) => zonas.filter((z) => z !== nombre)); }
 
 // ---- ABM de grupos (salidas: zona + hora + duración + servicio) -----------
 type GrupoInput = { nombre?: string; zona?: string; hora?: number; minuto?: number; duracion?: number; servicio?: string; color?: string };
@@ -753,8 +749,9 @@ const DOC_ERR: Record<string, string> = {
   ya_registrado: "Tu cuenta ya tiene un documento registrado.",
   documento_bloqueado: "Este documento no se puede registrar. Si crees que es un error, escribe a soporte.",
 };
-// "Actualizar" while Didit reviews: re-reads Mis datos (MisDatosBridge listens to supa:refresh).
-export function recargarDatos(): void { refresh(); }
+// Reads again without a write: "Reintentar" (lecturas.store, reportes.store), and "Actualizar" while Didit reviews. The
+// detail tells the loader of an editor (schedule, legal data) to leave alone what it already read.
+export function recargarDatos(): void { window.dispatchEvent(new CustomEvent("supa:refresh", { detail: "falta" })); }
 export function identidadRegistrar(tipo: string, numero: string, autorizacion: string): void {
   supa.rpc("identidad_registrar", { p_tipo: tipo, p_numero: numero, p_autorizacion: autorizacion }).then(function (r) {
     if (r.error) { toast(DOC_ERR[/documento_invalido|ya_registrado|documento_bloqueado/.exec(r.error.message)?.[0] ?? ""] ?? "No se pudo guardar el documento. Intenta de nuevo."); return; }

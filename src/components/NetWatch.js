@@ -38,6 +38,8 @@ function mount(el, inputs, on) {
   //  online/offline → red; dd:outbox → la cola cambió (misma pestaña, lo emite
   //  outbox.ts); storage → cambió en OTRA pestaña; supa:refresh → tras sincronizar.
   window.addEventListener("online", report);
+  // What could not be read is asked again when the connection returns; with writes waiting, their queue refreshes at the end.
+  window.addEventListener("online", function () { if (on.volvio && !pend()) on.volvio(); });
   window.addEventListener("offline", report);
   window.addEventListener("dd:outbox", report);
   window.addEventListener("storage", report);

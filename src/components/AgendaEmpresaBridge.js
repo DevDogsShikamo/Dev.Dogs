@@ -14,7 +14,7 @@ function mount(el, inputs, on) {
     DIASC: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
     MESC: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
   };
-  var semana = inputs.semana || 0;
+  var semana = inputs.semana || 0, vista = null;
   function corto(d) { return d.getDate() + " " + ES.MESC[d.getMonth()]; }
   function dayLabel(d, i) {
     if (i === 0) return "Hoy";
@@ -38,6 +38,7 @@ function mount(el, inputs, on) {
       var neg = s.negocioId;
       if (!neg) return;
       var t0 = addDays(new Date(), 7 * semana), sem = semana; var start = iso(t0), end = iso(addDays(t0, 6));
+      if (sem !== vista) { vista = sem; on.lectura("agenda", ""); }   // another week is not known until it answers
       if (on.rango) on.rango(corto(t0) + " – " + corto(addDays(t0, 6)));
 
       // 7 días candidatos (con su etiqueta); el count se llena tras la query.
@@ -56,7 +57,7 @@ function mount(el, inputs, on) {
             .is("detalle->>mensualidad", null)   // a monthly charge of a plan is no outing
             .order("id");
         }).then(function (res) {
-            if (res && res.error || sem !== semana) return;   // a newer week was asked meanwhile
+            if (sem !== semana || !U.leida(on, "agenda", res)) return;   // or a newer week was asked meanwhile
             var groups = {}, order = [];
             (res.data || []).forEach(function (r) {
               var det = r.detalle || {}, svc = r.servicios || {};
@@ -96,7 +97,7 @@ function mount(el, inputs, on) {
               .eq("negocio_id", neg).is("cuidador_id", null).eq("estado", "programado")
               .gte("fecha", start).not("tipo", "in", "(comida,accesorio)").order("fecha").order("id");
           }).then(function (res) {
-              if (res && res.error) return;
+              if (res && res.error || sem !== semana) return;
               on.sinAsignar((res.data || []).map(function (r) {
                 return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || r.tipo || "", perro: (r.perros && r.perros.nombre) || "Perro" };
               }));

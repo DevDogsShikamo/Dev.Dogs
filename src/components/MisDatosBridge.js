@@ -6,12 +6,13 @@ function mount(el, inputs, on) {
   function dia(v) {
     return v ? new Date(v).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" }) : "";
   }
+  on.lectura("misdatos", ""); on.lectura("pendientes", "");   // kept in the page: not known each time it opens
   function load() {
-    var supa = globalThis.__supa;
+    var U = globalThis.__ddUtils, supa = globalThis.__supa;
     if (!supa) return;
     Promise.all([supa.rpc("mis_datos_exportar"), supa.rpc("mi_identidad")]).then(function (res) {
       var r = res[0], idn = (res[1] && res[1].data) || {};
-      if (!r || r.error || !r.data) return;
+      if (!U.leida(on, "misdatos", r && r.data ? r : null)) return;
       var d = r.data, p = d.perfil || {}, n = d.negocio || {};
       // doc is "" for an account without a document (created before it was asked): verificacion is then sin_documento.
       // verificacion stays "" only when mi_identidad failed, so a network error never closes the portals.
@@ -25,7 +26,7 @@ function mount(el, inputs, on) {
     });
     // What is left before the account can be deleted (cuenta_pendientes): the Mis datos checklist.
     if (on.pendientes) supa.rpc("cuenta_pendientes").then(function (r) {
-      if (!r || r.error || !r.data) return;
+      if (!U.leida(on, "pendientes", r && r.data ? r : null)) return;
       var c = r.data, deuda = c.deuda || {};
       on.pendientes({ congelada: !!c.congelada, dueno: !!c.dueno, deudaN: deuda.n || 0, deudaTotal: deuda.total || 0, enCurso: !!c.en_curso, asignados: c.asignados || 0 });
       on.paseosP((c.paseos || []).map(function (p) { return { id: p.id, fecha: dia(p.fecha + "T12:00:00-05:00"), perro: p.perro || "", servicio: p.servicio || "", cancelable: !!p.cancelable }; }));
@@ -34,7 +35,7 @@ function mount(el, inputs, on) {
     });
   }
   load();
-  window.addEventListener("supa:refresh", load);
+  window.addEventListener("supa:refresh", function () { if (el.isConnected) load(); });
   // Back from Didit the webhook may not have arrived yet: while the state is en_proceso, re-read every 4 s for up to
   // 3 minutes, so the approval opens the portal without a click. In the phone app this page stays open behind Didit's,
   // so coming back to it reads again and starts those 3 minutes over.

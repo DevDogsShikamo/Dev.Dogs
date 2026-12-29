@@ -155,6 +155,9 @@ state {
 }
 # The home shows the outings of today, which come with the agenda of this week.
 action go(s: text) mutates section, conf, masOpen, semana { section.set(s)  conf.set("")  masOpen.set(false)  if s == "dashboard" { semana.set(0) } }
+# The home opens once the walks of today and the week were read; each number of its bar, once its own list was.
+get inicioListo = (lecturas.leidas contains "hoy") and (lecturas.leidas contains "agenda")
+get inicioFallo = not inicioListo and ((lecturas.fallidas contains "hoy") or (lecturas.fallidas contains "agenda"))
 get salidasHoy = empresa.agenda where fecha == todayISO() and estado != "cancelado"
 get avance = empresa.paseosHoy == 0 ? 0 : round(100 * empresa.finalizados / empresa.paseosHoy)
 action masToggle mutates masOpen { masOpen.toggle() }
@@ -367,21 +370,21 @@ action notifIr(nid: text, leida: bool, destino: text) mutates section, conf {
 Stack class("dd-app") {
 
   # Puente de datos del negocio (montado una vez).
-  Custom PoliticaBridge on(secciones: polCargar, meta: polMeta)
+  Custom PoliticaBridge on(secciones: polCargar, meta: polMeta, lectura: lecturas.anotar)
   Custom Toast
   # Byte's widget (phone app): the section one of its buttons asks for.
   Custom IrBridge inputs(destinos: "salidas clientes paseadores") on(ir: go)
-  Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, loaded: empresa.setLoaded)
+  Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: idCargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, lectura: lecturas.anotar)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas)
-  Custom PlanesBridge on(planes: planes.setPlanes)
-  Custom SalidasBridge on(salidas: empresa.setSalidas, miembros: empresa.setMiembros)
-  Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas)
-  Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer)
+  Custom PlanesBridge on(planes: planes.setPlanes, lectura: lecturas.anotar)
+  Custom SalidasBridge on(salidas: empresa.setSalidas, miembros: empresa.setMiembros, lectura: lecturas.anotar)
+  Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas, lectura: lecturas.anotar)
+  Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer, lectura: lecturas.anotar)
   # Agenda semanal multi-paseador (#5).
-  Custom AgendaEmpresaBridge inputs(semana: @semana) on(rango: rangoSet, agendaDias: empresa.setAgendaDias, agenda: empresa.setAgenda, sinAsignar: empresa.setSinAsignar)
+  Custom AgendaEmpresaBridge inputs(semana: @semana) on(rango: rangoSet, agendaDias: empresa.setAgendaDias, agenda: empresa.setAgenda, sinAsignar: empresa.setSinAsignar, lectura: lecturas.anotar)
   Custom IslaEmpresaBridge on(salidas: islaPoner)
   # Vigía de red (O4): alimenta el aviso offline del shell.
-  Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos)
+  Custom NetWatch on(online: net.setOnline, pending: net.setPending, fallidos: net.setFallidos, volvio: lecturas.reintentar)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
@@ -417,7 +420,8 @@ Stack class("dd-app") {
     Stack class("dd-screen") {
 
       # ==== INICIO: skeleton ====
-      when section == "dashboard" and not empresa.loaded {
+      when section == "dashboard" and inicioFallo { Stack class("dd-sec") { SinLeer() } }
+      when section == "dashboard" and not inicioListo and not inicioFallo {
         Stack class("dd-sec skel-col") {
           Stack class("skel-row") {
             Stack class("skel-b skel-circle skel-av")
@@ -431,12 +435,12 @@ Stack class("dd-app") {
         }
       }
       # ==== INICIO (métricas del negocio) ====
-      when section == "dashboard" and empresa.loaded {
+      when section == "dashboard" and inicioListo {
         Stack class("dd-sec") {
           Stack class("dd-cifras") {
-            Cifra(n: empresa.nPaseadores, nombre: "{plural(empresa.nPaseadores, "paseador", "paseadores")}", ir: "paseadores", onIr: go) { Icon "fluent-emoji-flat:person-walking" }
-            when auth.isOwner { Cifra(n: empresa.nClientes, nombre: "{plural(empresa.nClientes, "cliente", "clientes")}", ir: "clientes", onIr: go) { Icon "fluent-emoji-flat:raising-hands" } }
-            Cifra(n: empresa.perrosTot, nombre: "{plural(empresa.perrosTot, "perro", "perros")}", ir: "perros", onIr: go) { Icon "fluent-emoji-flat:dog-face" }
+            when lecturas.leidas contains "paseadores" { Cifra(n: empresa.nPaseadores, nombre: "{plural(empresa.nPaseadores, "paseador", "paseadores")}", ir: "paseadores", onIr: go) { Icon "fluent-emoji-flat:person-walking" } }
+            when auth.isOwner and (lecturas.leidas contains "clientes") { Cifra(n: empresa.nClientes, nombre: "{plural(empresa.nClientes, "cliente", "clientes")}", ir: "clientes", onIr: go) { Icon "fluent-emoji-flat:raising-hands" } }
+            when lecturas.leidas contains "perros" { Cifra(n: empresa.perrosTot, nombre: "{plural(empresa.perrosTot, "perro", "perros")}", ir: "perros", onIr: go) { Icon "fluent-emoji-flat:dog-face" } }
             Button -> notif.abrir class("dd-cifra dd-bell") aria(label: "Notificaciones") {
               Icon "fluent-emoji-flat:bell"
               when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
@@ -507,7 +511,8 @@ Stack class("dd-app") {
               InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
             }
           }
-          when empresa.loaded and empresa.nPaseadores == 0 {
+          Lectura(lista: "paseadores")
+          when (lecturas.leidas contains "paseadores") and empresa.nPaseadores == 0 {
             Stack class("dd-ph") {
               Stack class("dd-pi") { Icon "fluent-emoji-flat:person-walking" }
               Title "Sin paseadores" h2
@@ -561,7 +566,8 @@ Stack class("dd-app") {
           each empresa.invitaciones as iv where iv.rol == "cliente" {
             InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
           }
-          when empresa.loaded and empresa.nClientes == 0 {
+          Lectura(lista: "clientes")
+          when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 {
             Stack class("dd-ph") {
               Stack class("dd-pi") { Icon "fluent-emoji-flat:raising-hands" }
               Title "Sin clientes" h2
@@ -600,7 +606,8 @@ Stack class("dd-app") {
               Button -> grupoNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
             }
           }
-          when empresa.loaded and empresa.salidas.length == 0 {
+          Lectura(lista: "salidas")
+          when (lecturas.leidas contains "salidas") and empresa.salidas.length == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:round-pushpin" }  Title "Sin salidas" h2  Text "No hay salidas configuradas en el negocio." }
           }
           Stack class("dd-cat-list") {
@@ -656,7 +663,7 @@ Stack class("dd-app") {
                     each servicios.zonas as z {
                       Button "{z}" -> gpickZona(z) class("dd-gchip") class("on" when gzona == z)
                     }
-                    when servicios.zonas.length == 0 { Span "Sin zonas definidas" class("dd-zn-empty") }
+                    when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Span "Sin zonas definidas" class("dd-zn-empty") }
                   }
                   Stack class("dd-grow") {
                     Stack class("dd-gcol") { Span "Hora" class("dd-hor-lbl")  Number bind(ghora) min(5) max(21) }
@@ -843,10 +850,12 @@ Stack class("dd-app") {
               }
             }
           }
-          when empresa.loaded and empresa.nAgenda == 0 {
+          Lectura(lista: "agenda")
+          when (lecturas.leidas contains "agenda") and empresa.nAgenda == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:spiral-calendar" }  Title "Sin salidas" h2  Text "No hay salidas programadas esta semana." }
           }
-          each empresa.agendaDias as day where day.count > 0 {
+          # Another week is hidden until it answers: the outings of the one before would sit under its dates.
+          each empresa.agendaDias as day where day.count > 0 and (lecturas.leidas contains "agenda") {
             Stack class("dd-agrp") {
               Span "{day.label}" class("dd-agrp-h")
               each empresa.agenda as e where e.fecha == day.fecha {
@@ -913,7 +922,8 @@ Stack class("dd-app") {
             Button -> planAbrir class("dd-cat-add") { Icon "lucide:plus"  Span "Activar plan mensual" }
           }
           Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-cli-hint")
-          when planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
+          Lectura(lista: "planes")
+          when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
           Stack class("dd-cat-list") {
             each planes.planes as pl {
               PlanItem(pl: pl, cancelId: planCancel, onPedir: planCancelPedir, onSi: planCancelSi, onNo: planCancelNo)
@@ -933,7 +943,7 @@ Stack class("dd-app") {
                     each catalogo.perros as p { Button "{p.nombre}" -> planPickPerro(p.id) class("dd-gchip") class("on" when planPerro == p.id) }
                   }
                   Span "Servicio mensual" class("dd-hor-lbl")
-                  when (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-cli-hint") }
+                  when (lecturas.leidas contains "servicios") and (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-cli-hint") }
                   Stack class("dd-gsvc") {
                     each servicios.servicios as sv where sv.modelo == "mensual" {
                       Button "{sv.nombre} · {cop(sv.precio)}" -> planPickSvc(sv.id) class("dd-gchip") class("on" when planSvc == sv.id)
@@ -989,7 +999,8 @@ Stack class("dd-app") {
               Textarea bind(incTexto) "Qué pasó, dónde y qué se hizo" aria(label: "Descripción del incidente")
             }
           }
-          when incidentes.total == 0 {
+          Lectura(lista: "incidentes")
+          when (lecturas.leidas contains "incidentes") and incidentes.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:warning" }  Title "Sin incidentes" h2  Text "Cuando un paseador o la oficina reporten un incidente, aparece aquí." }
           }
           Stack class("dd-cat-list") {
@@ -1006,7 +1017,8 @@ Stack class("dd-app") {
             Title "Perros" h2
             when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" } }
           }
-          when empresa.loaded and catalogo.total == 0 {
+          Lectura(lista: "perros")
+          when (lecturas.leidas contains "perros") and catalogo.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:dog-face" }  Title "Sin perros" h2  Text "Registra los perros del negocio." }
           }
           Stack class("dd-cat-list") {
@@ -1063,7 +1075,7 @@ Stack class("dd-app") {
                 # Pickup point (M1): any active owner of the dog, the owner and the office save it; the walker sees it later.
                 when pedit != "" {
                   RecogidaPunto(titulo: "Punto de recogida") {
-                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo)
+                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
                   }
                 }
                 when pedit != "" and auth.isOwner { DuenosPerro() }
@@ -1089,14 +1101,16 @@ Stack class("dd-app") {
                 Button -> pedir("zona", z) class("dd-zn-x") aria(label: "Quitar zona") { Icon "lucide:x" }
               }
             }
-            when servicios.zonas.length == 0 { Span "Sin zonas definidas todavía" class("dd-zn-empty") }
+            Lectura(lista: "zonas")
+            when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Span "Sin zonas definidas todavía" class("dd-zn-empty") }
           }
           when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
           Stack class("dd-zn-add") {
             SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" on(enter: zonaAdd)
             Button -> zonaAdd class("dd-cat-add") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
           }
-          when empresa.loaded and servicios.total == 0 {
+          Lectura(lista: "servicios")
+          when (lecturas.leidas contains "servicios") and servicios.total == 0 {
             Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:label" }  Title "Sin servicios" h2  Text "Crea tu oferta: paseo, guardería, baño, corte de garras…" }
           }
           Stack class("dd-cat-list") {
@@ -1146,9 +1160,9 @@ Stack class("dd-app") {
             when auth.isGestion { Span "Gestión" class("dd-pf-role") }
           }
           Stack class("dd-pf-stats") {
-            Stack class("dd-pf-stat") { Span "{empresa.nPaseadores}" class("v")  Span "Paseadores" class("l") }
-            when auth.isOwner { Stack class("dd-pf-stat") { Span "{empresa.nClientes}" class("v")  Span "Clientes" class("l") } }
-            when auth.isOwner { Stack class("dd-pf-stat") { Span "{empresa.perrosTot}" class("v")  Span "Perros" class("l") } }
+            when lecturas.leidas contains "paseadores" { Stack class("dd-pf-stat") { Span "{empresa.nPaseadores}" class("v")  Span "Paseadores" class("l") } }
+            when auth.isOwner and (lecturas.leidas contains "clientes") { Stack class("dd-pf-stat") { Span "{empresa.nClientes}" class("v")  Span "Clientes" class("l") } }
+            when auth.isOwner and (lecturas.leidas contains "perros") { Stack class("dd-pf-stat") { Span "{empresa.perrosTot}" class("v")  Span "Perros" class("l") } }
           }
 
           # ---- Nombre del negocio — only the owner renames it; its clients see it in their portal ----
@@ -1165,7 +1179,8 @@ Stack class("dd-app") {
               each empresa.invitaciones as iv where iv.rol == "empresa" {
                 InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
               }
-              when empresa.nGestion == 0 {
+              Lectura(lista: "gestion")
+              when (lecturas.leidas contains "gestion") and empresa.nGestion == 0 {
                 Text "Aún no hay empleados de gestión. Invita a alguien para compartir la oficina." class("dd-rel-hint")
               }
               Stack class("dd-cat-list") {
@@ -1193,32 +1208,37 @@ Stack class("dd-app") {
               Title "Datos legales del negocio" h2
               Text "Tus clientes los ven en su portal; la ley pide que el proveedor se identifique." class("dd-rel-hint")
               Text "Una cédula o un pasaporte se muestra a tus clientes y paseadores solo con sus últimos 4 dígitos." class("dd-rel-hint")
-              when not lhay { Text "Aún no registras los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-rel-hint") }
-              Stack class("dd-gform") {
-                Span "Nombre o razón social" class("dd-hor-lbl")
-                SearchField bind(lrazon) "Nombre o razón social"
-                Span "Tipo de documento" class("dd-hor-lbl")
-                Stack class("dd-gsvc") {
-                  Button "NIT" -> idTipo("NIT") class("dd-gchip") class("on" when ltipo == "NIT")
-                  Button "Cédula de ciudadanía" -> idTipo("CC") class("dd-gchip") class("on" when ltipo == "CC")
-                  Button "Cédula de extranjería" -> idTipo("CE") class("dd-gchip") class("on" when ltipo == "CE")
-                  Button "Pasaporte" -> idTipo("PAS") class("dd-gchip") class("on" when ltipo == "PAS")
+              Lectura(lista: "identidad")
+              when lcargado and not lhay { Text "Aún no registras los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-rel-hint") }
+              # Over data that could not be read, "Guardar" would replace what the clients see.
+              when lcargado {
+                Stack class("dd-gform") {
+                  Span "Nombre o razón social" class("dd-hor-lbl")
+                  SearchField bind(lrazon) "Nombre o razón social"
+                  Span "Tipo de documento" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    Button "NIT" -> idTipo("NIT") class("dd-gchip") class("on" when ltipo == "NIT")
+                    Button "Cédula de ciudadanía" -> idTipo("CC") class("dd-gchip") class("on" when ltipo == "CC")
+                    Button "Cédula de extranjería" -> idTipo("CE") class("dd-gchip") class("on" when ltipo == "CE")
+                    Button "Pasaporte" -> idTipo("PAS") class("dd-gchip") class("on" when ltipo == "PAS")
+                  }
+                  Span "Número de documento" class("dd-hor-lbl")
+                  SearchField bind(lnum) "Número de documento"
+                  Span "Dirección de notificaciones" class("dd-hor-lbl")
+                  SearchField bind(ldir) "Dirección de notificaciones"
+                  Span "Teléfono" class("dd-hor-lbl")
+                  SearchField bind(ltel) "Teléfono"
+                  Span "Correo" class("dd-hor-lbl")
+                  SearchField bind(lcorreo) "correo@ejemplo.com"
+                  Button "Guardar" -> idGuardar class("dd-cat-add dd-hor-save")
                 }
-                Span "Número de documento" class("dd-hor-lbl")
-                SearchField bind(lnum) "Número de documento"
-                Span "Dirección de notificaciones" class("dd-hor-lbl")
-                SearchField bind(ldir) "Dirección de notificaciones"
-                Span "Teléfono" class("dd-hor-lbl")
-                SearchField bind(ltel) "Teléfono"
-                Span "Correo" class("dd-hor-lbl")
-                SearchField bind(lcorreo) "correo@ejemplo.com"
-                Button "Guardar" -> idGuardar class("dd-cat-add dd-hor-save")
               }
             }
           }
 
           # ---- Políticas de tu negocio — only the owner publishes them; its clients accept each version ----
-          when auth.isOwner {
+          when auth.isOwner { Stack class("dd-pf-team") { Lectura(lista: "politica") } }
+          when auth.isOwner and (lecturas.leidas contains "politica") {
             PoliticaEditor(version: polVer, fecha: polFecha, error: polError, onPublicar: polPublicar) {
               each pol as s {
                 Stack class("dd-pol-sec") {

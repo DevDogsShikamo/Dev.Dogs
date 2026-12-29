@@ -6,7 +6,7 @@
 // lat/lng as text with 5 decimals and precision in metres, on.fallo() when no location could be read.
 function mount(el, inputs, on) {
   el.style.display = "none";
-  var perro = (inputs && inputs.perro) || "";
+  var perro = (inputs && inputs.perro) || "", leido = false;
 
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function txt(v) { return v == null ? "" : String(v); }
@@ -15,11 +15,13 @@ function mount(el, inputs, on) {
   // Otherwise the reload after a save or a removal, which clears the unsaved reading when it lands.
   function load(nuevo) {
     var id = perro;
+    if (nuevo) { leido = false; on.lectura("recogida", ""); }
     if (nuevo) on.cargado({ perro: id, lat: "", lng: "", nota: "", limpiar: true });
     var supa = globalThis.__supa;
     if (!id || !supa) return;
     supa.rpc("recogida_de", { p_perro: id }).then(function (r) {
-      if (id !== perro || !r || r.error) return;
+      if (id !== perro || !globalThis.__ddUtils.leida(on, "recogida", r)) return;
+      leido = true;
       var p = (r.data && r.data[0]) || {};
       on.cargado({ perro: id, lat: txt(p.lat), lng: txt(p.lng), nota: p.nota || "", limpiar: !nuevo });
     });
@@ -46,6 +48,7 @@ function mount(el, inputs, on) {
     window.addEventListener(name, h);
   }
   listen("dd:recogida", function () { load(false); });
+  listen("supa:refresh", function () { if (!leido) load(false); });   // "Reintentar"
   listen("dd:ubicar", ubicar);
   load(true);
 

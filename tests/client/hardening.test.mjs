@@ -14,7 +14,7 @@ const stores = readdirSync(join(ROOT, 'src')).filter((f) => f.endsWith('.store')
 // What each store may keep on the device (design section 7). Anything not listed persists nothing.
 const ALLOWED = {
   'auth.store': ['loggedIn', 'userId', 'userName', 'rol', 'negocioId', 'isOwner', 'politicaPendiente', 'sinPerfil', 'aceptacionPendiente', 'negocioNombre', 'identidad', 'identidadGracia'], // routing guards (incl. the identity gate: a status word, never the document) + the business name
-  'grupos.store': ['grupos', 'fecha', 'perrosHoy', 'perrosPaseo', 'paradas'], // the walker day agenda + today's pickup points (M2 offline map)
+  'grupos.store': ['grupos', 'dia', 'fecha', 'perrosHoy', 'perrosPaseo', 'paradas'], // the walker day agenda + today's pickup points (M2 offline map)
   'calendario.store': ['view', 'ocultos'], // UI preferences; the day is never kept, or the agenda opens on an old week
   'i18n.store': ['lang'],
 }
