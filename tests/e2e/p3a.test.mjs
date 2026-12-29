@@ -5,6 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, day, ids, seed } from '../security/_actors.mjs'
 import { startApp } from './_app.mjs'
+import { diaCorto } from '../../src/lib/isla.js'
 
 const A = ids.negocios.A
 const FROM = day(20), TO = day(22)
@@ -54,7 +55,7 @@ test('a client moves a booking to another day from Agenda', async () => {
 
   const page = await login('CLIENT', 'cliente')
   await navTo(page, 'Agenda')
-  const row = page.locator('.dd-cli-paseo').filter({ hasText: `Rex · ${FROM}` })
+  const row = page.locator('.dd-cli-paseo').filter({ hasText: `Rex · ${diaCorto(FROM)}` })
   await row.getByRole('button', { name: 'Reprogramar', exact: true }).click()
   await row.locator('input[type="date"]').fill(TO)
   await row.getByRole('button', { name: 'Guardar nueva fecha', exact: true }).click()
@@ -62,7 +63,7 @@ test('a client moves a booking to another day from Agenda', async () => {
   const moved = await until(async () => (await admin().from('prestaciones').select('id,estado').match({ perro_id: ids.perros.d1, servicio_id: ids.servicios.banoA, fecha: TO })).data[0], 'the new booking')
   assert.equal(moved.estado, 'programado')
   assert.equal((await admin().from('prestaciones').select('estado').eq('id', res.data).single()).data.estado, 'cancelado')
-  await page.locator('.dd-cli-paseo').filter({ hasText: `Rex · ${TO}` }).waitFor({ timeout: 30_000 })
+  await page.locator('.dd-cli-paseo').filter({ hasText: `Rex · ${diaCorto(TO)}` }).waitFor({ timeout: 30_000 })
   await page.close()
 })
 

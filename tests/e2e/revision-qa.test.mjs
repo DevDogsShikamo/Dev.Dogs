@@ -77,8 +77,6 @@ test('QA-1: the 30-day report by walker counts only finished walks', async () =>
     await go(page, 'Reportes')
     await page.getByText('Por paseador (30d)').waitFor({ timeout: 30_000 })
     const fila = page.locator('.dd-cat-item').filter({ hasText: 'Walker Co2' })
-    await fila.first().waitFor({ timeout: 20_000 }).catch(() => {}) // the title comes before the rows; without walks there is none
-    await page.waitForTimeout(1000)
     const rows = await fila.allTextContents()
     await page.close()
     return rows.join('|')
@@ -87,6 +85,21 @@ test('QA-1: the 30-day report by walker counts only finished walks', async () =>
   const d = await dog('QA reporte programado')
   await writePrestaciones([walk(d, day(0), '23:58', { cuidador_id: u.WALKER_CO2, precio_aplicado: 777000 })])
   assert.equal(await read(), before, 'a scheduled walk was counted as income in the 30-day report')
+})
+
+test('QA-1: a report that cannot be read says so, without amounts, and "Reintentar" brings it', async () => {
+  const page = await loginAs('OWNER')
+  await page.route('**/rest/v1/cobros*', (r) => r.abort())
+  await page.reload()
+  await page.getByRole('button', { name: 'Perfil', exact: true }).first().waitFor({ timeout: 60_000 })
+  await go(page, 'Reportes')
+  await page.getByRole('alert').getByText('No pudimos cargar el reporte').waitFor({ timeout: 30_000 })
+  for (const t of ['Realizado en el mes', 'Todo al día — nada por cobrar.', 'Por paseador (30d)']) assert.equal(await page.getByText(t).count(), 0, t)
+  await page.unroute('**/rest/v1/cobros*')
+  await page.getByRole('button', { name: 'Reintentar', exact: true }).click()
+  await page.getByText('Realizado en el mes').waitFor({ timeout: 30_000 })
+  await page.getByText('Por paseador (30d)').waitFor({ timeout: 5_000 })
+  await page.close()
 })
 
 test('QA-2: an employee walker sees the services without a "$ 0" price', async () => {
@@ -152,7 +165,7 @@ test('QA-6: the company agenda shows the walker just assigned from Salidas, with
   await page.getByRole('dialog').getByRole('button', { name: 'Walker Co', exact: true }).click()
   await page.locator('.dd-cat-item').filter({ hasText: 'QA salida sin paseador' }).getByText('Paseador: Walker Co').waitFor({ timeout: 15_000 })
   await go(page, 'Agenda')
-  const row = page.locator('.dd-agrp-item').filter({ hasText: '23:59' }).filter({ hasText: '1 🐕' })
+  const row = page.locator('.dd-agrp-item').filter({ hasText: '23:59' }).filter({ hasText: '1 perro' })
   assert.ok(await until(async () => (await row.allInnerTexts()).some((t) => t.includes('Walker Co'))), 'the agenda kept the old walker')
   await page.close()
 })

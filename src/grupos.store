@@ -9,9 +9,6 @@ entity Grupo {
   hasta   text
   mins    number
   count   number
-  c1      text
-  c2      text
-  c3      text
   extra   number
   estado  text
   gkey    text

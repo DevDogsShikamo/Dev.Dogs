@@ -40,7 +40,7 @@ Web, Android and the desktop app load the same `dist/`: change `src/`, never `an
    `docs/sdd/TASK-036.md`. `{…}` is not filled inside `aria()` nor in the arguments of an action: `"Editar " + p.nombre`.
 
 5. The look (`docs/sdd/TASK-038.md`): white ground, 0.125rem lines, Nunito, colour icons `fluent-emoji-flat:*` (line icons `lucide:*` only
-   for actions inside a button), sentence case. Home = numbers, Byte, banner, path; a page without a portal = `ByteDice` + `gbar`.
+   for actions inside a button), sentence case, no emoji in a text, dates with `diaCorto`; what could not be read is said, not drawn empty. Home = numbers, Byte, banner, path; a page without a portal = `ByteDice` + `gbar`.
 
 Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-038.md`.
 

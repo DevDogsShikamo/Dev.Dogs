@@ -26,7 +26,6 @@ function mount(el, inputs, on) {
   var MES, MESC, DIAS, DIASC;
   function setL() { var x = LX(); MES = x.MES; MESC = x.MESC; DIAS = x.DIAS; DIASC = x.DIASC; }
   setL();
-  var EMO = ["🐕", "🐩", "🦮", "🐺", "🐶", "🐕‍🦺"];
   var HBASE = 8;   // grid starts at 08:00
   var RH = 3.5;    // rem per hour row
 
@@ -125,9 +124,6 @@ function mount(el, inputs, on) {
       alto: Math.round(durH * RH * 100) / 100,
       color: colorFor(g.tipo),
       svcKey: g.tipo,
-      c1: count > 0 ? EMO[0] : "",
-      c2: count > 1 ? EMO[1] : "",
-      c3: count > 2 ? EMO[2] : "",
       extra: count > 3 ? count - 3 : 0,
       count: count,
       estado: g.dogs[0] ? g.dogs[0].estado : "programado",

@@ -2,6 +2,7 @@
 # (TASK-030 D4: the independent has everything a company has except employees). ReportesBridge feeds the months
 # and the per-service summary of the picked month; the parts ReportesMes and ResenasMod render them.
 use exportarMesCSV, exportarMesExcel from "~/lib/export.ts"
+use recargarDatos from "~/lib/data.ts"
 
 entity MesOpcion { id text  mes text  label text }
 entity MesServicio { servicio text  realizado number  cobrado number  pendiente number }
@@ -11,6 +12,8 @@ state {
   meses     = [] : list<MesOpcion>
   repMes    = "" : text
   mesServ   = [] : list<MesServicio>
+  # "" while it reads, "listo", or "fallo" when a figure could not be read: no money is shown before "listo".
+  estado    = "" : text
   # The review whose rejection cause is being picked.
   rechazoId = "" : text
 }
@@ -24,9 +27,11 @@ action mesesCargar(rows: list<MesOpcion>) mutates meses, repMes {
   if repMes == "" and rows.length > 0 { repMes.set(rows.at(0).mes) }
 }
 action mesSet(m: text) mutates repMes { repMes.set(m) }
+action estadoSet(e: text) mutates estado { estado.set(e) }
+action reintentar mutates estado { estado.set("")  recargarDatos() }
 action mesServSet(rows: list<MesServicio>) mutates mesServ { mesServ.set(rows) }
 action mesCSV { exportarMesCSV(repMes) }
 action mesXLS { exportarMesExcel(repMes) }
 action rechazoAbrir(id: text) mutates rechazoId { rechazoId.set(id) }
 action rechazoCerrar mutates rechazoId { rechazoId.set("") }
-action limpiar mutates meses, repMes, mesServ, rechazoId { meses.reset()  repMes.reset()  mesServ.reset()  rechazoId.reset() }
+action limpiar mutates estado, meses, repMes, mesServ, rechazoId { estado.reset()  meses.reset()  repMes.reset()  mesServ.reset()  rechazoId.reset() }

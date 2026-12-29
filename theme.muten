@@ -30,7 +30,7 @@ theme {
     # portals: levels, always as a pair (text on its soft ground)
     cuidado "#92600a"  cuidadosoft "#fdf0d5"  tolera "#b4530b"  tolerasoft "#fde3cf"  peligro "#b42318"  peligrosoft "#fde3e1"
     # charts
-    "chart-1" "#00c2cb"  "chart-2" "#ff7a3d"  "chart-3" "#b29434"
-    "chart-4" "#5b3df5"  "chart-5" "#6fdca4"  "chart-6" "#ff5757"
+    "chart-1" "#5b3df5"  "chart-2" "#ff7a3d"  "chart-3" "#b29434"
+    "chart-4" "#00c2cb"  "chart-5" "#6fdca4"  "chart-6" "#ff5757"
   }
 }

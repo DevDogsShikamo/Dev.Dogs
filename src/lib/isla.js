@@ -32,11 +32,12 @@ function diaDe(fecha, inicio, ahora) {
   return "el " + new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "long", day: "numeric", month: "long" }).format(inicio).replace(",", "");
 }
 
-// The day of an outing in a short label: "Hoy", "Mañana", "Lun 4 ene".
+// The day of an outing in a short label: "Hoy", "Mañana", "Lun 4 ene"; with its year when it is of a past year.
 export function diaCorto(fecha, ahora = Date.now()) {
-  const t = new Date(fecha + "T12:00:00-05:00");
+  if (!fecha) return "";
+  const t = new Date(fecha + "T12:00:00-05:00"), year = fecha.slice(0, 4) < fechaCo(ahora).slice(0, 4) ? "numeric" : undefined;
   const s = [0, 1440].some((m) => fecha === fechaCo(ahora + m * MIN)) ? diaDe(fecha, t, ahora)
-    : new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "numeric", month: "short" }).format(t).replace(/,|\.| de/g, "");
+    : new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "numeric", month: "short", year }).format(t).replace(/,|\.| de/g, "");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 

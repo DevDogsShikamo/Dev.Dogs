@@ -12,6 +12,8 @@ path with stops). The lilac, Byte, the texts and the drawings are DevDogs'; noth
   a button (close, edit, add) keeps the line icon.
 - New colours in `theme.muten`: `sol` (on the way, progress, Byte's notice), `biensoft` (done), `campo` (ground of a field).
 - State of an outing, the same everywhere: lilac = to come, yellow = on the way, green = done.
+- A date is read, not decoded: `diaCorto` ("Hoy", "Mañana", "Lun 4 ene", with its year when it is past). No emoji inside a
+  text: an icon or the word.
 - Sentence case, never capitals. No letter under 0.8rem outside the calendar and the organizer.
 
 ## 2. The home of the three portals
@@ -37,7 +39,14 @@ the main button in a bar at the bottom. The photo of the sign-in page is gone: i
 - "Sitio de prueba" is a strip with its own room (`--aviso`): floating, it covered the numbers at the top.
 - `byte-buddy` obeys `quieto` also in its full mode: it blinks and nothing else, and not even that with reduced motion.
 
+- What could not be read is said, never drawn as empty. Reports show no amount until every figure arrived (`reportes.estado`):
+  a skeleton while it reads, and "No pudimos cargar el reporte" with "Reintentar" when a read fails. A refresh that fails
+  keeps the month already on screen.
+- "Top servicios" says a single service in words: Muten draws no ring for one slice.
+
 ## 5. Checks
+- `tests/client/reportes.test.mjs`: each read of the report failing on its own, and the next try. `revision-qa.test.mjs` (QA-1):
+  the same in a browser, with the button.
 - `tests/ui`: the piece "Inicio" is in the catalogue; approved pictures in `docs/ui/`. Loose colours went from 353 to 236 and px
   from 1100 to 861, and those are the new limits (U4).
 - `tests/client/isla.test.mjs`: the short date of a stop. `tests/client/fonts.test.mjs`: Nunito, served from the app.

@@ -275,7 +275,7 @@ Stack class("dd-app") {
                       Stack class("dd-cat-info") {
                         when n.kind == "hoy" { Span "Hoy {n.hora}: {n.servicio}" class("nm") }
                         when n.kind == "foto" { Span "Fotos del paseo de {n.perro}" class("nm") }
-                        Span "{n.perro} · {n.fecha}" class("meta")
+                        Span "{n.perro} · {diaCorto(n.fecha)}" class("meta")
                       }
                     }
                   }
@@ -520,7 +520,7 @@ Stack class("dd-app") {
                   Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:paw-prints" }
                   Stack class("dd-cat-info") {
                     Stack class("nmline") { Span "{p.servicio}" class("nm")  Span "{estadoLabel(p.estado)}" class("cd") }
-                    Span "{p.perro} · {p.fecha} {p.hora}" class("meta")
+                    Span "{p.perro} · {diaCorto(p.fecha)} {p.hora}" class("meta")
                     # Pickup and drop-off times the walker marked.
                     when p.recibido { Span "Recibido {p.recibido}" class("meta") }
                     when p.entrega { Span "Entregado {p.entrega}" class("meta") }
@@ -800,7 +800,7 @@ Stack class("dd-app") {
               }
               each cliente.facturaRows as p {
                 Stack class("dd-fac-row") {
-                  Span "{p.fecha}" class("c-f")
+                  Span "{diaCorto(p.fecha)}" class("c-f")
                   Span "{p.servicio}" class("c-s")
                   Span "{estadoLabel(p.estado)}" class("c-e")
                   when p.cobrable { Span "{cop(p.precio)}" class("c-p") }
