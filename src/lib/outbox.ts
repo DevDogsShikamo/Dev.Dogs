@@ -108,21 +108,22 @@ let flushing = false;
 //  - rechazo del servidor: descarta SOLO esa op, la cuenta y avisa; nunca dice "Sincronizado".
 export function flush(): void {
   if (flushing || offline()) return;
-  const all = read();
-  const { mine, parked } = opsFor(all, currentUid());
+  const { mine } = opsFor(read(), currentUid());
   if (!mine.length) return;
   flushing = true;
   let rejected = 0;
-  const finish = (keep: Op[], reason: string): void => {
-    write([...parked, ...keep]);
+  const finish = (hechas: number, reason: string): void => {
+    // What the queue is now, without what went out: meanwhile the person may have added a change, or signed out.
+    const fuera = new Set(mine.slice(0, hechas).map((op) => JSON.stringify(op)));
+    write(read().filter((op) => !fuera.has(JSON.stringify(op))));
     flushing = false;
     refresh();
     if (rejected) toast(rejected + (rejected === 1 ? " cambio no se pudo aplicar" : " cambios no se pudieron aplicar"));
     else if (reason === "auth") toast("Sesión vencida — inicia sesión para sincronizar");
-    else if (reason === "done") toast("Sincronizado ✓");
+    else if (!pending()) toast("Sincronizado ✓");
   };
   const step = (i: number): void => {
-    if (i >= mine.length) return finish([], "done");
+    if (i >= mine.length) return finish(i, "done");
     const op = mine[i];
     supa
       .rpc(op.name, op.params)
@@ -137,9 +138,9 @@ export function flush(): void {
           keepRejected(op.name, op.params, r.error);
           return step(i + 1);
         }
-        finish(mine.slice(i), c); // network | auth: keep this op and the rest
+        finish(i, c); // network | auth: keep this op and the rest
       })
-      .catch(() => finish(mine.slice(i), "network"));
+      .catch(() => finish(i, "network"));
   };
   step(0);
 }
@@ -156,8 +157,9 @@ export function rpcOrQueue(name: string, params: Record<string, unknown>): void 
     .then((r: { error?: unknown; status?: number; data?: unknown }) => {
       const c = classify(r as never);
       if (c === "ok") applied(name, params, r.data);
-      else if (c === "network") enqueue(name, params); // postgrest-js reports a dead network as an error, not a throw
-      else if (c === "auth") toast("Sesión vencida — inicia sesión de nuevo");
+      // postgrest-js reports a dead network as an error, not a throw. auth: the session could not be renewed yet; if it
+      // really ended, the purge takes the queue.
+      else if (c === "network" || c === "auth") enqueue(name, params);
       else if (c === "rejected") {
         keepRejected(name, params, r.error);
         toast("No se pudo guardar");
@@ -172,5 +174,6 @@ export function rpcOrQueue(name: string, params: Record<string, unknown>): void 
 // Sincroniza al volver la conexión y al cargar (por si quedó algo de una sesión offline).
 if (typeof window !== "undefined") {
   window.addEventListener("online", flush);
+  supa.auth.onAuthStateChange((e) => { if (e === "TOKEN_REFRESHED") setTimeout(flush); });
   setTimeout(flush, 1500);
 }
