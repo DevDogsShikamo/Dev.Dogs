@@ -251,7 +251,8 @@ test('FZ-2: every parameter of every RPC, one at a time, with bad or malicious v
 // --- phase 3 -------------------------------------------------------------------------------------------------------
 test('FZ-3: every table and view read directly, and PostgREST filter / embedding injections', { timeout: 900_000 }, async () => {
   const from = findings.length
-  await ensure('client'); await ensure('owner'); await ensure('noprofile')
+  // New accounts: phase 2 stores its payloads (another tenant's dog id among them) in the caller's own row, and reading it back is not a leak.
+  actors.client = await nuevoCliente(); actors.owner = await nuevoDueno(); await ensure('noprofile')
   const callers = { anon: undefined, garbage: 'abc.def.ghi', forgedNone: forgedNone(), forgedHs: forgedHs(), deleted: actors.deleted.token,
     noprofile: actors.noprofile.token, client: actors.client.token, owner: actors.owner.token }
   const self = { deleted: actors.deleted.id, noprofile: actors.noprofile.id, client: actors.client.id, owner: actors.owner.id }
