@@ -534,7 +534,7 @@ test('Perros, Z-6: nothing wrong at any width, with 300 dogs and its windows', a
   const abre = (nombre, parte) => async (p) => { await fila(p, 'Toby').click(); if (nombre) await detalle(p).getByRole('button', { name: nombre }).first().click(); if (parte) await pulsa(hoja(p), parte) }
   await mide(page, { detalle: abre(), eliminar: abre('Eliminar perro'), relacion: abre('Agregar relación'), datos: abre('Editar perro'), foto: abre('Editar perro', 'Foto') })
   await bien(page)
-  const otra = await en('escritorio', 'empresa', 'Perros', (t) => { grande(t); t.perros = t.perros.slice(0, 14) })
+  const otra = await en('escritorio', 'empresa', 'Perros', (t) => { grande(t); t.perros = t.perros.slice(0, 17) })
   await mide(otra, { largo: async (p) => fila(p, LARGO).click(), recogida: abre('Editar perro', 'Recogida'), duenos: abre('Editar perro', 'Dueños') })
   await bien(otra)
 })
