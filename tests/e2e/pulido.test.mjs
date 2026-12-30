@@ -209,7 +209,7 @@ test('P3b: the schedule editor blocks a slot that ends before it starts', async 
 test('P3b: an outing can start at any minute and needs a name; the owner has Perros in the phone menu', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
-  await page.getByRole('button', { name: 'Agregar', exact: true }).filter({ visible: true }).first().click()
+  await page.getByRole('button', { name: 'Agregar salida', exact: true }).filter({ visible: true }).first().click()
   const save = page.getByRole('button', { name: 'Guardar salida', exact: true })
   assert.equal(await save.isDisabled(), true, 'no name, no save')
   await page.getByPlaceholder('Salida Chapinero').fill(MIN_GRUPO)

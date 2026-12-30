@@ -939,6 +939,15 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 }
 .dd-app button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
 .dd-app svg{display:block}
+/* only for a screen reader (docs/sdd/TASK-051.md) */
+.dd-oculto{position:absolute!important;width:0.0625rem;height:0.0625rem;margin:-0.0625rem;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:is(h1,h2,[role="heading"])[tabindex="-1"]:focus{outline:none}
+/* the high contrast of Windows takes the backgrounds and the shadows away: what they said is said with a border and with the colour of the system */
+@media (forced-colors:active){
+  :is(button,input,select,textarea,[role=dialog]){border:0.0625rem solid ButtonBorder!important}
+  :is(button,a):is([aria-current=true],[aria-current=page],[aria-pressed=true],[aria-checked=true]),:is(button,a):is([aria-current=true],[aria-current=page],[aria-pressed=true],[aria-checked=true]) *{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important}
+  :is(button,a,input,select,textarea):focus-visible{outline:0.1875rem solid Highlight!important;outline-offset:0.1875rem!important}
+}
 
 .dd-side{display:none}
 .dd-content{flex:1 1 auto;min-width:0}

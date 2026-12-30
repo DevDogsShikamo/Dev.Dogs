@@ -107,7 +107,7 @@ function mount(el, inputs, on) {
                 var q = r.prestaciones || {}, pe = (q.perros && q.perros.nombre) || "", du = duenos[q.perro_id];
                 var svc = (q.servicios && q.servicios.nombre) || "";
                 if (q.detalle && q.detalle.mensualidad) svc = tx("Mensualidad %1 · %2", svc, U.mesLabel(q.detalle.mensualidad));
-                return { id: r.prestacion_id, fecha: q.fecha || "", perro: du ? pe + " · " + du : pe, servicio: svc, monto: r.precio_aplicado || 0 };
+                return { id: r.prestacion_id, fecha: q.fecha || "", hora: (q.detalle && q.detalle.hora) || "", perro: du ? pe + " · " + du : pe, servicio: svc, monto: r.precio_aplicado || 0 };
               }).sort(function (x, y) { return x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0; });
               on.pendientes(rows);
             });
@@ -144,7 +144,7 @@ function mount(el, inputs, on) {
               var dias = [];
               for (var i = 6; i >= 0; i--) {
                 var d = shiftDays(-i), key = iso(d);
-                dias.push({ dia: String(d.getDate()), monto: porDia[key] || 0 });
+                dias.push({ dia: String(d.getDate()), fecha: key, monto: porDia[key] || 0 });
               }
               on.ingresosDia(dias);
             }

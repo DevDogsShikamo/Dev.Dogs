@@ -115,7 +115,7 @@ test('the walker marks "No salió" with its reason, from the walk itself', async
   await go(page, 'Grupos')
   await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).first().click()
   const fila = page.locator('.dd-paseo-dog', { hasText: 'Perro Falta E2E' })
-  await fila.getByRole('button', { name: 'No salió', exact: true }).click()
+  await fila.getByRole('button', { name: /^No salió/ }).click()
   await fila.getByRole('button', { name: 'No estaba', exact: true }).click()
   await fila.getByText('No salió · no estaba').waitFor({ timeout: 10_000 })
   const guardado = async () => (await admin().from('prestaciones').select('estado, detalle').eq('id', data[0].id).single()).data

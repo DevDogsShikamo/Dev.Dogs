@@ -46,7 +46,7 @@ test('a client books, the owner sees the badge, opens the sheet, taps it, lands 
 
   const owner = await login('OWNER', 'empresa')
   await badge(owner).filter({ hasText: '2' }).waitFor({ timeout: 30_000 })
-  await owner.getByRole('button', { name: 'Notificaciones', exact: true }).click()
+  await owner.getByRole('button', { name: /^Notificaciones/ }).click()
   const sheet = owner.getByRole('dialog')
   await sheet.getByText('Notificaciones', { exact: true }).waitFor()
   const item = sheet.getByRole('button').filter({ hasText: `Rex · Bano · ${fecha}` })

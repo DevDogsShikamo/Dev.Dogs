@@ -134,7 +134,7 @@ test('the company walker sees no edit controls in Perros, Servicios and Grupos; 
   await go(co, 'Servicios y precios')
   assert.ok(await shown(co.getByRole('region', { name: 'Detalle del servicio' })), 'precondition: a service is open')
   assert.equal(await visible(co, /^(Agregar|Editar|Eliminar|Quitar)\b/).count(), 0, 'Servicios')
-  await co.getByRole('button', { name: 'Volver a la lista' }).filter({ visible: true }).first().click()
+  await co.getByRole('button', { name: 'Volver', exact: true }).filter({ visible: true }).first().click()
   await go(co, 'Mis grupos')
   assert.ok(await shown(co.getByRole('region', { name: 'Detalle del grupo' })), 'precondition: a group is open')
   assert.equal(await visible(co, /^(Agregar|Editar|Eliminar|Quitar|Cambiar días)\b/).count(), 0, 'Mis grupos')

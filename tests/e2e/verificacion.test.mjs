@@ -136,7 +136,7 @@ test('without a document: step 2 asks for it (PPT accepted) and then offers to c
     await page.getByLabel('Tipo de documento', { exact: true }).selectOption('PPT')
     await page.getByLabel('Número de documento', { exact: true }).fill('6763636')
     assert.equal(await save.isDisabled(), true, 'the authorization is missing')
-    await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+    await page.getByRole('checkbox', { name: /^Autorizo a DevDogs a usar mi número de documento/ }).click()
     await save.click()
     await page.getByText('Documento: PPT 6763636').waitFor({ timeout: 30_000 })
     await button(page, 'Continuar').waitFor()

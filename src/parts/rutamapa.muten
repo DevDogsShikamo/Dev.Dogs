@@ -16,7 +16,7 @@ part RutaMapa(titulo: text, etiqueta: text, paradas: list<Parada>, onLlegar: act
               when p.tiene and p.nota != "" { Span "{p.nota}" class("sub") }
               when not p.tiene { Span "{tx("Sin punto de recogida")}" class("sub") }
             }
-            when p.tiene { Button "{tx("Cómo llegar")}" -> $onLlegar(p.lat, p.lng) class("dd-gchip") }
+            when p.tiene { Button "{tx("Cómo llegar")}" -> $onLlegar(p.lat, p.lng) class("dd-gchip") aria(label: tx("Cómo llegar a recoger a %1", p.nombre)) }
           }
         }
       }

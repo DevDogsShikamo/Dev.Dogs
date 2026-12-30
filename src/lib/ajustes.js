@@ -1,6 +1,7 @@
 // "Idioma y letra" (docs/sdd/TASK-050.md, TASK-052.md): what the person chooses is of the device and not of the session, so it stays in
 // the real storage also when the session is of one tab, under names that signing out does not delete. public/boot.js reads it.
 import { lang } from "./t.js";
+import "./lector.js";
 import { irA, seccionAbierta } from "./teclado.js";
 
 const cajon = () => window.__ddLocal || localStorage;

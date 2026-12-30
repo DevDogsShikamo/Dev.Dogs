@@ -177,7 +177,7 @@ Page class("vf") {
                 SearchField bind(docNumero) "1012345678" class("vf-input") aria(label: tx("Número de documento"))
                 when docNumero.length > 0 and not docOk { Text "{tx("Documento inválido")}" class("vf-hint") }
               }
-              Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(label: tx("Autorizo el uso de mi documento para verificar mi identidad")) {
+              Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(role: "checkbox", checked: autorizaDoc) {
                 when autorizaDoc { Icon "material-symbols:check-box-outline" }
                 when not autorizaDoc { Icon "material-symbols:check-box-outline-blank" }
                 Span "{tx("Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento.")}"

@@ -91,7 +91,7 @@ Page class("glogin") {
         }
       }
 
-      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
 
       Stack class("gsignup") { Link "{tx("Volver a iniciar sesión")}" -> "/login" class("glink t-sm") }
     }

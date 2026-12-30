@@ -82,7 +82,7 @@ Page class("su") {
 
   Stack class("su-content") {
     Stack class("su-left") {
-      Title "{tx("Pasea tu perro")}" h2 class("su-hero-h")
+      Title "{tx("Pasea tu perro")}" h2 aria(level: "1") class("su-hero-h")
       Title "{tx("Cuida tu manada")}" h2 class("su-hero-h su-hero-bold")
       Text "{tx("Cuidado y paseo profesional para tu mascota.")}" class("su-hero-sub")
     }
@@ -186,7 +186,7 @@ Page class("su") {
         }
       }
 
-      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
     }
   }
 

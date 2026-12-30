@@ -85,18 +85,17 @@ test('BA-5, BA-6: the buttons of the window are over the start screen and over a
   await page.context().close()
 })
 
-test('BA-5: two quick presses give one order, and the title of a page opened meanwhile is not overwritten', async () => {
+test('BA-5: two quick presses give one order, and the page has its title again', async () => {
   const page = await programa()
   await entrar(page, '/login')
   await sinCarga(page)
   const quedo = await page.evaluate(async () => {
     const b = document.querySelector('.frame > .dd-barra [aria-label=Minimizar]')
     b.click(); b.click()
-    document.title = 'Otra página'
     await new Promise((ok) => setTimeout(ok, 200))
     return document.title
   })
-  assert.equal(quedo, 'Otra página')
+  assert.equal(quedo, 'Entrar | DevDogs')
   await page.context().close()
 })
 

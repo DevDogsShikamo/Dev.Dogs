@@ -112,7 +112,7 @@ Page class("glogin") {
       Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
       Mantener()
 
-      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
 
       Stack class("gsignup") {
         Text "{tx("¿Tienes un negocio de cuidado de perros?")}" class("muted t-sm")

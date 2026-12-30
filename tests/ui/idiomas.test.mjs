@@ -2,7 +2,8 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir, TAMANOS } from './_fotos.mjs'
-import { ANCHOS, defectos, entrar, hablar, ir, lista, QUIEN, SECCIONES } from './_portales.mjs'
+import { ANCHOS, defectos, entrar, hablar, ir } from './_portales.mjs'
+import { recorrer } from './_recorre.mjs'
 import { textosDe } from '../client/_idioma.mjs'
 
 let ui
@@ -35,49 +36,16 @@ const FECHAS = ['long', 'short'].flatMap((f) => [...Array(12)].map((_, i) => new
 const FIJAS = palabras(`DevDogs Byte WhatsApp COP CSV Excel EN GMT and ago hour hours minutes day days yesterday Servicios que prestamos Recogida y entrega Cancelaciones y reprogramaciones Precios y pagos
   Requisitos para tu perro Responsabilidad, incidentes y emergencias Fotos del servicio Derecho de retracto Otras condiciones CC CE PPT PAS NIT`)
 
-// L-3: each piece goes through some sections and presses every kind of button there, and those of the window it opens.
-const PIEZAS = Object.keys(QUIEN).flatMap((q) => Array.from({ length: Math.ceil(SECCIONES[q].length / 2) }, (_, i) => [q, SECCIONES[q].slice(i * 2, i * 2 + 2)]))
-const PORTAL = { oficina: 'empresa', independiente: 'paseador' }, hechos = new Set() // a button that two roles have opens the same window: pressed once
-async function recorrer([quien, secciones]) {
-  const page = await entrar(ui, 'escritorio', quien), mal = new Map()
-  // The rows and the notices are what somebody wrote; the codes of the database ("no_asistio") are not a text to show.
-  const saben = [...FIJAS, ...palabras(FECHAS.join(' ')), ...palabras([...JSON.stringify(page.tablas).matchAll(/"([^"]*)"/g)].map((m) => m[1]).filter((s) => !/^[a-z_]+$/.test(s)).join(' ')), ...palabras('Portería torre Carlos Medina reservó un baño para Kira Diego Navarro canceló el paseo de Luna del jueves Ana Torres dejó una reseña de 5 estrellas')]
-  await sabe(page, saben)
-  await marcar(page.context())
-  await hablar(ui, page, 'en')
-  page.setDefaultTimeout(4000)
-  const mira = async (donde) => { for (const x of await sinMarca(page)) if (!mal.has(x)) mal.set(x, donde) }
-  const botones = () => page.locator('.dd-content button:visible:not([disabled])')
-  for (const s of secciones) {
-    await ir(page, s)
-    await page.waitForTimeout(150)
-    await mira(s)
-    // One of each kind: rows and days of a list are the same but for their data.
-    const clases = await botones().evaluateAll((bs) => bs.map((b) => (/dd-(fila|dia|cal-)/.test(b.className) ? b.className : (b.getAttribute('aria-label') || b.textContent).replace(/[^⟦]*⟧|\d/g, (x) => x.replace(/\d| [A-ZÁÉÍÓÚ]\S*(?=⟧)/g, '')))))
-    for (const i of clases.map((_, i) => i).filter((i) => clases.indexOf(clases[i]) === i && !/Cerrar sesión|Idioma/.test(clases[i]))) {
-      const clave = [PORTAL[quien] ?? quien, s, clases[i]].join()
-      if (hechos.has(clave)) continue
-      hechos.add(clave)
-      await ir(page, s)
-      const b = botones().nth(i)
-      if (!(await b.count())) continue
-      await b.evaluate((x) => x.click())
-      await page.waitForTimeout(80)
-      await mira(`${s} > ${clases[i]}`)
-      const caja = page.locator('[role=dialog]:visible').last()
-      for (const c of (await caja.count()) ? (await caja.locator('button:visible:not([disabled], .dd-cal-sheet-x)').all()).slice(0, 10) : []) { await c.evaluate((x) => x.click(), null, { timeout: 500 }).catch(() => {}); await page.waitForTimeout(30); await mira(`${s} > ${clases[i]} > window`) }
-      for (let n = 0; n < 3 && (await page.locator('[role=dialog]:visible').count()); n++) { await page.keyboard.press('Escape'); await page.waitForTimeout(30) }
-      if (await page.locator('[role=dialog]:visible').count() || !(await page.locator('.dd-side').count())) { await page.goto(`${ui.url}/app`); await lista(page) } // a window that is seen only once
-    }
-  }
-  assert.deepEqual(page.errores, [], quien)
-  await page.context().close()
-  return [...mal].map(([x, donde]) => `${quien}, ${donde}: ${x}`)
-}
 test('L-3: in a made-up language every section and window of the three portals has only marked texts and data', { timeout: 300_000 }, async () => {
-  const cola = [...PIEZAS], mal = []
-  await Promise.all(Array.from({ length: 6 }, async () => { while (cola.length) mal.push(...(await recorrer(cola.shift()))) }))
-  assert.deepEqual(mal, [])
+  assert.deepEqual(await recorrer(ui, {
+    prepara: async (page) => {
+      // The rows and the notices are what somebody wrote; the codes of the database ("no_asistio") are not a text to show.
+      await sabe(page, [...FIJAS, ...palabras(FECHAS.join(' ')), ...palabras([...JSON.stringify(page.tablas).matchAll(/"([^"]*)"/g)].map((m) => m[1]).filter((s) => !/^[a-z_]+$/.test(s)).join(' ')), ...palabras('Portería torre Carlos Medina reservó un baño para Kira Diego Navarro canceló el paseo de Luna del jueves Ana Torres dejó una reseña de 5 estrellas')])
+      await marcar(page.context())
+      await hablar(ui, page, 'en')
+    },
+    mira: sinMarca,
+  }), [])
 })
 
 const PUBLICAS = ['', 'login', 'signup', 'unirse', 'nueva-clave', 'privacidad', 'politicas', 'manual']

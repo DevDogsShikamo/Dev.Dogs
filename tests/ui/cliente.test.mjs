@@ -3,7 +3,7 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir } from './_fotos.mjs'
-import { ANCHOS, HOY, defectos, entrar, ir, refrescar } from './_portales.mjs'
+import { ANCHOS, HOY, defectos, entrar, ir, llamado, refrescar } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -11,7 +11,7 @@ after(() => ui?.cerrar())
 
 const MANANA = '2026-09-16', MISMOS = { timeout: 90_000 }
 const POLITICAS = [{ version: 3, vigente: true, publicada_at: '2026-08-01T12:00:00Z', secciones: [{ clave: 'cancelacion', titulo: 'Cancelaciones', texto: 'Con dos horas de aviso.' }] }]
-const botones = (donde, name) => donde.getByRole('button', { name, exact: true })
+const botones = (donde, name) => donde.getByRole('button', { name: llamado(name) })
 const pulsar = (donde, name) => botones(donde, name).filter({ visible: true }).first().click()
 const hoja = (page) => page.getByRole('dialog').last()
 const resumen = (page) => hoja(page).locator('.dd-hoja-res').innerText()
@@ -94,7 +94,7 @@ describe('client: what is next', { concurrency: 3 }, () => {
   test('the week: seven days from today with how many walks; a day shows its walks and one opens in the Agenda', MISMOS, async () => {
     const page = await en('telefono', 'Inicio', { cambia: (t) => { paseos(t, 'Nala', (p) => p.fecha === MANANA).forEach((p) => { p.estado = 'cancelado' }) } })
     const dias = page.locator('.dd-semana .dd-dia'), filas = page.locator('.dd-inicio-main .dd-fila')
-    assert.deepEqual(await dias.evaluateAll((l) => l.map((d) => d.getAttribute('aria-label'))), ['Hoy: 2 paseos', 'Mañana: 2 paseos', 'Jue 17 sep: 2 paseos', 'Vie 18 sep: 2 paseos', 'Sáb 19 sep: 0 paseos', 'Dom 20 sep: 0 paseos', 'Lun 21 sep: 2 paseos'])
+    assert.deepEqual(await dias.evaluateAll((l) => l.map((d) => d.getAttribute('aria-label'))), ['Martes 15 de septiembre: 2 paseos', 'Miércoles 16 de septiembre: 2 paseos', 'Jueves 17 de septiembre: 2 paseos', 'Viernes 18 de septiembre: 2 paseos', 'Sábado 19 de septiembre: 0 paseos', 'Domingo 20 de septiembre: 0 paseos', 'Lunes 21 de septiembre: 2 paseos'])
     assert.deepEqual(await filas.locator('.nm').allInnerTexts(), ['08:00 · Rocky', '15:00 · Nala'])
     const antes = page.pedidos.length
     await dias.nth(1).click()
@@ -128,7 +128,7 @@ describe('client: what is next', { concurrency: 3 }, () => {
     assert.equal(await page.locator('.dd-isla').count(), 1)
     const lado = page.locator('.dd-inicio-lado')
     assert.match(await page.locator('.dd-saldo').innerText(), /Saldo pendiente\s+\$/)
-    await pulsar(lado, 'Ver estados de cuenta')
+    await pulsar(lado, /Ver estados de cuenta$/)
     assert.ok(await page.getByRole('heading', { name: 'Mis perros' }).isVisible())
     await ir(page, 'Inicio')
     await pulsar(lado, 'Nala')
@@ -138,7 +138,7 @@ describe('client: what is next', { concurrency: 3 }, () => {
     assert.ok(await page.getByRole('heading', { name: 'Reservar' }).isVisible())
     await ir(page, 'Inicio')
     const fotos = lado.getByRole('button', { name: /^Ver el paseo de Rocky/ })
-    assert.deepEqual([await fotos.count(), await fotos.first().getAttribute('aria-label')], [3, 'Ver el paseo de Rocky, Hoy'], 'the latest first')
+    assert.deepEqual([await fotos.count(), await fotos.first().getAttribute('aria-label')], [3, 'Ver el paseo de Rocky, Martes 15 de septiembre'], 'the latest first')
     await fotos.nth(1).click()
     assert.deepEqual([await page.ficha.locator('h2').innerText(), await page.ficha.locator('img.dd-paseo-foto').count()], ['Lun 14 sep 08:00', 1])
     await ir(page, 'Inicio')

@@ -4,7 +4,7 @@ screen catalogo
 use tx from "~/lib/t.js"
 
 use cop from "~/lib/money.ts"
-use diaCorto from "~/lib/isla.js"
+use diaCorto, diaLargo from "~/lib/isla.js"
 
 meta { title "Catálogo de la interfaz — DevDogs" }
 

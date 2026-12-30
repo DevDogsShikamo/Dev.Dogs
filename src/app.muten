@@ -70,7 +70,7 @@ shell {
       # Aviso de red (O4). Lo alimenta el Custom NetWatch montado en cada portal;
       # acá el shell solo lo pinta desde net.store (los Custom del shell no montan).
       when not net.online {
-        Stack class("dd-netbar dd-netbar-off") {
+        Stack class("dd-netbar dd-netbar-off") aria(role: "alert") {
           Icon "material-symbols:wifi-off"
           when auth.isPaseador { Span "{tx("Sin conexión — los cambios se guardan y se sincronizan al volver")}" }
           when not auth.isPaseador { Span "{tx("Se necesita conexión para ver tus datos")}" }
@@ -96,7 +96,7 @@ shell {
         }
       }
       when net.online and net.pending > 0 {
-        Stack class("dd-netbar dd-netbar-sync") {
+        Stack class("dd-netbar dd-netbar-sync") aria(role: "status") {
           Icon "material-symbols:sync"
           Span "{tx("Sincronizando %1 cambio(s)…", net.pending)}"
         }

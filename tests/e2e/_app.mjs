@@ -161,7 +161,7 @@ export async function acceptPolicy(page) {
 export async function fillDocument(page, { tipo = 'CC', numero = '1012345678' } = {}) {
   await page.getByLabel('Tipo de documento', { exact: true }).selectOption(tipo)
   await page.getByLabel('Número de documento', { exact: true }).fill(numero)
-  await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+  await page.getByRole('checkbox', { name: /^Autorizo a DevDogs a usar mi número de documento/ }).click()
 }
 // The signed-in browser's own identity row (identidad_personas is not readable by the service role).
 export const myIdentity = (page) => page.evaluate(() => globalThis.__supa.rpc('mi_identidad').then((r) => r.data))

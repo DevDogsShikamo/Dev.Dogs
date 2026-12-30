@@ -67,7 +67,7 @@ function montar(pagina, loader, { inputs = {}, filas = {} } = {}) {
       miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, estadoGrupo: () => 'programado', perrosDe: (f) => perrosDe(f, () => ''), toast() {},
     },
   }
-  const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, addEventListener() {}, set innerHTML(_) {} })
+  const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, setAttribute() {}, addEventListener() {}, set innerHTML(_) {} })
   const doc = { visibilityState: 'visible', hidden: false, addEventListener() {}, createElement: nodo }
   const on = {}
   for (const e of eventos(pagina, loader)) on[e] = (...a) => { visto[e] = a.length > 1 ? a : a[0] }

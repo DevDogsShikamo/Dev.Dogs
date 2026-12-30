@@ -7,7 +7,7 @@ use formularioLegible from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
-use islaPuede, islaFijar, diaCorto from "~/lib/isla.js"
+use islaPuede, islaFijar, diaCorto, diaLargo from "~/lib/isla.js"
 use whatsappAbrir from "~/lib/whatsapp.js"
 
 # Alta de perro propio del cliente (queda como dueño principal vía RPC crear_mi_perro) y edición de uno suyo
@@ -210,23 +210,25 @@ Stack class("dd-app dd-cli") {
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
   # ---------- SIDEBAR ----------
-  Sidebar class("dd-side") {
+  Sidebar class("dd-side") aria(role: "navigation", label: tx("Menú")) {
     Stack class("dd-brand") { Stack class("dd-logo") { Image "/icon-192.png" alt("") }  Span "DevDogs" class("dd-brandname") }
     Span "{tx("Servicio de %1", prestador)}" class("dd-prov")
     Span "{tx("Cliente")}" class("dd-navlbl")
-    Button -> go("dashboard") class("dd-lnk") class("dd-on" when section == "dashboard") { Icon "material-symbols:home-outline"  Span "{tx("Inicio")}" }
-    Button -> go("perros")    class("dd-lnk") class("dd-on" when section == "perros")    { Icon "material-symbols:sound-detection-dog-barking-outline"  Span "{tx("Mis perros")}" }
-    Button -> go("reservar")  class("dd-lnk") class("dd-on" when section == "reservar")  { Icon "material-symbols:calendar-add-on-outline" Span "{tx("Reservar")}" }
-    Button -> go("tienda")    class("dd-lnk") class("dd-on" when section == "tienda")    { Icon "material-symbols:local-mall-outline" Span "{tx("Tienda")}" }
-    Button -> go("agenda")    class("dd-lnk") class("dd-on" when section == "agenda")    { Icon "material-symbols:calendar-today-outline"  Span "{tx("Agenda")}" }
-    Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil")    { Icon "material-symbols:person-outline"  Span "{tx("Perfil")}" }
+    Button -> go("dashboard") class("dd-lnk") class("dd-on" when section == "dashboard") aria(current: section == "dashboard") { Icon "material-symbols:home-outline"  Span "{tx("Inicio")}" }
+    Button -> go("perros")    class("dd-lnk") class("dd-on" when section == "perros") aria(current: section == "perros")    { Icon "material-symbols:sound-detection-dog-barking-outline"  Span "{tx("Mis perros")}" }
+    Button -> go("reservar")  class("dd-lnk") class("dd-on" when section == "reservar") aria(current: section == "reservar")  { Icon "material-symbols:calendar-add-on-outline" Span "{tx("Reservar")}" }
+    Button -> go("tienda")    class("dd-lnk") class("dd-on" when section == "tienda") aria(current: section == "tienda")    { Icon "material-symbols:local-mall-outline" Span "{tx("Tienda")}" }
+    Button -> go("agenda")    class("dd-lnk") class("dd-on" when section == "agenda") aria(current: section == "agenda")    { Icon "material-symbols:calendar-today-outline"  Span "{tx("Agenda")}" }
+    Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil") aria(current: section == "perfil")    { Icon "material-symbols:person-outline"  Span "{tx("Perfil")}" }
     Stack class("dd-foot") {
-      Span "{initial(auth.userName)}" class("dd-ua")
+      Span "{initial(auth.userName)}" class("dd-ua") aria(hidden: true)
       Stack { Span "{auth.userName}" class("dd-un")  Span "{tx("Cliente")}" class("dd-ur") }
     }
   }
 
-  Stack class("dd-content") {
+  Page class("dd-content") {
+    when section == "dashboard" { Title "{tx("Inicio")}" h1 class("dd-oculto") }
+    when section == "perfil" { Title "{tx("Perfil")}" h1 class("dd-oculto") }
     Stack class("dd-screen") {
       # Who provides the service, on every screen: the business, not DevDogs (role notice, aviso_rol).
       Span "{tx("Servicio de %1", prestador)}" class("dd-prov")
@@ -249,11 +251,11 @@ Stack class("dd-app dd-cli") {
         Stack class("dd-sec") {
           Stack class("dd-cli-top") {
             Stack class("dd-greet") {
-              Span "{initial(auth.userName)}" class("dd-ga")
+              Span "{initial(auth.userName)}" class("dd-ga") aria(hidden: true)
               Stack { Span "{tx("Buen día 👋")}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
             }
             IslaByte(texto: "{tx("Mantener a la vista")}", onFijar: fijarIsla)
-            Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: tx("Novedades")) {
+            Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: nAvisos > 0 ? tx("Novedades, %1 sin leer", nAvisos) : tx("Novedades")) {
               Icon "material-symbols:notifications-outline"
               when nAvisos > 0 { Span "{nAvisos}" class("dd-bell-badge") }
             }
@@ -284,7 +286,7 @@ Stack class("dd-app dd-cli") {
                     }
                     Stack class("dd-lema-t") {
                       Span "{p.estado == "programado" ? tx("Sigue") : estadoLabel(p.estado)}"
-                      Title "{diaCorto(p.fecha)} {p.hora}" h1
+                      Title "{diaCorto(p.fecha)} {p.hora}" h1 aria(level: "2")
                       Stack class("dd-cli-quien") {
                         each cliente.lema.take(3) as c, i { Span "{i > 0 ? ", " : ""}{c.perro}" }
                         when cliente.lema.length > 3 { Span " {tx("y %1 más", cliente.lema.length - 3)}" }
@@ -299,13 +301,13 @@ Stack class("dd-app dd-cli") {
               }
               when cliente.lema.length == 0 and cliente.nPerros > 0 {
                 Stack class("dd-lema") {
-                  Stack class("dd-lema-t") { Title "{tx("Sin paseos próximos")}" h1  Span "{tx("Elige una salida o un servicio para tu perro.")}" }
+                  Stack class("dd-lema-t") { Title "{tx("Sin paseos próximos")}" h1 aria(level: "2")  Span "{tx("Elige una salida o un servicio para tu perro.")}" }
                   Button "{tx("Reservar")}" -> go("reservar") class("dd-cat-add dd-alt")
                 }
               }
               when cliente.nPerros == 0 {
                 Stack class("dd-lema") {
-                  Stack class("dd-lema-t") { Title "{tx("Empieza por tu perro")}" h1  Span "{tx("Con su ficha puedes reservar sus salidas y servicios.")}" }
+                  Stack class("dd-lema-t") { Title "{tx("Empieza por tu perro")}" h1 aria(level: "2")  Span "{tx("Con su ficha puedes reservar sus salidas y servicios.")}" }
                   Button "{tx("Registrar perro")}" -> perroPrimero class("dd-cat-add dd-alt")
                 }
               }
@@ -314,7 +316,7 @@ Stack class("dd-app dd-cli") {
                   Title "{tx("Próximos siete días")}" h2
                   Stack class("dd-semana") {
                     each cliente.semana as d {
-                      Button -> cliente.diaSet(d.id) class("dd-dia") class("on" when d.id == cliente.verDia) class("hoy" when d.hoy) aria(current: d.id == cliente.verDia, label: diaCorto(d.id) + ": " + d.n + " " + plural(d.n, "paseo", "paseos")) {
+                      Button -> cliente.diaSet(d.id) class("dd-dia") class("on" when d.id == cliente.verDia) class("hoy" when d.hoy) aria(current: d.id == cliente.verDia, label: diaLargo(d.id) + ": " + d.n + " " + plural(d.n, "paseo", "paseos")) {
                         Span "{d.sem}" class("sem")
                         Span "{d.num}" class("num")
                         Stack class("cuanto") { when d.n > 0 { Stack class("dd-cli-n") { Span "{d.n}"  Span "{plural(d.n, tx("paseo"), tx("paseos"))}" } } }
@@ -336,7 +338,7 @@ Stack class("dd-app dd-cli") {
               Stack class("dd-inicio-lado") {
                 # Estado de cuenta: saldo pendiente (paseos realizados sin cobrar).
                 when cliente.saldoPendiente > 0 {
-                  Button -> go("perros") class("dd-saldo") aria(label: tx("Ver estados de cuenta")) {
+                  Button -> go("perros") class("dd-saldo") aria(label: tx("Saldo pendiente") + " " + cop(cliente.saldoPendiente) + ", " + tx("Ver estados de cuenta")) {
                     Stack class("dd-saldo-ic") { Icon "material-symbols:account-balance-wallet-outline" }
                     Stack class("dd-saldo-info") {
                       Span "{tx("Saldo pendiente")}" class("dd-saldo-l")
@@ -361,7 +363,7 @@ Stack class("dd-app dd-cli") {
                     Title "{tx("Últimas fotos")}" h2
                     Stack class("dd-cli-fotos") {
                       each cliente.ultimasFotos.take(6) as f {
-                        Button -> irPaseo(f.paseoId) class("dd-cli-foto dd-abre") aria(label: tx("Ver el paseo de %1, %2", f.perro, diaCorto(f.fecha))) { Image "{f.url}" alt("") }
+                        Button -> irPaseo(f.paseoId) class("dd-cli-foto dd-abre") aria(label: tx("Ver el paseo de %1, %2", f.perro, diaLargo(f.fecha))) { Image "{f.url}" alt("") }
                       }
                     }
                   }
@@ -377,7 +379,7 @@ Stack class("dd-app dd-cli") {
         Stack class("dd-sec dd-zonas") {
           Stack class("dd-lista") {
             Stack class("dd-cat-head") {
-              Title "{tx("Mis perros")}" h2
+              Title "{tx("Mis perros")}" h2 aria(level: "1")
               Button -> perroNuevo class("dd-cat-add") aria(label: tx("Registrar perro")) { Icon "material-symbols:add"  Span "{tx("Registrar")}" }
             }
             # Every empty list waits for the data: without a connection it is unknown, not empty.
@@ -509,7 +511,7 @@ Stack class("dd-app dd-cli") {
       when section == "reservar" {
         Stack class("dd-sec dd-zonas") {
           Stack class("dd-lista") {
-            Stack class("dd-cat-head") { Title "{tx("Reservar")}" h2 }
+            Stack class("dd-cat-head") { Title "{tx("Reservar")}" h2 aria(level: "1") }
             Stack class("dd-org-toggle") aria(role: "group", label: tx("Qué reservar")) {
               Button "{tx("Salidas")}" -> resTabSet("salidas") class("on" when resTab == "salidas") aria(pressed: resTab == "salidas")
               Button "{tx("Servicios")}" -> resTabSet("servicios") class("on" when resTab == "servicios") aria(pressed: resTab == "servicios")
@@ -608,7 +610,7 @@ Stack class("dd-app dd-cli") {
       when section == "tienda" {
         Stack class("dd-sec dd-zonas") {
           Stack class("dd-lista") {
-            Stack class("dd-cat-head") { Title "{tx("Tienda")}" h2 }
+            Stack class("dd-cat-head") { Title "{tx("Tienda")}" h2 aria(level: "1") }
             Text "{tx("Comida y snacks para tu perro. La compra queda en tu cuenta.")}" class("dd-cli-hint")
             Lectura(lista: "servicios")
             when (lecturas.leidas contains "servicios") and cliente.nProductos == 0 {
@@ -651,7 +653,7 @@ Stack class("dd-app dd-cli") {
       when section == "agenda" {
         Stack class("dd-sec dd-zonas") {
           Stack class("dd-lista") {
-            Stack class("dd-cat-head") { Title "{tx("Agenda de paseos")}" h2 }
+            Stack class("dd-cat-head") { Title "{tx("Agenda de paseos")}" h2 aria(level: "1") }
             Stack class("dd-org-toggle") aria(role: "group", label: tx("Qué paseos ver")) {
               Button "{tx("Próximos")}" -> pasadosSet(false) class("on" when not verPasados) aria(pressed: not verPasados)
               Button "{tx("Anteriores")}" -> pasadosSet(true) class("on" when verPasados) aria(pressed: verPasados)
@@ -669,7 +671,7 @@ Stack class("dd-app dd-cli") {
             }
             when not verPasados { Stack class("dd-filas") { each cliente.futuros as p {
               Stack class("dd-cli-rato") {
-                when p.primero { Title "{diaCorto(p.fecha)}" h3 }
+                when p.primero { Title "{diaCorto(p.fecha)}" h3 aria(level: "2") }
                 FilaPaseo(p: p, titulo: "{p.hora ? p.hora + " · " : ""}{p.perro}", detalle: p.servicio, abierto: verPaseo, onAbrir: abrir) {
                   each cliente.misPerros as d where d.id == p.perroId { Cara(nombre: d.nombre, foto: d.foto) }
                 }
@@ -677,7 +679,7 @@ Stack class("dd-app dd-cli") {
             } } }
             when verPasados { Stack class("dd-filas") { each cliente.pasados as p {
               Stack class("dd-cli-rato") {
-                when p.primero { Title "{diaCorto(p.fecha)}" h3 }
+                when p.primero { Title "{diaCorto(p.fecha)}" h3 aria(level: "2") }
                 FilaPaseo(p: p, titulo: "{p.hora ? p.hora + " · " : ""}{p.perro}", detalle: p.servicio, abierto: verPaseo, onAbrir: abrir) {
                   each cliente.misPerros as d where d.id == p.perroId { Cara(nombre: d.nombre, foto: d.foto) }
                 }
@@ -759,7 +761,7 @@ Stack class("dd-app dd-cli") {
         Stack class("dd-sec dd-cli-perfil") {
           Stack class("dd-cli-yo") {
             Stack class("dd-pf-hero") {
-              Span "{initial(auth.userName)}" class("dd-pf-av")
+              Span "{initial(auth.userName)}" class("dd-pf-av") aria(hidden: true)
               Span "{auth.userName}" class("dd-pf-name")
               Span "{tx("Cliente")}" class("dd-pf-role")
             }
@@ -1108,12 +1110,12 @@ Stack class("dd-app dd-cli") {
   }
 
   # ---------- BOTTOM NAV ----------
-  Nav class("dd-tabbar") {
-    Button -> go("dashboard") class("dd-on" when section == "dashboard") aria(label: tx("Inicio")) { Icon "material-symbols:home-outline" }
-    Button -> go("perros")    class("dd-on" when section == "perros")    aria(label: tx("Mis perros")) { Icon "material-symbols:sound-detection-dog-barking-outline" }
-    Button -> go("reservar")  class("dd-on" when section == "reservar")  aria(label: tx("Reservar")) { Icon "material-symbols:calendar-add-on-outline" }
-    Button -> go("tienda")    class("dd-on" when section == "tienda")    aria(label: tx("Tienda")) { Icon "material-symbols:local-mall-outline" }
-    Button -> go("agenda")    class("dd-on" when section == "agenda")    aria(label: tx("Agenda")) { Icon "material-symbols:calendar-today-outline" }
-    Button -> go("perfil")    class("dd-on" when section == "perfil")    aria(label: tx("Perfil")) { Icon "material-symbols:person-outline" }
+  Nav class("dd-tabbar") aria(label: tx("Menú")) {
+    Button -> go("dashboard") class("dd-on" when section == "dashboard") aria(label: tx("Inicio"), current: section == "dashboard") { Icon "material-symbols:home-outline" }
+    Button -> go("perros")    class("dd-on" when section == "perros")    aria(label: tx("Mis perros"), current: section == "perros") { Icon "material-symbols:sound-detection-dog-barking-outline" }
+    Button -> go("reservar")  class("dd-on" when section == "reservar")  aria(label: tx("Reservar"), current: section == "reservar") { Icon "material-symbols:calendar-add-on-outline" }
+    Button -> go("tienda")    class("dd-on" when section == "tienda")    aria(label: tx("Tienda"), current: section == "tienda") { Icon "material-symbols:local-mall-outline" }
+    Button -> go("agenda")    class("dd-on" when section == "agenda")    aria(label: tx("Agenda"), current: section == "agenda") { Icon "material-symbols:calendar-today-outline" }
+    Button -> go("perfil")    class("dd-on" when section == "perfil")    aria(label: tx("Perfil"), current: section == "perfil") { Icon "material-symbols:person-outline" }
   }
 }

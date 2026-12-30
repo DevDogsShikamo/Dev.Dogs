@@ -3,7 +3,7 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir } from './_fotos.mjs'
-import { ANCHOS, defectos, entrar, HOY, ir, refrescar } from './_portales.mjs'
+import { ANCHOS, defectos, entrar, HOY, ir, llamado, refrescar } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -11,7 +11,7 @@ after(() => ui?.cerrar())
 
 const CAMILO = '00000002-0000-4000-8000-000000000009', SANTI = '00000002-0000-4000-8000-000000000002'
 const camara = 'public/login-hero.jpg'
-const boton = (donde, name, exact = true) => donde.getByRole('button', { name, exact })
+const boton = (donde, name, exact = true) => donde.getByRole('button', { name: exact ? llamado(name) : name })
 // The rows of one outing of today, as the server has them.
 const deHoy = (t, quien, hora) => t.prestaciones.filter((p) => p.cuidador_id === quien && p.fecha === HOY && p.detalle.hora === hora)
 // What the two functions of a walk do on the server.
@@ -62,7 +62,7 @@ test('Z-1: the doors of the home', async () => {
   await cierra(tel)
 
   const camilo = await entra('independiente', 'escritorio')
-  await boton(camilo, 'Completar los datos legales').click()
+  await boton(camilo, /^Completa los datos legales/).click()
   await camilo.getByRole('button', { name: 'Volver' }).first().waitFor()
   await ir(camilo, 'Inicio')
   await boton(camilo, 'Notificaciones').click()
@@ -294,7 +294,7 @@ test('Z-5 and Z-6: the groups and the outing at every size, with its questions o
   await page.filas.filter({ hasText: 'En curso' }).click()
   await revisa(page, 'outing')
   await boton(perro(page, largo), 'No salió').click()
-  await boton(perro(page, malo), 'Incidente').click()
+  await boton(perro(page, malo), /^Incidente de /).click()
   await revisa(page, 'outing with its questions')
   assert.equal(await page.evaluate(() => window.colado), undefined)
   await cierra(page)
@@ -370,7 +370,7 @@ test('Z-1: the company\'s walker looks up a dog and reads its sheet, with nothin
   await boton(page, 'Limpiar').click()
   assert.equal(await page.filas.count(), 12)
   await buscar.fill('toby')
-  await boton(page.det, 'Ver ficha de Max').click()
+  await page.det.locator('.dd-rel-open', { hasText: 'Max' }).click()
   assert.deepEqual([await titulo(page), await buscar.inputValue(), await page.filas.count()], ['Max', '', 12], 'the search does not hide the dog that was asked for')
   assert.match(await page.det.innerText(), /Certificado de salud vigente[\s\S]*Conducta\s+Sociable[\s\S]*Pasa primero el portón/i)
   assert.deepEqual([await page.locator('.dd-content').getByRole('button', { name: /Editar|Eliminar|Agregar|Quitar/ }).count(), await page.getByText('Dueños').count()], [0, 0])
@@ -384,7 +384,7 @@ test('Z-1 and Z-7: an alert and a relation open the sheet of the dog; on the pho
   await page.waitForTimeout(100)
   assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Volver a la lista')
   await page.setViewportSize({ width: 390, height: 420 })
-  await boton(page.det, 'Ver ficha de Max').click()
+  await page.det.locator('.dd-rel-open', { hasText: 'Max' }).click()
   await page.waitForTimeout(100)
   assert.deepEqual([await titulo(page), await page.det.evaluate((d) => d.scrollTop)], ['Max', 0], 'the other dog is read from its top')
   await page.goBack()
@@ -445,7 +445,7 @@ test('Z-1: the window of a dog, part by part; what was written is still there af
   assert.equal(await hoja.getByText('Guardado:').count(), 1, 'the point is read again')
   await boton(hoja, 'Dueños').click()
   await hoja.getByRole('group', { name: 'Dueño principal' }).getByRole('button', { name: 'Tomás Gil' }).click()
-  await boton(hoja, 'Agregar co-dueño').click()
+  await boton(hoja, /^Agregar a .* como co-dueño$/).click()
   await boton(hoja, 'Datos').click()
   assert.equal(await hoja.getByLabel('Nombre').inputValue(), 'Mora Luz')
   await boton(hoja, 'Guardar perro').click()
@@ -481,7 +481,7 @@ test('Z-1: a co-owner and a photo are taken away, a dog is removed and another o
   await boton(page, 'Sí, eliminar').click()
   await hasta(page, () => page.escrituras.length > 1)
   assert.deepEqual([page.pedidos.filter((p) => p.startsWith('DELETE')), rpcs(page)], [[`DELETE /p/${canela}`, `DELETE /p/${canela}`], [['coduenio_quitar', { p_perro: canela, p_dueno: sofia }], ['perro_eliminar', { p_id: canela }]]])
-  await boton(page, 'Agregar').click()
+  await boton(page, 'Agregar perro').click()
   assert.deepEqual([await hoja.getByLabel('Nombre').inputValue(), await hoja.locator('.dd-cal-seg').count()], ['', 0], 'a new one: only its data')
   await hoja.getByLabel('Nombre').fill('Nube')
   await boton(hoja, 'Guardar perro').click()
@@ -535,7 +535,7 @@ test('Z-1: the week of the owner: the day, the month, the arrows and what is sho
   await vista(page, 'Mes').click(); assert.equal(await mes.innerText(), 'Septiembre 2026')
   await boton(page, 'Mes siguiente').click(); assert.ok((await mini.innerText()).startsWith('Octubre 2026'))
   await boton(page, 'Mes anterior').click()
-  await mini.getByRole('button', { name: '16', exact: true }).click()
+  await mini.getByRole('button', { name: 'Miércoles 16 de septiembre', exact: true }).click()
   assert.equal(await page.locator('.dd-cal-dy.sel').innerText(), '16')
   await vista(page, 'Semana').click()
   await hasta(page, async () => await page.locator('.dd-cal-ev').count() === 9)
@@ -729,7 +729,7 @@ test('Z-1: the company\'s walker reads services and groups without prices nor bu
 
 test('Z-1 and V-4: a service is added, edited and removed; an area with the button, with Enter and out', async () => {
   const page = await entra('independiente', 'escritorio', 'Perfil/Servicios'), hoja = page.getByRole('dialog'), s = id(page.tablas.servicios, 'Paseo de barrio')
-  await boton(page, 'Agregar', true).first().click()
+  await boton(page, 'Agregar servicio', true).first().click()
   await hoja.getByLabel('Nombre').fill('Baño en casa')
   await hoja.getByLabel('Tipo').selectOption('bano')
   await hoja.getByLabel(/Precio/).fill('40000')
@@ -741,9 +741,9 @@ test('Z-1 and V-4: a service is added, edited and removed; an area with the butt
   assert.match(await fila(page, 'Paseo de barrio').innerText(), /19\.000/)
   const zona = page.getByLabel('Nueva zona', { exact: false })
   await zona.fill('Galerías'); await zona.press('Enter')
-  await zona.fill('Palermo'); await boton(page.locator('.dd-zn-add'), 'Agregar').click()
-  await boton(page, 'Quitar / Remove Teusaquillo').click(); await boton(page, 'Cancelar').click()
-  await boton(page, 'Quitar / Remove Teusaquillo').click(); await boton(page, 'Sí, quitar').click()
+  await zona.fill('Palermo'); await boton(page, 'Agregar zona').click()
+  await boton(page, 'Quitar Teusaquillo').click(); await boton(page, 'Cancelar').click()
+  await boton(page, 'Quitar Teusaquillo').click(); await boton(page, 'Sí, quitar').click()
   await escrito(page, 5)
   await boton(page, 'Eliminar Paseo de barrio').click(); await boton(page, 'Sí, eliminar').click()
   await escrito(page, 6)
@@ -758,7 +758,7 @@ test('Z-1 and V-4: a service is added, edited and removed; an area with the butt
 test('Z-1 and V-4: a group is made, edited and removed, and its dogs with their days', async () => {
   const page = await entra('independiente', 'escritorio', 'Perfil/Mis grupos'), hoja = page.getByRole('dialog'), res = hoja.locator('.dd-hoja-res')
   const [g, tarde] = ['Mañana Teusaquillo', 'Tarde Teusaquillo'].map((n) => id(page.tablas.grupos, n)), [mora, canela] = ['Mora', 'Canela'].map((n) => id(page.tablas.perros, n)), s = id(page.tablas.servicios, 'Paseo de barrio')
-  await boton(page, 'Agregar').click()
+  await boton(page, 'Agregar grupo').click()
   assert.deepEqual([await boton(hoja, 'Guardar grupo').isDisabled(), (await res.innerText()).split('\n')[0]], [true, 'Escribe el nombre'])
   await hoja.getByLabel('Nombre').fill('Noche')
   await boton(hoja, 'Teusaquillo').click(); await boton(hoja, 'Paseo de barrio').click(); await boton(hoja, 'Verde').click()

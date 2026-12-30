@@ -21,7 +21,7 @@ Page class("lp2") {
       Stack class("dc-left") {
         Image "/devdogs-wordmark.png" alt("DevDogs") class("dc-logo")
         Stack class("dc-eye") { Span "{tx("Gestión de paseos")}" }
-        Stack class("dc-h") {
+        Stack class("dc-h") aria(role: "heading", level: "1") {
           Span "{tx("Domina tus")} "
           Span "{tx("paseos.")}" class("dc-acc")
         }
@@ -36,7 +36,7 @@ Page class("lp2") {
       }
 
       # ---- lado derecho: foto en diagonal + stickers ----
-      Stack class("dc-right") {
+      Stack class("dc-right") aria(hidden: true) {
         Stack class("dc-photo") {}
 
         Stack class("dc-sticker dc-k1") {
