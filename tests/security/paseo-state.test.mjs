@@ -30,7 +30,9 @@ async function walks(specs, fn) {
   }
 }
 const one = (specs, fn) => walks([specs], (ids_, data) => fn(ids_[0], data[0]))
-const marcar = async (actor, p_ids, p_estado, p_nota) => (await as(actor)).rpc('paseo_marcar', { p_ids: [].concat(p_ids), p_estado, p_nota })
+const marcar = async (actor, p_ids, p_estado, p_nota, p_hecho) => (await as(actor)).rpc('paseo_marcar', { p_ids: [].concat(p_ids), p_estado, p_nota, p_hecho })
+// The Bogota HH:MM of an instant, the way paseo_marcar stamps hora_recibido / hora_entrega.
+const hhmmBogota = (ms) => new Date(ms - 5 * 36e5).toISOString().slice(11, 16)
 const noSalio = async (actor, p_id, p_motivo) => (await as(actor)).rpc('paseo_no_salio', { p_id, p_motivo })
 
 // ---- AH-6a, AH-6c: the table is closed to walkers -------------------------------------------
@@ -154,6 +156,26 @@ test('invalid transitions raise transicion_invalida and change nothing', () =>
       [await marcar('WALKER_CO', [gone, prog], 'finalizado'), gone],
     ]) assert.match(res.error?.message ?? '', /transicion_invalida/, `${id}: got ${res.error?.message ?? 'no error'}`)
     assert.deepEqual([(await row(prog)).estado, (await row(fin)).estado, (await row(gone)).estado], ['programado', 'finalizado', 'no_asistio'])
+  }))
+
+// TASK-056 F5: a mark made offline carries the hour the walker pressed (p_hecho). The server trusts it only when it is
+// plausible (not in the future, not older than two days); otherwise its own clock, as an online mark.
+test('p_hecho: a plausible hour is kept; a future or too-old one falls back to the server clock', () =>
+  one({}, async (id) => {
+    const tresHoras = Date.now() - 3 * 36e5
+    assert.equal((await marcar('WALKER_CO', id, 'en_curso', null, new Date(tresHoras).toISOString())).error, null)
+    assert.equal((await row(id)).detalle.hora_recibido, hhmmBogota(tresHoras), 'the hour the walker pressed')
+    // Finishing with a future p_hecho: refused value, server now (within a minute of the call).
+    assert.equal((await marcar('WALKER_CO', id, 'finalizado', null, new Date(Date.now() + 36e5).toISOString())).error, null)
+    const entrega = (await row(id)).detalle.hora_entrega, ahora = hhmmBogota(Date.now())
+    assert.ok([ahora, hhmmBogota(Date.now() - 60000)].includes(entrega), `future p_hecho ignored: got ${entrega}`)
+  }))
+
+// A still-current app sends no p_hecho (three positional args): the function keeps working through the default.
+test('p_hecho defaults to null: a call without it still marks with the server clock', () =>
+  one({}, async (id) => {
+    assert.equal((await (await as('WALKER_CO')).rpc('paseo_marcar', { p_ids: [id], p_estado: 'en_curso' })).error, null)
+    assert.match((await row(id)).detalle.hora_recibido, /^\d\d:\d\d$/)
   }))
 
 for (const estado of ['programado', 'cancelado', 'recibido', 'basura', null]) {

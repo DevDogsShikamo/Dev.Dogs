@@ -38,14 +38,14 @@ export function opsFor(ops, uid) {
 }
 
 // Outcome of a PostgREST response ({ error, status }):
-//  ok | network (nothing reached the server: keep the queue) | auth (expired session: keep the
-//  queue, sign in again) | rejected (the server refused this op: surface it and move on).
+//  ok | network (nothing reached the server, or it was busy or down for a moment: keep the queue) | auth (expired
+//  session: keep the queue, sign in again) | rejected (the server refused this op: surface it and move on).
 export function classify(res) {
   const err = res && res.error
   if (!err) return 'ok'
   const status = res.status || 0
   if (status === 401 || err.code === 'PGRST301' || /jwt/i.test(err.message || '')) return 'auth'
-  if (!err.code && !status) return 'network'
+  if ((!err.code && !status) || status === 408 || status === 429 || status > 501) return 'network'
   return 'rejected'
 }
 

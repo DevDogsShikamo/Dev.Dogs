@@ -66,7 +66,9 @@ function mount(el, inputs, on) {
     if (sueltos.length) el.appendChild(gcard({ id: "", nombre: tx("Sin grupo"), hora: "", color: "pool", perros: sueltos }));
     var lanes = document.createElement("div");
     lanes.className = "dd-org-lanes";
-    for (var H = HORA_MIN; H <= HORA_MAX; H++) {
+    // An outing earlier or later than the hours of always adds its own.
+    var hs = grupos.map(function (g) { return parseInt(laneHora(g.hora), 10); });
+    for (var H = Math.min.apply(null, hs.concat(HORA_MIN)), ultima = Math.max.apply(null, hs.concat(HORA_MAX)); H <= ultima; H++) {
       var hh = String(H).padStart(2, "0") + ":00";
       var lane = document.createElement("div");
       lane.className = "dd-org-lane";

@@ -308,6 +308,13 @@ test('L4: zones that could not be read are not written', async () => {
   }
 })
 
+test('TASK-056 F12: the schedule is written without asking who is signed in again, and a failure is said', async () => {
+  const escrito = [], supa = { from: () => ({ update: (v) => (escrito.push(v), { eq: async () => FALLA }) }), auth: { getUser: async () => ({ data: { user: null } }) } }
+  const d = cargar('lib/data.ts', supa)
+  d.horarioGuardar(['lun'], 7, 12, false, 0, 0); await settle()
+  assert.deepEqual([escrito, d.avisos.length], [[{ horario: { dias: ['lun'], franjas: [['07:00', '12:00']] } }], 1])
+})
+
 test('L4: relations of a dog that could not be read are not written', async () => {
   for (const f of ['relacionSet', 'relacionQuitar']) {
     const mal = base([FALLA]), d = cargar('lib/data.ts', mal.supa)
@@ -318,6 +325,13 @@ test('L4: relations of a dog that could not be read are not written', async () =
   const bien = base([{ data: { incompatibles: [{ id: 'z', nivel: 'tolera', nota: '' }] }, error: null }])
   cargar('lib/data.ts', bien.supa).relacionSet('a', 'b', 'cuidado', '', ''); await settle()
   assert.deepEqual(bien.escrito.map((e) => e.incompatibles.map((x) => x.id)), [['z', 'b'], ['z', 'a']])
+})
+
+test('the file of a dog keeps the letters of its name', async () => {
+  const nombres = [], a = { click() { nombres.push(this.download) }, remove() {} }
+  const x = cargar('lib/export.ts', base([{ data: [], error: null }]).supa, { document: { createElement: () => a, body: { appendChild() {} } }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} } })
+  x.descargarEstadoCuentaCSV('d1', 'Lucía Ñoña'); await settle()
+  assert.deepEqual(nombres, ['estado-de-cuenta-lucia-nona.csv'])
 })
 
 test('L4: a statement or a month that could not be read is not downloaded', async () => {

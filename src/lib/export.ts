@@ -10,7 +10,7 @@ import { tx } from "./t.js";
 type Fila = { fecha: string; servicio: string; estado: string; precio: number; cobrable: boolean; cobrado: boolean };
 
 function slug(s: string): string {
-  return (s || "perro").toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "perro";
+  return (s || "perro").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "perro";
 }
 
 function bajar(nombre: string, mime: string, contenido: BlobPart): void {

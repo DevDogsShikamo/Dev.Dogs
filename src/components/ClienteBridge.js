@@ -16,40 +16,44 @@ function mount(el, inputs, on) {
   // Cada foto se pide con mi token y se muestra como blob: (solo en memoria; no se guarda ni hay
   // en la pagina una URL con permiso). Una foto vencida, perdida o sin acceso responde 404: no se
   // muestra nada y no se avisa (WP-7a).
-  var blobs = {}; // foto_id -> blob: URL
-  // By dog, not by walk id: a long history of walk ids would not fit in the URL.
+  // Only the ones on screen are downloaded: the last six (home) and those of the walk open in the Agenda (inputs.paseo).
+  // A walk has up to ten and they last 30 days.
+  var blobs = {}, pedidas = {}; // foto_id -> blob: URL, and its download on the way
+  var fotos = [], paseo = inputs.paseo || ""; // one row per photo and walk, the newest first
+  // By dog, not by walk id: a long history of walk ids would not fit in the URL. null = could not be read.
   function fotosDe(perroIds) {
     var supa = globalThis.__supa;
-    if (!perroIds.length) return Promise.resolve([]);
     return todas(function () { return supa.from("paseo_foto_perros").select("foto_id,prestacion_id").in("perro_id", perroIds).order("foto_id").order("prestacion_id"); })
-      .then(function (r) { return (r && !r.error && r.data) || []; });
+      .then(function (r) { return (r && !r.error && r.data) || null; });
   }
   function traer(id, tok) {
-    if (blobs[id]) return Promise.resolve();
-    return fetch(globalThis.__ddFotos + "/f/" + id, { headers: { authorization: "Bearer " + tok } })
+    if (blobs[id]) return null;
+    return pedidas[id] = pedidas[id] || fetch(globalThis.__ddFotos + "/f/" + id, { headers: { authorization: "Bearer " + tok } })
       .then(function (res) { return res.ok ? res.blob() : null; })
       .then(function (b) { if (b) blobs[id] = URL.createObjectURL(b); })
-      .catch(function () { /* sin red: se reintenta en el proximo refresco */ });
+      .catch(function () { /* sin red: se reintenta en el proximo refresco */ })
+      .then(function () { delete pedidas[id]; });
   }
-  function mostrar(tags, paseos) {
-    var vigentes = {}, de = {};
-    paseos.forEach(function (p) { de[p.id] = p; });
-    tags.forEach(function (t) { vigentes[t.foto_id] = true; });
+  function mostrar() {
+    var primeras = fotos.filter(function (f) { return f.primera; }).slice(0, 6);
+    var piden = primeras.concat(fotos.filter(function (f) { return f.paseoId === paseo; }));
     return globalThis.__supa.auth.getSession().then(function (r) {
       var tok = r && r.data && r.data.session && r.data.session.access_token;
-      return tok ? Promise.all(Object.keys(vigentes).map(function (id) { return traer(id, tok); })) : null;
+      return tok ? Promise.all(piden.map(function (f) { return traer(f.id, tok); })) : null;
     }).then(function () {
-      var rows = [], vistas = {};
-      tags.forEach(function (t) {
-        var p = de[t.prestacion_id];
-        if (blobs[t.foto_id] && p) rows.push({ id: t.foto_id, paseoId: p.id, url: blobs[t.foto_id], perro: p.perro, fecha: p.fecha });
-      });
-      rows.sort(function (a, b) { return b.fecha.localeCompare(a.fecha); });
-      // A photo of two of my dogs has a row for each one: the home shows it once.
-      rows.forEach(function (r) { r.primera = !vistas[r.id]; vistas[r.id] = true; });
-      on.misFotos(rows);
+      var vigentes = {};
+      on.misFotos(fotos.filter(function (f) { vigentes[f.id] = true; return blobs[f.id]; }).map(function (f) { return Object.assign({ url: blobs[f.id] }, f); }));
       Object.keys(blobs).forEach(function (id) { if (!vigentes[id]) { URL.revokeObjectURL(blobs[id]); delete blobs[id]; } });
     });
+  }
+  function fotosDePaseos(tags, paseos) {
+    var de = {}, vistas = {};
+    paseos.forEach(function (p) { de[p.id] = p; });
+    fotos = tags.filter(function (t) { return de[t.prestacion_id]; })
+      .map(function (t) { var p = de[t.prestacion_id]; return { id: t.foto_id, paseoId: p.id, perro: p.perro, fecha: p.fecha }; })
+      .sort(function (a, b) { return b.fecha.localeCompare(a.fecha); });
+    // A photo of two of my dogs has a row for each one: the home shows it once.
+    fotos.forEach(function (f) { f.primera = !vistas[f.id]; vistas[f.id] = true; });
   }
   // What it costs each time; a service with a monthly plan has no price of its own.
   function precioDe(s) { return s.modelo_cobro === "mensual" ? 0 : ((s.tarifas && s.tarifas.precio) || 0); }
@@ -179,11 +183,11 @@ function mount(el, inputs, on) {
             // Fotos del paseo: las etiquetas que el RLS me deja ver (solo perros mios, foto subida y vigente).
             // Las novedades usan las etiquetas; las imagenes se piden despues al Worker con mi token.
             fotosDe(ids).then(function (tags) {
-              if (on.novedades) novedades(paseos, tags);
-              if (on.misFotos) mostrar(tags, paseos);
+              if (on.novedades) novedades(paseos, tags || []);
+              if (tags && on.misFotos) { fotosDePaseos(tags, paseos); mostrar(); }
             });
           });
-        } else if (on.misPaseos) { on.lectura("paseos", "listo"); inicio([]); on.misPaseos([]); if (on.misFotos) on.misFotos([]); if (on.novedades) on.novedades([]); }
+        } else if (on.misPaseos) { on.lectura("paseos", "listo"); inicio([]); on.misPaseos([]); fotos = []; if (on.misFotos) on.misFotos([]); if (on.novedades) on.novedades([]); }
       });
 
       // Salidas disponibles del negocio (para reservar).
@@ -256,4 +260,9 @@ function mount(el, inputs, on) {
   load();
   window.addEventListener("supa:refresh", load);
   window.addEventListener("isla:refresh", load); // Byte's island, before a notice (lib/isla.js)
+  return function (next) {
+    if (!next || next.paseo === paseo) return;
+    paseo = next.paseo;
+    if (fotos.some(function (f) { return f.paseoId === paseo && !blobs[f.id]; })) mostrar();
+  };
 }

@@ -199,7 +199,7 @@ action facXLS { descargarEstadoCuentaExcel(cliente.facturaPerro, cliente.factura
 
 Stack class("dd-app dd-cli") {
 
-  Custom ClienteBridge on(negocio: auth.setNegocioNombre, semana: cliente.setSemana, propuestas: cliente.setPropuestas, misPerros: cliente.setMisPerros, misPaseos: cliente.setMisPaseos, misFotos: cliente.setMisFotos, novedades: cliente.setNovedades, salidas: cliente.setSalidas, servicios: cliente.setServicios, miResena: cliente.setMiResena, identidad: cliente.setIdentidad, lectura: lecturas.anotar)
+  Custom ClienteBridge inputs(paseo: @verPaseo) on(negocio: auth.setNegocioNombre, semana: cliente.setSemana, propuestas: cliente.setPropuestas, misPerros: cliente.setMisPerros, misPaseos: cliente.setMisPaseos, misFotos: cliente.setMisFotos, novedades: cliente.setNovedades, salidas: cliente.setSalidas, servicios: cliente.setServicios, miResena: cliente.setMiResena, identidad: cliente.setIdentidad, lectura: lecturas.anotar)
   Custom PoliticaBridge on(secciones: polSecs, meta: polMeta, lectura: lecturas.anotar)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas, lectura: lecturas.anotar)
   Custom Toast

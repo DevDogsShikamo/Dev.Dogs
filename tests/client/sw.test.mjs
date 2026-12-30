@@ -4,14 +4,34 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
-const oyentes = {}
-const self = { addEventListener: (t, f) => { oyentes[t] = f }, location: { origin: 'https://app.test' } }
-runInNewContext(readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8'), { self, URL, Request, caches: { open: async () => ({ put() {} }) }, fetch: async () => new Response('x') })
-const toma = (url, { method = 'GET', accept = '*/*' } = {}) => {
-  let si = false
-  oyentes.fetch({ request: { url, method, mode: 'cors', headers: new Headers({ accept }) }, respondWith: () => { si = true } })
-  return si
+const fuente = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
+const clave = (r) => new URL(r.url ?? r, 'https://app.test').href
+// copias = what the browser keeps ({ address: text }); red = what the network does with a request.
+function trabajador(copias = {}, red = async () => new Response('nuevo')) {
+  const oyentes = {}, relojes = [], pedido = [], guarda = new Map(Object.entries(copias).map(([k, v]) => [clave(k), v]))
+  const cache = {
+    put: async (r, res) => { guarda.set(clave(r), await res.text()) }, delete: async (r) => guarda.delete(clave(r)),
+    keys: async () => [...guarda.keys()].map((url) => ({ url })),
+  }
+  const caches = { open: async () => cache, keys: async () => ['devdogs-v2'], delete: async () => true, match: async (r) => (guarda.has(clave(r)) ? new Response(guarda.get(clave(r))) : undefined) }
+  runInNewContext(fuente, {
+    self: { addEventListener: (t, f) => { oyentes[t] = f }, location: { origin: 'https://app.test' }, clients: { claim() {} }, skipWaiting() {} },
+    URL, Request, caches, setTimeout: (f, ms, ...a) => relojes.push({ f: () => f(...a), ms }), fetch: (r) => { pedido.push(clave(r)); return red(r) },
+  })
+  const evento = (extra) => { const espera = []; return { espera, waitUntil: (p) => espera.push(p), ...extra } }
+  return {
+    guarda, relojes, pedido,
+    pide: (url, { method = 'GET', accept = '*/*', mode = 'cors' } = {}) => {
+      let r
+      const e = evento({ request: { url: clave(url), method, mode, headers: new Headers({ accept }) }, respondWith: (p) => { r = p } })
+      oyentes.fetch(e)
+      return r && { texto: r.then((x) => x.text()), listo: async () => { await r; await Promise.all(e.espera) } }
+    },
+    activa: async () => { const e = evento(); oyentes.activate(e); await Promise.all(e.espera) },
+  }
 }
+const toma = (...a) => !!trabajador().pide(...a)
+const paso = () => new Promise((r) => setTimeout(r, 5))
 
 test('the pages and files of the app are kept; writes, Supabase and the photos are not touched', () => {
   assert.equal(toma('https://app.test/app'), true)
@@ -21,4 +41,51 @@ test('the pages and files of the app are kept; writes, Supabase and the photos a
 // Its copy never ends, so the connection stayed open after each reload: at the sixth one the browser had none left and localhost stayed blank.
 test('a connection that stays open (muten dev, /_reload) is not touched', () => {
   assert.equal(toma('https://app.test/_reload', { accept: 'text/event-stream' }), false)
+})
+
+test('F7: the page is kept once, without its address, and the addresses kept before go away', async () => {
+  const sw = trabajador({ '/unirse?codigo=ABCD': 'x', '/app': 'x', '/boot.js': 'x' })
+  await sw.pide('/unirse?codigo=EFGH', { mode: 'navigate' }).listo()
+  assert.deepEqual([...sw.guarda].filter(([k]) => /EFGH|index/.test(k)), [['https://app.test/index.html', 'nuevo']])
+  await sw.activa()
+  assert.deepEqual([...sw.guarda.keys()].filter((k) => k.includes('?')), [])
+  assert.ok(sw.guarda.has('https://app.test/boot.js'), 'what works offline stays')
+})
+
+test('without signal, any page opens with the copy and a file with its own', async () => {
+  const sw = trabajador({ '/index.html': 'copia', '/boot.js': 'arranque' }, async () => { throw new TypeError('Failed to fetch') })
+  assert.deepEqual([await sw.pide('/cliente?x=1', { mode: 'navigate' }).texto, await sw.pide('/boot.js').texto], ['copia', 'arranque'])
+  await assert.rejects(sw.pide('/otra.js').texto)
+})
+
+test('F8: with a signal that does not answer, the copy after 4 seconds; what arrives late is kept for the next time', async () => {
+  let llega
+  const sw = trabajador({ '/index.html': 'copia' }, () => new Promise((r) => { llega = r }))
+  let dado = ''
+  const p = sw.pide('/app', { mode: 'navigate' })
+  p.texto.then((t) => { dado = t })
+  await paso()
+  assert.deepEqual([dado, sw.relojes.map((r) => r.ms)], ['', [4000]])
+  sw.relojes[0].f(); await paso()
+  assert.equal(dado, 'copia')
+  llega(new Response('nuevo')); await p.listo()
+  assert.equal(sw.guarda.get('https://app.test/index.html'), 'nuevo')
+  // Nothing kept: it waits for the network.
+  const vacio = trabajador({}, () => new Promise((r) => { llega = r })), q = vacio.pide('/app', { mode: 'navigate' })
+  await paso()
+  assert.equal(vacio.relojes.length, 0)
+  llega(new Response('primera'))
+  assert.equal(await q.texto, 'primera')
+})
+
+test('R6: a file whose name changes with its content is asked for once; the page always comes from the network when there is one', async () => {
+  const sw = trabajador({ '/assets/boot-2T7LXH3Y.js': 'copia', '/index.html': 'copia', '/boot.js': 'copia' })
+  assert.deepEqual([await sw.pide('/assets/boot-2T7LXH3Y.js').texto, await sw.pide('/app', { mode: 'navigate' }).texto, await sw.pide('/boot.js').texto], ['copia', 'nuevo', 'nuevo'])
+  assert.deepEqual(sw.pedido, ['https://app.test/app', 'https://app.test/boot.js'])
+})
+
+test('an error page is never kept', async () => {
+  const sw = trabajador({ '/index.html': 'copia' }, async () => new Response('caido', { status: 503 }))
+  await sw.pide('/app', { mode: 'navigate' }).listo()
+  assert.equal(sw.guarda.get('https://app.test/index.html'), 'copia')
 })

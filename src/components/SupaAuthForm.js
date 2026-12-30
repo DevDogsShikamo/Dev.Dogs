@@ -69,7 +69,7 @@ function mount(el, inputs, on) {
   // (nothing pending now), which opens the portal of the role.
   function accept(inp) {
     supa.rpc("consentimiento_aceptar", { p_politica: inp.politica }).then(function (r) {
-      if (r.error) return on.failed(failMsg(r.error.message));
+      if (r.error) return on.failed(failMsg(r.error, tx("No pudimos registrar tu aceptación. Intenta de nuevo.")));
       return supa.auth.getSession().then(function (g) {
         var user = g.data && g.data.session && g.data.session.user;
         user ? reportSession(user) : on.failed(tx("Tu sesión terminó. Vuelve a iniciar sesión."));
@@ -81,7 +81,7 @@ function mount(el, inputs, on) {
   // (the next pending item, or none: the portal of the role).
   function acceptCondiciones(inp) {
     supa.rpc("aceptacion_registrar", { p_tipo: inp.tipo, p_version: inp.version }).then(function (r) {
-      if (r.error) return on.failed(failMsg(r.error.message));
+      if (r.error) return on.failed(failMsg(r.error, tx("No pudimos registrar tu aceptación. Intenta de nuevo.")));
       return supa.auth.getSession().then(function (g) {
         var user = g.data && g.data.session && g.data.session.user;
         user ? reportSession(user) : on.failed(tx("Tu sesión terminó. Vuelve a iniciar sesión."));
@@ -90,8 +90,10 @@ function mount(el, inputs, on) {
   }
 
   // The server refuses a policy version that is not the current one (politica_invalida).
-  // Profile RPCs raise perfil_existente / datos_invalidos too (provision_negocio).
-  function failMsg(m) {
+  // Profile RPCs raise perfil_existente / datos_invalidos too (provision_negocio). An error of the server always has a
+  // code: without one, the answer never came.
+  function failMsg(e, fallback) {
+    var m = e.message;
     if (/politica_invalida/.test(m || "")) return tx("La política cambió. Recarga la página y vuelve a aceptarla.");
     if (/version_invalida/.test(m || "")) return tx("El documento cambió. Recarga la página y vuelve a leerlo.");
     if (/perfil_existente/.test(m || "")) return tx("Esta cuenta ya tiene un perfil.");
@@ -99,7 +101,7 @@ function mount(el, inputs, on) {
     if (/documento_bloqueado/.test(m || "")) return tx("Este documento no se puede registrar. Si crees que es un error, escribe a soporte.");
     if (/autorizacion_doc_invalida/.test(m || "")) return tx("La autorización del documento cambió. Recarga la página y vuelve a aceptarla.");
     if (/datos_invalidos/.test(m || "")) return tx("Revisa tus datos: el nombre es obligatorio y admite hasta 100 caracteres.");
-    return m;
+    return e.code ? fallback : tx("No pudimos conectar. Revisa tu conexión e intenta de nuevo.");
   }
 
   // Alta de negocio (empresa o paseador independiente) por RPC: el servidor crea el
@@ -107,7 +109,7 @@ function mount(el, inputs, on) {
   // ni negocios, y "Dueño" entra por /unirse con invitación (nunca desde el signup).
   function provision(inp, user) {
     supa.rpc("provision_negocio", { p_rol: mapRol(inp.rol), p_nombre: inp.nombre || "", p_negocio: inp.negocioNombre || "", p_telefono: inp.telefono || "", p_politica: inp.politica, p_doc_tipo: inp.docTipo || "", p_doc_numero: inp.docNumero || "", p_doc_autorizacion: inp.docAutorizacion || "" })
-      .then(function (r) { r.error ? on.failed(failMsg(r.error.message)) : reportSession(user); })
+      .then(function (r) { r.error ? on.failed(failMsg(r.error, tx("No pudimos crear tu cuenta."))) : reportSession(user); })
       .catch(function () { on.failed(tx("No pudimos crear tu cuenta.")); });
   }
 
@@ -116,7 +118,7 @@ function mount(el, inputs, on) {
   // nombre en su profile y reporta la sesión (la cadena de guards la rutea a su portal).
   function join(inp, user) {
     supa.rpc("redeem_invite", { p_codigo: (inp.codigo || "").trim(), p_politica: inp.politica, p_doc_tipo: inp.docTipo || "", p_doc_numero: inp.docNumero || "", p_doc_autorizacion: inp.docAutorizacion || "" }).then(function (r) {
-      if (r.error) return on.failed(failMsg(r.error.message) || tx("Invitación inválida o expirada."));
+      if (r.error) return on.failed(failMsg(r.error, tx("No pudimos validar la invitación.")));
       if (!r.data || !r.data.ok) {
         var e = r.data && r.data.error;
         return on.failed(e === "demasiados_intentos" ? tx("Demasiados intentos. Intenta de nuevo en 15 minutos.")
@@ -140,7 +142,7 @@ function mount(el, inputs, on) {
     if (c === "invalid_credentials" || /invalid login credentials/i.test(m)) return tx("Correo o contraseña incorrectos.");
     if (c === "same_password") return tx("La nueva contraseña debe ser distinta de la actual.");
     if (c === "weak_password") return tx("La contraseña es muy débil: usa al menos 6 caracteres, una mayúscula y un número.");
-    if (c === "email_exists" || /already been registered/i.test(m)) return tx("Ese correo ya está en uso por otra cuenta.");
+    if (c === "email_exists" || c === "user_already_exists" || /already been registered/i.test(m)) return tx("Ese correo ya está en uso por otra cuenta.");
     if (c === "email_address_invalid" || /invalid format/i.test(m)) return tx("Escribe un correo válido.");
     if (c === "session_not_found" || c === "session_expired" || /session missing/i.test(m)) return tx("Tu sesión terminó. Vuelve a iniciar sesión.");
     return fallback;
@@ -255,7 +257,7 @@ function mount(el, inputs, on) {
       var s = g.data && g.data.session;
       if (s && s.user.email === email) return conClave(s.user);
       return supa.auth.signUp({ email: email, password: inp.pw, options: { data: { nombre: inp.nombre || "" } } }).then(function (res) {
-        if (res.error) return on.failed(authMsg(res.error, res.error.message));
+        if (res.error) return on.failed(authMsg(res.error, tx("No pudimos crear tu cuenta.")));
         if (res.data.session) return seguir(res.data.user);
         // Email confirmation ON. Supabase answers the same for an address that has an account, and so does the dialog.
         on.failed("");

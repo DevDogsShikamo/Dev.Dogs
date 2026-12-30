@@ -102,20 +102,15 @@ function perroFields(p: PerroInput): Record<string, unknown> {
 export function perroCrear(p: PerroInput): void {
   resolveSesion().then(function (s) {
     if (!s.negocioId) return;
-    supa.from("perros").insert({ negocio_id: s.negocioId, ...perroFields(p) }).then(function (res) {
-      // Alta no es optimista (id lo genera el server): éxito → refresh trae la fila real.
-      if (res && (res as { error?: unknown }).error) { toast(tx("No se pudo agregar el perro")); return; }
-      refresh();
-    });
+    // Alta no es optimista (id lo genera el server): éxito → refresh trae la fila real.
+    supa.from("perros").insert({ negocio_id: s.negocioId, ...perroFields(p) }).then(done(tx("No se pudo agregar el perro"), refresh));
   });
 }
 
 // Edición OPTIMISTA: el store ya se patcheó en la acción; en éxito no refrescamos
 // (evita recargar todo), y solo si falla revertimos con refresh + toast.
 export function perroActualizar(id: string, p: PerroInput): void {
-  supa.from("perros").update(perroFields(p)).eq("id", id).then(function (res) {
-    if (res && (res as { error?: unknown }).error) { toast(tx("No se pudo guardar el perro")); refresh(); }
-  });
+  supa.from("perros").update(perroFields(p)).eq("id", id).then(done(tx("No se pudo guardar el perro")));
 }
 
 // Borrado OPTIMISTA (ya se quitó del store). El RPC (solo el jefe) da de baja el perro sin
@@ -126,10 +121,7 @@ export function perroActualizar(id: string, p: PerroInput): void {
 export function perroEliminar(id: string): void {
   fotoBorrar(id).then(function (borrada) {
     if (!borrada) { toast(tx("No se pudo eliminar el perro")); refresh(); return; }
-    supa.rpc("perro_eliminar", { p_id: id }).then(function (res) {
-      if (res && (res as { error?: unknown }).error) toast(tx("No se pudo eliminar el perro"));
-      refresh();
-    });
+    supa.rpc("perro_eliminar", { p_id: id }).then(done(tx("No se pudo eliminar el perro"), refresh));
   });
 }
 
@@ -418,10 +410,9 @@ export function hhmm(h: number, m = 0): string {
 export function horarioGuardar(dias: string[], f1d: number, f1h: number, f2on: boolean, f2d: number, f2h: number): void {
   const franjas: string[][] = [[hhmm(f1d), hhmm(f1h)]];
   if (f2on) franjas.push([hhmm(f2d), hhmm(f2h)]);
-  supa.auth.getUser().then(function (u) {
-    const uid = u.data.user && u.data.user.id;
-    if (!uid) return;
-    supa.from("profiles").update({ horario: { dias: dias, franjas: franjas } }).eq("id", uid).then(done(tx("No se pudo guardar el horario"), refresh));
+  resolveSesion().then(function (s) {
+    if (!s.uid) return;
+    supa.from("profiles").update({ horario: { dias: dias, franjas: franjas } }).eq("id", s.uid).then(done(tx("No se pudo guardar el horario"), refresh));
   });
 }
 
@@ -609,11 +600,8 @@ export function reservarServicio(perroId: string, servicioId: string, fecha: str
 export function resenaGuardar(rating: number, texto: string, publicar: boolean): void {
   resolveSesion().then(function (s) {
     if (!s.negocioId) return;
-    supa.rpc("resena_guardar", { p_negocio: s.negocioId, p_rating: rating, p_texto: texto, p_publicar_nombre: !!publicar }).then(function (res) {
-      if (res.error) { toast(tx("No se pudo guardar la reseña")); return; }
-      toast(tx("¡Gracias! Tu reseña quedará visible cuando el negocio la apruebe."));
-      refresh();
-    });
+    supa.rpc("resena_guardar", { p_negocio: s.negocioId, p_rating: rating, p_texto: texto, p_publicar_nombre: !!publicar })
+      .then(done(tx("No se pudo guardar la reseña"), avisar(tx("¡Gracias! Tu reseña quedará visible cuando el negocio la apruebe."))));
   });
 }
 // The author deletes its review of the business (and the owner's pending notice of it).

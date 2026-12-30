@@ -1,7 +1,7 @@
 // S6: pure rules behind the end-of-session purge and the offline outbox (design section 7).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import * as local from '../../src/lib/localData.js'
 import * as UTILES from '../../src/lib/t.js'
@@ -71,16 +71,17 @@ test('opsFor splits the queue into the current user ops and the parked ones, kee
   assert.deepEqual(opsFor('not a list', 'a'), { mine: [], parked: [] })
 })
 
-// outbox.ts in front of a server that answers when the test says so.
+// outbox.ts in front of a server that answers when the test says so. relojes = what it left for later; red.lleno = no room left.
 function cola(inicial = []) {
-  const m = new Map([['dd:outbox', JSON.stringify(inicial)]]), avisos = [], llamadas = []
+  const m = new Map([['dd:outbox', JSON.stringify(inicial)]]), avisos = [], llamadas = [], relojes = [], red = { onLine: true, lleno: false }
   const js = transformSync(readFileSync(new URL('../../src/lib/outbox.ts', import.meta.url), 'utf8'), { loader: 'ts', format: 'cjs' }).code
   const supa = { rpc: (name, params) => new Promise((contesta) => llamadas.push({ name, params, contesta })), auth: { onAuthStateChange() {} } }
   const module = { exports: {} }
   new Function('module', 'exports', 'require', 'window', 'navigator', 'localStorage', 'CustomEvent', 'setTimeout', js)(module, module.exports,
     (n) => (n === './authActions' ? { supa, currentUid: () => 'a', toast: (t) => avisos.push(t) } : n === './t.js' ? UTILES : local),
-    { dispatchEvent() {}, addEventListener() {} }, { onLine: true }, { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, class {}, () => {})
-  return { ...module.exports, avisos, llamadas, m, guardadas: () => JSON.parse(m.get('dd:outbox') || '[]').map((o) => o.params.n) }
+    { dispatchEvent() {}, addEventListener() {} }, red, { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => { if (red.lleno) throw new Error('QuotaExceededError'); m.set(k, v) } }, class {}, (f, ms) => relojes.push({ f, ms }))
+  relojes.length = 0 // the one of the start
+  return { ...module.exports, avisos, llamadas, relojes, red, m, guardadas: () => JSON.parse(m.get('dd:outbox') || '[]').map((o) => o.params.n) }
 }
 const paso = () => new Promise((r) => setImmediate(r))
 const cambio = (n, uid = 'a') => ({ kind: 'rpc', name: 'paseo_marcar', params: { n }, uid, at: n })
@@ -90,7 +91,6 @@ test('S6: a change saved while the queue is going out is not lost, whatever the 
     const q = cola([cambio(1), cambio(9, 'b')])
     q.flush()
     q.rpcOrQueue('paseo_no_salio', { n: 3 }) // the walker goes on working
-    q.llamadas[1].contesta({ error: { message: 'fetch failed' }, status: 0 }); await paso()
     assert.deepEqual(q.guardadas(), [1, 9, 3])
     q.llamadas[0].contesta(respuesta); await paso()
     assert.deepEqual(q.guardadas(), quedan)
@@ -103,6 +103,71 @@ test('a queue cleared by a sign-out while it was going out does not come back', 
   q.m.delete('dd:outbox') // purgeKeys
   q.llamadas[0].contesta({ error: { message: 'fetch failed' }, status: 0 }); await paso()
   assert.deepEqual(q.guardadas(), [])
+})
+
+const CAIDA = { error: { message: 'fetch failed', code: '' }, status: 0 }, BIEN = { data: null, error: null, status: 200 }
+
+test('F1: what waits is tried again by itself while the device says it has signal', async () => {
+  const q = cola()
+  q.rpcOrQueue('paseo_marcar', { n: 1 })
+  q.llamadas[0].contesta(CAIDA); await paso()
+  assert.deepEqual([q.guardadas(), q.relojes.map((r) => r.ms)], [[1], [30000]])
+  q.relojes[0].f() // half a minute later it still does not go through
+  q.llamadas[1].contesta(CAIDA); await paso()
+  assert.equal(q.relojes.length, 2)
+  q.relojes[1].f()
+  q.llamadas[2].contesta(BIEN); await paso()
+  assert.deepEqual([q.guardadas(), q.relojes.length, q.avisos.at(-1)], [[], 2, 'Sincronizado ✓'])
+})
+
+test('F2: a new change goes behind the ones that wait, and out with them', async () => {
+  const q = cola([cambio(1)])
+  q.rpcOrQueue('paseo_marcar', { n: 2 })
+  assert.deepEqual(q.llamadas.map((l) => l.params.n), [1], 'the first one goes alone')
+  q.llamadas[0].contesta(BIEN); await paso()
+  assert.deepEqual(q.llamadas.map((l) => l.params.n), [1, 2], 'then the second goes out')
+  q.llamadas[1].contesta(BIEN); await paso()
+  assert.deepEqual([q.guardadas(), q.avisos], [[], ['Sincronizado ✓']])
+})
+
+test('F3: a server that is busy or down for a moment does not lose what waits', async () => {
+  for (const status of [408, 429, 502, 503, 504, 522]) {
+    const q = cola([cambio(1)])
+    q.flush()
+    q.llamadas[0].contesta({ error: { message: '<html>', code: status === 503 ? 'PGRST002' : undefined }, status }); await paso()
+    assert.deepEqual([q.guardadas(), q.avisos], [[1], []], String(status))
+  }
+})
+
+test('F4: without room on the device, "guardado" is not said', () => {
+  const q = cola()
+  Object.assign(q.red, { onLine: false, lleno: true })
+  q.rpcOrQueue('incidente_reportar', { n: 1 })
+  assert.deepEqual([q.avisos.length, q.guardadas()], [1, []])
+  assert.match(q.avisos[0], /no se guardó/)
+  // A queue that cannot be written is not sent over and over.
+  const otra = cola([cambio(1)])
+  otra.red.lleno = true
+  otra.flush(); otra.llamadas[0].contesta(BIEN)
+  return paso().then(() => assert.equal(otra.llamadas.length, 1))
+})
+
+test('F5: a mark that waits carries the hour it was made; one that goes at once does not', async () => {
+  const q = cola()
+  q.rpcOrQueue('paseo_marcar', { n: 1 })
+  assert.deepEqual(q.llamadas[0].params, { n: 1 })
+  q.red.onLine = false
+  const antes = Date.now()
+  q.rpcOrQueue('paseo_marcar', { n: 2 })
+  q.rpcOrQueue('paseo_no_salio', { n: 3 })
+  const [marca, otra] = JSON.parse(q.m.get('dd:outbox')).map((o) => o.params)
+  assert.ok(Date.parse(marca.p_hecho) >= antes && Date.parse(marca.p_hecho) <= Date.now())
+  assert.deepEqual(otra, { n: 3 })
+})
+
+test('no notice goes out without its translation', () => {
+  const carpeta = new URL('../../src/lib/', import.meta.url)
+  for (const f of readdirSync(carpeta)) assert.doesNotMatch(readFileSync(new URL(f, carpeta), 'utf8'), /toast\((["'`])/, f)
 })
 
 test('classify tells a network failure from an auth failure and a server rejection', () => {

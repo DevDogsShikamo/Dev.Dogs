@@ -333,13 +333,18 @@ function mount(el, inputs, on) {
       var PG = "postgres_changes";
       var neg = "negocio_id=eq." + s.negocioId;
       var ch = supa.channel("dd-" + s.negocioId);
-      ch.on(PG, { event: "*", schema: "public", table: "perros", filter: neg }, function () { loadPerros(); loadGruposHoy(); reCal(); });
-      ch.on(PG, { event: "*", schema: "public", table: "servicios", filter: neg }, function () { loadServicios(); });
-      ch.on(PG, { event: "*", schema: "public", table: "grupos", filter: neg }, function () { loadGruposAdmin(); });
-      ch.on(PG, { event: "*", schema: "public", table: "negocios", filter: "id=eq." + s.negocioId }, function () { loadServicios(); });
+      // An outing that starts is one event per dog: what they change is read once, when they stop arriving.
+      function oye(table, filter, leer) {
+        var reloj = 0;
+        ch.on(PG, { event: "*", schema: "public", table: table, filter: filter }, function () { clearTimeout(reloj); reloj = setTimeout(leer, 250); });
+      }
+      oye("perros", neg, function () { loadPerros(); loadGruposHoy(); reCal(); });
+      oye("servicios", neg, loadServicios);
+      oye("grupos", neg, loadGruposAdmin);
+      oye("negocios", "id=eq." + s.negocioId, loadServicios);
       if (s.uid) {
-        ch.on(PG, { event: "*", schema: "public", table: "prestaciones", filter: "cuidador_id=eq." + s.uid }, function () { loadGruposHoy(); reCal(); });
-        ch.on(PG, { event: "*", schema: "public", table: "profiles", filter: "id=eq." + s.uid }, function () { reCal(); });
+        oye("prestaciones", "cuidador_id=eq." + s.uid, function () { loadGruposHoy(); reCal(); });
+        oye("profiles", "id=eq." + s.uid, reCal);
       }
       ch.subscribe();
       globalThis.__ddChannel = ch;
