@@ -23,9 +23,9 @@ entity PerroDraft {
   sociabilidad excelente | bueno | cuidado | selectivo
   # Ley 2480 de 2025: in heat or with a contagious disease (stays home from walks, daycare and training)
   # + health certificate issue date.
+  certificado  date
   celo         bool
   contagio     bool
-  certificado  date
   tips         text
 }
 # Payloads del drag & drop (Organizador Custom).

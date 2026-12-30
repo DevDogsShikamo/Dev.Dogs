@@ -19,7 +19,7 @@ const cierre = (capa) => capa.querySelector(".dd-cal-scrimbg, .pm-x, .dd-cal-she
 let fila = null, paso = false, callado = false; // paso: the detail left a step in the history; callado: this Back is ours
 
 function tocar(e) {
-  const tocada = e.target.closest?.(".dd-fila, .dd-nodo-b");
+  const tocada = e.target.closest?.(".dd-fila");
   requestAnimationFrame(() => {
     const x = detalle()?.querySelector(".dd-det-x");
     if (x && tocada) {
@@ -32,6 +32,34 @@ function tocar(e) {
       if (paso && history.state?.detalle) { callado = true; history.back(); }
     }
   });
+}
+
+// A window takes the focus when it opens and gives it back to the button that opened it (docs/sdd/TASK-048.md).
+let abridor = null;
+function ventana(e) {
+  const boton = e.target.closest?.("button, a");
+  requestAnimationFrame(() => {
+    const caja = encima()?.querySelector('[role="dialog"]');
+    if (caja && !caja.contains(document.activeElement)) {
+      abridor ??= boton;
+      caja.tabIndex = -1;
+      caja.focus({ preventScroll: true });
+    } else if (!caja && abridor) {
+      if (abridor.isConnected && document.activeElement === document.body) abridor.focus({ preventScroll: true });
+      abridor = null;
+    }
+  });
+}
+
+// Tab goes round inside the window: what is behind cannot be used.
+function vuelta(e) {
+  const capa = encima();
+  if (!capa) return;
+  const paradas = [...capa.querySelectorAll("button, input, select, textarea, a[href]")].filter((x) => !x.disabled && x.checkVisibility());
+  const borde = paradas.at(e.shiftKey ? 0 : -1), otro = paradas.at(e.shiftKey ? -1 : 0);
+  if (!otro || (capa.contains(document.activeElement) && document.activeElement !== borde && !(e.shiftKey && document.activeElement.matches('[role="dialog"]')))) return;
+  e.preventDefault();
+  otro.focus();
 }
 
 function atras(e) {
@@ -83,6 +111,7 @@ function tecla(e) {
   if (e.defaultPrevented || e.isComposing) return;
   const paso = { ArrowUp: -1, ArrowDown: 1 }[e.key];
   if (e.key === "Escape") return escape(e);
+  if (e.key === "Tab") return vuelta(e);
   if (e.ctrlKey || e.metaKey) return e.key.toLowerCase() === "k" && !e.altKey && !e.shiftKey ? preguntar(e) : undefined;
   const caja = e.target.closest(".dd-saltar");
   if (caja) return enLaCaja(e, caja, paso);
@@ -96,6 +125,7 @@ function tecla(e) {
 if (typeof document !== "undefined") {
   window.addEventListener("keydown", tecla);
   document.addEventListener("click", tocar);
+  document.addEventListener("click", ventana);
   window.addEventListener("popstate", atras, true);
   document.addEventListener("pointerover", (e) => {
     const b = e.target.closest?.("button[aria-label], a[aria-label]");
