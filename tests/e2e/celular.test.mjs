@@ -139,24 +139,46 @@ test('client: the dog form speaks Spanish and still saves the stored codes', asy
   await page.close()
 })
 
-test('business: each dog of an outing fits in its chip and the buttons go below', async () => {
+test('business: each dog of an outing reads beside its buttons', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
-  const card = page.locator('.dd-cat-item', { hasText: SALIDA })
-  await card.locator('.dd-mbr-chip').first().waitFor({ timeout: 30_000 })
+  await page.locator('.dd-lista .dd-fila', { hasText: SALIDA }).click()
+  const perros = page.locator('.dd-detalle .dd-cat-item')
+  await perros.first().waitFor({ timeout: 30_000 })
   assert.deepEqual(await problems(page), [])
-  for (const h of await page.locator('.dd-mbr-chip').evaluateAll((els) => els.map((e) => e.offsetHeight))) assert.ok(h < 48, `a chip is ${h}px high`)
+  for (const [ancho, tapado] of await perros.evaluateAll((els) => els.map((e) => {
+    const t = e.querySelector('.dd-fila-txt').getBoundingClientRect()
+    return [t.width, [...e.querySelectorAll('button')].some((b) => { const r = b.getBoundingClientRect(); return r.left < t.right && t.left < r.right && r.top < t.bottom && t.top < r.bottom })]
+  }))) assert.ok(ancho >= 104 && !tapado, `the name has ${ancho}px, covered: ${tapado}`)
   await page.close()
 })
+
+// Opens the first outing of the week that can still be moved.
+async function abrirMovible(page) {
+  const mover = page.locator('.dd-detalle').getByRole('button', { name: 'Reprogramar', exact: true })
+  for (const dia of await page.locator('.dd-dia').all()) {
+    await dia.click()
+    for (const fila of await page.locator('.dd-lista .dd-filas .dd-fila').all()) {
+      await fila.click()
+      if (await mover.count()) return mover
+      await page.getByRole('button', { name: 'Volver a la lista' }).click()
+    }
+  }
+  assert.fail('no outing of the week can be moved')
+}
 
 test('business: the agenda and the days, move and reschedule sheets fit in the phone', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Agenda')
-  await page.getByRole('button', { name: 'Reprogramar', exact: true }).first().click()
+  await page.locator('.dd-lista .dd-dia').first().waitFor({ timeout: 30_000 })
+  assert.deepEqual(await problems(page), [], 'Agenda')
+  await (await abrirMovible(page)).click()
   await page.getByRole('dialog', { name: 'Reprogramar salida' }).waitFor()
   assert.deepEqual(await problems(page), [], 'Reprogramar')
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await page.getByRole('button', { name: 'Volver a la lista' }).click()
   await go(page, 'Salidas')
+  await page.locator('.dd-lista .dd-fila', { hasText: SALIDA }).click()
   await page.getByRole('button', { name: 'Cambiar días' }).first().click()
   await page.getByRole('button', { name: 'Mover a otra salida', exact: true }).click()
   await page.getByRole('dialog', { name: 'Mover a otra salida' }).waitFor()
@@ -187,7 +209,7 @@ test('independent walker: the service and dog forms name their button', async ()
   await page.close()
 })
 
-test('walker: the week opens at today with its hours, a one-hour walk shows its name, and nothing covers the menu', async () => {
+test('walker: the agenda opens at today, a one-hour walk shows its name, the week fits, and nothing covers the menu', async () => {
   const page = await loginAs('WALKER_CO')
   // What an earlier version kept on the phone: the agenda opened on that old week.
   await page.evaluate(() => { for (const k of ['anchor', 'sel']) localStorage.setItem(`muten:calendario:${k}`, '"2026-01-05"') })
@@ -197,25 +219,23 @@ test('walker: the week opens at today with its hours, a one-hour walk shows its 
   const block = page.locator('.dd-cal-ev', { hasText: '10:00' }).first()
   await block.waitFor({ timeout: 30_000 })
   await page.waitForTimeout(500)
-  const r = await page.evaluate(() => {
-    const box = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { left: b.left, right: b.right } }
-    return { today: box('.dd-cal-dh.today'), hours: box('.dd-cal-tzh'), week: box('.dd-cal-wk-scroll') }
-  })
-  assert.ok(r.today.left >= r.hours.right - 1 && r.today.right <= r.week.right + 1, `today is out of sight: ${JSON.stringify(r)}`)
-  assert.ok(r.hours.left >= r.week.left - 1, 'the hours stay in sight')
-  // "Hoy" brings today back also when its week is already open.
-  const deLado = () => page.locator('.dd-cal-wk-scroll').evaluate((e) => e.scrollLeft)
-  const enHoy = await deLado()
-  await page.locator('.dd-cal-wk-scroll').evaluate((e) => { e.scrollLeft = e.scrollLeft ? 0 : 200 })
-  assert.notEqual(await deLado(), enHoy, 'precondition: the week moved away')
+  const days = page.locator('.dd-cal-dh')
+  assert.deepEqual([await days.count(), await page.locator('.dd-cal-dh.today').count()], [1, 1], 'the phone opens at today')
+  await go(page, 'Siguiente')
+  await page.locator('.dd-cal-dh:not(.today)').waitFor()
   await go(page, 'Hoy')
-  await page.waitForTimeout(300)
-  assert.ok(Math.abs(await deLado() - enHoy) <= 1, 'today is back in sight')
-  const cut = await block.locator('.dd-cal-et').evaluate((e) => {
+  await page.locator('.dd-cal-dh.today').waitFor() // "Hoy" brings today back
+  const cut = () => block.locator('.dd-cal-et').evaluate((e) => {
     const t = e.getBoundingClientRect(), b = e.closest('.dd-cal-ev').getBoundingClientRect()
     return e.scrollHeight > e.clientHeight + 1 || t.top < b.top || t.bottom > b.bottom
   })
-  assert.equal(cut, false, 'the name of the walk is cut')
+  assert.equal(await cut(), false, 'the name of the walk is cut')
+  // The seven days fit beside the hours, without moving them sideways.
+  await go(page, 'Semana')
+  await days.nth(6).waitFor()
+  const r = await page.evaluate(() => ({ hours: document.querySelector('.dd-cal-tzh').getBoundingClientRect().right, days: [...document.querySelectorAll('.dd-cal-dh')].map((e) => e.getBoundingClientRect()).map((b) => [b.left, b.right]), width: innerWidth }))
+  assert.ok(r.days.length === 7 && r.days.every(([left, right]) => left >= r.hours - 1 && right <= r.width + 1), `a day is out of sight: ${JSON.stringify(r)}`)
+  assert.equal(await cut(), false, 'the name of the walk is cut in the week')
   const covered = await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().evaluate((b) => {
     const { left, right, top, height } = b.getBoundingClientRect()
     return [left + 2, (left + right) / 2, right - 2].filter((x) => !b.contains(document.elementFromPoint(x, top + height / 2))).length

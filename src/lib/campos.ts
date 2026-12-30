@@ -35,6 +35,9 @@ export function ajustarCampos(dep: string | number | boolean, claveNueva: boolea
   });
 }
 
+// The second click of a double one: it must not press the button that took the place of the first (Iniciar, then Finalizar).
+export const dobleToque = (): boolean => ((window.event as UIEvent | undefined)?.detail ?? 0) > 1;
+
 // A phone would open its keyboard over the page.
 export const conRaton = (): boolean => matchMedia("(pointer: fine)").matches;
 

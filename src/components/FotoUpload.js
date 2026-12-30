@@ -2,7 +2,7 @@
 // no lleva EXIF/GPS), registra la foto con las prestaciones marcadas (RPC foto_registrar) y la sube
 // al Worker de fotos con el token del usuario. Si la subida falla, la foto queda pendiente y se
 // reintenta con el mismo id. Entradas: inputs(tags: @fotoTags) = perros marcados (el valor devuelto
-// por mount es un updater: mantiene la lista al día). Eventos: on.uploaded(previewUrl).
+// por mount es un updater: mantiene la lista al día). Eventos: on.uploaded({ url, pres }), pres = one of its walks (prestación).
 // Dog profile photo: inputs(perro: @id) instead of tags. No registration: PUT /p/{perro} (the Worker asks
 // perro_foto_autorizar), then "supa:refresh" so the bridges read the new perros.foto_at.
 function mount(el, inputs, on) {
@@ -12,6 +12,7 @@ function mount(el, inputs, on) {
   var MAX_EDGE = 1600;       // lado mayor, px
   var MAX_BYTES = 1500000;   // por encima se recodifica a calidad 0.6
   var tags = ids(inputs);
+  var para = null;           // the dogs ticked when the picker opened: the outing on screen may change under it
   var perro = (inputs && inputs.perro) || "";
   var pending = null;        // { id, blob, preview } tras un fallo reintentable
   var busy = false;
@@ -31,7 +32,7 @@ function mount(el, inputs, on) {
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function paint() {
     btn.disabled = busy;
-    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("↻ Reintentar subida") : perro ? tx("📷 Cambiar foto") : tx("📷 Agregar foto");
+    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("Reintentar subida") : perro ? tx("Cambiar foto") : tx("Agregar foto");
   }
   function setBusy(v) { busy = v; paint(); }
 
@@ -78,7 +79,7 @@ function mount(el, inputs, on) {
       if (status === 201) {
         pending = null; paint();
         if (p.perro) { toast(tx("Foto del perro actualizada")); globalThis.dispatchEvent(new CustomEvent("supa:refresh")); }
-        if (on.uploaded) on.uploaded(p.preview);
+        if (on.uploaded) on.uploaded({ url: p.preview, pres: p.pres });
         return;
       }
       // 401, 5xx y sin red se reintentan con el mismo id; el resto no mejora con los mismos bytes.
@@ -95,20 +96,23 @@ function mount(el, inputs, on) {
 
   btn.addEventListener("click", function () {
     if (busy) return;
-    if (pending) send(pending); else input.click();
+    if (pending) return send(pending);
+    para = tags;
+    input.click();
   });
 
   input.addEventListener("change", function () {
     var file = input.files && input.files[0];
     input.value = "";
     if (!file) return;
-    if (!perro && !tags.length) { toast(tx("Marca al menos un perro en la foto")); return; }
-    var dog = perro, marcados = tags; // the ones on screen may change while the picture is prepared
+    var dog = perro, marcados = para || tags; // the ones on screen may change while the picture is prepared
+    para = null;
+    if (!dog && !marcados.length) { toast(tx("Marca al menos un perro en la foto")); return; }
     setBusy(true);
     encode(file)
       .then(function (blob) {
         if (!blob) throw tx("No se pudo preparar la foto");
-        return (dog ? Promise.resolve(dog) : registrar(marcados)).then(function (id) { return { id: id, perro: !!dog, blob: blob, preview: URL.createObjectURL(blob) }; });
+        return (dog ? Promise.resolve(dog) : registrar(marcados)).then(function (id) { return { id: id, perro: !!dog, pres: marcados[0], blob: blob, preview: URL.createObjectURL(blob) }; });
       })
       .then(function (p) { setBusy(false); return send(p); })
       .catch(function (e) { setBusy(false); toast(typeof e === "string" ? e : tx("No se pudo preparar la foto")); });

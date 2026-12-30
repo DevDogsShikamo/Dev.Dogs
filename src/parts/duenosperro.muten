@@ -15,8 +15,8 @@ part DuenosPerro() {
             Stack class("nmline") {
               Span "{d.nombre}" class("nm")
               match d.rol {
-                principal -> Span "Principal" class("cd")
-                co        -> Span "Co-dueño" class("cd")
+                principal -> Span "Principal" class("dd-est")
+                co        -> Span "Co-dueño" class("dd-est e-cancelado")
               }
             }
           }
@@ -39,7 +39,7 @@ part DuenosPerro() {
     Text "Solo el dueño principal compra en la Tienda. Si eliges a otro cliente, el anterior queda como co-dueño." class("dd-rel-hint")
     Stack class("dd-gsvc") aria(role: "group", label: "Dueño principal") {
       each empresa.clientes as c {
-        Button "{c.nombre}" -> empresa.principalSet(c.id) class("dd-gchip") class("on" when (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0)
+        Button "{c.nombre}" -> empresa.principalSet(c.id) class("dd-gchip") class("on" when (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0) aria(pressed: (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0)
       }
       when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 { Span "Aún no tienes clientes: invítalos primero." class("dd-zn-empty") }
     }

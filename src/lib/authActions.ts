@@ -7,7 +7,7 @@ import { perrosDe } from "./relaciones.js";
 import { diasTexto } from "./estados.js";
 import { islaOlvida } from "./isla.js";
 import { guardado, temporal } from "./sesion.js";
-import { corta, DIAS, DIASC, escrita, local, MESES, tx } from "./t.js";
+import { corta, DIAS, DIASC, escrita, lista, local, MESES, tx } from "./t.js";
 import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
@@ -342,5 +342,12 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
   });
 }
 
+// How an outing is, from its dogs: the ones that did not come do not count.
+function estadoGrupo(estados: string[]): string {
+  const activos = estados.filter((e) => e !== "no_asistio");
+  if (activos.every((e) => e === "finalizado")) return "finalizado";
+  return activos.some((e) => e === "en_curso" || e === "recibido") ? "en_curso" : "programado";
+}
+
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { tx, local, corta, escrita, DIAS, DIASC, MESES, iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
+g.__ddUtils = { tx, local, corta, escrita, lista, DIAS, DIASC, MESES, iso, today, pad, addDays, colorFor, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

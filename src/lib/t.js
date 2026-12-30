@@ -21,6 +21,8 @@ export const DIAS = serie(7, { weekday: "long" }, true).map(mayuscula);
 export const DIASC = serie(7, { weekday: "short" }, true).map(mayuscula);
 export const MESES = serie(12, { month: "long" }).map(mayuscula);
 
-// A date in words, without the commas and points of each language; corta: "Martes 15 sept", "Tuesday Sep 15".
-export const escrita = (fecha, forma) => new Intl.DateTimeFormat(local, forma).format(fecha).replace(/[,.]/g, "");
+// A date in words, without the commas and points of each language; corta: "Martes 15 sep", "Tuesday Sep 15".
+export const escrita = (fecha, forma) => { const s = new Intl.DateTimeFormat(local, forma).format(fecha).replace(/[,.]/g, ""); return lang === "es" ? s.replace(/\bsept\b/, "sep") : s; };
 export const corta = (fecha, forma) => mayuscula(escrita(fecha, forma).replace(/ de /g, " "));
+// "Nala, Coco y Oreo".
+export const lista = (l) => new Intl.ListFormat(local, { type: "conjunction" }).format(l);

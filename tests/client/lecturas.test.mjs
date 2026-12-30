@@ -62,7 +62,7 @@ function montar(pagina, loader, { inputs = {}, filas = {} } = {}) {
     __ddSesion: async () => ({ uid: 'u1', negocioId: 'A' }), __ddUid: () => 'u1',
     __ddUtils: {
       ...local, pad, iso, today: () => HOY, addDays: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), colorFor: () => 'purple',
-      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, perrosDe: (f) => perrosDe(f, () => ''), toast() {},
+      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, lista: (l) => l.join(', '), estadoGrupo: () => 'programado', perrosDe: (f) => perrosDe(f, () => ''), toast() {},
     },
   }
   const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, addEventListener() {}, set innerHTML(_) {} })
@@ -179,7 +179,7 @@ test('L5: another week of the agenda is not known until it answers, and a late a
   r.falla.clear()
   const antes = r.estados.agenda.length
   let soltar
-  r.retardo.push(null, new Promise((ok) => { soltar = ok }))  // the walkers' names at once, the outings of week 2 later
+  r.retardo.push(null, null, new Promise((ok) => { soltar = ok }))  // the walkers' names and what nobody has at once, the outings of week 2 later
   r.cambiarYa({ semana: 2 })
   await settle()
   r.falla.add('prestaciones')
@@ -229,7 +229,7 @@ test('the lists of an open dog and of the state of a page start again as not kno
 // may stay silent.
 const LECTURAS = {
   'AgendaCalendario.js': [3, ['calendario']],
-  'AgendaEmpresaBridge.js': [3, ['agenda']], // names fall back to "Paseador"; bookings without a walker claim nothing
+  'AgendaEmpresaBridge.js': [3, ['agenda', 'sinAsignar', 'tablero']], // names fall back to "Paseador"
   'ClienteBridge.js': [10, ['identidad', 'paseos', 'perros', 'resena', 'salidas', 'servicios']], // photos (WP-7a), plan, name, proposals
   'DataBootstrap.js': [12, ['clientes', 'contacto', 'duenos', 'hoy', 'identidad', 'invitaciones', 'paradas', 'perros', 'salidas', 'servicios', 'zonas']], // bookings without a walker
   'EmpresaBridge.js': [12, ['clientes', 'duenos', 'gestion', 'hoy', 'identidad', 'invitaciones', 'paseadores', 'perros', 'resenas', 'servicios', 'zonas']], // proposals

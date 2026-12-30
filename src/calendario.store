@@ -2,22 +2,26 @@
 # Nav (anchor/view/sel) is driven by the user; the AgendaCalendario bridge reacts to
 # those inputs, queries real prestaciones for the visible range, and feeds back the
 # computed structure (label, day columns, mini-month, month grid) and positioned events.
-use todayISO, shift, pushCal, semanaEnHoy from "~/lib/cal.ts"
+use todayISO, shift, pushCal, vistaInicial from "~/lib/cal.ts"
 
 entity CEvento {
   id       text
   grupoId  text
+  # Where it goes ("Usaquén"), or the service when it has no area; its service and its dogs' names.
   titulo   text
+  servicio text
+  nombres  text
   dia      text
   diaLabel text
   desde    text
   hasta    text
   top      number
   alto     number
+  # Two at the same hour go side by side: percentages of the column.
+  izq      number
+  ancho    number
   color    text
   svcKey   text
-  extra    number
-  count    number
   estado   text
   past     bool
 }
@@ -46,7 +50,7 @@ state {
   noDisp   = []       : list<COff>
   descansos = []      : list<CDesc>
   vacas    = []       : list<CVac>
-  horas    = [ { h: "08:00" }, { h: "09:00" }, { h: "10:00" }, { h: "11:00" }, { h: "12:00" }, { h: "13:00" }, { h: "14:00" }, { h: "15:00" }, { h: "16:00" }, { h: "17:00" } ] : list<CHora>
+  horas    = [ { h: "06:00" }, { h: "07:00" }, { h: "08:00" }, { h: "09:00" }, { h: "10:00" }, { h: "11:00" }, { h: "12:00" }, { h: "13:00" }, { h: "14:00" }, { h: "15:00" }, { h: "16:00" }, { h: "17:00" }, { h: "18:00" }, { h: "19:00" } ] : list<CHora>
   # Servicios OCULTOS (filtro). Un servicio está visible salvo que su clave esté aquí.
   ocultos  = [ "adiestramiento" ] : list<text> persist
   # Ficha del grupo: filas por perro + id del grupo abierto ("" = cerrada).
@@ -84,7 +88,7 @@ action toggleSvc(k: text) mutates ocultos { ocultos.toggle(k) }
 
 # Ficha del grupo: abrir al tocar un bloque, cerrar con el scrim / la X.
 action abrir(gid: text) mutates abierta { abierta.set(gid) }
-action cerrar mutates abierta { abierta.set("") }
+action cerrar mutates abierta, perroOpen { abierta.set("")  perroOpen.set(false) }
 
 # Ficha individual del perro: abrir con los datos ya presentes en la fila de detalle.
 action abrirPerro(nombre: text, conducta: text, obs: text, raza: text, tamano: text, foto: text) mutates perroOpen, pfNombre, pfConducta, pfObs, pfRaza, pfTamano, pfFoto {
@@ -94,20 +98,20 @@ action abrirPerro(nombre: text, conducta: text, obs: text, raza: text, tamano: t
 action cerrarPerro mutates perroOpen { perroOpen.set(false) }
 
 # ---- navigation (user-driven) ----
-action init mutates anchor, sel {
-  if anchor == "" { anchor.set(todayISO()) }
+action init mutates anchor, sel, view {
+  if anchor == "" { anchor.set(todayISO())  view.set(vistaInicial(view)) }
   if sel == "" { sel.set(todayISO()) }
 }
-# "Hoy" on the current week changes no state, so it also brings today back into sight on a phone.
-action irHoy mutates anchor, sel { anchor.set(todayISO())  sel.set(todayISO())  semanaEnHoy("", view, anchor) }
-action prev  mutates anchor { anchor.set(shift(anchor, view, -1)) }
-action sig   mutates anchor { anchor.set(shift(anchor, view, 1)) }
+# Going to other days closes the event that was open.
+action irHoy mutates anchor, sel, abierta { anchor.set(todayISO())  sel.set(todayISO())  abierta.set("") }
+action prev  mutates anchor, abierta { anchor.set(shift(anchor, view, -1))  abierta.set("") }
+action sig   mutates anchor, abierta { anchor.set(shift(anchor, view, 1))  abierta.set("") }
 # Flechas del mini-mes: SIEMPRE saltan de mes (independiente de la vista activa),
 # para poder recorrer todo el año.
-action prevMes mutates anchor { anchor.set(shift(anchor, "mes", -1)) }
-action sigMes  mutates anchor { anchor.set(shift(anchor, "mes", 1)) }
-action setView(v: text) mutates view { view.set(v) }
-action pickDay(d: text) mutates sel, anchor, view { sel.set(d)  anchor.set(d)  view.set("dia") }
+action prevMes mutates anchor, abierta { anchor.set(shift(anchor, "mes", -1))  abierta.set("") }
+action sigMes  mutates anchor, abierta { anchor.set(shift(anchor, "mes", 1))  abierta.set("") }
+action setView(v: text) mutates view, abierta { view.set(v)  abierta.set("") }
+action pickDay(d: text) mutates sel, anchor, view, abierta { sel.set(d)  anchor.set(d)  view.set("dia")  abierta.set("") }
 
 # Cada cambio de navegación (anchor/view/sel) reemite el evento cal:nav → el puente
 # AgendaCalendario re-lee el rango visible desde Supabase.

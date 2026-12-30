@@ -39,14 +39,14 @@ export function cadenas(src) {
   return out.sort((a, b) => a.desde - b.desde)
 }
 // Not a text: a class, an icon, an address, a code compared with a value, a declaration.
-export const CODIGO = /(\bclass\(|\bstyle\([^)]*|\bIcon|->|\bfrom|==|!=|\bid\(|\brole:|\blive:|\bcurrent:|\bautocomplete:|\bcontains|\bdroptarget\(|\bfocus\(|\bkind\(|\burl:|\bmethod:|\bapi:|\bir:|\blista:|\bseccion:|\bdibujo:|\bclave:|\btipo:|\bmode:|\brol:|\bid:|\blang)\s*$/
+export const CODIGO = /(\bclass\(|\bstyle\([^)]*|\bIcon|->|\bfrom|==|!=|\bid\(|\brole:|\blive:|\bcurrent:|\bautocomplete:|\bcontains|\bdroptarget\(|\bfocus\(|\bkind\(|\burl:|\bmethod:|\bapi:|\bir:|\blista:|\bseccion:|\bdibujo:|\bclave:|\btipo:|\bmode:|\brol:|\bid:|\blang|\bmeta \{[^}]*)\s*$/
 
 // A string that a person reads: a phrase, what a text primitive draws, or a word chosen inside a text.
 const DIBUJA = /\b(Text|Title|Span|Button|Link|alt\(|label:|(SearchField|Password|Number|Date) bind\([^)]*\)( (min|max|step)\([^)]*\))*|options\([^)]*\)|submit\([^)]*\)|checked\([^)]*\))\s*$/
 export function seLee(c) {
   const s = c.partes.filter((_, i) => i % 2 === 0).join('§'), letras = s.replaceAll('§', '').trim()
   if (!/[a-záéíóúñ]{2}/i.test(letras) || IGUALES.test(letras) || CODIGO.test(c.antes) || (c.dentro && CODIGO.test(c.dentro.antes))) return false
-  return visible(s) || DIBUJA.test(c.antes) || (!!c.dentro && /[?:,(]\s*$/.test(c.antes) && !/\bcontains\s*\(?$/.test(c.antes))
+  return visible(s) || (c.partes.length > 1 && /(^|[\s(])[a-záéíóúñ]{2,}([\s:.,)]|$)/i.test(s) && !/^\S*[-_/]\S*$/.test(s)) || DIBUJA.test(c.antes) || (!!c.dentro && /[?:,(]\s*$/.test(c.antes) && !/\bcontains\s*\(?$/.test(c.antes))
 }
 
 // The parameters of each part that the part itself translates: Text "{tx($titulo)}".
