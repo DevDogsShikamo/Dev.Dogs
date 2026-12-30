@@ -322,6 +322,9 @@ action verSi mutates conf { empresa.verificadoSet(confId, conf == "ver")  pasead
 
 # ---- Asignar paseador a una salida (optimista) ----
 action asigAbrir(id: text, nombre: text) mutates asigSalida, asigNombre, asigForm { asigSalida.set(id)  asigNombre.set(nombre)  asigForm.set(true) }
+# Who has it now.
+get asigDe = empresa.salidas where id == asigSalida
+get asigTiene = asigDe.at(0).cuidadorId
 action asigCerrar mutates asigForm { asigForm.set(false) }
 action asigElegir(cid: text, cnom: text) mutates asigForm { empresa.asignarSet(asigSalida, cid, cnom)  grupoAsignar(asigSalida, cid)  asigForm.set(false) }
 
@@ -832,7 +835,7 @@ Stack class("dd-app") {
                   Span "Zona" class("dd-hor-lbl")
                   Stack class("dd-gsvc") {
                     each servicios.zonas as z {
-                      Button "{z}" -> gpickZona(z) class("dd-gchip") class("on" when gzona == z)
+                      Button "{z}" -> gpickZona(z) class("dd-gchip") class("on" when gzona == z) aria(pressed: gzona == z)
                     }
                     when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Span "Sin zonas definidas" class("dd-zn-empty") }
                   }
@@ -843,17 +846,24 @@ Stack class("dd-app") {
                   }
                   Span "Servicio" class("dd-hor-lbl")
                   Stack class("dd-gsvc") {
-                    Button "Sin servicio" -> gpickServicio("", gdur) class("dd-gchip") class("on" when gservicio == "")
+                    Button "Sin servicio" -> gpickServicio("", gdur) class("dd-gchip") class("on" when gservicio == "") aria(pressed: gservicio == "")
                     each servicios.servicios as sv {
-                      Button "{sv.nombre}" -> gpickServicio(sv.id, sv.duracion) class("dd-gchip") class("on" when gservicio == sv.id)
+                      Button "{sv.nombre}" -> gpickServicio(sv.id, sv.duracion) class("dd-gchip") class("on" when gservicio == sv.id) aria(pressed: gservicio == sv.id)
                     }
                   }
                   Span "Color" class("dd-hor-lbl")
                   Stack class("dd-gcolors") {
-                    Button -> gpickColor("purple") class("dd-gcolor dd-gc-purple") class("on" when gcolor == "purple") aria(label: "Lila") { Span "" class("sw") }
-                    Button -> gpickColor("blue") class("dd-gcolor dd-gc-blue") class("on" when gcolor == "blue") aria(label: "Azul") { Span "" class("sw") }
-                    Button -> gpickColor("green") class("dd-gcolor dd-gc-green") class("on" when gcolor == "green") aria(label: "Verde") { Span "" class("sw") }
-                    Button -> gpickColor("yellow") class("dd-gcolor dd-gc-yellow") class("on" when gcolor == "yellow") aria(label: "Amarillo") { Span "" class("sw") }
+                    Button -> gpickColor("purple") class("dd-gcolor dd-gc-purple") class("on" when gcolor == "purple") aria(label: "Lila", pressed: gcolor == "purple") { Span "" class("sw") }
+                    Button -> gpickColor("blue") class("dd-gcolor dd-gc-blue") class("on" when gcolor == "blue") aria(label: "Azul", pressed: gcolor == "blue") { Span "" class("sw") }
+                    Button -> gpickColor("green") class("dd-gcolor dd-gc-green") class("on" when gcolor == "green") aria(label: "Verde", pressed: gcolor == "green") { Span "" class("sw") }
+                    Button -> gpickColor("yellow") class("dd-gcolor dd-gc-yellow") class("on" when gcolor == "yellow") aria(label: "Amarillo", pressed: gcolor == "yellow") { Span "" class("sw") }
+                  }
+                }
+                Stack class("dd-hoja-pie") {
+                  Stack class("dd-hoja-res") aria(live: "polite") {
+                    when gnombre.length == 0 { Span "Escribe el nombre" }
+                    when gnombre.length > 0 { Span "{gnombre}" class("nm") }
+                    Span "{hhmm(ghora, gmin)} · {gdur} min{gzona == "" ? "" : " · " + gzona}" class("meta")
                   }
                   Button "Guardar salida" -> grupoGuardar class("dd-cat-add dd-hor-save") disabled when gnombre.length == 0
                 }
@@ -886,22 +896,29 @@ Stack class("dd-app") {
           Stack class("dd-cal-scrimbg") on(click: movCerrar)
           Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Mover a otra salida") {
             Stack class("dd-cat-formhead") {
-              Title "Mover a {movNombre}" h3
+              Stack { Title "Mover a {movNombre}" h3  Text "Su dueño recibe la propuesta y el cambio se hace cuando la apruebe. Si el perro no tiene dueño en la app, se hace enseguida." }
               Button -> movCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
               Span "¿A qué salida?" class("dd-hor-lbl")
               Stack class("dd-gsvc") {
-                each empresa.salidas as s where s.id != movDesde { Button "{s.nombre} · {s.hora}" -> movPick(s.id) class("dd-gchip") class("on" when movHacia == s.id) }
+                each empresa.salidas as s where s.id != movDesde { Button "{s.nombre} · {s.hora}" -> movPick(s.id) class("dd-gchip") class("on" when movHacia == s.id) aria(pressed: movHacia == s.id) }
               }
               Span "Desde qué día" class("dd-hor-lbl")
               Date bind(movFecha) class("dd-in") aria(label: "Desde qué día")
               Stack class("dd-gsvc") {
-                Button "Solo ese día" -> movSiempreSet(false) class("dd-gchip") class("on" when not movSiempre)
-                Button "Siempre desde ese día" -> movSiempreSet(true) class("dd-gchip") class("on" when movSiempre)
+                Button -> movSiempreSet(false) class("dd-gchip") class("on" when not movSiempre) aria(pressed: not movSiempre) { Icon "lucide:calendar-check"  Span "Solo ese día" }
+                Button -> movSiempreSet(true) class("dd-gchip") class("on" when movSiempre) aria(pressed: movSiempre) { Icon "lucide:repeat"  Span "Siempre desde ese día" }
               }
               when movSiempre { Text "{movNombre} deja su salida actual y pasa a esta, con los mismos días." class("dd-cli-hint") }
-              Text "Su dueño recibe la propuesta y el cambio se hace cuando la apruebe. Si el perro no tiene dueño en la app, se hace enseguida." class("dd-cli-hint")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when movHacia == "" { Span "Elige una salida" }
+                each empresa.salidas as s where s.id == movHacia { Span "{s.nombre} · {s.hora}" class("nm") }
+                when movFecha == "" { Span "Elige el día" class("meta") }
+                when movHacia != "" and movFecha != "" { Span "{diaCorto(movFecha)} · {movSiempre ? "siempre desde ese día" : "solo ese día"}" class("meta") }
+              }
               Button "Proponer el cambio" -> movGuardar class("dd-cat-add dd-hor-save") disabled when movHacia == "" or movFecha == ""
             }
           }
@@ -926,11 +943,18 @@ Stack class("dd-app") {
               }
               when repNueva == repFecha {
                 Stack class("dd-gsvc") {
-                  Button "Solo ese día" -> repSiempreSet(false) class("dd-gchip") class("on" when not repSiempre)
-                  Button "Siempre a esa hora" -> repSiempreSet(true) class("dd-gchip") class("on" when repSiempre)
+                  Button -> repSiempreSet(false) class("dd-gchip") class("on" when not repSiempre) aria(pressed: not repSiempre) { Icon "lucide:calendar-check"  Span "Solo ese día" }
+                  Button -> repSiempreSet(true) class("dd-gchip") class("on" when repSiempre) aria(pressed: repSiempre) { Icon "lucide:repeat"  Span "Siempre a esa hora" }
                 }
               }
               when repNueva != repFecha { Text "Cambia de día solo esta salida; las demás siguen igual." class("dd-cli-hint") }
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when repNueva == "" { Span "Elige el día" }
+                when repNueva != "" { Span "{diaCorto(repNueva)} · {hhmm(repHora, repMin)}" class("nm") }
+                when repNueva == repFecha { Span "{repSiempre ? "Siempre a esa hora" : "Solo ese día"}" class("meta") }
+              }
               Button "Guardar" -> repGuardar class("dd-cat-add dd-hor-save") disabled when repNueva == ""
             }
           }
@@ -1089,16 +1113,19 @@ Stack class("dd-app") {
       when presAsig != "" {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: presCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Asignar servicio") {
+          Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: "Asignar servicio") {
             Stack class("dd-cat-formhead") {
-              Title "Asignar servicio" h3
+              Stack {
+                Title "Asignar servicio" h3
+                each empresa.sinAsignar as x where x.id == presAsig { Text "{x.nombre} · {x.perro} · {diaCorto(x.fecha)} {x.hora}" }
+              }
               Button -> presCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
               Span "Elige quién lo atiende" class("dd-hor-lbl")
               Lectura(lista: "paseadores")
               Stack class("dd-gsvc") {
-                each empresa.paseadores as p { Button "{p.nombre}" -> presElegir(p.id) class("dd-gchip") }
+                each empresa.paseadores as p { Button -> presElegir(p.id) class("dd-gchip") { Span "{initial(p.nombre)}" class("dd-per") aria(hidden: true)  Span "{p.nombre}" } }
               }
             }
           }
@@ -1111,23 +1138,31 @@ Stack class("dd-app") {
           Stack class("dd-cal-scrimbg") on(click: propuestas.cerrar)
           Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Programar para un cliente") {
             Stack class("dd-cat-formhead") {
-              Title "Programar para un cliente" h3
+              Stack { Title "Programar para un cliente" h3  Text "El cliente recibe la propuesta en su portal y el servicio se agenda solo cuando la aprueba." }
               Button -> propuestas.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
+            # The dogs go last: there may be three hundred.
             Stack class("dd-gform") {
-              Text "El cliente recibe la propuesta en su portal y el servicio se agenda solo cuando la aprueba." class("dd-cli-hint")
-              Span "Perro" class("dd-hor-lbl")
-              Lectura(lista: "perros")
-              Stack class("dd-gsvc") {
-                each catalogo.perros as p { Button "{p.nombre}" -> propuestas.pickPerro(p.id) class("dd-gchip") class("on" when propuestas.perro == p.id) }
-              }
               Span "Servicio" class("dd-hor-lbl")
               Lectura(lista: "servicios")
               Stack class("dd-gsvc") {
-                each servicios.servicios as sv where sv.modelo != "mensual" { Button "{sv.nombre}" -> propuestas.pickServicio(sv.id) class("dd-gchip") class("on" when propuestas.servicio == sv.id) }
+                each servicios.servicios as sv where sv.modelo != "mensual" { Button "{sv.nombre}" -> propuestas.pickServicio(sv.id) class("dd-gchip") class("on" when propuestas.servicio == sv.id) aria(pressed: propuestas.servicio == sv.id) }
               }
               Span "Fecha" class("dd-hor-lbl")
               Date bind(propuestas.fecha) class("dd-in") aria(label: "Fecha")
+              Span "Perro" class("dd-hor-lbl")
+              Lectura(lista: "perros")
+              Stack class("dd-gsvc") {
+                each catalogo.perros as p { Button -> propuestas.pickPerro(p.id) class("dd-gchip") class("on" when propuestas.perro == p.id) aria(pressed: propuestas.perro == p.id) { Cara(nombre: p.nombre, foto: p.foto)  Span "{p.nombre}" } }
+              }
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when propuestas.perro == "" { Span "Elige un perro" }
+                each catalogo.perros as p where p.id == propuestas.perro { Span "{p.nombre}" class("nm") }
+                when propuestas.servicio == "" { Span "Elige el servicio" class("meta") }
+                each servicios.servicios as sv where sv.id == propuestas.servicio { Span "{sv.nombre} · {propuestas.fecha == "" ? "elige la fecha" : lower(diaCorto(propuestas.fecha))}" class("meta") }
+              }
               Button "Enviar al cliente" -> propuestas.enviar class("dd-cat-add dd-hor-save") disabled when propuestas.perro == "" or propuestas.servicio == "" or propuestas.fecha == ""
             }
           }
@@ -1860,7 +1895,7 @@ Stack class("dd-app") {
       when salForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: salCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: "Salario de " + salNombre) {
             Stack class("dd-cat-formhead") {
               Title "Salario de {salNombre}" h3
               Button -> salCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
@@ -1868,6 +1903,9 @@ Stack class("dd-app") {
             Stack class("dd-gform") {
               Span "Salario mensual (COP)" class("dd-hor-lbl")
               Number bind(salVal) min(0) max(100000000)
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") { Span "{cop(salVal)}" class("nm")  Span "Al mes" class("meta") }
               Button "Guardar" -> salGuardar class("dd-cat-add dd-hor-save")
             }
           }
@@ -1878,17 +1916,25 @@ Stack class("dd-app") {
       when invForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: invCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: invRol == "empresa" ? "Invitar a gestión" : "Invitar " + invRol) {
             Stack class("dd-cat-formhead") {
-              when invRol == "empresa" { Title "Invitar a gestión" h3 }
-              when invRol == "paseador" { Title "Invitar paseador" h3 }
-              when invRol == "cliente" { Title "Invitar cliente" h3 }
+              Stack {
+                when invRol == "empresa" { Title "Invitar a gestión" h3 }
+                when invRol == "paseador" { Title "Invitar paseador" h3 }
+                when invRol == "cliente" { Title "Invitar cliente" h3 }
+                Text "El código queda atado a este correo, vence en 7 días y se muestra una sola vez."
+              }
               Button -> invCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
               Span "Correo del invitado" class("dd-hor-lbl")
               SearchField bind(invEmail) "correo@ejemplo.com"
-              Text "El código queda atado a este correo, vence en 7 días y se muestra una sola vez." class("dd-rel-hint")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when not invValido { Span "Escribe el correo" }
+                when invValido { Span "{invEmail}" class("nm") }
+              }
               Button "Crear invitación" -> invGuardar class("dd-cat-add dd-hor-save") disabled when not invValido
             }
           }
@@ -1898,7 +1944,8 @@ Stack class("dd-app") {
       # ---- Código recién creado: se ve una vez y se descarta ----
       when empresa.codigoNuevo.length > 0 {
         Stack class("dd-cal-scrim") {
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: "Código de invitación") {
+            Stack class("dd-cat-formhead") { Title "Código de invitación" h3 }
             InviteCode(code: empresa.codigoNuevo, email: empresa.codigoEmail, onCopyCode: copCod, onCopyLink: copLink, onClose: empresa.codigoCerrar)
           }
         }
@@ -1908,19 +1955,18 @@ Stack class("dd-app") {
       when asigForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: asigCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Asignar a " + asigNombre) {
+          Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: "Asignar a " + asigNombre) {
             Stack class("dd-cat-formhead") {
-              Title "Asignar a {asigNombre}" h3
+              Stack { Title "Asignar a {asigNombre}" h3  Text "Vale para los próximos paseos de esta salida." }
               Button -> asigCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
-              Text "Vale para los próximos paseos de esta salida." class("dd-cli-hint")
               Span "Elige un paseador" class("dd-hor-lbl")
               Lectura(lista: "paseadores")
               Stack class("dd-gsvc") {
-                Button "Sin asignar" -> asigElegir("", "") class("dd-gchip")
+                Button -> asigElegir("", "") class("dd-gchip") class("on" when asigTiene == "") aria(pressed: asigTiene == "") { Icon "lucide:user-x"  Span "Sin asignar" }
                 each empresa.paseadores as p {
-                  Button "{p.nombre}" -> asigElegir(p.id, p.nombre) class("dd-gchip")
+                  Button -> asigElegir(p.id, p.nombre) class("dd-gchip") class("on" when asigTiene == p.id) aria(pressed: asigTiene == p.id) { Span "{initial(p.nombre)}" class("dd-per") aria(hidden: true)  Span "{p.nombre}" }
                 }
               }
             }

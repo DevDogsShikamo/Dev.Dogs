@@ -789,4 +789,108 @@ test('Perfil, Z-9 and Z-6: what did not arrive is said, and nothing is wrong at 
   await mide(oficina, { salir: async (p) => { if (await hay(p, 'Salir del negocio')) await pulsa(p, 'Salir del negocio') } })
   await bien(oficina)
 })
+
+
+// ---------------------------------------------------------------------------------------------------- Windows (TASK-048)
+// Every window of the portal, by the section that opens it. They open the same on every width: first the row, then the button.
+const deFila = (nombre, texto) => async (p) => { await (texto ? fila(p, texto) : p.locator('.dd-lista .dd-fila').first()).click(); await detalle(p).getByRole('button', { name: nombre }).first().click() }
+const suelta = (nombre) => (p) => pulsa(p, nombre)
+const HOJAS = {
+  Inicio: { avisos: suelta('Notificaciones'), servicio: suelta('Asignar Baño y cepillado de Rocky'), mas: async (p) => { if (await boton(p, 'Más').isVisible()) await pulsa(p, 'Más') } },
+  Paseadores: { salario: deFila(/^Editar salario/), invitar: suelta('Invitar') },
+  Clientes: { invitar: suelta('Invitar') },
+  Salidas: {
+    agregar: suelta('Agregar'), editar: deFila('Editar salida'), asignar: deFila(/^Asignar paseador/), ruta: deFila(/^Ver la ruta/), perro: deFila('Agregar perro'), dias: deFila('Cambiar días'),
+    mover: async (p) => { await deFila('Cambiar días')(p); await pulsa(hoja(p), 'Mover a otra salida') },
+  },
+  Agenda: { reprogramar: deFila('Reprogramar', 'Tarde Cedritos'), asignar: deFila('Asignar', 'Tarde Cedritos'), proponer: suelta('Proponer servicio') },
+  Reportes: { plan: suelta('Activar plan mensual') },
+  Perfil: { invitar: suelta('Invitar') },
+}
+for (const secciones of [['Inicio', 'Paseadores', 'Clientes'], ['Salidas'], ['Agenda', 'Reportes', 'Perfil']]) {
+  test(`Ventanas, V-6: every window of ${secciones.join(', ')} at every width, with forty walkers and 300 dogs`, async () => {
+    const page = await en('escritorio', 'empresa', 'Inicio', grande)
+    for (const s of secciones) { if (s !== 'Inicio') await ir(page, s); await mide(page, HOJAS[s]) }
+    await bien(page)
+  })
+}
+
+test('Ventanas, V-6: the code of an invitation is seen once, and only Listo closes it', async () => {
+  const page = await en('escritorio', 'empresa', 'Paseadores')
+  await page.evaluate((email) => window.dispatchEvent(new CustomEvent('invite:code', { detail: { codigo: 'ABCD-EFGH-JKLM-NP', email } })), `${LARGO}@example.com`)
+  await hoja(page).getByText('ABCD-EFGH-JKLM-NP').waitFor()
+  const mal = []
+  for (const [width, height] of ANCHOS) { await page.setViewportSize({ width, height }); await page.waitForTimeout(60); mal.push(...await defectos(page)) }
+  assert.deepEqual(mal, [])
+  await page.keyboard.press('Escape')
+  assert.equal(await hoja(page).isVisible(), true)
+  await pulsa(hoja(page), 'Listo')
+  assert.equal(await page.getByRole('dialog').count(), 0)
+  await bien(page)
+})
+
+test('Ventanas, V-3: the foot says what was chosen, and what is saved is that', async () => {
+  const page = await en('escritorio', 'empresa', 'Salidas')
+  const h = hoja(page), pie = async () => (await h.locator('.dd-hoja-res').innerText()).replace(/\s+/g, ' ')
+  const falta = async (texto, accion) => assert.deepEqual([(await pie()).includes(texto), await boton(h, accion).isDisabled()], [true, true], `${await pie()} / ${accion}`)
+  const elegido = async (nombre) => assert.equal(await boton(h, nombre).getAttribute('aria-pressed'), 'true', nombre)
+
+  await pulsa(page, 'Agregar')
+  await falta('Escribe el nombre', 'Guardar salida')
+  await h.getByPlaceholder('Salida Chapinero').fill('Salida nueva')
+  await pulsa(h, 'Chicó'); await pulsa(h, 'Verde')
+  await elegido('Chicó'); await elegido('Verde'); await elegido('Sin servicio')
+  assert.equal(await pie(), 'Salida nueva 08:00 · 60 min · Chicó')
+  await pulsa(h, 'Guardar salida')
+  const [nueva] = await guardado(page), g = nueva.datos[0] ?? nueva.datos
+  assert.deepEqual([nueva.tabla, g.nombre, g.zona, g.color, String(g.hora).slice(0, 5)], ['grupos', 'Salida nueva', 'Chicó', 'green', '08:00'])
+
+  await fila(page, 'Salida Chicó').click()
+  await pulsa(detalle(page), 'Asignar paseador a Salida Chicó')
+  assert.deepEqual(await h.locator('.dd-gchip[aria-pressed=true]').allInnerTexts().then((l) => l.length), 1)
+  await page.keyboard.press('Escape')
+
+  await pulsa(detalle(page).locator('.dd-cat-item').filter({ hasText: 'Kira' }), 'Cambiar días')
+  await pulsa(h, 'Mover a otra salida')
+  await falta('Elige una salida', 'Proponer el cambio')
+  await pulsa(h, 'Tarde Cedritos · 15:00')
+  await elegido('Solo ese día')
+  await pulsa(h, 'Siempre desde ese día')
+  await h.getByLabel('Desde qué día').fill(dia(2))
+  await elegido('Siempre desde ese día')
+  assert.match(await pie(), /^Tarde Cedritos · 15:00 .*17 sept?\b.* · siempre desde ese día$/)
+  await pulsa(h, 'Proponer el cambio')
+  assert.deepEqual(await guardado(page), [{ rpc: 'propuesta_crear', datos: { p_tipo: 'mover', p_perro: id(3, 2), p_grupo: id(4, 3), p_modo: 'siempre', p_fecha: dia(2) } }])
+
+  await ir(page, 'Agenda')
+  await fila(page, 'Tarde Cedritos').click()
+  await pulsa(detalle(page), 'Reprogramar')
+  await h.getByLabel('Hora').fill('16'); await h.getByLabel('Minuto').fill('30')
+  await pulsa(h, 'Siempre a esa hora')
+  assert.equal(await pie(), 'Hoy · 16:30 Siempre a esa hora')
+  await pulsa(h, 'Guardar')
+  assert.deepEqual(await guardado(page), [{ rpc: 'bloque_reprogramar', datos: { p_grupo: id(4, 3), p_fecha_old: HOY, p_fecha_new: HOY, p_hora: '16:30', p_modo: 'siempre' } }])
+
+  await pulsa(page, 'Proponer servicio')
+  await falta('Elige un perro Elige el servicio', 'Enviar al cliente')
+  await pulsa(h, 'Kira'); await pulsa(h, 'Baño y cepillado')
+  await falta('Kira Baño y cepillado · elige la fecha', 'Enviar al cliente')
+  await h.getByLabel('Fecha').fill(dia(1))
+  await elegido('Kira'); await elegido('Baño y cepillado')
+  assert.equal(await pie(), 'Kira Baño y cepillado · mañana')
+  await pulsa(h, 'Enviar al cliente')
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos.p_perro, e.datos.p_servicio, e.datos.p_fecha]), [['propuesta_crear', id(3, 2), id(5, 2), dia(1)]])
+
+  await ir(page, 'Paseadores')
+  await fila(page, 'Santiago Ríos').click()
+  await pulsa(detalle(page), 'Editar salario de Santiago Ríos')
+  await h.locator('input').fill('1500000')
+  assert.match(await pie(), /^\$\s?1\.500\.000 Al mes$/)
+  await pulsa(h, 'Cerrar')
+  await pulsa(page, 'Invitar')
+  await falta('Escribe el correo', 'Crear invitación')
+  await h.locator('input').fill('otro@example.com')
+  assert.equal(await pie(), 'otro@example.com')
+  await bien(page)
+})
 })
