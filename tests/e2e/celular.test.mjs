@@ -209,7 +209,7 @@ test('independent walker: the service and dog forms name their button', async ()
   await page.close()
 })
 
-test('walker: the week opens at today with its hours, a one-hour walk shows its name, and nothing covers the menu', async () => {
+test('walker: the agenda opens at today, a one-hour walk shows its name, the week fits, and nothing covers the menu', async () => {
   const page = await loginAs('WALKER_CO')
   // What an earlier version kept on the phone: the agenda opened on that old week.
   await page.evaluate(() => { for (const k of ['anchor', 'sel']) localStorage.setItem(`muten:calendario:${k}`, '"2026-01-05"') })
@@ -219,25 +219,23 @@ test('walker: the week opens at today with its hours, a one-hour walk shows its 
   const block = page.locator('.dd-cal-ev', { hasText: '10:00' }).first()
   await block.waitFor({ timeout: 30_000 })
   await page.waitForTimeout(500)
-  const r = await page.evaluate(() => {
-    const box = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { left: b.left, right: b.right } }
-    return { today: box('.dd-cal-dh.today'), hours: box('.dd-cal-tzh'), week: box('.dd-cal-wk-scroll') }
-  })
-  assert.ok(r.today.left >= r.hours.right - 1 && r.today.right <= r.week.right + 1, `today is out of sight: ${JSON.stringify(r)}`)
-  assert.ok(r.hours.left >= r.week.left - 1, 'the hours stay in sight')
-  // "Hoy" brings today back also when its week is already open.
-  const deLado = () => page.locator('.dd-cal-wk-scroll').evaluate((e) => e.scrollLeft)
-  const enHoy = await deLado()
-  await page.locator('.dd-cal-wk-scroll').evaluate((e) => { e.scrollLeft = e.scrollLeft ? 0 : 200 })
-  assert.notEqual(await deLado(), enHoy, 'precondition: the week moved away')
+  const days = page.locator('.dd-cal-dh')
+  assert.deepEqual([await days.count(), await page.locator('.dd-cal-dh.today').count()], [1, 1], 'the phone opens at today')
+  await go(page, 'Siguiente')
+  await page.locator('.dd-cal-dh:not(.today)').waitFor()
   await go(page, 'Hoy')
-  await page.waitForTimeout(300)
-  assert.ok(Math.abs(await deLado() - enHoy) <= 1, 'today is back in sight')
-  const cut = await block.locator('.dd-cal-et').evaluate((e) => {
+  await page.locator('.dd-cal-dh.today').waitFor() // "Hoy" brings today back
+  const cut = () => block.locator('.dd-cal-et').evaluate((e) => {
     const t = e.getBoundingClientRect(), b = e.closest('.dd-cal-ev').getBoundingClientRect()
     return e.scrollHeight > e.clientHeight + 1 || t.top < b.top || t.bottom > b.bottom
   })
-  assert.equal(cut, false, 'the name of the walk is cut')
+  assert.equal(await cut(), false, 'the name of the walk is cut')
+  // The seven days fit beside the hours, without moving them sideways.
+  await go(page, 'Semana')
+  await days.nth(6).waitFor()
+  const r = await page.evaluate(() => ({ hours: document.querySelector('.dd-cal-tzh').getBoundingClientRect().right, days: [...document.querySelectorAll('.dd-cal-dh')].map((e) => e.getBoundingClientRect()).map((b) => [b.left, b.right]), width: innerWidth }))
+  assert.ok(r.days.length === 7 && r.days.every(([left, right]) => left >= r.hours - 1 && right <= r.width + 1), `a day is out of sight: ${JSON.stringify(r)}`)
+  assert.equal(await cut(), false, 'the name of the walk is cut in the week')
   const covered = await page.getByRole('button', { name: 'Perfil', exact: true }).filter({ visible: true }).first().evaluate((b) => {
     const { left, right, top, height } = b.getBoundingClientRect()
     return [left + 2, (left + right) / 2, right - 2].filter((x) => !b.contains(document.elementFromPoint(x, top + height / 2))).length

@@ -495,7 +495,7 @@ test('Perros, Z-1: the office keeps the photo and the pickup point, and nothing 
   assert.deepEqual([await hay(page, 'Agregar'), await hay(d, 'Eliminar perro'), await hay(d, 'Agregar relación'), await d.getByText('Dueños').count(), await d.getByText('Ana Torres').count()], [false, false, false, 0, 0])
   await pulsa(d, 'Editar perro')
   const v = hoja(page)
-  assert.deepEqual([await v.locator('.dd-cal-seg button').allInnerTexts(), await v.locator('form').count(), await v.getByText('📷 Cambiar foto').isVisible()], [['Foto', 'Recogida'], 0, true])
+  assert.deepEqual([await v.locator('.dd-cal-seg button').allInnerTexts(), await v.locator('form').count(), await v.getByText('Cambiar foto').isVisible()], [['Foto', 'Recogida'], 0, true])
   await pulsa(v, 'Quitar foto')
   assert.equal(await hay(v, 'Sí, quitar'), true)
   await pulsa(v, 'Cancelar')

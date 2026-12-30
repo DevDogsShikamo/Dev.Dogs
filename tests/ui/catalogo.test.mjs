@@ -47,6 +47,8 @@ test('U2: nothing changed without being approved (npm run ui:aceptar)', async ()
 // Shared and not a piece: with the reason.
 const FUERA = {
   'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only a mark for the tests',
+  'dd-cuerpo': 'frame of the page', 'dd-inicio': 'frame of the home', 'dd-inicio-main': 'frame of the home', 'dd-inicio-lado': 'frame of the home', 'dd-bloque': 'a title and what goes under it',
+  'dd-abre': 'draws nothing: what opens a detail, for the Back of the phone (src/lib/teclado.js)',
   'dd-suelto': 'draws nothing: it only joins its rows', abierta: 'only which detail covers the list on the phone (tests/ui/zonas.test.mjs)',
   'gback-wm': 'decoration', 'gconsent-ok': 'needs the document read to the end (tests/e2e/consent.test.mjs)',
   cnt: 'two different pieces with one name',
@@ -72,8 +74,8 @@ test('U4: no new loose colour or px in the styles', () => {
   assert.ok(sueltos <= COLORES_SUELTOS, `${sueltos} loose colours, the limit is ${COLORES_SUELTOS}: name it in theme.muten and use var(--color-…)`)
   assert.ok(px <= PX, `${px} px, the limit is ${PX}: use rem, vh or vw`)
 })
-const COLORES_SUELTOS = 299
-const PX = 964
+const COLORES_SUELTOS = 281
+const PX = 953
 
 test('U5: the Android widget takes its colours from theme.muten', () => {
   const xml = colores(leer('theme.muten'))

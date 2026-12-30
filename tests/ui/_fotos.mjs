@@ -73,9 +73,10 @@ export async function abrir() {
       await mirar()
       for (const pieza of await page.locator('.ui-pieza').all()) {
         // Alone on the page: a piece that grows must not move the others by half a point and change their pictures.
-        // Scrolled to its start, or Playwright leaves the last points unpainted.
-        await pieza.evaluate((e) => { document.querySelectorAll('.ui-pieza').forEach((x) => { x.style.display = x === e ? '' : 'none' }); e.scrollIntoView({ block: 'start' }) })
-        fotos[(await pieza.getAttribute('id')).slice(3)] = await pieza.screenshot()
+        // Cut out of the whole page: a piece about as tall as the window comes out of `locator.screenshot` with its last points unpainted.
+        await pieza.evaluate((e) => { document.querySelectorAll('.ui-pieza').forEach((x) => { x.style.display = x === e ? '' : 'none' }) })
+        const { x, y, width, height } = await pieza.boundingBox()
+        fotos[(await pieza.getAttribute('id')).slice(3)] = await page.screenshot({ fullPage: true, clip: { x, y: y + (await page.evaluate(() => scrollY)), width, height } })
       }
       for (const [ruta, preparar] of Object.entries(ENTRADA)) {
         await page.goto(`${url}/${ruta}`)

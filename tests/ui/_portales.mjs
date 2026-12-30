@@ -43,7 +43,7 @@ const GRUPOS = [ // name, area, hour, colour, walker, dogs, days
 ]
 const svcDe = (neg) => servicios.find((s) => s.negocio_id === NEG[neg].id)
 const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, neg = 1], i) => ({ id: id(4, i), negocio_id: NEG[neg].id, activo: true, nombre, zona, hora, duracion_min: 60, color, servicio_id: svcDe(neg).id, cuidador_id: quien ? id(2, quien) : null, servicios: { nombre: svcDe(neg).nombre, tipo: 'paseo', modelo_cobro: svcDe(neg).modelo_cobro, tarifas: svcDe(neg).tarifas },
-  grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { nombre: PERROS[p][0] } })) }))
+  grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { id: id(3, p), nombre: PERROS[p][0], foto_at: perros[p].foto_at } })) }))
 const prestaciones = []
 const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null, grupos: grupos.find((g) => g.id === grupo) ?? null,
   perros: perros[n], servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
@@ -95,7 +95,9 @@ function filtrar(filas, params) {
     if (['select', 'order', 'offset', 'limit', 'or'].includes(campo)) continue // `or` = plans still open: ours all are
     const [, no, op, dato] = v.match(/^(not\.)?(\w+)\.(.*)$/s)
     if (!prueba[op]) throw new Error(`_portales: ${campo}=${v}`)
-    filas = filas.filter((f) => prueba[op](valor(f, campo), dato) !== !!no)
+    const pasa = (f, c) => prueba[op](valor(f, c), dato) !== !!no, [rel, col] = campo.split('.')
+    // A condition on a list inside each row (grupo_membresias.activo) picks in that list, not among the rows.
+    filas = filas.some((f) => Array.isArray(f[rel])) ? filas.map((f) => ({ ...f, [rel]: f[rel].filter((x) => pasa(x, col)) })) : filas.filter((f) => pasa(f, campo))
   }
   const orden = (params.get('order') || '').split(',').filter(Boolean).map((o) => o.split('.'))
   filas = [...filas].sort((a, b) => { for (const [c, d] of orden) { const x = valor(a, c), y = valor(b, c); if (x !== y) return (x < y ? -1 : 1) * (d === 'desc' ? -1 : 1) } return 0 })
@@ -104,9 +106,9 @@ function filtrar(filas, params) {
 }
 
 // A page signed in as `quien`, on its home. `cambia(tablas)` may edit the rows for one test, and `page.tablas` is what the
-// server answers from then on (`refrescar(page)` reads it again). `escrituras` = what the app tried to save, `pedidos` = all it
+// server answers from then on (`refrescar(page)` reads it again); `responde(rpc, datos, tablas)` may change them and answer. `escrituras` = what the app tried to save, `pedidos` = all it
 // asked for, `errores` = what broke. `movimiento: true` leaves the motion of the app.
-export async function entrar(ui, tamano, quien, { cambia, app = false, movimiento = false } = {}) {
+export async function entrar(ui, tamano, quien, { cambia, responde, app = false, movimiento = false } = {}) {
   const tablas = structuredClone(T)
   cambia?.(tablas)
   const yo = tablas.profiles.find((p) => p.id === id(2, QUIEN[quien])), escrituras = [], errores = [], pedidos = []
@@ -119,14 +121,14 @@ export async function entrar(ui, tamano, quien, { cambia, app = false, movimient
     const q = r.request(), u = new URL(q.url()), da = (json, status = 200) => r.fulfill({ status, headers: cors, json })
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     pedidos.push(`${q.method()} ${u.pathname}${u.search}`)
-    if (u.origin === FOTOS) return r.fulfill({ headers: cors, contentType: 'image/jpeg', body: readFileSync(join(ROOT, 'public', ['login-hero.jpg', 'land-hero.jpg'][(parseInt(u.pathname.slice(-1), 16) || 0) % 2])) })
+    if (u.origin === FOTOS) return r.fulfill({ status: q.method() === 'PUT' ? 201 : 200, headers: cors, contentType: 'image/jpeg', body: readFileSync(join(ROOT, 'public', ['login-hero.jpg', 'land-hero.jpg'][(parseInt(u.pathname.slice(-1), 16) || 0) % 2])) })
     if (u.origin !== BASE) return r.abort()
     if (u.pathname.startsWith('/auth/v1/token')) return da({ access_token: `a.${Buffer.from(JSON.stringify({ sub: yo.id, exp: 4e9, role: 'authenticated' })).toString('base64url')}.c`, token_type: 'bearer', expires_in: 3e6, expires_at: 4e9, refresh_token: 'r', user })
     if (u.pathname.startsWith('/auth/v1/')) return da(user)
     const nombre = u.pathname.replace(/^\/rest\/v1\/(rpc\/)?/, '')
     if (u.pathname.includes('/rpc/')) {
       const respuestas = { ...rpc(yo, yo.negocio_id), ...tablas.rpc }
-      if (!(nombre in respuestas)) { escrituras.push({ rpc: nombre, datos: q.postDataJSON() }); return da(null) }
+      if (!(nombre in respuestas)) { escrituras.push({ rpc: nombre, datos: q.postDataJSON() }); return da(responde?.(nombre, q.postDataJSON(), tablas) ?? null) }
       return da(typeof respuestas[nombre] === 'function' ? respuestas[nombre](q.postDataJSON()) : respuestas[nombre])
     }
     if (q.method() !== 'GET') { escrituras.push({ tabla: nombre, metodo: q.method(), datos: q.postDataJSON() }); return da([], 201) }
@@ -155,6 +157,8 @@ export const defectos = (page) => page.evaluate(() => {
   const raiz = capas.at(-1) ?? tapa ?? document.querySelector('.dd-app')
   const visto = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
   const quien = (e) => `${e.tagName.toLowerCase()}.${[...e.classList].filter((c) => !c.startsWith('mu-')).join('.')} "${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)}"`
+  // The name of a yes or no may be touched over its whole row (its ::after covers it).
+  const rotulo = (l) => l ? (getComputedStyle(l, '::after').position === 'absolute' ? l.offsetParent : l).getBoundingClientRect().height : 0
   if (document.documentElement.scrollWidth > ancho + 1) mal.add(`the page scrolls sideways: ${document.documentElement.scrollWidth} > ${ancho}`)
   const color = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; if (c.startsWith('color(srgb')) m.splice(0, 3, ...m.slice(0, 3).map((x) => x * 255)); return [m[0], m[1], m[2], m[3] ?? 1] }
   const mezcla = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3])).concat(1)
@@ -169,7 +173,7 @@ export const defectos = (page) => page.evaluate(() => {
       if (caja.left < -1 || caja.right > ancho + 1) mal.add(`outside the screen: ${quien(e)}`)
       // A box to mark is touched on its label, or on the whole row in the forms Muten draws; the rest, on itself.
       const marca = e.matches('input[type=checkbox], input[type=radio]'), toca = marca ? e.closest('.dd-cal-sheet form .mu-field-group') ?? e.labels?.[0] ?? e : e
-      const chico = Math.min(marca ? 99 : caja.width, toca.getBoundingClientRect().height)
+      const chico = Math.min(marca ? 99 : caja.width, Math.max(toca.getBoundingClientRect().height, marca ? rotulo(e.labels?.[0]) : 0))
       if (chico < 2.5 * rem - 1 && s.display !== 'inline') mal.add(`small for a finger (${(chico / rem).toFixed(1)}rem): ${quien(e)}`)
     }
     const texto = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim())

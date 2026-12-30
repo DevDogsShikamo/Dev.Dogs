@@ -26,15 +26,8 @@ function mount(el, inputs, on) {
   function nowNum() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function timeNum(t) { if (!t) return 8; var a = String(t).split(":"); return (+a[0]) + (+a[1] || 0) / 60; }
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-  // Estado del grupo derivado de sus perros: finalizado si todos terminaron/no salieron;
-  // en_curso si alguno arrancó; si no, programado.
-  function grupoEstado(estados) {
-    var activos = estados.filter(function (e) { return e !== "no_asistio"; });
-    if (activos.length === 0) return "finalizado";
-    if (activos.every(function (e) { return e === "finalizado"; })) return "finalizado";
-    if (activos.some(function (e) { return e === "en_curso" || e === "recibido"; })) return "en_curso";
-    return "programado";
-  }
+  // Where it goes; a bath or a daycare has no area.
+  function tituloDe(g) { return globalThis.__ddUtils.lista(g.zonas) || g.svc || cap(g.tipo); }
   function fechaLabel() {
     var d = new Date(), dias = EN() ? DIAS_EN : DIAS_ES, mesc = EN() ? MESC_EN : MESC_ES;
     return EN() ? (dias[(d.getDay() + 6) % 7] + ", " + mesc[d.getMonth()] + " " + d.getDate())
@@ -130,7 +123,7 @@ function mount(el, inputs, on) {
       if (!s.uid) return;
       U.pageAll(function () {
         return supa.from("prestaciones")
-          .select("id,fecha,estado,tipo,detalle,perros(id,nombre,foto_at,incompatibles,en_celo,enfermedad_contagiosa,certificado_salud),servicios(nombre,duracion_min)")
+          .select("id,fecha,estado,tipo,detalle,perros(id,nombre,foto_at,incompatibles,en_celo,enfermedad_contagiosa,certificado_salud),servicios(nombre,duracion_min),grupos(nombre,zona)")
           // A booking the client cancelled is not walked: it stays out of today's groups.
           .eq("cuidador_id", s.uid).eq("fecha", today()).neq("estado", "cancelado").order("id");
       }).then(function (res) {
@@ -140,8 +133,9 @@ function mount(el, inputs, on) {
             var d = r.detalle || {}, svc = r.servicios || {}, pobj = r.perros || {};
             var hora = d.hora || "08:00", tipo = r.tipo || "paseo", estado = r.estado || "programado";
             var key = hora + "|" + tipo + "|" + (svc.nombre || "");
-            if (!groups[key]) { groups[key] = { gid: r.id, hora: hora, tipo: tipo, svc: svc.nombre || "", dur: 0, dogs: [], presIds: [], estados: [], recibido: "", entrega: "" }; order.push(key); }
-            var g = groups[key], dur = d.duracion || svc.duracion_min || 60;
+            if (!groups[key]) { groups[key] = { hora: hora, tipo: tipo, svc: svc.nombre || "", dur: 0, zonas: [], dogs: [], presIds: [], estados: [], recibido: "", entrega: "" }; order.push(key); }
+            var g = groups[key], dur = d.duracion || svc.duracion_min || 60, zona = r.grupos && (r.grupos.zona || r.grupos.nombre);
+            if (zona && g.zonas.indexOf(zona) < 0) g.zonas.push(zona);
             if (dur > g.dur) g.dur = dur;
             // Ley 2480 arts. 7 and 9.7: a dog in heat or with a contagious disease does not start a walk, daycare
             // or training (the server leaves its row as it was), so it stays out of the ids the group starts and
@@ -158,22 +152,17 @@ function mount(el, inputs, on) {
             if (!perrosSeen[nombre]) { perrosSeen[nombre] = true; perrosHoy.push({ nombre: nombre }); }
           });
           // A group whose dogs are all held back (in heat or contagious) never starts: it stays programado and each dog is marked "No salió".
+          var now = nowNum();
           var cards = order.map(function (k) {
             var g = groups[k], start = timeNum(g.hora), durH = Math.max(1, (g.dur || 60) / 60);
             var endN = start + durH, hh = Math.floor(endN), mm = Math.round((endN - hh) * 60), count = g.dogs.length;
             return {
-              id: g.gid, titulo: g.svc || cap(g.tipo), desde: g.hora, hasta: p(hh) + ":" + p(mm), endNum: endN,
+              id: k, titulo: tituloDe(g), servicio: g.svc || cap(g.tipo), nombres: globalThis.__ddUtils.lista(g.dogs.map(function (d) { return d.nombre; })), desde: g.hora, hasta: p(hh) + ":" + p(mm),
               mins: Math.round(durH * 60), count: count,
-              extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? grupoEstado(g.estados) : "programado", gkey: k,
-              presIds: g.presIds.join(","), recibido: g.recibido, entrega: g.entrega, prox: false
+              extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? globalThis.__ddUtils.estadoGrupo(g.estados) : "programado", gkey: k,
+              presIds: g.presIds.join(","), recibido: g.recibido, entrega: g.entrega, tarde: endN < now
             };
           }).sort(function (a, b) { return a.desde < b.desde ? -1 : 1; });
-          if (cards.length) {
-            var now = nowNum(), pick = -1;
-            for (var i = 0; i < cards.length; i++) { if (cards[i].endNum >= now) { pick = i; break; } }
-            if (pick < 0) pick = cards.length - 1;
-            cards[pick].prox = true;
-          }
           on.groups(cards);
           if (on.fecha) on.fecha(fechaLabel());
           if (on.dia) on.dia(today());   // the stored day opens the home without signal only while it is today
@@ -191,7 +180,7 @@ function mount(el, inputs, on) {
             }
             var conflictos = [];
             order.forEach(function (k) {
-              var g = groups[k], ds = g.dogs, label = (g.svc || cap(g.tipo)) + " · " + g.hora;
+              var g = groups[k], ds = g.dogs, label = tituloDe(g) + " · " + g.hora;
               for (var i = 0; i < ds.length; i++) {
                 for (var j = i + 1; j < ds.length; j++) {
                   if (!ds[i].id || !ds[j].id || ds[i].id === ds[j].id) continue;

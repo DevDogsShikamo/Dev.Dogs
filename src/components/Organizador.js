@@ -109,7 +109,7 @@ function mount(el, inputs, on) {
       chip.type = "button";
       chip.dataset.perro = p.id;
       chip.dataset.grupo = g.id;
-      chip.innerHTML = (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '<span class="e">🐕</span>') +
+      chip.innerHTML = (p.foto ? '<img src="' + esc(p.foto) + '" alt="" draggable="false">' : '<span class="e" aria-hidden="true">' + esc(p.nombre.slice(0, 1)) + '</span>') +
         '<span class="nm">' + esc(p.nombre) + '</span>';
       chip.addEventListener("pointerdown", onChipDown);
       drop.appendChild(chip);
@@ -162,16 +162,18 @@ function mount(el, inputs, on) {
       try { handle.releasePointerCapture(ev.pointerId); } catch (x) {}
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       document.body.classList.remove("dd-org-grabbing");
       el.querySelectorAll("." + dropClass).forEach(function (d) { d.classList.remove("over"); });
       if (ghost) ghost.remove();
       handle.classList.remove("dragging");
-      if (!moved) return;
+      if (!moved || ev.type === "pointercancel") return;
       onDrop(targetUnder(ev.clientX, ev.clientY, dropClass));
     }
     try { handle.setPointerCapture(e.pointerId); } catch (x) {}
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
 
   function onChipDown(e) {

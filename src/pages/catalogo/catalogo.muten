@@ -20,7 +20,6 @@ state {
   muestra  = { nombre: "Nala", raza: "Criolla", peso: 12, castrado: true } : MuestraPerro
   invitaciones = [ { id: "i1", rol: "cliente", email: "correo@example.com", vence: "31 dic" } ] : list
   planesDemo   = [ { id: "p1", perro: "Nala", servicio: "Paseo de 1 hora", precio: 320000, desde: "2025-12-01", fin: "", activo: true } ] : list
-  incidentesDemo = [ { id: "n1", perro: "Nala", tipo: "Pelea", fecha: "Hoy", descripcion: "Se separaron a tiempo; sin heridas." } ] : list
   dias = [
     { id: "lu", sem: "lun", num: "14", cuanto: "4", hoy: false }  { id: "ma", sem: "mar", num: "15", cuanto: "5", hoy: true }  { id: "mi", sem: "mié", num: "16", cuanto: "4", hoy: false }
     { id: "ju", sem: "jue", num: "17", cuanto: "5", hoy: false }  { id: "vi", sem: "vie", num: "18", cuanto: "4", hoy: false }  { id: "sa", sem: "sáb", num: "19", cuanto: "", hoy: false }  { id: "do", sem: "dom", num: "20", cuanto: "", hoy: false }
@@ -198,7 +197,6 @@ Page class("dd-app") {
             }
             each invitaciones as iv { InviteItem(iv: iv, confId: elegido, onPedir: elegir, onSi: nada, onNo: nada) }
             each planesDemo as pl { PlanItem(pl: pl, cancelId: elegido, onPedir: elegir, onSi: nada, onNo: nada) }
-            each incidentesDemo as i { IncidenteItem(i: i) }
           }
           Span "Perros de una salida" class("dd-hor-lbl")
           Stack class("dd-mbr") {
@@ -262,6 +260,12 @@ Page class("dd-app") {
                   Stack class("dd-ic") { Icon "lucide:calendar" }
                   Stack class("dd-fila-txt") { Span "Paseo grupal" class("nm")  Span "Viernes 08:00" class("meta") }
                   Span "Cancelado" class("dd-est e-cancelado")
+                  Icon "lucide:chevron-right" class("chev")
+                }
+                Button -> elegir("cinco") class("dd-fila dd-fila-salida ahora") class("on" when elegido == "cinco") aria(current: elegido == "cinco") {
+                  Span "08:00" class("dd-ic hora")
+                  Stack class("dd-fila-txt") { Span "Usaquén" class("nm")  Span "Rocky, Max y Toby" class("meta") }
+                  Span "En curso" class("dd-est e-en_curso")
                   Icon "lucide:chevron-right" class("chev")
                 }
               }
@@ -339,11 +343,13 @@ Page class("dd-app") {
             Span "" class("e-finalizado") style(n: "4")
             Span "" class("e-en_curso") style(n: "7")
             Span "" class("e-programado") style(n: "5")
+            Span "" class("e-no_asistio") style(n: "1")
           }
           Stack class("dd-tramo-ley") {
             Span "4 finalizados" class("e-finalizado")
             Span "7 en curso" class("e-en_curso")
             Span "5 programados" class("e-programado")
+            Span "1 no asistió" class("e-no_asistio")
           }
           Stack class("dd-tablero ahora") style(horas: "4", ahora: "58") {
             Stack class("dd-tab-fila dd-tab-cab") aria(hidden: true) {
@@ -369,6 +375,7 @@ Page class("dd-app") {
         # ---- Figures ----
         Stack id("ui-cifras") class("ui-pieza") {
           Title "Cifras" h2
+          Stack class("dd-rep-card") { Text "Top servicios (30d)" class("mu-chart-title")  Text "Con un solo servicio no hay gráfica." class("dd-cli-hint") }
           Stack class("dd-emp-kpis") {
             Stack class("dd-emp-kpi") { Icon "lucide:users"  Span "4" class("v")  Span "Paseadores" class("l") }
             Stack class("dd-emp-kpi") { Icon "lucide:dog"  Span "26" class("v")  Span "Perros" class("l") }

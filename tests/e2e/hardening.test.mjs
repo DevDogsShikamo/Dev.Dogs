@@ -274,7 +274,7 @@ test('CC-5b: the production bundle under the real CSP boots, registers its worke
     await page.waitForLoadState('networkidle')
     assert.ok(await dayLoaded(page), 'data loaded through the policy (REST + auth)')
     await page.getByRole('button', { name: 'Abrir modo paseo' }).first().click()
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).first().click()
+    await page.getByRole('button', { name: 'Iniciar paseo' }).waitFor() // the outing is one more zone: nothing to close
     await page.waitForTimeout(1000)
     violations.push(...(await page.evaluate(() => window.__csp)))
     assert.deepEqual(violations, [], 'CSP violations')
