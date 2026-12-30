@@ -1289,7 +1289,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 /* ===================== PERFIL ===================== */
 .dd-app .dd-pf-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.45rem;margin:1.2rem 0 1.7rem}
 .dd-app .dd-pf-av{width:5rem;height:5rem;border-radius:1.6rem;background:var(--color-accion);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;text-transform:uppercase}
-.dd-app .dd-pf-name{font-size:1.4rem;font-weight:800}
+.dd-app .dd-pf-name{font-size:1.4rem;font-weight:800;max-width:100%;overflow-wrap:anywhere}
 .dd-app .dd-pf-role{font-size:0.9rem;color:var(--dim);font-weight:600;text-transform:capitalize}
 .dd-app .dd-pf-stats{display:flex;flex-direction:row;gap:0.7rem;margin-bottom:var(--dd-gap);max-width:34rem}
 .dd-app .dd-pf-stat{flex:1;display:flex;flex-direction:column;gap:0.15rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.1rem;padding:0.95rem 0.6rem;text-align:center}
