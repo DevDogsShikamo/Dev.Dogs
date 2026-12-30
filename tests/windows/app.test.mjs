@@ -208,6 +208,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     const dentro = () => page.evaluate(() => [innerWidth, innerHeight, screen.availWidth, screen.availHeight])
     const caja = () => { const { x, y, ancho, alto } = app(); return [x, y, ancho, alto] }
     const antes = caja(), [w, h, W, H] = await dentro()
+    assert.ok(w < W && h < H, `it is born inside the screen: ${[w, h, W, H]}`) // a laptop at 150 % has 1280x720
     await pulsa('Maximizar')
     assert.deepEqual((await dentro()).slice(0, 2), [W, H], 'all the screen but the taskbar')
     await pulsa('Restaurar')
