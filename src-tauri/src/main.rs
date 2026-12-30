@@ -1,10 +1,10 @@
-// The desktop program (docs/sdd/TASK-037.md and TASK-043.md): a window with the pages of dist/, Byte's island at the top of
+// The desktop program (docs/sdd/TASK-037.md, TASK-043.md and TASK-045.md): a window with the pages of dist/, Byte's island at the top of
 // the screen, and an icon by the clock. The pages can ask nothing of the computer: there are no commands and no capabilities.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::webview::NewWindowResponse;
+use tauri::webview::{NewWindowResponse, PageLoadEvent};
 use tauri::{App, AppHandle, LogicalSize, Manager, PhysicalPosition, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 
 const CERRADA: LogicalSize<f64> = LogicalSize::new(164.0, 64.0); // src-tauri/isla/isla.css: the island and the air for its glow
@@ -29,6 +29,21 @@ fn abrir_fuera(url: &Url) {
 fn mostrar(app: &AppHandle) {
     if let Some(principal) = app.get_webview_window("main") {
         let _ = principal.show().and_then(|()| principal.unminimize()).and_then(|()| principal.set_focus());
+    }
+}
+
+// The three buttons of the bar that the page draws (src/lib/barra.js), said in its title like the island does. Didit's page, in the same
+// window, is not obeyed.
+fn ordenar(principal: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
+    if !es_nuestra(&principal.url()?) {
+        return Ok(());
+    }
+    match titulo {
+        "DevDogs: minimizar" => principal.minimize(),
+        "DevDogs: agrandar" if principal.is_maximized()? => principal.unmaximize(),
+        "DevDogs: agrandar" => principal.maximize(),
+        "DevDogs: cerrar" => principal.close(),
+        _ => Ok(()),
     }
 }
 
@@ -203,6 +218,15 @@ fn main() {
                 .on_new_window(|url, _| {
                     abrir_fuera(&url);
                     NewWindowResponse::Deny
+                })
+                .on_document_title_changed(|principal, titulo| {
+                    let _ = ordenar(&principal, &titulo);
+                })
+                .decorations(!cfg!(windows)) // our pages draw the bar; on the Mac it goes under the one of the system
+                .on_page_load(|principal, carga| {
+                    if cfg!(windows) && carga.event() == PageLoadEvent::Started {
+                        let _ = principal.set_decorations(!es_nuestra(carga.url())); // Didit's page draws none
+                    }
                 })
                 .build()?;
             crear_isla(app)?;

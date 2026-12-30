@@ -54,7 +54,6 @@ state {
   pform        = false : bool
   # The dog being edited ("" = registering a new one).
   pedit        = "" : text
-  notifOpen    = false : bool
   rsRating     = 0 : number
   rsTexto      = "" : text
   rsPublicar   = false : bool
@@ -117,9 +116,8 @@ action polMeta(rows: list<PolMeta>) mutates polVer, polFecha {
 get polTitulo = "Políticas de " + prestador
 action polAbrir mutates polForm { polForm.set(true) }
 action polCerrar mutates polForm { polForm.set(false) }
-action notifToggle mutates notifOpen { notifOpen.toggle() }
-action notifCerrar mutates notifOpen { notifOpen.set(false) }
-action irAgenda mutates section, notifOpen { section.set("agenda")  notifOpen.set(false) }
+action irAgenda mutates section { section.set("agenda")  notif.cerrar() }
+effect { notif.setSinLeer(nAvisos) }   # the tray of the program's bar
 # Registrar un perro propio (el server lo crea y me enlaza como dueño principal).
 effect { formularioLegible(pform) }
 action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
@@ -181,6 +179,7 @@ Stack class("dd-app") {
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, volvio: lecturas.reintentar)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Saltar()
+  Custom Historial inputs(seccion: @section) on(ir: go)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
   # ---------- SIDEBAR ----------
@@ -232,60 +231,9 @@ Stack class("dd-app") {
               Span "{initial(auth.userName)}" class("dd-ga")
               Stack { Span "Buen día 👋" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
             }
-            Button -> notifToggle class("dd-bell dd-bell-count") aria(label: "Novedades") {
+            Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Novedades") {
               Icon "lucide:bell"
               when nAvisos > 0 { Span "{nAvisos}" class("dd-bell-badge") }
-            }
-          }
-          # Panel de novedades (notificaciones in-app).
-          when notifOpen {
-            Stack class("dd-cal-scrim") {
-              Stack class("dd-cal-scrimbg") on(click: notifCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
-                Stack class("dd-cat-formhead") {
-                  Title "Novedades" h3
-                  Button -> notifCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
-                }
-                Lectura(lista: "incidentes")
-                when (lecturas.leidas contains "incidentes") and nAvisos == 0 {
-                  Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin novedades por ahora." }
-                }
-                Stack class("dd-cat-list") {
-                  each incidentes.items as i where i.grave {
-                    Stack class("dd-notif dd-notif-grave") {
-                      Stack class("dd-notif-ic") { Icon "lucide:triangle-alert" }
-                      Stack class("dd-cat-info") {
-                        Span "{i.tipo}: {i.perro}" class("nm")
-                        Span "{i.descripcion}" class("meta")
-                        Span "Reportado el {i.fecha} por {prestador}" class("meta")
-                      }
-                    }
-                  }
-                  each incidentes.items as i where i.reciente and not i.grave {
-                    Stack class("dd-notif") {
-                      Stack class("dd-notif-ic") { Icon "lucide:triangle-alert" }
-                      Stack class("dd-cat-info") {
-                        Span "{i.tipo}: {i.perro}" class("nm")
-                        Span "{i.descripcion}" class("meta")
-                        Span "Reportado el {i.fecha}" class("meta")
-                      }
-                    }
-                  }
-                  each cliente.novedades as n {
-                    Button -> irAgenda class("dd-notif") {
-                      Stack class("dd-notif-ic") {
-                        when n.kind == "foto" { Icon "lucide:image" }
-                        when n.kind == "hoy" { Icon "lucide:calendar-clock" }
-                      }
-                      Stack class("dd-cat-info") {
-                        when n.kind == "hoy" { Span "Hoy {n.hora}: {n.servicio}" class("nm") }
-                        when n.kind == "foto" { Span "Fotos del paseo de {n.perro} 📷" class("nm") }
-                        Span "{n.perro} · {diaCorto(n.fecha)}" class("meta")
-                      }
-                    }
-                  }
-                }
-              }
             }
           }
           IslaByte(texto: "Mantener a la vista", onFijar: fijarIsla)
@@ -859,6 +807,57 @@ Stack class("dd-app") {
             Stack class("dd-fac-actions") {
               Button -> facCSV class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
               Button -> facXLS class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
+            }
+          }
+        }
+      }
+      # Panel de novedades (notificaciones in-app).
+      when notif.abierto {
+        Stack class("dd-cal-scrim") {
+          Stack class("dd-cal-scrimbg") on(click: notif.cerrar)
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+            Stack class("dd-cat-formhead") {
+              Title "Novedades" h3
+              Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            }
+            Lectura(lista: "incidentes")
+            when inicioListo and (lecturas.leidas contains "incidentes") and nAvisos == 0 {
+              Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin novedades por ahora." }
+            }
+            Stack class("dd-cat-list") {
+              each incidentes.items as i where i.grave {
+                Stack class("dd-notif dd-notif-grave") {
+                  Stack class("dd-notif-ic") { Icon "lucide:triangle-alert" }
+                  Stack class("dd-cat-info") {
+                    Span "{i.tipo}: {i.perro}" class("nm")
+                    Span "{i.descripcion}" class("meta")
+                    Span "Reportado el {i.fecha} por {prestador}" class("meta")
+                  }
+                }
+              }
+              each incidentes.items as i where i.reciente and not i.grave {
+                Stack class("dd-notif") {
+                  Stack class("dd-notif-ic") { Icon "lucide:triangle-alert" }
+                  Stack class("dd-cat-info") {
+                    Span "{i.tipo}: {i.perro}" class("nm")
+                    Span "{i.descripcion}" class("meta")
+                    Span "Reportado el {i.fecha}" class("meta")
+                  }
+                }
+              }
+              each cliente.novedades as n {
+                Button -> irAgenda class("dd-notif") {
+                  Stack class("dd-notif-ic") {
+                    when n.kind == "foto" { Icon "lucide:image" }
+                    when n.kind == "hoy" { Icon "lucide:calendar-clock" }
+                  }
+                  Stack class("dd-cat-info") {
+                    when n.kind == "hoy" { Span "Hoy {n.hora}: {n.servicio}" class("nm") }
+                    when n.kind == "foto" { Span "Fotos del paseo de {n.perro} 📷" class("nm") }
+                    Span "{n.perro} · {diaCorto(n.fecha)}" class("meta")
+                  }
+                }
+              }
             }
           }
         }

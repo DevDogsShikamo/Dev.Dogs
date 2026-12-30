@@ -346,6 +346,26 @@ Page class("dd-app") {
           }
         }
 
+        # ---- The bar of the desktop program (shell of app.muten) ----
+        Stack id("ui-barra") class("ui-pieza") {
+          Title "Barra del programa" h2
+          Text "Solo en el programa de Windows y Mac." class("dd-rel-hint")
+          Stack class("dd-barra") {
+            Stack class("dd-barra-lado") {
+              Button -> nada aria(label: "Atrás") { Icon "mdi:arrow-left" }
+              Button -> nada disabled aria(label: "Adelante") { Icon "mdi:arrow-right" }
+            }
+            Stack class("dd-barra-lado") {
+              Button -> nada aria(label: "Bandeja de entrada") { Icon "mdi:inbox"  Span "3" class("dd-barra-n") }
+              Button -> nada aria(label: "Ayuda") { Icon "mdi:help-circle" }
+              Span "" class("dd-barra-raya")
+              Button -> nada class("dd-barra-v") aria(label: "Minimizar") { Icon "lucide:minus" }
+              Button -> nada class("dd-barra-v") aria(label: "Maximizar") { Icon "lucide:square" }
+              Button -> nada class("dd-barra-v dd-barra-x") aria(label: "Cerrar ventana") { Icon "lucide:x" }
+            }
+          }
+        }
+
         # ---- Loading and empty ----
         Stack id("ui-vacio") class("ui-pieza") {
           Title "Cargando y vacío" h2

@@ -49,3 +49,7 @@ What is public about Discord (its help pages refuse automated reading; the progr
 ## 6. Out of scope, for the owner to say
 Signing in with a QR read by the phone; several accounts in one program (it would keep on the device what [TASK-040](TASK-040.md) deletes); looking for dogs and people in Ctrl+K; the menu of the right button;
 the size and place of the window and the last section after closing the program with "Salir" (closing the window only hides it, so both stay).
+
+## 7. Checked (2026-12-29)
+- The browser suite, 185 of 185. Client 257 of 257, `tests/ui` 29 of 29, the real program 8 of 8 with a session. The icon was seen in the real taskbar beside Discord's, at the same size.
+- Not checked: the Mac; the phone with the new icon (its APK is not built yet); the installer with this `icon.ico` (GitHub builds it).

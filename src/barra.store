@@ -1,0 +1,19 @@
+# The bar at the top of the desktop program (shell of app.muten, docs/sdd/TASK-045.md). src/lib/barra.js says when something changed.
+use enPrograma, enMac, enPortal, hayAntes, hayDespues, llena, irAntes, irDespues, ventana from "~/lib/barra.js"
+
+state {
+  antes   = false : bool
+  despues = false : bool
+  portal  = false : bool
+  entera  = false : bool
+}
+
+get programa = enPrograma()
+get mac = enMac()
+
+action leer mutates antes, despues, portal, entera { antes.set(hayAntes())  despues.set(hayDespues())  portal.set(enPortal())  entera.set(llena()) }
+action volver { irAntes() }
+action seguir { irDespues() }
+action minimizar { ventana("minimizar") }
+action agrandar { ventana("agrandar") }
+action cerrar { ventana("cerrar") }

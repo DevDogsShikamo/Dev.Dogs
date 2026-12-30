@@ -23,8 +23,12 @@ test('WN-2: a page can ask nothing of Windows: no commands, no permissions, no g
 
 test('IS-4: Byte\'s island is told by its title, only its own window is listened to, and it can neither leave its page nor call anybody', () => {
   const rust = read('src-tauri/src/main.rs').replaceAll('\r', '')
-  assert.deepEqual([...rust.match(/match titulo \{([\s\S]*?)\n    \}\n/)[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1]), ['"Byte"', '"Byte abierta"', '"Byte app"', '_'])
-  assert.equal(rust.match(/on_document_title_changed/g).length, 1)
+  const oye = (f) => [...rust.match(new RegExp(`fn ${f}\\([\\s\\S]*?match titulo \\{([\\s\\S]*?)\\n    \\}\\n`))[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1])
+  assert.deepEqual(oye('obedecer'), ['"Byte"', '"Byte abierta"', '"Byte app"', '_'])
+  // BA-6: and the window of the app, by the three buttons of its bar, never while it shows the page of another (Didit).
+  assert.deepEqual(oye('ordenar'), ['"DevDogs: minimizar"', '"DevDogs: agrandar" if principal.is_maximized()?', '"DevDogs: agrandar"', '"DevDogs: cerrar"', '_'])
+  assert.match(rust, /fn ordenar\([^{]*\{\s*if !es_nuestra\(&principal\.url\(\)\?\) \{\s*return Ok\(\(\)\);/)
+  assert.equal(rust.match(/on_document_title_changed/g).length, 2)
   assert.match(rust, /on_navigation\(\|url\| es_nuestra\(url\) && url\.path\(\) == "\/isla\.html"\)/)
   assert.match(read('src-tauri/isla/isla.html'), /content="default-src 'none'; (?!.*connect-src)/)
   const css = read('src-tauri/isla/isla.css')

@@ -17,6 +17,7 @@ action setMas(v: bool) mutates mas { mas.set(v) }
 action setSinLeer(n: number) mutates sinLeer { sinLeer.set(n) }
 action abrir mutates abierto { abierto.set(true) }
 action cerrar mutates abierto { abierto.set(false) }
+action alternar mutates abierto { abierto.toggle() }   # the tray of the program's bar
 # Marks one read (when it was not) and closes the panel; the page then opens its destination.
 action leer(nid: text, leida: bool) mutates notifs, sinLeer, abierto {
   if not leida {

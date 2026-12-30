@@ -1914,7 +1914,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .mn-top{ flex:none; padding:0.75rem 1rem; }
 
 /* Both fill what the notices of the shell leave, instead of a whole window below them. */
-.frame:has(> .muten-outlet > :is(.vf,.mn)){ height:100vh; height:100dvh; min-height:0; }
+.frame:has(> .dd-lienzo > .muten-outlet > :is(.vf,.mn)){ height:100vh; height:100dvh; min-height:0; }
 .muten-outlet:has(> :is(.vf,.mn)){ flex-basis:0; min-height:0; }
 .muten-outlet > :is(.vf,.mn){ flex-shrink:1; }
 
@@ -1989,3 +1989,34 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-suelto + .dd-suelto > .dd-emp-lbl{margin-top:1rem}
 .dd-ph-corto{min-height:0;padding:1.25rem 0}
 .dd-ph-corto h2{font-size:1.15rem}
+
+/* ===================== BAR OF THE DESKTOP PROGRAM (docs/sdd/TASK-045.md) =====================
+   html.programa: public/boot.js. Above everything, the start screen too: the window can always be closed. */
+.dd-lienzo{ display:contents; }
+.dd-barra{ flex-direction:row; align-items:center; justify-content:space-between; height:2.25rem; flex:none; background:var(--color-surface); color:var(--color-dim); border-bottom:0.0625rem solid var(--color-line);
+  user-select:none; app-region:drag; }
+.dd-barra-lado{ flex-direction:row; align-items:center; height:100%; }
+.dd-barra :is(button,a){ position:relative; width:2.5rem; height:100%; padding:0; border:0; border-radius:0; background:none; box-shadow:none; color:inherit; cursor:pointer; app-region:no-drag; }
+.dd-barra :is(button,a):hover{ color:var(--color-ink); }
+.dd-barra button:disabled{ opacity:.35; color:inherit; cursor:default; }
+.dd-barra :is(button,a):focus-visible{ outline:0.125rem solid var(--color-accion); outline-offset:-0.1875rem; }
+.dd-barra svg{ display:block; width:1.25rem; height:1.25rem; stroke:none; }
+.dd-barra-n{ position:absolute; top:0.1875rem; right:0.1875rem; min-width:1rem; height:1rem; padding:0 0.25rem; box-sizing:border-box; border-radius:62rem; background:var(--color-peligro); color:#fff; font-family:"Plus Jakarta Sans",system-ui,sans-serif; font-size:0.625rem; font-weight:800; line-height:1rem; text-align:center; }
+.dd-barra-raya{ width:0.0625rem; height:1.25rem; margin:0 0.375rem; background:var(--color-line); }
+.dd-barra .dd-barra-v{ width:2.875rem; }
+.dd-barra .dd-barra-v svg{ width:1rem; height:1rem; stroke:currentColor; stroke-width:1.25; }
+.dd-barra-v rect{ rx:0; }
+.dd-barra .dd-barra-r svg{ transform:scaleX(-1); }
+.dd-barra-v:hover{ background:var(--color-line); }
+.dd-barra .dd-barra-x:hover{ background:#c42b1c; color:#fff; }
+
+.programa{ --barra:2.25rem; --bajo:calc(100vh - var(--barra)); }
+.programa .frame{ height:100vh; min-height:0; }
+.programa .frame > .dd-barra{ position:relative; z-index:10001; }
+.programa .dd-lienzo{ display:flex; flex-direction:column; flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:none; scroll-behavior:smooth; }
+@media (prefers-reduced-motion:reduce){ .programa .dd-lienzo{ scroll-behavior:auto; } }
+.programa :is(.dd-cal-scrim:not(.ui-quieta),.pm-overlay){ top:var(--barra); }
+.programa :is(.auth,.su,.glogin,.dc-grid,.pv,.dd-portal){ min-height:var(--bajo); }
+@media (min-width:900px){ .programa :is(.glogin-photo,.glogin-form){ min-height:var(--bajo); } }
+.programa .dd-side{ max-height:var(--bajo); }
+.programa .dd-app .dd-cal-sheet.dd-mapa-sheet{ height:var(--bajo); }

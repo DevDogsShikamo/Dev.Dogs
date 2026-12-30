@@ -37,67 +37,96 @@ routes {
 
 shell {
   Stack class("frame") {
-    # Aviso de red (O4). Lo alimenta el Custom NetWatch montado en cada portal;
-    # acá el shell solo lo pinta desde net.store (los Custom del shell no montan).
-    when not net.online {
-      Stack class("dd-netbar dd-netbar-off") {
-        Icon "lucide:wifi-off"
-        when auth.isPaseador { Span "Sin conexión — los cambios se guardan y se sincronizan al volver" }
-        when not auth.isPaseador { Span "Se necesita conexión para ver tus datos" }
-        when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
-      }
-    }
-    # Verificación de identidad obligatoria: una cuenta anterior a ella la ve con su plazo; después del plazo la
-    # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
-    when auth.verificarIdentidad {
-      Stack class("dd-polbar dd-idbar") {
-        Icon "lucide:id-card"
-        Span "Verifica tu documento de identidad antes del {date(auth.identidadGracia)} para seguir usando DevDogs."
-        Link "Verificar" -> "/verificar-documento" class("dd-polbar-link")
-      }
-    }
-    # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
-    when auth.loggedIn and auth.politicaPendiente != "" {
-      Stack class("dd-polbar") {
-        Icon "lucide:file-text"
-        Span "Actualizamos los Términos y la Política de tratamiento de datos. Revisa los cambios."
-        Link "Revisar" -> "/politicas" class("dd-polbar-link")
-        Button "Entendido" -> auth.politicaEntendida class("dd-polbar-ok")
-      }
-    }
-    when net.online and net.pending > 0 {
-      Stack class("dd-netbar dd-netbar-sync") {
-        Icon "lucide:refresh-cw"
-        Span "Sincronizando {net.pending} cambio(s)…"
-      }
-    }
-    each net.fallidos as f {
-      Stack class("dd-netbar dd-netbar-off dd-netbar-fallo") aria(role: "alert") {
-        Span "Este incidente no se pudo enviar ({date(f.at)}). {f.motivo} Avísale a tu negocio:"
-        Text "{f.texto}" class("dd-netbar-texto")
-        Button "Descartar" -> net.descartar(f.id) class("dd-netbar-x")
-      }
-    }
-    # Código enviado al correo (src/lib/confirmar.ts): registro, contraseña olvidada, y dinero, personas y datos legales.
-    when confirmacion.abierto {
-      Stack class("pm-overlay") {
-        Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: "Confirma que eres tú") {
-          Stack class("pm-head") {
-            Span "Confirma que eres tú" class("pm-title")
-            Button "" -> confirmacion.cancelar class("pm-x") aria(label: "Cancelar") { Icon "lucide:x" }
+    # The bar of the desktop program, in the place of the one of Windows; the rest of it moves the window (docs/sdd/TASK-045.md).
+    # The shell takes no part: the sample of /catalogo is a copy.
+    when barra.programa {
+      Stack class("dd-barra") aria(role: "group", label: "Ventana") on(barra: barra.leer) {
+        Stack class("dd-barra-lado") on(click: notif.cerrar) {
+          Button -> barra.volver disabled when not barra.antes aria(label: "Atrás") { Icon "mdi:arrow-left" }
+          Button -> barra.seguir disabled when not barra.despues aria(label: "Adelante") { Icon "mdi:arrow-right" }
+        }
+        Stack class("dd-barra-lado") {
+          when barra.portal and (auth.isOwner or not auth.isPaseador) {
+            Button -> notif.alternar aria(label: "Bandeja de entrada") {
+              Icon "mdi:inbox"
+              when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-barra-n") }
+            }
           }
-          Stack class("pm-body dd-confirm-body") {
-            Text "{confirmacion.motivo}" class("muted t-sm")
-            SearchField bind(confirmacion.codigo) "Código del correo" class("dd-in dd-confirm-in") aria(label: "Código del correo") on(enter: confirmacion.enviar)
-            when confirmacion.error != "" { Text "{confirmacion.error}" class("dd-confirm-err") aria(role: "alert") }
-          }
-          Stack class("pm-foot") {
-            Button "Confirmar" -> confirmacion.enviar disabled when confirmacion.enviando class("pm-ok")
-            Button "Enviar otro código" -> confirmacion.reenviar disabled when confirmacion.enviando class("dd-confirm-sec")
+          Link "" -> "/manual" on(click: notif.cerrar) aria(label: "Ayuda") { Icon "mdi:help-circle" }
+          when not barra.mac {
+            Span "" class("dd-barra-raya")
+            Button -> barra.minimizar class("dd-barra-v") aria(label: "Minimizar") { Icon "lucide:minus" }
+            when not barra.entera { Button -> barra.agrandar class("dd-barra-v") aria(label: "Maximizar") { Icon "lucide:square" } }
+            when barra.entera { Button -> barra.agrandar class("dd-barra-v dd-barra-r") aria(label: "Restaurar") { Icon "lucide:copy" } }
+            Button -> barra.cerrar class("dd-barra-v dd-barra-x") aria(label: "Cerrar ventana") { Icon "lucide:x" }
           }
         }
       }
     }
-    slot
+    # On the web and the phone this box is not there (display: contents); in the program the page moves in it, under the bar.
+    Stack class("dd-lienzo") {
+      # Aviso de red (O4). Lo alimenta el Custom NetWatch montado en cada portal;
+      # acá el shell solo lo pinta desde net.store (los Custom del shell no montan).
+      when not net.online {
+        Stack class("dd-netbar dd-netbar-off") {
+          Icon "lucide:wifi-off"
+          when auth.isPaseador { Span "Sin conexión — los cambios se guardan y se sincronizan al volver" }
+          when not auth.isPaseador { Span "Se necesita conexión para ver tus datos" }
+          when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
+        }
+      }
+      # Verificación de identidad obligatoria: una cuenta anterior a ella la ve con su plazo; después del plazo la
+      # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
+      when auth.verificarIdentidad {
+        Stack class("dd-polbar dd-idbar") {
+          Icon "lucide:id-card"
+          Span "Verifica tu documento de identidad antes del {date(auth.identidadGracia)} para seguir usando DevDogs."
+          Link "Verificar" -> "/verificar-documento" class("dd-polbar-link")
+        }
+      }
+      # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
+      when auth.loggedIn and auth.politicaPendiente != "" {
+        Stack class("dd-polbar") {
+          Icon "lucide:file-text"
+          Span "Actualizamos los Términos y la Política de tratamiento de datos. Revisa los cambios."
+          Link "Revisar" -> "/politicas" class("dd-polbar-link")
+          Button "Entendido" -> auth.politicaEntendida class("dd-polbar-ok")
+        }
+      }
+      when net.online and net.pending > 0 {
+        Stack class("dd-netbar dd-netbar-sync") {
+          Icon "lucide:refresh-cw"
+          Span "Sincronizando {net.pending} cambio(s)…"
+        }
+      }
+      each net.fallidos as f {
+        Stack class("dd-netbar dd-netbar-off dd-netbar-fallo") aria(role: "alert") {
+          Span "Este incidente no se pudo enviar ({date(f.at)}). {f.motivo} Avísale a tu negocio:"
+          Text "{f.texto}" class("dd-netbar-texto")
+          Button "Descartar" -> net.descartar(f.id) class("dd-netbar-x")
+        }
+      }
+      # Código enviado al correo (src/lib/confirmar.ts): registro, contraseña olvidada, y dinero, personas y datos legales.
+      when confirmacion.abierto {
+        Stack class("pm-overlay") {
+          Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: "Confirma que eres tú") {
+            Stack class("pm-head") {
+              Span "Confirma que eres tú" class("pm-title")
+              Button "" -> confirmacion.cancelar class("pm-x") aria(label: "Cancelar") { Icon "lucide:x" }
+            }
+            Stack class("pm-body dd-confirm-body") {
+              Text "{confirmacion.motivo}" class("muted t-sm")
+              SearchField bind(confirmacion.codigo) "Código del correo" class("dd-in dd-confirm-in") aria(label: "Código del correo") on(enter: confirmacion.enviar)
+              when confirmacion.error != "" { Text "{confirmacion.error}" class("dd-confirm-err") aria(role: "alert") }
+            }
+            Stack class("pm-foot") {
+              Button "Confirmar" -> confirmacion.enviar disabled when confirmacion.enviando class("pm-ok")
+              Button "Enviar otro código" -> confirmacion.reenviar disabled when confirmacion.enviando class("dd-confirm-sec")
+            }
+          }
+        }
+      }
+      slot
+    }
   }
 }

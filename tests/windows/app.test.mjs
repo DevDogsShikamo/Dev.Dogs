@@ -166,6 +166,35 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.deepEqual(abiertas, [])
   })
 
+  await t.test('TASK-045: one bar, ours: maximises without covering the taskbar, restores and minimises; Didit, which has none, gets the one of Windows and commands nothing', async () => {
+    const pulsa = async (nombre) => { await page.locator('.frame > .dd-barra').getByLabel(nombre, { exact: true }).click(); await espera(800) }
+    const dentro = () => page.evaluate(() => [innerWidth, innerHeight, screen.availWidth, screen.availHeight])
+    const caja = () => { const { x, y, ancho, alto } = app(); return [x, y, ancho, alto] }
+    const antes = caja(), [w, h, W, H] = await dentro()
+    await pulsa('Maximizar')
+    assert.deepEqual((await dentro()).slice(0, 2), [W, H], 'all the screen but the taskbar')
+    await pulsa('Restaurar')
+    assert.deepEqual([caja(), (await dentro()).slice(0, 2)], [antes, [w, h]])
+
+    await page.route('https://verify.didit.me/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>Didit</title>' })) // served here: nobody is called
+    await page.evaluate(() => { location.href = 'https://verify.didit.me/x' })
+    await page.waitForURL('https://verify.didit.me/x')
+    await espera(800)
+    assert.ok((await dentro())[1] < h - 15, 'the bar of Windows is there')
+    for (const orden of ['minimizar', 'cerrar']) { await page.evaluate((o) => { document.title = 'DevDogs: ' + o }, orden); await espera(500) }
+    assert.deepEqual(caja(), antes)
+    await page.goBack()
+    await page.waitForURL('https://tauri.localhost/login')
+    await page.unroute('https://verify.didit.me/**')
+    await espera(1500)
+    assert.deepEqual((await dentro()).slice(0, 2), [w, h], 'and ours is alone again')
+
+    await pulsa('Minimizar')
+    assert.equal(app().minimizada, true)
+    await flecha()
+    await hasta(() => !app().minimizada, 'the island brings it back')
+  })
+
   await t.test('A2, A3: closing the window leaves the island; the arrow, or opening the program again, brings the app back', async () => {
     ventanas(['-Cierra', 'DevDogs Pruebas'])
     await hasta(() => !app(), 'the window hides')
@@ -177,7 +206,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await hasta(() => app().minimizada, 'the app is minimised')
     await flecha()
     await hasta(() => !app().minimizada, 'and from there too')
-    ventanas(['-Cierra', 'DevDogs Pruebas'])
+    await page.locator('.frame > .dd-barra').getByLabel('Cerrar ventana').click() // the X of our bar does the same
     await hasta(() => !app(), 'the window hides')
     const otra = spawn(EXE, { env: MUESTRA })
     await hasta(() => otra.exitCode !== null, 'the second one ends by itself')

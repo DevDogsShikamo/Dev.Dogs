@@ -49,7 +49,10 @@ window.__ddCarga = function () {
 if (window.document && window.document.getElementById) window.__ddCarga();
 
 // The desktop program is a window, not a browser: at the end of the page the touchpad must not stretch it (WebView2, WKWebView).
-if (window.isTauri) window.document.documentElement.style.overscrollBehavior = "none";
+if (window.isTauri) {
+  window.document.documentElement.style.overscrollBehavior = "none";
+  window.document.documentElement.className = "programa"; // its bar and what goes under it: styles.css
+}
 
 // A session that is not kept lives in its tab (src/lib/sesion.js leaves the mark): everything the app stores follows it.
 try {

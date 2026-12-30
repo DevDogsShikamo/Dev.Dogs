@@ -39,6 +39,7 @@
     "@capacitor/android": "^8.7.2",
     "@capacitor/cli": "^8.7.2",
     "@iconify-json/lucide": "^1.2.0",
+    "@iconify-json/mdi": "^1.2.3",
     "playwright": "^1.62.1",
     "sharp": "^0.35.5"
   },

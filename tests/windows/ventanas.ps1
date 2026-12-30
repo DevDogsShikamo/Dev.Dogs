@@ -1,6 +1,6 @@
 # The visible windows of one program, as JSON and in real pixels, for app.test.mjs: the part of each that is seen, and whether the corner of
 # the whole window catches the clicks, and
-# how different (0-255) its left edge is from what is beside it: an old title bar drawn behind Byte is a rectangle there. -Cierra <title> closes one first, like its X; -Minimiza <title> minimises it;
+# how different (0-255) its left edge is from what is beside it, all the way down: an old title bar drawn behind Byte is a rectangle there, and an icon of the program behind is not. -Cierra <title> closes one first, like its X; -Minimiza <title> minimises it;
 # -Activa <title> tells it that it got the keyboard and lost it, as a real click on it and then on another program do.
 param([uint32]$Id, [string]$Cierra, [string]$Minimiza, [string]$Activa)
 Add-Type @"
@@ -27,9 +27,9 @@ public class Ventanas {
   [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
   [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
   static int Borde(Caja c) {
-    IntPtr dc = GetDC(IntPtr.Zero); int suma = 0;
-    for (int y = c.A + 5; y < c.A + 25; y++) { uint a = GetPixel(dc, c.I + 2, y), b = GetPixel(dc, c.I - 3, y); for (int k = 0; k < 24; k += 8) suma += Math.Abs((int)((a >> k) & 255) - (int)((b >> k) & 255)); }
-    ReleaseDC(IntPtr.Zero, dc); return suma / 60;
+    IntPtr dc = GetDC(IntPtr.Zero); int menos = 255;
+    for (int y = c.A + 5; y < c.A + 25; y++) { int suma = 0; uint a = GetPixel(dc, c.I + 2, y), b = GetPixel(dc, c.I - 3, y); for (int k = 0; k < 24; k += 8) suma += Math.Abs((int)((a >> k) & 255) - (int)((b >> k) & 255)); menos = Math.Min(menos, suma / 3); }
+    ReleaseDC(IntPtr.Zero, dc); return menos;
   }
   public static List<object> De(uint id, string cierra, string minimiza, string activa) {
     SetProcessDPIAware();
