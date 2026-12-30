@@ -5,13 +5,13 @@
 part InviteItem(iv: Invitacion, confId: text, onPedir: action, onSi: action, onNo: action) {
   Stack class("dd-cli-paseo") {
     Stack class("dd-inv-item") {
-      Icon "lucide:mail" class("ic")
+      Icon "material-symbols:mail-outline" class("ic")
       Stack class("dd-inv-info") {
         Span "{$iv.email}" class("em")
         Span "{tx("Vence %1", $iv.vence)}" class("code")
       }
       Stack class("dd-inv-acts") {
-        Button -> $onPedir($iv.id) class("dd-cat-icon dd-danger") aria(label: tx("Revocar invitación")) { Icon "lucide:x" }
+        Button -> $onPedir($iv.id) class("dd-cat-icon dd-danger") aria(label: tx("Revocar invitación")) { Icon "material-symbols:close" }
       }
     }
     when $confId == $iv.id {

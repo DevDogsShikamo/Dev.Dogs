@@ -31,12 +31,12 @@ part RelacionesPerro(p: PerroCat, onVer: action) {
                     }
                     when r.nota { Span "{r.nota}" class("meta") }
                   }
-                  Icon "lucide:chevron-right" class("chev")
+                  Icon "material-symbols:chevron-right" class("chev")
                 }
                 when auth.isOwner {
                   Stack class("acts") {
-                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: tx("Editar relación")) { Icon "lucide:pencil" }
-                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: tx("Quitar relación")) { Icon "lucide:trash-2" }
+                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: tx("Editar relación")) { Icon "material-symbols:edit-outline" }
+                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: tx("Quitar relación")) { Icon "material-symbols:delete-outline" }
                   }
                 }
               }
@@ -47,7 +47,7 @@ part RelacionesPerro(p: PerroCat, onVer: action) {
       }
     }
     when auth.isOwner and catalogo.total > 1 {
-      Button -> ficha.relNueva($p.id) class("dd-rel-add") { Icon "lucide:plus"  Span "{tx("Agregar relación")}" }
+      Button -> ficha.relNueva($p.id) class("dd-rel-add") { Icon "material-symbols:add"  Span "{tx("Agregar relación")}" }
     }
   }
 }

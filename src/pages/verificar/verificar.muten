@@ -178,8 +178,8 @@ Page class("vf") {
                 when docNumero.length > 0 and not docOk { Text "{tx("Documento inválido")}" class("vf-hint") }
               }
               Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(label: tx("Autorizo el uso de mi documento para verificar mi identidad")) {
-                when autorizaDoc { Icon "lucide:square-check" }
-                when not autorizaDoc { Icon "lucide:square" }
+                when autorizaDoc { Icon "material-symbols:check-box-outline" }
+                when not autorizaDoc { Icon "material-symbols:check-box-outline-blank" }
                 Span "{tx("Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento.")}"
               }
             }

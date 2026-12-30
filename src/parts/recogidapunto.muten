@@ -14,7 +14,7 @@ part RecogidaPunto(titulo: text) {
         }
         when not recogida.tiene { Text "{tx("Sin punto de recogida. Desde el lugar donde el paseador recoge al perro, usa tu ubicación actual.")}" class("dd-cli-hint") }
         Button -> recogida.pedirUbicacion class("dd-cat-add dd-alt") disabled when recogida.buscando {
-          Icon "lucide:locate-fixed"
+          Icon "material-symbols:my-location-outline"
           when recogida.buscando { Span "{tx("Buscando tu ubicación…")}" }
           when not recogida.buscando { Span "{tx("Usar mi ubicación actual")}" }
         }

@@ -55,8 +55,8 @@ Page class("dd-app") {
   Sidebar class("dd-side") {
     Stack class("dd-brand") { Stack class("dd-logo") { Image "/icon-192.png" alt("") }  Span "DevDogs" class("dd-brandname") }
     Span "Catálogo" class("dd-navlbl")
-    Button -> elegir("uno") class("dd-lnk") class("dd-on" when elegido == "uno") { Icon "lucide:home"  Span "Sección abierta" }
-    Button -> elegir("dos") class("dd-lnk") class("dd-on" when elegido == "dos") { Icon "lucide:calendar"  Span "Otra sección" }
+    Button -> elegir("uno") class("dd-lnk") class("dd-on" when elegido == "uno") { Icon "material-symbols:home-outline"  Span "Sección abierta" }
+    Button -> elegir("dos") class("dd-lnk") class("dd-on" when elegido == "dos") { Icon "material-symbols:calendar-today-outline"  Span "Otra sección" }
     Stack class("dd-foot") { Span "N" class("dd-ua")  Stack { Span "Nombre" class("dd-un")  Span "Rol" class("dd-ur") } }
   }
 
@@ -102,7 +102,7 @@ Page class("dd-app") {
           Span "Guardar y agregar" class("dd-hor-lbl")
           Stack class("ui-fila") {
             Button "Guardar" -> nada class("dd-cat-add")
-            Button -> nada class("dd-cat-add") { Icon "lucide:user-plus"  Span "Invitar" }
+            Button -> nada class("dd-cat-add") { Icon "material-symbols:person-add-outline"  Span "Invitar" }
             Button "Sin datos" -> nada class("dd-cat-add") disabled
           }
           Span "Todo lo que no es la acción principal" class("dd-hor-lbl")
@@ -114,15 +114,15 @@ Page class("dd-app") {
             Button "Registrar" -> nada class("dd-rel-add")
           }
           Stack class("dd-fac-actions") {
-            Button -> nada class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
-            Button -> nada class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
+            Button -> nada class("dd-fac-exp") { Icon "material-symbols:download"  Span "CSV" }
+            Button -> nada class("dd-fac-exp") { Icon "material-symbols:download"  Span "Excel" }
           }
           Span "Íconos (siempre con nombre para el lector de pantalla)" class("dd-hor-lbl")
           Stack class("ui-fila") {
-            Button -> nada class("dd-cat-icon") aria(label: "Editar") { Icon "lucide:pencil" }
-            Button -> nada class("dd-cat-icon dd-danger") aria(label: "Eliminar") { Icon "lucide:trash-2" }
-            Button -> nada class("dd-bell dd-bell-count") aria(label: "Notificaciones") { Icon "lucide:bell"  Span "3" class("dd-bell-badge") }
-            Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            Button -> nada class("dd-cat-icon") aria(label: "Editar") { Icon "material-symbols:edit-outline" }
+            Button -> nada class("dd-cat-icon dd-danger") aria(label: "Eliminar") { Icon "material-symbols:delete-outline" }
+            Button -> nada class("dd-bell dd-bell-count") aria(label: "Notificaciones") { Icon "material-symbols:notifications-outline"  Span "3" class("dd-bell-badge") }
+            Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "material-symbols:close" }
           }
           Span "Elegir una opción" class("dd-hor-lbl")
           Stack class("dd-gsvc") aria(role: "group", label: "Ejemplo de opciones") {
@@ -142,16 +142,16 @@ Page class("dd-app") {
           }
           Span "Moverse en el calendario" class("dd-hor-lbl")
           Stack class("dd-cal-nav") {
-            Button -> nada class("dd-cal-navbtn") aria(label: "Semana anterior") { Icon "lucide:chevron-left" }
+            Button -> nada class("dd-cal-navbtn") aria(label: "Semana anterior") { Icon "material-symbols:chevron-left" }
             Button "Hoy" -> nada class("dd-cal-hoy")
-            Button -> nada class("dd-cal-navbtn") aria(label: "Semana siguiente") { Icon "lucide:chevron-right" }
+            Button -> nada class("dd-cal-navbtn") aria(label: "Semana siguiente") { Icon "material-symbols:chevron-right" }
           }
         }
 
         # ---- Fields ----
         Stack id("ui-campos") class("ui-pieza") {
           Title "Campos" h2
-          Stack class("dd-cat-search") { Icon "lucide:search" class("ic")  SearchField bind(texto) "Buscar por nombre" }
+          Stack class("dd-cat-search") { Icon "material-symbols:search" class("ic")  SearchField bind(texto) "Buscar por nombre" }
           Stack class("dd-gform") {
             SearchField bind(texto) "Nombre de la salida"
             Stack class("dd-grow") {
@@ -163,7 +163,7 @@ Page class("dd-app") {
           }
           Span "Zonas" class("dd-hor-lbl")
           Stack class("dd-zn-list") {
-            Stack class("dd-zn-chip") { Span "Cedritos"  Button -> nada class("dd-zn-x") aria(label: "Quitar zona") { Icon "lucide:x" } }
+            Stack class("dd-zn-chip") { Span "Cedritos"  Button -> nada class("dd-zn-x") aria(label: "Quitar zona") { Icon "material-symbols:close" } }
             Span "Sin zonas definidas todavía" class("dd-zn-empty")
           }
           Stack class("dd-zn-add") { SearchField bind(texto) "Agregar zona"  Button "Agregar" -> nada class("dd-cat-add") }
@@ -185,14 +185,14 @@ Page class("dd-app") {
                   }
                 }
                 Stack class("acts") {
-                  Button -> nada class("dd-cat-icon") aria(label: "Editar perro") { Icon "lucide:pencil" }
-                  Button -> nada class("dd-cat-icon dd-danger") aria(label: "Eliminar perro") { Icon "lucide:trash-2" }
+                  Button -> nada class("dd-cat-icon") aria(label: "Editar perro") { Icon "material-symbols:edit-outline" }
+                  Button -> nada class("dd-cat-icon dd-danger") aria(label: "Eliminar perro") { Icon "material-symbols:delete-outline" }
                 }
               }
               Confirmar(texto: "¿Eliminar a Nala? Su historial se conserva.", si: "Sí, eliminar", onSi: nada, onNo: nada)
             }
             Stack class("dd-cat-item") {
-              Stack class("dd-sv-ic") { Icon "lucide:tag" }
+              Stack class("dd-sv-ic") { Icon "material-symbols:sell-outline" }
               Stack class("dd-cat-info") { Stack class("nmline") { Span "Paseo de 1 hora" class("nm") }  Span "60 min" class("meta") }
               Stack class("dd-sv-price") { Span "{cop(320000)}" class("amt")  Span "/mes" class("per") }
             }
@@ -204,7 +204,7 @@ Page class("dd-app") {
             Stack class("dd-mbr-chip") {
               Span "Nala"
               Span "· lun, mié" class("d")
-              Button -> nada aria(label: "Quitar") { Icon "lucide:x" }
+              Button -> nada aria(label: "Quitar") { Icon "material-symbols:close" }
             }
             Button "Agregar perro" -> nada class("dd-gchip dd-mbr-add")
           }
@@ -214,17 +214,17 @@ Page class("dd-app") {
         Stack id("ui-avisos") class("ui-pieza") {
           Title "Avisos" h2
           Stack class("dd-saldo") {
-            Stack class("dd-saldo-ic") { Icon "lucide:wallet" }
+            Stack class("dd-saldo-ic") { Icon "material-symbols:account-balance-wallet-outline" }
             Stack class("dd-saldo-info") { Span "Saldo pendiente" class("dd-saldo-l")  Span "{cop(45000)}" class("dd-saldo-v") }
-            Icon "lucide:chevron-right" class("chev")
+            Icon "material-symbols:chevron-right" class("chev")
           }
           Button -> nada class("dd-notif dd-notif-nueva") {
-            Stack class("dd-notif-ic") { Icon "lucide:calendar-plus" }
+            Stack class("dd-notif-ic") { Icon "material-symbols:calendar-add-on-outline" }
             Stack class("dd-cat-info") { Span "Nueva reserva" class("nm")  Span "Nala · mañana a las 8:00" class("meta") }
           }
-          Stack class("dd-netbar dd-netbar-off") { Icon "lucide:wifi-off"  Span "Se necesita conexión para ver tus datos" }
+          Stack class("dd-netbar dd-netbar-off") { Icon "material-symbols:wifi-off"  Span "Se necesita conexión para ver tus datos" }
           Stack class("dd-polbar") {
-            Icon "lucide:file-text"
+            Icon "material-symbols:description-outline"
             Span "Actualizamos los Términos y la Política de tratamiento de datos."
             Button "Entendido" -> nada class("dd-polbar-ok")
           }
@@ -237,50 +237,50 @@ Page class("dd-app") {
           Text "En el computador van juntos; en el teléfono el detalle cubre la lista. La fila dice quién, una línea más y su estado; los botones van en el detalle, con uno principal." class("dd-rel-hint")
           Stack class("dd-zonas") {
             Stack class("dd-lista") {
-              Stack class("dd-cat-head") { Title "Mis perros" h2  Button -> nada class("dd-cat-add") { Icon "lucide:plus"  Span "Registrar" } }
+              Stack class("dd-cat-head") { Title "Mis perros" h2  Button -> nada class("dd-cat-add") { Icon "material-symbols:add"  Span "Registrar" } }
               Stack class("dd-filas") {
                 Button -> elegir("uno") class("dd-fila") class("on" when elegido == "uno") aria(current: elegido == "uno") {
                   Cara(nombre: "Nala", foto: "")
                   Stack class("dd-fila-txt") { Span "Nala" class("nm")  Span "Criolla" class("meta") }
                   Span "En curso" class("dd-est e-en_curso")
-                  Icon "lucide:chevron-right" class("chev")
+                  Icon "material-symbols:chevron-right" class("chev")
                 }
                 Button -> elegir("dos") class("dd-fila") class("on" when elegido == "dos") aria(current: elegido == "dos") {
                   Span "D" class("dd-per") aria(hidden: true)
                   Stack class("dd-fila-txt") { Span "Daniela" class("nm")  Span "3 salidas hoy" class("meta") }
                   Span "Finalizado" class("dd-est e-finalizado")
-                  Icon "lucide:chevron-right" class("chev")
+                  Icon "material-symbols:chevron-right" class("chev")
                 }
                 Button -> elegir("tres") class("dd-fila") class("on" when elegido == "tres") aria(current: elegido == "tres") {
-                  Stack class("dd-ic") { Icon "lucide:bath" }
+                  Stack class("dd-ic") { Icon "material-symbols:bathtub-outline" }
                   Stack class("dd-fila-txt") { Span "Baño y cepillado" class("nm")  Span "Jueves 15:00" class("meta") }
                   Span "Sin paseador" class("dd-est e-falta")
-                  Icon "lucide:chevron-right" class("chev")
+                  Icon "material-symbols:chevron-right" class("chev")
                 }
                 Button -> elegir("cuatro") class("dd-fila apagada") class("on" when elegido == "cuatro") aria(current: elegido == "cuatro") {
-                  Stack class("dd-ic") { Icon "lucide:calendar" }
+                  Stack class("dd-ic") { Icon "material-symbols:calendar-today-outline" }
                   Stack class("dd-fila-txt") { Span "Paseo grupal" class("nm")  Span "Viernes 08:00" class("meta") }
                   Span "Cancelado" class("dd-est e-cancelado")
-                  Icon "lucide:chevron-right" class("chev")
+                  Icon "material-symbols:chevron-right" class("chev")
                 }
                 Button -> elegir("cinco") class("dd-fila dd-fila-salida ahora") class("on" when elegido == "cinco") aria(current: elegido == "cinco") {
                   Span "08:00" class("dd-ic hora")
                   Stack class("dd-fila-txt") { Span "Usaquén" class("nm")  Span "Rocky, Max y Toby" class("meta") }
                   Span "En curso" class("dd-est e-en_curso")
-                  Icon "lucide:chevron-right" class("chev")
+                  Icon "material-symbols:chevron-right" class("chev")
                 }
               }
             }
             Stack class("dd-detalle") aria(role: "group", label: "Ejemplo de detalle") {
               Stack class("dd-det-cuerpo") {
                 Stack class("dd-det-head") {
-                  Button -> nada class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                  Button -> nada class("dd-det-x") aria(label: "Volver a la lista") { Icon "material-symbols:arrow-back" }
                   Cara(nombre: "Nala", foto: "") class("grande")
                   Stack class("dd-det-tit") { Title "Nala" h2  Span "Criolla · Mediana" class("meta") }
                 }
                 Stack class("dd-det-acts") {
-                  Button -> nada class("dd-cat-add") { Icon "lucide:pencil"  Span "Editar" }
-                  Button -> nada class("dd-cat-add dd-alt") { Icon "lucide:file-text"  Span "Estado de cuenta" }
+                  Button -> nada class("dd-cat-add") { Icon "material-symbols:edit-outline"  Span "Editar" }
+                  Button -> nada class("dd-cat-add dd-alt") { Icon "material-symbols:description-outline"  Span "Estado de cuenta" }
                 }
                 Stack class("dd-det-sec") {
                   Title "Salud y cuidado" h3
@@ -289,7 +289,7 @@ Page class("dd-app") {
                     Stack class("dd-perro-fact") { Span "Conducta" class("k")  Span "Tranquila" class("v") }
                   }
                 }
-                Stack class("dd-det-fin") { Button -> nada class("dd-cat-add dd-alt dd-danger") { Icon "lucide:trash-2"  Span "Retirar" } }
+                Stack class("dd-det-fin") { Button -> nada class("dd-cat-add dd-alt dd-danger") { Icon "material-symbols:delete-outline"  Span "Retirar" } }
               }
             }
           }
@@ -309,7 +309,7 @@ Page class("dd-app") {
             Span "J" class("dd-per chica") aria(hidden: true)
           }
           Nada(dibujo: "2", titulo: "Sin perros", texto: "Registra tu perro para reservar sus salidas y servicios.") {
-            Button -> nada class("dd-cat-add") { Icon "lucide:plus"  Span "Registrar perro" }
+            Button -> nada class("dd-cat-add") { Icon "material-symbols:add"  Span "Registrar perro" }
           }
         }
 
@@ -317,8 +317,8 @@ Page class("dd-app") {
         Stack id("ui-sigue") class("ui-pieza") {
           Title "Qué sigue" h2
           Stack class("dd-cifras") {
-            Cifra(n: 3, nombre: "salidas", ir: "uno", onIr: elegir) { Icon "lucide:footprints" }
-            Cifra(n: 11, nombre: "perros", ir: "uno", onIr: elegir) { Icon "lucide:dog" }
+            Cifra(n: 3, nombre: "salidas", ir: "uno", onIr: elegir) { Icon "material-symbols:steps" }
+            Cifra(n: 11, nombre: "perros", ir: "uno", onIr: elegir) { Icon "material-symbols:sound-detection-dog-barking-outline" }
           }
           Stack class("dd-lema") {
             Stack class("dd-lema-t") {
@@ -326,7 +326,7 @@ Page class("dd-app") {
               Title "Salida Cedritos" h3 class("dd-h1")
               Span "Nala, Coco y Oreo"
             }
-            Button -> nada class("dd-cat-add dd-alt") { Icon "lucide:map-pin"  Span "Ver mapa" }
+            Button -> nada class("dd-cat-add dd-alt") { Icon "material-symbols:location-on-outline"  Span "Ver mapa" }
             Avance(pct: 33, texto: "1 de 3")
           }
           Text "La semana: siete días que se tocan." class("dd-rel-hint")
@@ -378,9 +378,9 @@ Page class("dd-app") {
           Title "Cifras" h2
           Stack class("dd-rep-card") { Text "Top servicios (30d)" class("mu-chart-title")  Text "Con un solo servicio no hay gráfica." class("dd-cli-hint") }
           Stack class("dd-emp-kpis") {
-            Stack class("dd-emp-kpi") { Icon "lucide:users"  Span "4" class("v")  Span "Paseadores" class("l") }
-            Stack class("dd-emp-kpi") { Icon "lucide:dog"  Span "26" class("v")  Span "Perros" class("l") }
-            Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:wallet"  Span "{cop(1250000)}" class("v")  Span "Cobrado" class("l") }
+            Stack class("dd-emp-kpi") { Icon "material-symbols:group-outline"  Span "4" class("v")  Span "Paseadores" class("l") }
+            Stack class("dd-emp-kpi") { Icon "material-symbols:sound-detection-dog-barking-outline"  Span "26" class("v")  Span "Perros" class("l") }
+            Stack class("dd-emp-kpi dd-rep-kpi") { Icon "material-symbols:account-balance-wallet-outline"  Span "{cop(1250000)}" class("v")  Span "Cobrado" class("l") }
           }
           Stack class("dd-emp-estados") {
             Stack class("dd-emp-est e-prog")  { Span "6" class("v")  Span "Programados" class("l") }
@@ -388,7 +388,7 @@ Page class("dd-app") {
             Stack class("dd-emp-est e-fin")   { Span "9" class("v")  Span "Finalizados" class("l") }
           }
           Stack class("dd-dogs-total") {
-            Stack class("dd-dt-head") { Span "Tus perros" class("dd-dt-label")  Button -> nada class("dd-dt-add") aria(label: "Agregar perro") { Icon "lucide:plus" } }
+            Stack class("dd-dt-head") { Span "Tus perros" class("dd-dt-label")  Button -> nada class("dd-dt-add") aria(label: "Agregar perro") { Icon "material-symbols:add" } }
             Stack class("dd-dt-row") { Stack class("dd-dogav") { Span "🐕" }  Span "Sin perros aún" class("dd-dt-empty") }
           }
         }
@@ -411,9 +411,9 @@ Page class("dd-app") {
             }
             Stack class("dd-va-list") {
               Stack class("dd-va-item") {
-                Icon "lucide:calendar-off"
+                Icon "material-symbols:event-busy-outline"
                 Stack class("info") { Span "31 dic → 1 ene" class("r")  Span "Festivo" class("n") }
-                Button -> nada class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
+                Button -> nada class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "material-symbols:delete-outline" }
               }
             }
           }
@@ -450,9 +450,9 @@ Page class("dd-app") {
             Stack class("dd-pol-sec") { Span "Cancelaciones" class("dd-hor-lbl")  Span "Obligatoria" class("dd-pol-req")  Stack class("dd-gform") { Textarea bind(texto) "Texto de la política" aria(label: "Texto de la política") class("dd-pol-txt") } }
           }
           Stack class("dd-pf-list") {
-            Button -> nada class("dd-pf-opt") { Icon "lucide:shield"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
+            Button -> nada class("dd-pf-opt") { Icon "material-symbols:shield-outline"  Span "Mis datos"  Icon "material-symbols:chevron-right" class("chev") }
           }
-          Button -> nada class("dd-pf-logout") { Icon "lucide:log-out"  Span "Cerrar sesión" }
+          Button -> nada class("dd-pf-logout") { Icon "material-symbols:logout"  Span "Cerrar sesión" }
         }
 
         # ---- Sheet ----
@@ -462,7 +462,7 @@ Page class("dd-app") {
           Stack class("dd-cal-scrim ui-quieta") {
             Stack class("dd-cal-scrimbg")
             Stack class("dd-cal-sheet") {
-              Stack class("dd-cat-formhead") { Title "Datos del perro" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" } }
+              Stack class("dd-cat-formhead") { Title "Datos del perro" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "material-symbols:close" } }
               Form bind(muestra) submit(guardar) "Guardar perro"
             }
           }
@@ -471,18 +471,18 @@ Page class("dd-app") {
             Stack class("dd-cal-sheet") {
               Stack class("dd-cat-formhead") {
                 Stack { Title "Reservar en Usaquén" h3  Text "Paseo grupal, sale a las 08:00." }
-                Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+                Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "material-symbols:close" }
               }
               Stack class("dd-cal-seg") aria(role: "group", label: "Ejemplo de partes") {
-                Button -> nada class("on") aria(pressed: true) { Icon "lucide:calendar-days"  Span "Un día" }
-                Button -> nada aria(pressed: false) { Icon "lucide:repeat"  Span "Cada semana" }
+                Button -> nada class("on") aria(pressed: true) { Icon "material-symbols:calendar-month-outline"  Span "Un día" }
+                Button -> nada aria(pressed: false) { Icon "material-symbols:repeat"  Span "Cada semana" }
               }
               Stack class("dd-gform") {
                 Span "¿Qué perro?" class("dd-hor-lbl")
                 Stack class("dd-gsvc") {
                   Button -> nada class("dd-gchip on") aria(pressed: true) { Cara(nombre: "Nala", foto: "")  Span "Nala" }
                   Button -> nada class("dd-gchip") aria(pressed: false) { Cara(nombre: "Rocky", foto: "/login-hero.jpg")  Span "Rocky" }
-                  Button -> nada class("dd-gchip") aria(pressed: false) { Icon "lucide:plus"  Span "Registrar otro" }
+                  Button -> nada class("dd-gchip") aria(pressed: false) { Icon "material-symbols:add"  Span "Registrar otro" }
                 }
                 Span "Días" class("dd-hor-lbl")
                 Stack class("dd-siete") {
@@ -499,7 +499,7 @@ Page class("dd-app") {
           Stack class("dd-cal-scrim ui-quieta") {
             Stack class("dd-cal-scrimbg")
             Stack class("dd-cal-sheet corta") {
-              Stack class("dd-cat-formhead") { Title "Paseo de Nala" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" } }
+              Stack class("dd-cat-formhead") { Title "Paseo de Nala" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "material-symbols:close" } }
               Stack class("dd-paseo-fotos-head") { Span "Fotos del paseo" class("dd-hor-lbl") }
               Stack class("dd-paseo-fotos-grid") { Stack class("dd-paseo-foto") { Image "/icon-512.png" alt("Ejemplo de foto") } }
               Stack class("dd-hoja-pie") { Button "Finalizar paseo" -> nada class("dd-cat-add dd-hor-save") }
@@ -514,7 +514,7 @@ Page class("dd-app") {
           Stack class("dd-cal-scrim ui-quieta") {
             Stack class("dd-cal-scrimbg")
             Stack class("dd-cal-sheet") {
-              Stack class("dd-cat-formhead") { Title "¿A dónde quieres ir?" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" } }
+              Stack class("dd-cat-formhead") { Title "¿A dónde quieres ir?" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "material-symbols:close" } }
               Stack class("dd-pf-list") {
                 SearchField bind(texto) "Escribe una sección" class("dd-in") aria(label: "Sección")
                 Button -> nada class("dd-pf-opt") { Span "Inicio" }
@@ -558,7 +558,7 @@ Page class("dd-app") {
             Stack class("skel-b skel-line")
           }
           Stack class("dd-ph") {
-            Stack class("dd-pi") { Icon "lucide:users" }
+            Stack class("dd-pi") { Icon "material-symbols:group-outline" }
             Title "Sin paseadores" h2
             Text "Invita a tu primer paseador con el botón de arriba."
           }
@@ -572,7 +572,7 @@ Page class("dd-app") {
           Text "Avisa del próximo paseo. En el inicio, en su ventana y en el widget de Android." class("dd-rel-hint")
           Stack class("dd-isla-fila") {
             Stack class("dd-isla") { Text "Nala sale a las 8:00" }
-            Button -> nada class("dd-cat-add dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "Mantener a la vista" }
+            Button -> nada class("dd-cat-add dd-isla-fijar") { Icon "material-symbols:picture-in-picture-alt-outline"  Span "Mantener a la vista" }
           }
           # In the desktop program, in the place of that button: whether he is at the top of the screen (TASK-046).
           Stack class("dd-isla-fila") {
@@ -590,9 +590,9 @@ Page class("dd-app") {
           Title "Menú" h2
           Text "En el teléfono va abajo; en el computador, a la izquierda." class("dd-rel-hint")
           Nav class("dd-tabbar") {
-            Button -> elegir("uno") class("dd-on" when elegido == "uno") aria(label: "Inicio") { Icon "lucide:home" }
-            Button -> elegir("dos") class("dd-on" when elegido == "dos") aria(label: "Agenda") { Icon "lucide:calendar" }
-            Button -> elegir("tres") class("dd-on" when elegido == "tres") aria(label: "Perfil") { Icon "lucide:user" }
+            Button -> elegir("uno") class("dd-on" when elegido == "uno") aria(label: "Inicio") { Icon "material-symbols:home-outline" }
+            Button -> elegir("dos") class("dd-on" when elegido == "dos") aria(label: "Agenda") { Icon "material-symbols:calendar-today-outline" }
+            Button -> elegir("tres") class("dd-on" when elegido == "tres") aria(label: "Perfil") { Icon "material-symbols:person-outline" }
           }
         }
       }

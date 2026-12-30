@@ -79,7 +79,7 @@ test('client without the role notice: gated, no portal by URL, accepts after rea
 
     await acceptConditions(page)
     await page.waitForURL('**/cliente', { timeout: 60_000 })
-    await page.getByText('Servicio de Tenant A').waitFor({ timeout: 30_000 })
+    await page.getByText('Servicio de Tenant A').filter({ visible: true }).first().waitFor({ timeout: 30_000 })
     assert.deepEqual(await rowsOf(u.CLIENT3), [`aviso_rol:${AVISO_ROL_VERSION}`])
     noErrors(page)
     await page.close()

@@ -71,7 +71,7 @@ shell {
       # acá el shell solo lo pinta desde net.store (los Custom del shell no montan).
       when not net.online {
         Stack class("dd-netbar dd-netbar-off") {
-          Icon "lucide:wifi-off"
+          Icon "material-symbols:wifi-off"
           when auth.isPaseador { Span "{tx("Sin conexión — los cambios se guardan y se sincronizan al volver")}" }
           when not auth.isPaseador { Span "{tx("Se necesita conexión para ver tus datos")}" }
           when net.pending > 0 { Span "{tx("· %1 sin enviar", net.pending)}" class("dd-netbar-n") }
@@ -81,7 +81,7 @@ shell {
       # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
       when auth.verificarIdentidad {
         Stack class("dd-polbar dd-idbar") {
-          Icon "lucide:id-card"
+          Icon "material-symbols:id-card-outline"
           Span "{tx("Verifica tu documento de identidad antes del %1 para seguir usando DevDogs.", date(auth.identidadGracia))}"
           Link "{tx("Verificar")}" -> "/verificar-documento" class("dd-polbar-link")
         }
@@ -89,7 +89,7 @@ shell {
       # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
       when auth.loggedIn and auth.politicaPendiente != "" {
         Stack class("dd-polbar") {
-          Icon "lucide:file-text"
+          Icon "material-symbols:description-outline"
           Span "{tx("Actualizamos los Términos y la Política de tratamiento de datos.")}"
           Link "{tx("Revisar")}" -> "/politicas" class("dd-polbar-link")
           Button "{tx("Entendido")}" -> auth.politicaEntendida class("dd-polbar-ok")
@@ -97,7 +97,7 @@ shell {
       }
       when net.online and net.pending > 0 {
         Stack class("dd-netbar dd-netbar-sync") {
-          Icon "lucide:refresh-cw"
+          Icon "material-symbols:sync"
           Span "{tx("Sincronizando %1 cambio(s)…", net.pending)}"
         }
       }
@@ -109,7 +109,7 @@ shell {
         }
       }
       # "Idioma y letra" (ajustes.store): from the home and the profile of the portals, and from the corner of the pages without a menu.
-      Button -> ajustes.abrir class("dd-esquina") aria(label: tx("Idioma y letra")) { Icon "lucide:languages"  Span "{upper(ajustes.idioma)}" }
+      Button -> ajustes.abrir class("dd-esquina") aria(label: tx("Idioma y letra")) { Icon "material-symbols:translate"  Span "{upper(ajustes.idioma)}" }
       when ajustes.abierto {
         Stack class("dd-app dd-ajustes") {
           Stack class("dd-cal-scrim") {
@@ -117,7 +117,7 @@ shell {
             Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: tx("Idioma y letra")) {
               Stack class("dd-cat-formhead") {
                 Title "{tx("Idioma y letra")}" h3
-                Button -> ajustes.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
+                Button -> ajustes.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
               }
               Stack class("dd-cuerpo") {
                 Span "{tx("Idioma")}" class("dd-emp-lbl")
@@ -142,7 +142,7 @@ shell {
           Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: tx("Confirma que eres tú")) {
             Stack class("pm-head") {
               Span "{tx("Confirma que eres tú")}" class("pm-title")
-              Button "" -> confirmacion.cancelar class("pm-x") aria(label: tx("Cancelar")) { Icon "lucide:x" }
+              Button "" -> confirmacion.cancelar class("pm-x") aria(label: tx("Cancelar")) { Icon "material-symbols:close" }
             }
             Stack class("pm-body dd-confirm-body") {
               Text "{confirmacion.motivo}" class("muted t-sm")

@@ -7,7 +7,7 @@ part DocModal(titulo: text, aceptar: text, leido: bool, onCerrar: action, onLeer
     Stack class("pm-panel") aria(role: "dialog", modal: true, label: tx($titulo)) on(pointermove: $onLeer, pointerdown: $onLeer, focusin: $onLeer) {
       Stack class("pm-head") {
         Span "{tx($titulo)}" class("pm-title")
-        Button -> $onCerrar class("pm-x") aria(label: tx("Cerrar los documentos")) { Icon "lucide:x" }
+        Button -> $onCerrar class("pm-x") aria(label: tx("Cerrar los documentos")) { Icon "material-symbols:close" }
       }
       Stack id("dd-politica-doc") class("pm-body") on(scroll: $onLeer) {
         slot

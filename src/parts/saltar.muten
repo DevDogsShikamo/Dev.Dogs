@@ -7,8 +7,8 @@ part Saltar() {
         Stack class("dd-cal-scrimbg") on(click: saltar.cerrar)
         Stack class("dd-cal-sheet corta dd-saltar") aria(role: "dialog", modal: true, label: tx("¿A dónde quieres ir?")) {
           Stack class("dd-cat-formhead") {
-            Title "{tx("¿A dónde quieres ir?")}" h3
-            Button -> saltar.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
+            Stack class("dd-saltar-t") { Icon "material-symbols:action-key-outline"  Title "{tx("¿A dónde quieres ir?")}" h3 }
+            Button -> saltar.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
           }
           Stack class("dd-pf-list") {
             SearchField bind(saltar.q) "{tx("Escribe una sección")}" class("dd-in") aria(label: tx("Sección"))

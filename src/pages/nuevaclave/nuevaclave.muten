@@ -53,7 +53,7 @@ Page class("glogin") {
         Stack class("gform-intro") {
           Title "{tx("Nueva contraseña")}" h2 class("pv-h1")
           Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
-            Stack class("gfield-ic") { Icon "lucide:lock" }
+            Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
             Stack class("gfield-body") {
               Text "{tx("Nueva contraseña")}" class("gfield-label")
               Password bind(pw) "{tx("Nueva contraseña")}" class("gfield-input") aria(label: tx("Nueva contraseña"))
@@ -61,7 +61,7 @@ Page class("glogin") {
             when pw.length > 0 and not pwOk { Text "{tx("Usa mayúscula y número")}" class("gfield-hint") }
           }
           Stack class("gfield") class("gfield-err" when pw2.length > 0 and not iguales) {
-            Stack class("gfield-ic") { Icon "lucide:lock" }
+            Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
             Stack class("gfield-body") {
               Text "{tx("Confirmar contraseña")}" class("gfield-label")
               Password bind(pw2) "{tx("Repite la nueva contraseña")}" class("gfield-input") aria(label: tx("Confirmar contraseña"))
@@ -82,7 +82,7 @@ Page class("glogin") {
             Text "{tx("Escribe el correo de tu cuenta y te enviaremos un código para crear una nueva contraseña.")}" class("muted t-sm")
           }
           Stack class("gfield") {
-            Stack class("gfield-ic") { Icon "lucide:mail" }
+            Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
             Stack class("gfield-body") {
               Text "{tx("Correo")}" class("gfield-label")
               SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Correo"))
@@ -100,13 +100,13 @@ Page class("glogin") {
       when estado == "listo" {
         Button -> enviar class("gbar-cta") disabled when not valido {
           Span "{tx("Guardar contraseña")}"
-          Icon "lucide:arrow-right"
+          Icon "material-symbols:arrow-forward"
         }
       }
       when pide {
         Button -> enviar class("gbar-cta") disabled when not emailOk {
           Span "{tx("Enviar código")}"
-          Icon "lucide:send"
+          Icon "material-symbols:send-outline"
         }
       }
     }

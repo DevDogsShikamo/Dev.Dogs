@@ -52,7 +52,7 @@ Page class("glogin") {
     Stack class("gbar") {
       Button -> aceptar class("gbar-cta") disabled when not acepta {
         Span "{tx("Aceptar y continuar")}"
-        Icon "lucide:arrow-right"
+        Icon "material-symbols:arrow-forward"
       }
     }
 

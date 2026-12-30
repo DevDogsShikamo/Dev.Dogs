@@ -68,15 +68,15 @@ Page class("glogin") {
 
       Stack class("su-roles") {
         Button -> pick("EMPRESA") class("su-role") class("su-role-on" when opcion == "EMPRESA") {
-          Stack class("su-role-ic") { Icon "lucide:building-2" }
+          Stack class("su-role-ic") { Icon "material-symbols:apartment" }
           Span "{tx("Tengo un negocio")}" class("su-role-name")
         }
         Button -> pick("PASEADOR") class("su-role") class("su-role-on" when opcion == "PASEADOR") {
-          Stack class("su-role-ic") { Icon "lucide:footprints" }
+          Stack class("su-role-ic") { Icon "material-symbols:steps" }
           Span "{tx("Soy paseador independiente")}" class("su-role-name")
         }
         Button -> pick("CODIGO") class("su-role") class("su-role-on" when opcion == "CODIGO") {
-          Stack class("su-role-ic") { Icon "lucide:ticket" }
+          Stack class("su-role-ic") { Icon "material-symbols:confirmation-number-outline" }
           Span "{tx("Tengo un código de invitación")}" class("su-role-name")
         }
       }
@@ -89,7 +89,7 @@ Page class("glogin") {
       when opcion != "" {
         Stack class("su-fields") {
           Stack class("gfield") {
-            Stack class("gfield-ic") { Icon "lucide:user" }
+            Stack class("gfield-ic") { Icon "material-symbols:person-outline" }
             Stack class("gfield-body") {
               Text "{tx("Tu nombre")}" class("gfield-label")
               SearchField bind(nombre) "{tx("Ana Rondón")}" class("gfield-input") aria(label: tx("Tu nombre"))
@@ -97,7 +97,7 @@ Page class("glogin") {
           }
           when opcion == "EMPRESA" {
             Stack class("gfield") {
-              Stack class("gfield-ic") { Icon "lucide:store" }
+              Stack class("gfield-ic") { Icon "material-symbols:storefront-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Nombre del negocio")}" class("gfield-label")
                 SearchField bind(negocio) "{tx("DevDogs Poblado")}" class("gfield-input") aria(label: tx("Nombre del negocio"))
@@ -106,7 +106,7 @@ Page class("glogin") {
           }
           when opcion != "CODIGO" {
             Stack class("gfield") class("gfield-err" when not phoneOk) {
-              Stack class("gfield-ic") { Icon "lucide:phone" }
+              Stack class("gfield-ic") { Icon "material-symbols:call-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Tu teléfono (opcional)")}" class("gfield-label")
                 SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: tx("Tu teléfono (opcional)"))
@@ -116,7 +116,7 @@ Page class("glogin") {
           }
           when opcion == "CODIGO" {
             Stack class("gfield") {
-              Stack class("gfield-ic") { Icon "lucide:ticket" }
+              Stack class("gfield-ic") { Icon "material-symbols:confirmation-number-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Código de invitación")}" class("gfield-label")
                 SearchField bind(codigo) "{tx("XXXXXXX-XXXXXXX")}" class("gfield-input") aria(label: tx("Código de invitación"))
@@ -142,7 +142,7 @@ Page class("glogin") {
     Stack class("gbar") {
       Button -> enviar class("gbar-cta") disabled when not valido {
         Span "{tx("Completar registro")}"
-        Icon "lucide:arrow-right"
+        Icon "material-symbols:arrow-forward"
       }
     }
 

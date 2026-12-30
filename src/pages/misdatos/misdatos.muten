@@ -164,7 +164,7 @@ Page class("pv") {
     Section class("pv-sec") {
       Title "{tx("Corregir")}" h2
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:user" }
+        Stack class("gfield-ic") { Icon "material-symbols:person-outline" }
         Stack class("gfield-body") {
           Text "{tx("Nombre")}" class("gfield-label")
           SearchField bind(nombre) "{tx("Tu nombre")}" class("gfield-input") aria(label: tx("Nombre"))
@@ -172,7 +172,7 @@ Page class("pv") {
       }
       Button "{tx("Guardar nombre")}" -> guardarNombre class("md-btn") disabled when not nombreOk
       Stack class("gfield") class("gfield-err" when not telOk) {
-        Stack class("gfield-ic") { Icon "lucide:phone" }
+        Stack class("gfield-ic") { Icon "material-symbols:call-outline" }
         Stack class("gfield-body") {
           Text "{tx("Teléfono")}" class("gfield-label")
           SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: tx("Teléfono"))
@@ -186,14 +186,14 @@ Page class("pv") {
       Title "{tx("Seguridad de la cuenta")}" h2
       Text "{tx("Para cambiar tu contraseña, confirma primero la actual.")}" class("pv-meta")
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
           Text "{tx("Contraseña actual")}" class("gfield-label")
           Password bind(actual) "{tx("Contraseña actual")}" class("gfield-input") aria(label: tx("Contraseña actual"))
         }
       }
       Stack class("gfield") class("gfield-err" when pwNueva.length > 0 and not pwOk) {
-        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
           Text "{tx("Nueva contraseña")}" class("gfield-label")
           Password bind(pwNueva) "{tx("Nueva contraseña")}" class("gfield-input") aria(label: tx("Nueva contraseña"))
@@ -201,7 +201,7 @@ Page class("pv") {
         when pwNueva.length > 0 and not pwOk { Text "{tx("Usa mayúscula y número")}" class("gfield-hint") }
       }
       Stack class("gfield") class("gfield-err" when pwNueva2.length > 0 and pwNueva != pwNueva2) {
-        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
           Text "{tx("Confirmar contraseña")}" class("gfield-label")
           Password bind(pwNueva2) "{tx("Repite la nueva contraseña")}" class("gfield-input") aria(label: tx("Confirmar contraseña"))
@@ -214,7 +214,7 @@ Page class("pv") {
 
       Text "{tx("Para cambiar el correo con el que entras, te enviaremos un enlace de confirmación. Hasta que lo confirmes sigues entrando con el actual.")}" class("pv-meta")
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:mail" }
+        Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
         Stack class("gfield-body") {
           Text "{tx("Nuevo correo")}" class("gfield-label")
           SearchField bind(correoNuevo) "{tx("nuevo@correo.com")}" class("gfield-input") aria(label: tx("Nuevo correo"))
@@ -228,7 +228,7 @@ Page class("pv") {
     Section class("pv-sec") {
       Title "{tx("Descargar mis datos")}" h2
       Text "{tx("Un archivo JSON con tu cuenta, tu documento, tu perfil, tus autorizaciones, tus reseñas, tus reportes, tus solicitudes y lo que el bot de WhatsApp entendió de tus mensajes. Si eres cliente, también tus perros, sus puntos de recogida, sus planes y sus servicios. No incluye datos de otras personas. Guárdalo en un lugar seguro: trae tu número de documento.")}"
-      Button -> descargar class("md-btn") { Icon "lucide:download"  Span "{tx("Descargar mis datos")}" }
+      Button -> descargar class("md-btn") { Icon "material-symbols:download"  Span "{tx("Descargar mis datos")}" }
     }
 
     # Account deletion (cuenta_eliminar): only from a clean account. The checklist below is cuenta_pendientes; the

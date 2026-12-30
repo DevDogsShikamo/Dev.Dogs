@@ -249,7 +249,7 @@ test('Agenda, Z-2 and Z-3: changing asks for nothing, and the open one leaves', 
   await fila(tel, 'Tarde Rosales').click()
   tel.tablas.prestaciones = tel.tablas.prestaciones.filter((p) => p.grupo_id !== id(4, 4))
   await refrescar(tel)
-  assert.equal(await detalle(tel).isVisible(), false)
+  await detalle(tel).waitFor({ state: 'hidden' })
   await bien(tel)
 })
 
