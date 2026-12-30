@@ -2244,7 +2244,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-hoja-pie .dd-cat-add{flex:1 1 auto;min-height:3.25rem;padding-inline:1rem}
 .dd-app .dd-hoja-pie .dd-hor-save{flex-grow:3}
 /* The forms Muten draws have no foot: the shadow of their button is one, as wide as the window. */
-.dd-app .dd-cal-sheet :is(form > button,.dd-gform > .dd-hor-save){--pie:0 0 0 var(--aire) var(--panel);position:sticky;bottom:0;z-index:2;width:100%;margin-top:0.75rem;padding:0.8rem 1.5rem;box-shadow:0 0.25rem 0 0 var(--canto),var(--pie)}
+.dd-app .dd-cal-sheet :is(form > button,.dd-gform > .dd-hor-save){--pie:0 0 0 var(--aire) var(--panel),0 1rem 0 var(--aire) var(--panel);position:sticky;bottom:0;z-index:2;width:100%;margin-top:0.75rem;padding:0.8rem 1.5rem;box-shadow:0 0.25rem 0 0 var(--canto),var(--pie)}
 .dd-app .dd-cal-sheet .dd-gform > .dd-hor-save{margin-top:calc(var(--aire) + 0.35rem)}
 .dd-app .dd-cal-sheet :is(form > button,.dd-gform > .dd-hor-save):disabled{box-shadow:var(--pie)}
 @media (min-width:48rem){
@@ -2255,7 +2255,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-cal-sheet:not(.corta) form{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dd-app .dd-cal-sheet form .mu-field-group:is(:has(textarea),:nth-last-child(2):nth-child(even)){grid-column:1/-1} /* the last one alone (the hidden title counts) */
   .dd-app .dd-cal-sheet form .mu-field-group:has(> .mu-field-check){align-self:end}
-  .dd-app .dd-cal-sheet :is(form > button,.dd-gform > .dd-hor-save){--pie:0 0 0 var(--aire) var(--panel),-13rem 0 0 var(--aire) var(--panel),-26rem 0 0 var(--aire) var(--panel);grid-column:1/-1;justify-self:end;align-self:flex-end;width:14rem}
+  .dd-app .dd-cal-sheet :is(form > button,.dd-gform > .dd-hor-save){--pie:0 0 0 var(--aire) var(--panel),-13rem 0 0 var(--aire) var(--panel),-26rem 0 0 var(--aire) var(--panel),-26rem 1rem 0 var(--aire) var(--panel),0 1rem 0 var(--aire) var(--panel);grid-column:1/-1;justify-self:end;align-self:flex-end;width:14rem}
   .dd-app .dd-cal-sheet .dd-gsvc{grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:0.85rem 0.75rem}
   .dd-app .dd-cal-sheet .dd-gsvc .dd-gchip{min-height:3.75rem;padding:0.5rem 0.95rem;font-size:1rem}
   .dd-app .dd-cal-sheet .dd-siete{gap:0.6rem}
