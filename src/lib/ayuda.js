@@ -61,7 +61,7 @@ export function leer(frases) {
   callar();
   const v = voz();
   frases.forEach((f, i) => {
-    const u = new SpeechSynthesisUtterance(f.replace(/[«»]/g, ""));
+    const u = new SpeechSynthesisUtterance(f.replace(/[«»„“”「」]/g, ""));
     u.voice = v;
     u.lang = v.lang;
     u.rate = 0.9; // a little slower than usual

@@ -42,7 +42,8 @@ Web, Android and the desktop app load the same `dist/`: change `src/`, never `an
    on your own. Dates with `diaCorto`.
 6. What could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only
    `when lecturas.leidas contains "…"` (TASK-039).
-7. For everybody (TASK-050 to 053): a text goes through `tx("…")` with its translations in `public/idiomas/`; whatever is pressed has a name for
+7. For everybody (TASK-050 to 054): a text goes through `tx("…")` with its translations in every `public/idiomas/*.json` (the site serves them, the apps
+   download them: publish the site before the apps); whatever is pressed has a name for
    the screen reader; letters in rem, never px; a section or a button that changes also changes in `src/lib/ayuda.js`; icons `material-symbols:…-outline`.
 
 Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-042.md`.

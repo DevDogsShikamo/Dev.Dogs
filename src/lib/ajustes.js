@@ -10,14 +10,19 @@ const VUELTA = "dd_vuelta"; // the section to open after loading again
 export const idiomaPuesto = () => lang;
 export const letraPuesta = () => document.documentElement.dataset.letra || "normal";
 
-// The page is loaded again: no text can stay in the other language.
-let saliendo = false; // a second touch while the page leaves
+// First its texts (docs/sdd/TASK-054.md) and then the page is loaded again: no text can stay in the other language.
+let saliendo = false; // a second touch while they come
 export function ponerIdioma(id) {
   if (id === lang || saliendo) return;
   saliendo = true;
-  cajon().setItem("dd_idioma", id);
-  sessionStorage.setItem(VUELTA, seccionAbierta());
-  location.reload();
+  (id === "es" ? Promise.resolve() : window.__ddTraer(id)).then(() => {
+    cajon().setItem("dd_idioma", id);
+    sessionStorage.setItem(VUELTA, seccionAbierta());
+    location.reload();
+  }).catch(() => {
+    saliendo = false;
+    document.querySelector(".dd-ajustes")?.dispatchEvent(new Event("sintextos"));
+  });
 }
 export function ponerLetra(cual) {
   cajon().setItem("dd_letra", cual);

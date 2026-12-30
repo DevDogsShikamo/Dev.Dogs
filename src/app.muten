@@ -111,7 +111,7 @@ shell {
       # "Idioma y letra" (ajustes.store): from the home and the profile of the portals, and from the corner of the pages without a menu.
       Button -> ajustes.abrir class("dd-esquina") aria(label: tx("Idioma y letra")) { Icon "material-symbols:translate"  Span "{upper(ajustes.idioma)}" }
       when ajustes.abierto {
-        Stack class("dd-app dd-ajustes") {
+        Stack class("dd-app dd-ajustes") on(sintextos: ajustes.sinTextos) {
           Stack class("dd-cal-scrim") {
             Stack class("dd-cal-scrimbg") on(click: ajustes.cerrar)
             Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: tx("Idioma y letra")) {
@@ -124,7 +124,11 @@ shell {
                 Stack class("dd-gsvc") aria(role: "group", label: tx("Idioma")) {
                   each ajustes.idiomas as i { Button -> ajustes.hablar(i.id) class("dd-gchip") class("on" when ajustes.idioma == i.id) aria(pressed: ajustes.idioma == i.id) { Span "{i.nombre}" } }
                 }
-                Text "{tx("Al cambiar el idioma, la pantalla se vuelve a cargar.")}" class("dd-rel-hint")
+                Stack aria(live: "polite") {
+                  when ajustes.baja != "" { Text "{tx("Descargando…")}" class("dd-rel-hint") }
+                  when ajustes.fallo { Text "{tx("No se pudo descargar. Revisa tu conexión e inténtalo de nuevo")}" class("dd-rel-hint") }
+                  when ajustes.baja == "" and not ajustes.fallo { Text "{tx("Al cambiar el idioma, la pantalla se vuelve a cargar.")}" class("dd-rel-hint") }
+                }
                 Span "{tx("Tamaño de la letra")}" class("dd-emp-lbl")
                 Stack class("dd-gsvc") aria(role: "group", label: tx("Tamaño de la letra")) {
                   Button "{tx("Normal")}" -> ajustes.escribir("normal") class("dd-gchip") class("on" when ajustes.letra == "normal") aria(pressed: ajustes.letra == "normal")

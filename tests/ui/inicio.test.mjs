@@ -82,7 +82,7 @@ test('I-3: nothing sideways, cut or small for a finger at any width, in every la
   const mal = []
   await Promise.all([tres, sin].map(async (cambia) => {
     const page = await entrar(ui, 'escritorio', 'independiente', { cambia })
-    for (const lengua of ['es', 'en', 'pt', 'fr']) {
+    for (const lengua of ['es', 'en', 'pt', 'fr', 'de', 'ja', 'ko']) {
       if (lengua !== 'es') await hablar(ui, page, lengua)
       for (const [width, height] of ANCHOS) {
         await page.setViewportSize({ width, height }); await page.waitForTimeout(60)

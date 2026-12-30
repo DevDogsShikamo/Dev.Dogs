@@ -14,7 +14,7 @@ function mount(el, inputs, on) {
 
   // Date/color helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
-  var MES = U.MESES, DIAS = U.DIAS, DIASC = U.DIASC, corta = U.corta;
+  var DIAS = U.DIAS, DIASC = U.DIASC, corta = U.corta;
   var pad = U.pad, iso = U.iso, today = U.today, addDays = U.addDays, colorFor = U.colorFor;
   function parse(s) { if (!s) return new Date(); var a = s.split("-"); return new Date(+a[0], +a[1] - 1, +a[2], 12, 0, 0); }
   function wdIdx(d) { return (d.getDay() + 6) % 7; }            // Monday-first 0..6
@@ -208,11 +208,11 @@ function mount(el, inputs, on) {
 
     var label;
     if (view === "dia") label = corta(A, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
-    else if (view === "mes") label = MES[A.getMonth()] + " " + A.getFullYear();
+    else if (view === "mes") label = U.mesDe(A);
     else label = U.rango(mondayOf(A), addDays(mondayOf(A), 6));
 
     on.label(label);
-    on.mesLabel(MES[A.getMonth()] + " " + A.getFullYear());
+    on.mesLabel(U.mesDe(A));
     on.cols(cols);
     on.mini(buildMini(A, sel, view));
     // Another range is not known until it answers; the same one (a refresh, another day picked) keeps what is drawn.

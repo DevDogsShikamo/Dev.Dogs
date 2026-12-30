@@ -5,3 +5,6 @@
   Strict-Transport-Security: max-age=31536000
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+# The Android and Windows apps read the translations from here: they are the same for everybody (docs/sdd/TASK-054.md).
+/idiomas/*
+  Access-Control-Allow-Origin: *

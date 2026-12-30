@@ -78,7 +78,7 @@ test('BA-5, BA-6: the buttons of the window are over the start screen and over a
   await boton(page, /Maximizar|Restaurar/).click()
   await page.waitForTimeout(200)
   await boton(page, 'Cerrar ventana').click()
-  await page.waitForTimeout(200)
+  await page.waitForFunction(() => window.dichos.includes('DevDogs: cerrar') && !document.title.startsWith('DevDogs: '))
   const dichos = await page.evaluate(() => window.dichos.filter(Boolean))
   // When it opens it also says the words of the program's menu (docs/sdd/TASK-050.md, L-3).
   assert.deepEqual(dichos.filter((t) => t.startsWith('DevDogs: ') && !t.startsWith('DevDogs: byte ')), ['DevDogs: minimizar', 'DevDogs: agrandar', 'DevDogs: cerrar'])

@@ -180,7 +180,7 @@ export const defectos = (page) => page.evaluate(() => {
     }
     const texto = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim())
     if (!texto.length || !caja.width || e.closest('[disabled], [aria-hidden=true], option')) continue
-    if (s.hyphens !== 'auto') for (const n of texto) for (const m of n.data.matchAll(/(?<!\S)[¿¡«(]?\p{L}{2,12}[,.:;?!»)]?(?!\S)/gu)) { // a longer one, or an address, may be cut
+    if (s.hyphens !== 'auto' && document.documentElement.lang !== 'ja') for (const n of texto) for (const m of n.data.matchAll(/(?<!\S)[¿¡«(]?\p{L}{2,12}[,.:;?!»)]?(?!\S)/gu)) { // a longer one, or an address, may be cut
       const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length)
       if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) { mal.add(`word cut in two: ${quien(e)}`); break }
     }
@@ -216,11 +216,11 @@ export const SECCIONES = {
   cliente: ['Inicio', 'Mis perros', 'Reservar', 'Tienda', 'Agenda', 'Perfil'],
 }
 export const lista = (page) => page.locator('.dd-app .dd-sec:not(.skel-col)').first().waitFor({ timeout: 20_000 })
-// The app in another language ('en', 'pt', 'fr', 'es'), as if the person had chosen it.
+// The app in another language, as if the person had chosen it. Its texts come with the first page and `muten dev` loads it again (TASK-054).
 export async function hablar(ui, page, idioma) {
   await page.evaluate((id) => window.__ddLocal.setItem('dd_idioma', id), idioma)
   await page.reload()
-  await lista(page)
+  await page.waitForFunction((id) => document.documentElement.lang === id && !!document.querySelector('.dd-app .dd-sec:not(.skel-col)'), idioma, { timeout: 20_000 })
   await ui.quieta(page)
 }
 // By the menu of the computer, which is in the page (hidden) on the phone too; 'Perfil/X' = the option X of Perfil.

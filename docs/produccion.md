@@ -86,6 +86,7 @@ npx wrangler@4 r2 object put devdogs/m/colombia-20261102.pmtiles --remote --file
 
 - Entorno de producción en `worker/wrangler.toml`: bucket `devdogs`, Supabase de producción, `ALLOWED_ORIGINS = "https://<dominio>"`, `workers_dev = true`, el `cron` diario y `name = "devdogs-fotos"`. Sin ese nombre, Cloudflare le suma el del entorno ([guía](https://developers.cloudflare.com/workers/wrangler/environments/)) y la app no lo encuentra. No lleva `ALLOW_LOCALHOST`.
 - Entorno de producción en `sitio/wrangler.toml`, con `<dominio>` como `custom_domain` ([guía](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)).
+- La dirección `https://<dominio>` en `web` de producción: `src/lib/authActions.ts` (los enlaces que salen de la app) y `csp.config.mjs` (de ahí bajan las apps los idiomas, TASK-054). Mientras esté vacía, las apps los llevan dentro.
 - En el mismo PR se cambian las pruebas que hoy prohíben a propósito esos entornos (`worker-secrets`, `csp-build`) y las que exigen los `[COMPLETAR]` (`policy-photos`, `politicas`, `consent`).
 - **Listo si** las pruebas pasan contra el ambiente de pruebas y tú fusionas en `main` este PR y todo lo pendiente: de `main` sale la base del paso 10. **Volver atrás:** revertir el PR.
 
@@ -145,6 +146,7 @@ Va antes que la página: sin él no se suben fotos ni se puede quitar un perro q
 ### 13. La página · Claude, con tu aprobación
 
 - `npm run build` y `npx wrangler@4 deploy --config sitio/wrangler.toml --env <producción>`. Cloudflare crea solo el registro del dominio y el certificado.
+- La página se publica siempre antes que las apps: una app nueva busca en ella los textos nuevos de cada idioma.
 - **Listo si** `https://<dominio>` abre desde un celular con datos y no dice "Sitio de prueba". **Volver atrás:** Rollback, como en el paso 12, o quitar el dominio en Settings > Domains & Routes.
 
 ### 14. Copia diaria · Tú y Claude

@@ -22,7 +22,11 @@ const fila = (page, texto) => page.locator('.dd-lista .dd-fila').filter({ hasTex
 const titulo = (page) => detalle(page).locator('h2').innerText()
 const seccion = (page) => page.locator('.dd-side .dd-lnk.dd-on').evaluate((b) => b.textContent.trim())
 // What was saved since the last time it was asked.
-const guardado = async (page) => { await page.waitForTimeout(300); return page.escrituras.splice(0) }
+const guardado = async (page, cuantas = 0) => { // at least that many, however busy the computer is
+  for (let i = 0; i < 100 && page.escrituras.length < cuantas; i++) await page.waitForTimeout(50)
+  await page.waitForTimeout(300)
+  return page.escrituras.splice(0)
+}
 const bien = async (page) => { assert.deepEqual(page.errores, []); await page.context().close() }
 
 // Forty walkers, 300 dogs, an outing of 12, names nobody expected and hours out of the usual.
@@ -462,13 +466,13 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
   await pulsa(hoja(page), 'Rocky'); await pulsa(hoja(page), 'No se pueden ni ver')
   assert.match(await hoja(page).locator('.dd-hoja-res').innerText(), /Rocky\s+No se pueden ni ver/)
   await pulsa(hoja(page), 'Guardar relación')
-  const relacion = await guardado(page)
+  const relacion = await guardado(page, 2)
   assert.deepEqual([relacion.map((e) => e.datos.incompatibles.at(-1)).map((r) => [r.id, r.nivel]), page.pedidos.filter((p) => p.startsWith('PATCH')).slice(-2).map((p) => p.match(/eq\.([\w-]+)/)[1])], [[[id(3, 0), 'no_tolera'], [id(3, 5), 'no_tolera']], [id(3, 5), id(3, 0)]])
   await pulsa(d, 'Editar relación')
   assert.match(await hoja(page).locator('.dd-hoja-res').innerText(), /Max\s+Con cuidado/)
   await page.keyboard.press('Escape')
   await pulsa(d, 'Quitar relación'); await pulsa(d, 'Sí, quitar')
-  assert.deepEqual([(await guardado(page)).map((e) => e.datos), page.pedidos.filter((p) => p.startsWith('PATCH')).slice(-2).map((p) => p.match(/eq\.([\w-]+)/)[1])], [[{ incompatibles: [] }, { incompatibles: [] }], [id(3, 5), id(3, 4)]])
+  assert.deepEqual([(await guardado(page, 2)).map((e) => e.datos), page.pedidos.filter((p) => p.startsWith('PATCH')).slice(-2).map((p) => p.match(/eq\.([\w-]+)/)[1])], [[{ incompatibles: [] }, { incompatibles: [] }], [id(3, 5), id(3, 4)]])
   await d.locator('.dd-rel-open', { hasText: 'Max' }).click()
   assert.equal(await titulo(page), 'Max')
   await pulsa(d, /^Editar (?!relación)/)

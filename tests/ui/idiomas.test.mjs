@@ -11,8 +11,8 @@ before(async () => { ui = await abrir() })
 after(async () => { await ui.cerrar() })
 
 // A made-up language: every text that goes through tx() comes out between these marks.
-const MARCADO = "window.__ddTextos = new Proxy({}, { get: (_, k) => (typeof k === 'string' ? '⟦' + k + '⟧' : undefined) })"
-const marcar = (context) => context.route('**/idiomas/en.js', (r) => r.fulfill({ contentType: 'text/javascript', body: MARCADO }))
+const MARCADO = JSON.stringify(Object.fromEntries(Object.keys(textosDe('en')).map((k) => [k, '⟦' + k + '⟧'])))
+const marcar = (context) => context.route('**/idiomas/en.json', (r) => r.fulfill({ contentType: 'application/json', body: MARCADO }))
 // The words on screen, seen or heard, that are out of the marks and are not data.
 // `sabe` leaves the words that are data in the page: they are too many to send with every look.
 const sabe = (page, saben) => page.addInitScript((s) => { window.__datos = new Set(s) }, [...new Set(saben)])
@@ -61,7 +61,7 @@ test('L-3: the pages without a session too; the legal documents are Spanish and 
     const page = await context.newPage()
     await sabe(page, [...FIJAS, ...(ruta === 'manual' ? palabras('Portada Índice') : [])])
     await page.goto(`${ui.url}/${ruta}`)
-    await page.locator('.muten-outlet > *').first().waitFor()
+    await page.waitForFunction(() => document.documentElement.lang === 'en' && !!document.querySelector('.muten-outlet > *'))
     await page.waitForTimeout(400)
     assert.deepEqual(await sinMarca(page), [], '/' + ruta)
     if (ruta === 'signup') for (const rol of ['Paseador', 'Empresa']) { await page.reload(); await page.getByRole('button', { name: rol }).first().click(); await page.waitForTimeout(100); assert.deepEqual(await sinMarca(page), [], `signup ${rol}`) }
@@ -113,9 +113,9 @@ test('L-4: a dog called "Guardar" and a note that says "Hoy" are shown as they w
   await page.context().close()
 })
 
-test('L-8: in every language and at every width no button cuts its text and nothing goes sideways', { timeout: 300_000 }, async () => {
+for (const id of ['en', 'pt', 'fr', 'de', 'ja', 'ko']) test(`L-8: at every width no button cuts its text and nothing goes sideways (${id})`, { timeout: 300_000 }, async () => {
   const mal = []
-  await Promise.all(['en', 'pt', 'fr'].flatMap((id) => ['empresa', 'independiente', 'cliente'].map(async (quien) => {
+  await Promise.all(['empresa', 'independiente', 'cliente'].map(async (quien) => {
     const page = await entrar(ui, 'escritorio', quien), menu = page.locator('.dd-side .dd-lnk'), opciones = page.locator('button.dd-pf-opt')
     await hablar(ui, page, id)
     const mide = async (donde) => { for (const [width, height] of ANCHOS) { await page.setViewportSize({ width, height }); await page.waitForTimeout(40); for (const d of await defectos(page)) mal.push(`${id}, ${quien}, ${donde}, ${width}: ${d}`) } }
@@ -133,6 +133,6 @@ test('L-8: in every language and at every width no button cuts its text and noth
       }
     }
     await page.context().close()
-  })))
+  }))
   assert.deepEqual(mal, [])
 })

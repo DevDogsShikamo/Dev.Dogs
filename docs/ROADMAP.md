@@ -43,11 +43,12 @@
 | TASK-051 | Everything can be read by a screen reader | TESTING | TASK-050 | HIGH |
 | TASK-052 | For older people: bigger letters, words with the icons, help in each section, read aloud | TESTING | TASK-050 | HIGH |
 | TASK-053 | One family of icons, Material Symbols | TESTING | TASK-047, TASK-049 | MEDIUM |
+| TASK-054 | The translations in the cloud and kept on the device; German, Japanese and Korean | TESTING | TASK-050 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-053, in progress. Only TASK-001, 002, 005, 030, 031,
-032 to 053 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-054, in progress. Only TASK-001, 002, 005, 030, 031,
+032 to 054 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
 - **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.

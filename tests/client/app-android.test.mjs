@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { manifiesto } from '../../scripts/android.mjs'
+import { PAGINA } from './_idioma.mjs'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const PLANTILLA = '<manifest>\n    <application\n        android:allowBackup="true"\n        android:label="x">\n        <activity android:name=".MainActivity">\n        </activity>\n    </application>\n    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>\n'
@@ -74,7 +75,7 @@ test('the app does not register the service worker: its files are already on the
     let n = 0
     const w = { addEventListener: (t, f) => { if (t === 'load') f() }, location: { pathname: '/login' }, document: { documentElement: { style: {} } }, ...ventana }
     const navigator = { serviceWorker: { register: () => { n++; return Promise.resolve() } } }
-    new Function('window', 'navigator', 'sessionStorage', 'localStorage', read('public/boot.js'))(w, navigator, { getItem: () => null }, {})
+    new Function('window', 'navigator', 'sessionStorage', 'localStorage', 'document', read('public/boot.js'))(w, navigator, { getItem: () => null }, {}, PAGINA)
     return n
   }
   assert.equal(registros({}), 1, 'the web does')

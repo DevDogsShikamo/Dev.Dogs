@@ -122,7 +122,7 @@ test('classify tells a network failure from an auth failure and a server rejecti
 })
 
 test('boot.js finishes a pending purge before the app boots, and does nothing otherwise', async () => {
-  const { readFileSync } = await import('node:fs')
+  const { readFileSync } = await import('node:fs'), { PAGINA } = await import('./_idioma.mjs')
   const src = readFileSync(new URL('../../public/boot.js', import.meta.url), 'utf8')
   const run = (flag) => {
     const data = new Map(Object.entries({ 'muten:auth:userId': '"u"', 'dd:outbox': '[]', 'sb-x-auth-token': '{}' }))
@@ -131,7 +131,7 @@ test('boot.js finishes a pending purge before the app boots, and does nothing ot
     const session = new Map(flag ? [['dd_purge', '1']] : [])
     const store = { getItem: (k) => session.get(k) ?? null, removeItem: (k) => session.delete(k) }
     const win = { addEventListener() {} }
-    new Function('window', 'navigator', 'localStorage', 'sessionStorage', 'Object', `${src.replace(/Object\.keys\(localStorage\)/, 'localStorage.keys()')}`)(win, {}, local, store, Object)
+    new Function('window', 'navigator', 'localStorage', 'sessionStorage', 'Object', 'document', `${src.replace(/Object\.keys\(localStorage\)/, 'localStorage.keys()')}`)(win, {}, local, store, Object, PAGINA)
     return { left: [...data.keys()], flag: session.has('dd_purge') }
   }
   assert.deepEqual(run(true), { left: ['sb-x-auth-token'], flag: false })

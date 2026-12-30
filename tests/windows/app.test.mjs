@@ -75,7 +75,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(await page.locator('meta[name="dd-entorno"][content="pruebas"]').count(), 1)
     assert.equal(await page.evaluate(() => globalThis.__ddWeb), 'https://devdogs-pruebas.devdogsco.workers.dev')
     assert.equal(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)), 0)
-    assert.deepEqual(otros.filter((h) => h !== 'ruutxrqocwphzufenzti.supabase.co'), [])
+    assert.deepEqual(otros.filter((h) => !['ruutxrqocwphzufenzti.supabase.co', 'devdogs-pruebas.devdogsco.workers.dev'].includes(h)), [])
     assert.deepEqual(ventanas().map((v) => v.titulo), ['DevDogs Pruebas'], 'BY-1: no island by itself')
   })
 
@@ -117,7 +117,13 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await espera(500)
   })
 
-  await t.test('L-3: the menu speaks the language of the app', async () => {
+  await t.test('L-3, N-7: the menu speaks the language of the app, whose texts come from the site: the program does not carry them', async () => {
+    assert.equal(await page.evaluate(() => fetch('/idiomas/fr.json').then((r) => r.json()).then(() => 'inside', () => 'not inside')), 'not inside')
+    const pedidos = []
+    await page.route('https://devdogs-pruebas.devdogsco.workers.dev/idiomas/*.json', (r) => { // the ones of this copy: the site may have others
+      pedidos.push(r.request().url().split('/').pop())
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(join(RAIZ, 'public/idiomas', pedidos.at(-1))) })
+    })
     const habla = async (id, primera) => {
       await page.evaluate((id) => (window.__ddLocal || localStorage).setItem('dd_idioma', id), id)
       await page.reload()
@@ -126,7 +132,10 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await habla('fr', 'Ouvrir DevDogs')
     assert.deepEqual((await menu()).map((o) => o.texto), ['Ouvrir DevDogs', 'Byte à l’écran', 'Ne pas afficher Byte', 'Quitter'])
     await espera(300)
+    await habla('ko', JSON.parse(readFileSync(join(RAIZ, 'public/idiomas/ko.json'), 'utf8'))['Abrir DevDogs'])
     await habla('es', 'Abrir DevDogs')
+    assert.deepEqual(pedidos, ['fr.json', 'ko.json'])
+    await page.unroute('https://devdogs-pruebas.devdogsco.workers.dev/idiomas/*.json')
     await espera(500)
   })
 
