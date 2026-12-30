@@ -21,6 +21,8 @@ export const irDespues = () => history.forward();
 // The page has no command of the program: it says the order in its title, and the program obeys these (src-tauri/src/main.rs).
 export function ventana(orden) {
   const antes = document.title, dicho = "DevDogs: " + orden;
+  // A button pressed while the page says the choice of Byte, as when it opens, goes after it; a second press of a button is not another order.
+  if (antes.startsWith("DevDogs: byte ") && !orden.startsWith("byte ")) return void setTimeout(ventana, 100, orden);
   if (antes.startsWith("DevDogs: ")) return;
   document.title = dicho;
   setTimeout(() => { if (document.title === dicho) document.title = antes; }, 100);
