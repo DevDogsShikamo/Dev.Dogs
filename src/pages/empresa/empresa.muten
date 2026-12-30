@@ -1295,8 +1295,8 @@ Stack class("dd-app") {
                 Button -> abrir(r.id) class("dd-fila") class("on" when r.id == verResena) class("apagada" when r.estado == "rechazada") aria(current: r.id == verResena) {
                   Span "{initial(r.autor)}" class("dd-per") aria(hidden: true)
                   Stack class("dd-fila-txt") {
-                    Span "{r.autor} · {r.rating} de 5" class("nm")
-                    Span "{r.texto}" class("meta")
+                    Span "{r.autor}" class("nm")
+                    Span "{r.rating} de 5 · {r.texto}" class("meta")
                   }
                   match r.estado {
                     pendiente -> Span "Pendiente" class("dd-est e-en_curso")
@@ -1740,7 +1740,7 @@ Stack class("dd-app") {
               }
               when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
               Stack class("dd-zn-add") {
-                SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" aria(label: "Nueva zona") on(enter: zonaAdd)
+                SearchField bind(znueva) "Nueva zona" aria(label: "Nueva zona") on(enter: zonaAdd)
                 Button -> zonaAdd class("dd-cat-add dd-alt") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
               }
             }
