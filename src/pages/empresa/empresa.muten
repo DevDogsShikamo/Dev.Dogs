@@ -37,12 +37,10 @@ entity PerroDraft {
   tips         text
 }
 
-# Legal identity of the business (Ley 1480 art. 50 and 53): 0 or 1 row from the bridge.
 # Policies of the business (PoliticaBridge): the published sections and {version, fecha}; the editor rows.
 entity PolSec { clave text  titulo text  texto text }
 entity PolMeta { version text  fecha text }
 entity PolEdit { clave text  titulo text  texto text  req bool }
-# Reportes by month (ReportesBridge): the months to pick and the summary of the picked one per service.
 
 # Portal EMPRESA — panel a nivel negocio: agrega sobre muchos paseadores y clientes.
 # Reutiliza la estética .dd-* del panel del paseador. Datos: EmpresaBridge (una vez
@@ -87,12 +85,10 @@ state {
   gcolor   = "purple" : text
   gedit    = "" : text
   gform    = false : bool
-  # The review whose rejection cause the owner is choosing.
   # Business policies editor (owner only; not persisted): one row per section.
   pol      = [] : list<PolEdit>
   polVer   = "" : text
   polFecha = "" : text
-  # Reportes: picked month ("YYYY-MM"; empty until ReportesBridge lists the months = the current one).
   # People: the member whose removal is being confirmed (owner), and the office leaving the business.
   bajaId   = "" : text
   salirNeg = false : bool
@@ -204,7 +200,6 @@ action movSiempreSet(v: bool) mutates movSiempre { movSiempre.set(v) }
 action movGuardar mutates movPerro { moverPerro(movPerro, movHacia, movSiempre ? "siempre" : "hoy", movFecha)  movPerro.set("") }
 action rangoSet(t: text) mutates rango { rango.set(t) }
 get confInv = conf == "inv" ? confId : ""
-# Logout: limpia el cache del negocio (dispositivo compartido) y cierra sesión.
 # The month ReportesBridge reads (a Custom input takes a page name, not a store path).
 get repMes = reportes.repMes
 # The months go from the newest to the oldest: the place of the picked one is how many are newer.
@@ -212,6 +207,7 @@ get mesI = reportes.meses.count where mes > repMes
 action mesAntes { reportes.mesSet(reportes.meses.at(mesI + 1).mes) }
 action mesDespues { reportes.mesSet(reportes.meses.at(mesI - 1).mes) }
 action pendTodos mutates pendVer { pendVer.set(empresa.nPendientes) }
+# Logout: limpia el cache del negocio (dispositivo compartido) y cierra sesión.
 action salir { ficha.cerrar()  propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  catalogo.limpiar()  servicios.limpiar()  empresa.limpiar()  miembro.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
 # ---- Incidents: the owner and office report on any dog of the business, without a walk ----
 get incError = incPerro == "" ? "Elige el perro." : (incTipo == "" ? "Elige el tipo de incidente." : (incTexto.length < 10 ? "Describe lo que pasó con al menos 10 caracteres." : (incTexto.length > 2000 ? "Máximo 2000 caracteres." : "")))
@@ -318,8 +314,6 @@ action copLink(c: text) { copiarLink(c) }
 # "nover" removes it ----
 action verSi mutates conf { empresa.verificadoSet(confId, conf == "ver")  paseadorVerificar(confId, conf == "ver")  conf.set("") }
 
-# ---- Rename the business (owner only; the RPC trims and checks 1..100 characters) ----
-
 # ---- Asignar paseador a una salida (optimista) ----
 action asigAbrir(id: text, nombre: text) mutates asigSalida, asigNombre, asigForm { asigSalida.set(id)  asigNombre.set(nombre)  asigForm.set(true) }
 # Who has it now.
@@ -339,9 +333,6 @@ action presElegir(cid: text) mutates presAsig { empresa.sinAsignarDel(presAsig) 
 
 # ---- Cobrar un paseo pendiente (optimista + persiste) ----
 action cobrar(id: text) { empresa.cobroDel(id)  cobroMarcar(id) }
-
-# ---- Reportes by month + export of its charges (CSV / Excel) ----
-
 
 # ---- Permiso de finanzas de la oficina (solo el dueño; optimista + RPC) ----
 action finanzasToggle(id: text, on: bool) { empresa.finanzasSet(id, on)  permisoFinanzas(id, on) }

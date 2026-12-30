@@ -1312,17 +1312,11 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-agrp > .dd-in,.dd-app .dd-agrp > .dd-cat-add{margin-top:0.6rem}
 .dd-app .dd-agrp-h{display:block;font-weight:800;font-size:0.95rem;margin:0 0 0.5rem;color:var(--ink,#2b2536)}
 .dd-app .dd-agrp-item{display:flex;flex-direction:row;align-items:center;gap:0.8rem;padding:0.7rem 0.9rem;border:0.0625rem solid var(--line,#e6e2ee);border-radius:0.8rem;margin-bottom:0.5rem;background:#fff}
-.dd-app .dd-agrp-dot{width:0.6rem;height:0.6rem;border-radius:999px;flex:0 0 auto}
 .dd-app .dd-agrp-hora{font-weight:800;font-size:0.9rem;min-width:3rem;color:var(--purple)}
 .dd-app .dd-agrp-info{flex:1;display:flex;flex-direction:column;min-width:0}
 .dd-app .dd-agrp-info .nm{font-weight:700;font-size:0.92rem}
 .dd-app .dd-agrp-info .meta{font-size:0.8rem;color:#78717f}
 .dd-app .dd-agrp-acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.45rem;margin-top:0.45rem}
-.dd-app .dd-agrp-badge{font-size:0.72rem;font-weight:800;padding:0.25rem 0.55rem;border-radius:0.6rem;white-space:nowrap}
-.dd-app .dd-agrp-badge.b-programado{background:#eef;color:#4338ca}
-.dd-app .dd-agrp-badge.b-en_curso{background:#fef3c7;color:#92620e}
-.dd-app .dd-agrp-badge.b-finalizado{background:#dcfce7;color:#166534}
-.dd-app .dd-agrp-badge.b-cancelado{background:#f1f1f4;color:#78717f}
 .dd-app .dd-cat-add svg{width:1.05rem;height:1.05rem}
 .dd-app .dd-cat-list{display:flex;flex-direction:column;gap:0.6rem;max-width:40rem}
 .dd-app .dd-cat-item{display:flex;flex-direction:row;align-items:center;gap:0.9rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.1rem;padding:0.7rem 0.85rem}
@@ -1341,7 +1335,6 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 @media (max-width:40rem){
   .dd-app .dd-cat-item,.dd-app .dd-agrp-item{flex-wrap:wrap}
   .dd-app .dd-cat-item .dd-cat-info,.dd-app .dd-agrp-info{flex-basis:7rem}
-  .dd-app .dd-agrp-badge{margin-left:auto}
   .dd-app .dd-cat-item .dd-cat-open{flex-basis:11.1rem}
   .dd-app .dd-cat-item .dd-cat-info:has(.dd-mbr){flex-basis:13rem}
   .dd-app .dd-cat-item .acts{flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%}
@@ -1603,7 +1596,6 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-emp-est.e-prog{background:var(--color-lilac)}
 .dd-app .dd-emp-est.e-curso{background:#e0913b}
 .dd-app .dd-emp-est.e-fin{background:#3fae6d}
-.dd-app .dd-emp-ver{font-size:0.7rem;font-weight:800;color:#1a7f52;background:#d9f3e5;border-radius:999px;padding:0.05rem 0.45rem}
 
 /* ===================== EMPRESA — invitaciones pendientes ===================== */
 .dd-app .dd-inv-item{display:flex;flex-direction:row;align-items:center;gap:0.6rem;background:var(--purple-soft);border:0.0625rem dashed var(--purple);border-radius:0.9rem;padding:0.55rem 0.7rem;margin-bottom:0.5rem;max-width:40rem}
@@ -1631,7 +1623,6 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-rep-card .mu-chart{height:13rem}
 .dd-app .dd-rep-monto{margin-left:auto;font-weight:800;color:var(--purple);white-space:nowrap;align-self:center;font-size:0.95rem}
 
-.dd-app .dd-sal-sin{font-size:0.78rem;color:var(--color-tolera);font-weight:700}
 /* Dogs of an outing (Agregar perro / Quitar) and the "Sin grupo" pool of the organizer. */
 .dd-app .dd-mbr{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.35rem;margin-top:0.4rem}
 .dd-app .dd-mbr-chip{display:flex;flex-direction:row;align-items:center;gap:0.25rem;padding:0.2rem 0.3rem 0.2rem 0.6rem;border-radius:999px;font-size:0.78rem;font-weight:700;background:var(--bg);border:0.0625rem solid var(--line)}
