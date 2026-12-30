@@ -8,6 +8,7 @@ before(async () => { ui = await abrir() }, { timeout: 60_000 })
 after(() => ui?.cerrar())
 
 const enFoco = (page) => page.evaluate(() => document.activeElement?.getAttribute('aria-label') || '')
+const pasaA = (page, campo) => page.waitForFunction((c) => document.activeElement?.getAttribute('aria-label') === c, campo, { timeout: 3000 }) // in the next frame
 const entrar = async (responder, { dedo = false } = {}) => {
   const page = await ui.pagina(dedo ? 'telefono' : 'escritorio')
   const pedidos = []
@@ -16,7 +17,7 @@ const entrar = async (responder, { dedo = false } = {}) => {
   await page.goto(ui.url + '/login')
   await page.getByLabel('Correo', { exact: true }).waitFor()
   if (dedo) await page.waitForTimeout(500)
-  else await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Correo', null, { timeout: 3000 })
+  else await pasaA(page, 'Correo')
   return { page, pedidos, boton: page.locator('.gbar-cta') }
 }
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
@@ -37,7 +38,8 @@ test('DC-4: Enter signs in once, says it is on its way, and a refusal leaves it 
   const { page, pedidos, boton } = await entrar(rechaza)
   await page.keyboard.type('ana@correo.com')
   await page.keyboard.press('Enter')
-  assert.deepEqual([await enFoco(page), pedidos.length], ['Contraseña', 0], 'without a password Enter goes to it')
+  await pasaA(page, 'Contraseña')
+  assert.equal(pedidos.length, 0, 'without a password Enter goes to it')
   await page.keyboard.type('mala')
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
@@ -46,13 +48,15 @@ test('DC-4: Enter signs in once, says it is on its way, and a refusal leaves it 
   const aviso = page.getByRole('alert').filter({ hasText: 'Correo o contraseña incorrectos.' })
   await aviso.waitFor({ timeout: 3000 })
   assert.equal(pedidos.length, 1, 'two Enters, one request')
-  assert.deepEqual([await boton.isEnabled(), await boton.innerText(), await enFoco(page)], [true, 'Entrar', 'Contraseña'])
+  await pasaA(page, 'Contraseña')
+  assert.deepEqual([await boton.isEnabled(), await boton.innerText()], [true, 'Entrar'])
   await page.keyboard.type('x')
   await aviso.waitFor({ state: 'detached', timeout: 1000 })
   await page.getByLabel('Correo', { exact: true }).focus()
   await page.keyboard.press('Enter') // the same answer again is said again
   await aviso.waitFor({ timeout: 3000 })
-  assert.deepEqual([pedidos.length, await enFoco(page)], [2, 'Contraseña'])
+  await pasaA(page, 'Contraseña')
+  assert.equal(pedidos.length, 2)
   await page.context().close()
 })
 
