@@ -3,7 +3,9 @@
 Owner request, 2026-12-29: "Revisa el frontend y mis especificaciones en el contexto sobre lo que quiero para la UI/UX: ese es tu primer borrador. Llévalo lo más lejos que puedas."
 
 And the same day, about the walker's portal that is published (the one of [TASK-038](TASK-038.md)): "no me disgusta, me parece que lo tenemos bien pensado y distribuido, pero que se puede mejorar".
-So the walker's home takes its distribution from there: figures above, the card with how much of the day is done, the path of the outings. The letters, colours and icons are the ones of section 1.
+So the walker's home takes its distribution from there: figures above, the card with how much of the day is done, today's outings under it. The letters, colours and icons are the ones of section 1.
+
+Later the same day, on seeing the path of outings (round stops joined by paw prints): "no me gusta […] simular los cursos de duolingo con las rutas, eso no va para nada con el sentido de la aplicacion, por favor no lo incluyas". So the outings are rows, and nothing in the app looks like a course or a game.
 
 This opens the look for one piece of work; [TASK-042](TASK-042.md) section 3 (nothing without the owner) is again the rule when it ends.
 
@@ -43,7 +45,7 @@ the next. Business: today by walker, along the hours, and what has nobody.
 three drawn dogs and the button that fills it. What a role may not read is not shown as empty: owners of a dog and prices keep the doors they have today.
 
 ## 4. Shared pieces (catalogue "Zonas", "Caras", "Qué sigue")
-`.dd-zonas` > `.dd-lista` + `.dd-detalle` (`.abierta` on the phone); `.dd-fila` the row; `.dd-det-head`, `.dd-det-acts`, `.dd-det-sec`; part `Cara(nombre, foto)`; part `Nada(dibujo, titulo, texto)`; `.dd-lema` with part `Avance(pct, texto)`; part `Cifra`; the path `.dd-camino` with parts `Nodo` and `NodoCara`; `.dd-semana` seven
+`.dd-zonas` > `.dd-lista` + `.dd-detalle` (`.abierta` on the phone); `.dd-fila` the row; `.dd-det-head`, `.dd-det-acts`, `.dd-det-sec`; part `Cara(nombre, foto)`; part `Nada(dibujo, titulo, texto)`; `.dd-lema` with part `Avance(pct, texto)`; part `Cifra`; `.dd-semana` seven
 days to touch; `.dd-tramo` the day in one bar; `.dd-tablero` the hours by walker. The forms stay in their sheets.
 
 ## 5. By portal
@@ -51,7 +53,7 @@ Every action of today keeps its label and has its place; the list is [TASK-047-a
 
 **Client.** Inicio: card of what comes next, what the business proposes (Aprobar, Rechazar), the week, balance, last photos, dogs. Mis perros: list and detail (data, plan, next walk; Editar, Estado de cuenta). Agenda: the week above, the walks of the day chosen or
 all the coming ones, and the past ones apart; the detail holds times, photos (each with Reportar foto), Reprogramar and Cancelar. Reservar and Tienda: same rows; the sheet asks as today, with who provides the service beside the button that hires. Perfil: reviews, WhatsApp, policies and leaving, as options.
-**Walker and independent.** Inicio: figures, card with the map, and the path of today's outings; on the computer the walk touched opens beside the path, and before touching, the one on the way or the next. Alerts of compatibility, the points that could not be read and the legal data to fill stay above. Grupos: the day on the left and the walk on the right (what today is "modo paseo"), Organizar as it is. Perros: list and sheet of the dog as detail.
+**Walker and independent.** Inicio: figures, card with the map, and today's outings as rows; on the computer the walk touched opens beside them, and before touching, the one on the way or the next. Alerts of compatibility, the points that could not be read and the legal data to fill stay above. Grupos: the day on the left and the walk on the right (what today is "modo paseo"), Organizar as it is. Perros: list and sheet of the dog as detail.
 Agenda: seven days without moving sideways on the computer; on the phone it starts on the day, and Día, Semana and Mes stay. Above it, what nobody took (Tomar), Proponer servicio and the rest days; dragging a walk to another hour stays.
 Servicios (with the zones), Mis grupos, Invitar clientes, Reseñas, Incidentes and Planes: same rows and detail. Mi horario, Reportes, Datos legales and Políticas: their form, using the width.
 **Business.** Inicio: the day in one bar, what has nobody, the board. Paseadores, Clientes, Salidas, Perros and Servicios: list and detail. Agenda: the seven days, the outings of the day chosen, and the detail with

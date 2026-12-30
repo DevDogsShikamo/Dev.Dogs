@@ -23,9 +23,9 @@ entity PerroDraft {
   sociabilidad excelente | bueno | cuidado | selectivo
   # Ley 2480 de 2025: in heat or with a contagious disease (stays home from walks, daycare and training)
   # + health certificate issue date.
+  certificado  date
   celo         bool
   contagio     bool
-  certificado  date
   tips         text
 }
 # Payloads del drag & drop (Organizador Custom).
@@ -765,7 +765,7 @@ Stack class("dd-app") {
                   Span "{i18n.d.day.lun}" class("wd")  Span "{i18n.d.day.mar}" class("wd")  Span "{i18n.d.day.mie}" class("wd")  Span "{i18n.d.day.jue}" class("wd")  Span "{i18n.d.day.vie}" class("wd")  Span "{i18n.d.day.sab}" class("wd")  Span "{i18n.d.day.dom}" class("wd")
                   each calendario.month as mc {
                     Button -> calendario.pickDay(mc.dia) class("dd-cal-mcell") class("mut" when mc.mut) class("hoy" when mc.hoy) class("sel" when mc.sel) {
-                      Span "{mc.n}" class("mn")
+                      Span "{mc.n}" class("mnum")
                       when mc.count > 0 { Span "{mc.count}" class("mcount") }
                     }
                   }

@@ -10,7 +10,7 @@ import { loadConfig } from '../tests/security/_env.mjs'
 import { aprobar } from '../tests/security/_actors.mjs'
 import { AVISO_ROL_VERSION, POLITICA_VERSION, TERMINOS_NEGOCIO_VERSION } from '../src/lib/politica.js'
 
-const SEED_HASTA = '2026-12-31'
+const SEED_HASTA = '2027-03-31'
 const PASSWORD = process.env.DEMO_PASSWORD
 if (!PASSWORD || PASSWORD.length < 8) throw new Error('set DEMO_PASSWORD (8+ chars) to the password every demo account gets')
 

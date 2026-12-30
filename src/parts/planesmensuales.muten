@@ -14,22 +14,29 @@ part PlanesMensuales() {
         Stack class("dd-cal-scrimbg") on(click: planes.cerrar)
         Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
           Stack class("dd-cat-formhead") {
-            Title "Activar plan mensual" h3
+            Stack { Title "Activar plan mensual" h3  Text "Se cobra ahora el mes en curso completo." }
             Button -> planes.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
           }
           Stack class("dd-gform") {
             Span "Perro" class("dd-hor-lbl")
             Stack class("dd-gsvc") {
-              each catalogo.perros as p { Button "{p.nombre}" -> planes.elegirPerro(p.id) class("dd-gchip") class("on" when planes.perro == p.id) }
+              each catalogo.perros as p { Button -> planes.elegirPerro(p.id) class("dd-gchip") class("on" when planes.perro == p.id) aria(pressed: planes.perro == p.id) { Cara(nombre: p.nombre, foto: p.foto)  Span "{p.nombre}" } }
             }
             Span "Servicio mensual" class("dd-hor-lbl")
             when (lecturas.leidas contains "servicios") and (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-cli-hint") }
             Stack class("dd-gsvc") {
               each servicios.servicios as sv where sv.modelo == "mensual" {
-                Button "{sv.nombre} · {cop(sv.precio)}" -> planes.elegirServicio(sv.id) class("dd-gchip") class("on" when planes.servicio == sv.id)
+                Button "{sv.nombre} · {cop(sv.precio)}" -> planes.elegirServicio(sv.id) class("dd-gchip") class("on" when planes.servicio == sv.id) aria(pressed: planes.servicio == sv.id)
               }
             }
-            Text "Se cobra ahora el mes en curso completo." class("dd-cli-hint")
+          }
+          Stack class("dd-hoja-pie") {
+            Stack class("dd-hoja-res") aria(live: "polite") {
+              when planes.perro == "" { Span "Elige un perro" }
+              each catalogo.perros as p where p.id == planes.perro { Span "{p.nombre}" class("nm") }
+              when planes.perro != "" and planes.servicio == "" { Span "Elige el servicio mensual" class("meta") }
+              each servicios.servicios as sv where sv.id == planes.servicio { Span "{sv.nombre} · {cop(sv.precio)}" class("meta") }
+            }
             Button "Activar plan" -> planes.activar class("dd-cat-add dd-hor-save") disabled when planes.perro == "" or planes.servicio == ""
           }
         }
