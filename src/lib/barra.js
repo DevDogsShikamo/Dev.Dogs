@@ -1,5 +1,7 @@
 // The bar at the top of the desktop program (shell of app.muten, docs/sdd/TASK-045.md): the steps back and forward, the three
 // buttons of the window, and whether Byte is on the screen (docs/sdd/TASK-046.md). On the web and on the phone nothing here runs.
+import { tx } from "./t.js";
+
 const programa = typeof window !== "undefined" && !!window.isTauri;
 const nav = programa && window.navigation;
 const indice = () => nav.currentEntry.index;
@@ -33,11 +35,13 @@ export function elegirByte(como) {
   decirByte();
   avisar();
 }
+// With the words of the menu of the program, in its order (crear_icono in main.rs), so that they are in the language of the app.
+const orden = () => ["byte " + byteComo(), tx("Abrir DevDogs"), tx("Byte a la vista"), tx("No mostrar a Byte"), tx("Salir")].join("|");
 // Said again while something else is in the title (another order, a page that opens) or the choice has changed.
 function decirByte() {
-  const orden = "byte " + byteComo();
-  ventana(orden);
-  setTimeout(() => { if (document.title !== "DevDogs: " + orden || orden !== "byte " + byteComo()) decirByte(); }, 60);
+  const dicha = orden();
+  ventana(dicha);
+  setTimeout(() => { if (document.title !== "DevDogs: " + dicha || dicha !== orden()) decirByte(); }, 60);
 }
 
 const avisar = () => document.querySelector(".dd-barra")?.dispatchEvent(new Event("barra"));
@@ -68,7 +72,7 @@ function pasos(el, { seccion }, on) {
 if (programa) {
   globalThis.__ddPasos = pasos;
   globalThis.__ddByte = elegirByte; // the menus of the program
-  if (byteComo() !== "no") window.addEventListener("load", decirByte);
+  window.addEventListener("load", decirByte);
   // Before Muten hears it, which would draw the whole portal again.
   window.addEventListener("popstate", (e) => {
     if (!enPortal() || !portal.el.isConnected || !e.state?.seccion || e.state.visita !== visita) return;

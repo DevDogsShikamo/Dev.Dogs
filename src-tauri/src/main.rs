@@ -45,11 +45,12 @@ fn ordenar(principal: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
         "DevDogs: agrandar" if principal.is_maximized()? => principal.unmaximize(),
         "DevDogs: agrandar" => principal.maximize(),
         "DevDogs: cerrar" => principal.close(),
-        "DevDogs: byte vista" | "DevDogs: byte no" => {
-            let _ = principal.state::<Sender<String>>().send(titulo.replace("DevDogs: byte ", ""));
+        _ => {
+            if let Some(byte) = titulo.strip_prefix("DevDogs: byte ") {
+                let _ = principal.state::<Sender<String>>().send(byte.into());
+            }
             Ok(())
         }
-        _ => Ok(()),
     }
 }
 
@@ -192,9 +193,9 @@ fn cuidar_byte(app: &AppHandle, elegido: &Receiver<String>) {
     let (mut isla, mut raton) = (None, PhysicalPosition::default());
     loop {
         let como = if isla.is_some() { elegido.recv_timeout(Duration::from_millis(100)).ok() } else { elegido.recv().ok() };
-        let _ = match como.as_deref() {
+        let _ = match como.as_deref().and_then(|dicho| dicho.split('|').next()) {
             Some("no") => isla.take().map_or(Ok(()), |isla| cerrar_isla(&isla)),
-            Some(_) if isla.is_none() => crear_isla(app).map(|nueva| isla = Some(nueva)),
+            Some("vista") if isla.is_none() => crear_isla(app).map(|nueva| isla = Some(nueva)),
             Some(_) => Ok(()),
             None => isla.as_ref().map_or(Ok(()), |isla| mirar(isla, &mut raton)),
         };
@@ -223,10 +224,18 @@ fn mirar(isla: &WebviewWindow, antes: &mut PhysicalPosition<f64>) -> tauri::Resu
     isla.eval(format!("globalThis.mira?.({:.0},{:.0})", (raton.x - f64::from(sitio.x)) / escala, (raton.y - f64::from(sitio.y)) / escala))
 }
 
-// The two choices of the menu, as in the app: the one there is, ticked.
-fn marcar(app: &AppHandle, como: &str) -> tauri::Result<()> {
-    for opcion in app.state::<Menu<Wry>>().items()?.iter().filter_map(|o| o.as_check_menuitem()) {
-        opcion.set_checked(opcion.id().as_ref() == como)?;
+// "vista|Open DevDogs|Byte in view|…": the choice there is, ticked, and the words of the menu in the language of the app.
+fn marcar(app: &AppHandle, dicho: &str) -> tauri::Result<()> {
+    let mut partes = dicho.split('|');
+    let como = partes.next();
+    for opcion in app.state::<Menu<Wry>>().items()? {
+        let texto = partes.next();
+        if let Some(una) = opcion.as_check_menuitem() {
+            una.set_checked(Some(una.id().as_ref()) == como)?;
+            texto.map_or(Ok(()), |t| una.set_text(t))?;
+        } else if let (Some(una), Some(t)) = (opcion.as_menuitem(), texto) {
+            una.set_text(t)?;
+        }
     }
     Ok(())
 }

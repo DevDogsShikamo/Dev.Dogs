@@ -27,7 +27,11 @@ test('IS-4: Byte\'s island is told by its title, only its own window is listened
   const oye = (f) => [...rust.match(new RegExp(`fn ${f}\\([\\s\\S]*?match titulo \\{([\\s\\S]*?)\\n    \\}\\n`))[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1])
   assert.deepEqual(oye('obedecer'), ['"Byte"', '"Byte abierta"', '"Byte app"', '"Byte menu"', '_'])
   // BA-6, BY-3: and the window of the app, by the three buttons of its bar and the choice of Byte, never while it shows the page of another (Didit).
-  assert.deepEqual(oye('ordenar'), ['"DevDogs: minimizar"', '"DevDogs: agrandar" if principal.is_maximized()?', '"DevDogs: agrandar"', '"DevDogs: cerrar"', '"DevDogs: byte vista" | "DevDogs: byte no"', '_'])
+  assert.deepEqual(oye('ordenar'), ['"DevDogs: minimizar"', '"DevDogs: agrandar" if principal.is_maximized()?', '"DevDogs: agrandar"', '"DevDogs: cerrar"', '_'])
+  assert.deepEqual(rust.match(/strip_prefix\("[^"]*"\)/g), ['strip_prefix("DevDogs: byte ")'])
+  // L-3: the page gives the words of the menu in the order the program has them.
+  assert.match(rust, /Menu::with_items\(app, &\[&abrir, &vista, &no, &salir\]\)/)
+  assert.match(read('src/lib/barra.js'), /tx\("Abrir DevDogs"\), tx\("Byte a la vista"\), tx\("No mostrar a Byte"\), tx\("Salir"\)\]\.join\("\|"\)/)
   assert.match(rust, /fn ordenar\([^{]*\{\s*if !es_nuestra\(&principal\.url\(\)\?\) \{\s*return Ok\(\(\)\);/)
   assert.equal(rust.match(/on_document_title_changed/g).length, 2)
   assert.match(rust, /on_navigation\(\|url\| es_nuestra\(url\) && url\.path\(\) == "\/isla\.html"\)/)
@@ -40,7 +44,7 @@ test('IS-4: Byte\'s island is told by its title, only its own window is listened
 test('BY-1: the program does not open the island by itself, and the choice is not deleted on sign-out', () => {
   const rust = read('src-tauri/src/main.rs')
   assert.equal(rust.match(/crear_isla\(/g).length, 2, 'made in one place, when the choice arrives')
-  assert.match(rust, /Some\(_\) if isla\.is_none\(\) => crear_isla\(app\)/)
+  assert.match(rust, /Some\("vista"\) if isla\.is_none\(\) => crear_isla\(app\)/)
   const barra = read('src/lib/barra.js'), clave = barra.match(/setItem\("(\w+)", como\)/)[1]
   assert.ok(barra.includes(`getItem("${clave}") === "vista" ? "vista" : "no"`), 'anything else kept there, like the "minimizado" of the first day, is not to show him')
   const quedan = new Map([[clave, 'vista'], ['muten:x', '1'], ['dd:y', '1']])

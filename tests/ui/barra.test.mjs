@@ -80,7 +80,8 @@ test('BA-5, BA-6: the buttons of the window are over the start screen and over a
   await boton(page, 'Cerrar ventana').click()
   await page.waitForTimeout(200)
   const dichos = await page.evaluate(() => window.dichos.filter(Boolean))
-  assert.deepEqual(dichos.filter((t) => t.startsWith('DevDogs: ')), ['DevDogs: minimizar', 'DevDogs: agrandar', 'DevDogs: cerrar'])
+  // When it opens it also says the words of the program's menu (docs/sdd/TASK-050.md, L-3).
+  assert.deepEqual(dichos.filter((t) => t.startsWith('DevDogs: ') && !t.startsWith('DevDogs: byte ')), ['DevDogs: minimizar', 'DevDogs: agrandar', 'DevDogs: cerrar'])
   assert.ok(!dichos.at(-1).startsWith('DevDogs: '), 'the page keeps its own title')
   await page.context().close()
 })

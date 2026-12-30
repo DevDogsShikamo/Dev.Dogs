@@ -127,7 +127,7 @@ test('CC-1c: the walker opens the app offline and the agenda with the dog name r
   await offlineReload(page)
   await page.getByRole('button', { name: 'Abrir modo paseo' }).first().click({ timeout: 20_000 })
   assert.ok(await page.getByText('Rex').first().waitFor({ timeout: 10_000 }).then(() => true, () => false), 'the dog name renders offline')
-  assert.ok(await page.getByText('Programado', { exact: true }).first().isVisible(), 'and its status')
+  assert.ok(await page.locator('.dd-detalle').getByText(/^(Programado|Sin iniciar)$/).first().isVisible(), 'and its status') // by the hour
   await page.close()
 })
 
@@ -273,8 +273,8 @@ test('CC-5b: the production bundle under the real CSP boots, registers its worke
     await page.getByRole('button', { name: 'Perfil', exact: true }).waitFor()
     await page.waitForLoadState('networkidle')
     assert.ok(await dayLoaded(page), 'data loaded through the policy (REST + auth)')
-    await page.getByRole('button', { name: 'Abrir modo paseo' }).first().click()
-    await page.getByRole('button', { name: 'Iniciar paseo' }).waitFor() // the outing is one more zone: nothing to close
+    await page.locator('.dd-salida').first().click() // the tests above may have finished it
+    await page.locator('.dd-detalle').getByRole('button', { name: 'Ver mapa' }).waitFor()
     await page.waitForTimeout(1000)
     violations.push(...(await page.evaluate(() => window.__csp)))
     assert.deepEqual(violations, [], 'CSP violations')

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="byte_descripcion">O Byte mostra qual é o próximo passeio. Toque para abrir o DevDogs.</string>
+    <string name="byte_sin_datos">Entre no DevDogs e eu aviso sobre os passeios.</string>
+</resources>

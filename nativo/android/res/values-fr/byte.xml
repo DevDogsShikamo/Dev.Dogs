@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="byte_descripcion">Byte vous dit quelle est la prochaine promenade. Touchez pour ouvrir DevDogs.</string>
+    <string name="byte_sin_datos">Connectez-vous à DevDogs et je vous préviens des promenades.</string>
+</resources>

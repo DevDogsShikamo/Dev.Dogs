@@ -158,9 +158,9 @@ test('P3 and P4: the office proposes moving a dog and nothing moves before the c
 
   await go(page, 'Perros')
   await fila(page, 'Rex').click()
-  const editar = detalle(page).getByRole('button', { name: 'Editar perro' })
+  const editar = detalle(page).getByRole('button', { name: 'Editar Rex', exact: true })
   await editar.waitFor()
-  assert.equal(await page.getByRole('button', { name: 'Eliminar perro' }).count(), 0, 'the office removes dogs')
+  assert.equal(await page.getByRole('button', { name: /^Eliminar/ }).count(), 0, 'the office removes dogs')
   assert.equal(await page.getByRole('button', { name: /^(Agregar|Editar|Quitar) relación/ }).count(), 0, 'the office edits relations')
   await editar.click()
   assert.deepEqual(await page.getByRole('group', { name: 'Partes del perro' }).getByRole('button').allInnerTexts(), ['Foto', 'Recogida'])
