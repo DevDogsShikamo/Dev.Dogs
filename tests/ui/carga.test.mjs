@@ -19,11 +19,13 @@ const entrar = async (opciones = {}) => {
 }
 
 test('DC-2: it covers the page while its data is being read, for a second at least, and then goes', async () => {
-  const page = await entrar()
+  const page = await entrar({ programa: true })
   await seVa(page)
   await page.evaluate(() => { document.querySelector('.muten-outlet').insertAdjacentHTML('beforeend', '<div class="skel-col" id="leyendo"></div>'); window.__ddCarga() })
+  await page.evaluate(() => { window.escrito = 0; new MutationObserver((m) => { window.escrito += m.length }).observe(document.querySelector('#boot p'), { childList: true }) })
   await page.waitForTimeout(1700)
   assert.equal(await tapa(page), true, 'a list is still being read')
+  assert.equal(await page.evaluate(() => window.escrito), 0, 'a screen reader would say the line again and again')
   await page.evaluate(() => document.getElementById('leyendo').remove())
   await seVa(page)
   await page.evaluate(() => window.__ddCarga())

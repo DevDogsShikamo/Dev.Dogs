@@ -38,7 +38,8 @@ window.__ddCarga = function () {
     var clase = va < 1000 || ((!pagina || leyendo) && va < 6000) ? "" : pagina ? "listo" : "fallo";
     if (clase === "listo") clearInterval(mirando);
     boot.className = clase;
-    boot.querySelector("p").textContent = clase === "fallo" ? "Está tardando más de lo normal. Revisa tu conexión." : consejo;
+    var linea = boot.querySelector("p"), texto = clase === "fallo" ? "Está tardando más de lo normal. Revisa tu conexión." : consejo;
+    if (linea.textContent !== texto) linea.textContent = texto; // written again, a screen reader says it again
     boot.querySelector("button").onclick = function () { window.location.reload(); };
   }
   clearInterval(mirando);
