@@ -10,7 +10,7 @@
     "capacitor:copy:before": "node scripts/csp-inject.mjs --pruebas",
     "capacitor:sync:after": "node scripts/android.mjs",
     "publicar:pruebas": "npm run build:pruebas && npx wrangler@4 deploy --config sitio/wrangler.toml --env pruebas",
-    "windows:pruebas": "npx --yes @tauri-apps/cli@2.13.1 icon public/icon-512.png -o src-tauri/icons && npx --yes @tauri-apps/cli@2.13.1 build",
+    "escritorio:pruebas": "npx --yes @tauri-apps/cli@2.13.1 icon public/icon-512.png -o src-tauri/icons && npx --yes @tauri-apps/cli@2.13.1 build",
     "lint": "muten lint",
     "test": "npm run test:security",
     "test:security": "node --test --test-concurrency=1 tests/security/",
@@ -38,8 +38,8 @@
   "devDependencies": {
     "@capacitor/android": "^8.7.2",
     "@capacitor/cli": "^8.7.2",
-    "@iconify-json/fluent-emoji-flat": "^1.2.6",
     "@iconify-json/lucide": "^1.2.0",
+    "@iconify-json/mdi": "^1.2.3",
     "playwright": "^1.62.1",
     "sharp": "^0.35.5"
   },

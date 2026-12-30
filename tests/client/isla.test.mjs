@@ -1,7 +1,7 @@
 // Byte's island (src/lib/isla.js): which outing it speaks of and what it says at a given minute.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { diaCorto, islaVista, salidasPaseador } from '../../src/lib/isla.js'
+import { islaVista, salidasPaseador, diaCorto } from '../../src/lib/isla.js'
 
 process.env.TZ = 'Asia/Tokyo' // the times are Colombian whatever the device says
 const en = (dia, hora) => Date.parse(`${dia}T${hora.length === 5 ? hora + ':00' : hora}-05:00`)
@@ -67,13 +67,15 @@ test('a name is text, and a very long one is cut so the countdown is still read'
 test('BP-1: the pill says when and never whom; the card also has the three outings after it', () => {
   const filas = [fila({ perro: 'Rex' }), fila({ hora: '16:00', perro: 'Luna' }), fila({ hora: '16:00', perro: 'Toby' }), fila({ hora: '17:00', perro: '<b>x</b>', tipo: 'bano' }),
     fila({ fecha: '2026-12-27', hora: '08:00', perro: 'Kira' }), fila({ fecha: '2027-01-04', hora: '08:00', perro: 'Noha' })]
-  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego } = islaVista(filas, en(dia, hora), lang); return [plano(corto + cuenta), luego.map(plano)] }
+  const titulos = []
+  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego, titulo } = islaVista(filas, en(dia, hora), lang); titulos.push(titulo); return [plano(corto + cuenta), luego.map(plano)] }
   assert.deepEqual(v(HOY, '09:00'), ['Hoy 15:00', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
   assert.deepEqual(v(HOY, '14:48'), ['Hoy 15:00En 12 min', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
   assert.deepEqual(v(HOY, '17:00'), ['Mañana 08:00', ['Lun 4 ene 08:00 Noha']])
   assert.deepEqual(v('2026-12-27', '08:00'), ['Lun 4 ene 08:00', []])
   assert.deepEqual(v('2027-01-04', '08:00'), ['', []])
   assert.deepEqual(v(HOY, '17:00', 'en'), ['Tomorrow 08:00', ['Mon Jan 4 08:00 Noha']])
+  assert.deepEqual(titulos, ['El paseo de Rex', 'El paseo de Rex', 'El paseo de Kira', 'El paseo de Noha', '', 'The walk with Kira'])
 })
 
 test('in English the day is the real one too: the phone knows the walks of the whole week', () => {
@@ -105,7 +107,7 @@ async function pantalla(t, hora, lee, tienda = true) {
   const reales = Object.getOwnPropertyDescriptors(globalThis), dateNow = Date.now, cola = []
   t.after(() => {
     Date.now = dateNow
-    for (const k of ['window', 'document', 'navigator', '__ddIsla', '__lang', 'setTimeout', 'setInterval']) reales[k] ? Object.defineProperty(globalThis, k, reales[k]) : delete globalThis[k]
+    for (const k of ['window', 'document', 'navigator', 'customElements', '__ddIsla', '__lang', 'setTimeout', 'setInterval']) reales[k] ? Object.defineProperty(globalThis, k, reales[k]) : delete globalThis[k]
   })
   const pon = (k, value) => Object.defineProperty(globalThis, k, { value, configurable: true, writable: true })
   Date.now = () => ahora
@@ -114,10 +116,11 @@ async function pantalla(t, hora, lee, tienda = true) {
   pon('__lang', 'en')
   pon('window', new EventTarget())
   pon('navigator', { onLine: true })
-  pon('document', Object.assign(new EventTarget(), { hidden: false, defaultView: { customElements: { get: () => true } } }))
+  pon('document', Object.assign(new EventTarget(), { hidden: false }))
+  pon('customElements', { get: () => true })
   const isla = await import(`../../src/lib/isla.js?${t.name}`) // its own state in each test
   const clases = new Set()
-  const el = { isConnected: true, ownerDocument: document, classList: { add: (c) => clases.add(c), toggle: (c, si) => (si ? clases.add(c) : clases.delete(c)) }, set innerHTML(_) { this.children = [{}, { textContent: '' }, { textContent: '' }] }, querySelector(c) { return this.children[c === '.dd-isla-texto' ? 1 : 2] } }
+  const el = { isConnected: true, classList: { add: (c) => clases.add(c), toggle: (c, si) => (si ? clases.add(c) : clases.delete(c)) }, set innerHTML(_) { this.children = [{}, { textContent: '' }, { textContent: '' }] }, querySelector(c) { return this.children[c === '.dd-isla-texto' ? 1 : 2] } }
   const p = { isla, lee, lecturas: 0, dichas: [], linea: () => plano(el.children[1].textContent), voz: () => el.children[2].textContent, aviso: () => clases.has('dd-isla-aviso'), duerme: (hasta) => { ahora = hasta } }
   p.pasan = (ms) => {
     for (const fin = ahora + ms; ;) {

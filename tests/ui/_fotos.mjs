@@ -14,7 +14,7 @@ export const DIFERENCIAS = fileURLToPath(new URL('./_diferencias/', import.meta.
 export const TAMANOS = { telefono: { width: 390, height: 844 }, escritorio: { width: 1280, height: 800 } }
 // Entry pages, each left in the state that shows its pieces: a role chosen, a field with its error.
 const ENTRADA = {
-  login: async () => {},
+  login: (page) => page.evaluate(() => document.activeElement.blur()), // ready to type on a computer (TASK-044)
   signup: (page) => page.getByRole('button', { name: 'Paseador' }).click(),
   unirse: (page) => page.getByLabel('Correo').fill('correo'),
 }
@@ -38,7 +38,7 @@ export async function abrir() {
   }
   const quieta = async (page) => {
     await page.addStyleTag({ content: QUIETO })
-    await page.evaluate(async () => { if (document.querySelector('byte-buddy')) await customElements.whenDefined('byte-buddy'); await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
+    await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))) })
     // The app starts with it ticked and the web does not (TASK-040, S9): the pictures compare the look.
     for (const caja of await page.getByRole('checkbox', { name: 'Mantener la sesión iniciada' }).all()) await caja.evaluate((e) => { if (e.checked) e.click() })
   }

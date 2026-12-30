@@ -17,7 +17,7 @@
  *   <byte-buddy mode="ventana" style="width:320px"></byte-buddy>
  *
  *   <byte-buddy mode="isla" style="width:240px"></byte-buddy>
- *   <byte-buddy mode="isla-abierta" style="width:360px"><b>Paseo de Max</b><br>Sale en 10 min</byte-buddy>
+ *   <byte-buddy mode="isla-abierta" style="width:760px"></byte-buddy>
  *
  * sin-fondo: en el modo completo quita la ventana blanca; Byte queda sobre el fondo de la página.
  * Islas: tocar mode="isla" la abre (pasa a "isla-abierta"); la abierta se cierra con su botón o Escape.
@@ -28,10 +28,13 @@
  *       la app lo activa unos 10 min antes de llegar al punto de entrega.
  *     mascota, paseador. Muestra distancia restante con barra, km recorridos y tiempo de paseo.
  *     Es solo información general: el botón "Abrir DevDogs" avisa "byte-abrir-app" para abrir la app completa.
+ *     titulo, detalle, aviso (y lang="en"): lo que dice la app cuando no hay un paseo en curso; en lugar de la ruta van
+ *       los hijos de la etiqueta: <byte-buddy mode="isla-abierta" titulo="El paseo de Max" detalle="Hoy 15:00">…</byte-buddy>
  *   Antes de cambiar emite el evento "byte-isla" (detail.abierta); con preventDefault() se cancela.
  *   toggle="off" desactiva el toque si la app quiere controlarlo ella misma.
- * quieto (completo, isla y ventana): mira al frente y solo parpadea. Es para tenerlo siempre a la vista: la animación continua
- *   gasta batería. Si el equipo pide menos movimiento, tampoco parpadea.
+ * quieto (isla y ventana): sigue el puntero y parpadea, y entre una cosa y otra no dibuja nada: no respira ni mira alrededor
+ *   por su cuenta. Es para tenerlo siempre a la vista: la animación continua gasta batería. Si el equipo pide menos
+ *   movimiento, mira al frente y tampoco parpadea.
  *
  * El modo se puede cambiar en vivo: el.setAttribute('mode', 'ventana').
  * El tamaño lo controla el CSS (ancho; el alto se ajusta solo). Usa Shadow DOM.
@@ -319,7 +322,7 @@
   TEMPLATES['isla-abierta'] = '<div class="chroma"><div class="surface open bloom panel" part="panel">'
     + '<div class="haze"></div>'
     + '<aside class="side"><div class="eyes" aria-hidden="true"><div class="eye l"></div><div class="eye r"></div></div>'
-    + '<button class="abrir" data-abrir aria-label="Abrir la app de DevDogs" title="Abrir la app de DevDogs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg><span>Abrir app</span></button>'
+    + '<button class="abrir" data-abrir aria-label="Abrir la app de DevDogs" title="Abrir la app de DevDogs"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16L16 8M9 8h7v7"/></svg><span data-f="abrir">Abrir app</span></button>'
     + '</aside>'
     + '<section class="info"><header><div class="ttl"><h2 data-f="titulo"></h2><p data-f="sub"></p></div>'
     + '<span class="tag" data-f="modo"></span><button class="x" data-close aria-label="Cerrar la isla"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg></button></header>'
@@ -330,7 +333,7 @@
     + '</svg>'
     + '<div class="left"><div class="bar" role="progressbar" aria-label="Avance del paseo" aria-valuemin="0" aria-valuemax="100"><i></i></div>'
     + '<div class="hud"><div><span class="lab">Distancia, km</span><b data-f="km"></b></div><div><span class="lab">Tiempo</span><b data-f="tiempo"></b></div><div><span class="lab">Faltan, km</span><b data-f="rest"></b></div></div></div>'
-    + '</div>'
+    + '</div><slot></slot>'
     + '</section></div></div>';
   var ISLA_CSS = {
     isla: ':host{display:inline-block;width:270px;line-height:0}:host(:not([toggle=off])) .surface{cursor:pointer}:host(:focus-visible){outline:2px solid #7fc6ff;outline-offset:4px;border-radius:36px}:host(:focus){outline:none}:host(:focus-visible){outline:2px solid #7fc6ff}' + ISLA_BASE
@@ -358,7 +361,8 @@
       + 'header{display:grid;grid-template-columns:minmax(0,1fr) auto 38px;gap:10px;align-items:center}'
       + 'h2{margin:0;font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ttl p{margin:1px 0 0;font-size:13px;color:#6b7686}'
       + '.tag{padding:5px 10px;border-radius:20px;background:rgba(40,110,200,.12);color:#3e6ea8;font-size:12px;font-weight:700;white-space:nowrap}'
-      + ':host([en-vivo]) .tag{background:#2a8ff0;color:#fff}'
+      + ':host(:is([en-vivo],[aviso])) .tag{background:#2a8ff0;color:#fff}.tag:empty{visibility:hidden}'
+      + ':host([titulo]) .map,:host(:not([titulo])) slot{display:none}:host([titulo]) h2{white-space:normal}'
       + '.x{width:38px;height:38px;border-radius:12px;border:0;background:rgba(40,110,200,.08);display:grid;place-items:center;color:#4a5466}.x:hover{background:rgba(40,110,200,.15)}'
       + '.map{position:relative;min-height:0}'
       // línea fina con brillo suave, como un trazado de GPS
@@ -501,8 +505,16 @@
       var q = done.getPointAtLength(L * p); dog.setAttribute('transform', 'translate(' + q.x.toFixed(1) + ' ' + q.y.toFixed(1) + ') scale(' + dog.dataset.s + ')');
       barI.style.width = (p * 100).toFixed(2) + '%';
     }
-    geom();
-    host._upd = function () { geom(); };
+    // lo que dice la app: sin ruta que dibujar
+    function dice() {
+      var en = host.lang === 'en', abrir = root.querySelector('.abrir'), x = root.querySelector('.x');
+      set('titulo', A('titulo', '')); set('sub', A('detalle', '')); set('modo', A('aviso', ''));
+      set('abrir', en ? 'Open app' : 'Abrir app'); abrir.title = en ? 'Open the DevDogs app' : 'Abrir la app de DevDogs';
+      abrir.setAttribute('aria-label', abrir.title); x.setAttribute('aria-label', en ? 'Close the island' : 'Cerrar la isla');
+    }
+    var dicho = host.hasAttribute('titulo');
+    host._upd = dicho ? dice : geom;
+    host._upd();
     // cada cuadro: el avance estimado crece con el tiempo, como una barra de carga; al abrir, se dibuja desde cero
     function frame(now) {
       var to = objetivo(), intro = reduced ? 1 : Math.min(1, (now - opened) / 1100), e = 1 - Math.pow(1 - intro, 3);
@@ -510,7 +522,7 @@
       draw(shown); textos(shown);
       if (alive) raf = requestAnimationFrame(frame);
     }
-    raf = requestAnimationFrame(frame);
+    if (!dicho) raf = requestAnimationFrame(frame);
     var onClick = function (e) {
       // la isla es solo para información general; para todo lo demás, la app completa
       if (e.target.closest('[data-abrir]')) host.dispatchEvent(new CustomEvent('byte-abrir-app', { bubbles: true, composed: true }));
@@ -535,7 +547,7 @@
   }
   var STARTS = { completo: startCompleto, ventana: startVentana, isla: startIslaCerrada, 'isla-abierta': startIslaAbierta };
   class ByteBuddy extends HTMLElement {
-    static get observedAttributes() { return ['mode', 'sin-fondo', 'mascota', 'paseador', 'ruta', 'inicio', 'duracion', 'en-vivo', 'posicion', 'llega-en']; }
+    static get observedAttributes() { return ['mode', 'sin-fondo', 'mascota', 'paseador', 'ruta', 'inicio', 'duracion', 'en-vivo', 'posicion', 'llega-en', 'titulo', 'detalle', 'aviso']; }
     connectedCallback() {
       if (!this._wired) {
         this._wired = true;
@@ -611,10 +623,9 @@
   var gD = root.getElementById('dome'), gL = root.getElementById('domeLow');
   var Lb = root.getElementById('eyeLb'), Rb = root.getElementById('eyeRb');
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var quieto = root.host.hasAttribute('quieto'), espera = 0;
-  var p = null, last = -1e9, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 }, nextGaze = quieto ? Infinity : 0, nextBlink = 2.5, blinkAt = -9;
+  var p = null, last = -1e9, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 }, nextGaze = 0, nextBlink = 2.5, blinkAt = -9;
   var onMove = function (e) { p = e; last = performance.now() / 1000; };
-  if (!quieto) window.addEventListener('pointermove', onMove, { passive: true });
+  window.addEventListener('pointermove', onMove, { passive: true });
   var raf = 0, alive = true;
   function frame(ms) {
     var t = ms / 1000, tx, ty, dt = Math.min(0.05, Math.max(0, t - (frame.lt || t))); frame.lt = t;
@@ -651,15 +662,12 @@
     var bp = (t - blinkAt) / .18, s = bp >= 0 && bp < 1 ? Math.max(.08, Math.abs(1 - bp * 2)) : 1;
     Lb.setAttribute('transform', 'rotate(-12 299 410) translate(316 497) scale(1 ' + s.toFixed(3) + ') translate(-316 -497)');
     Rb.setAttribute('transform', 'rotate(12 455 410) translate(471 498) scale(1 ' + s.toFixed(3) + ') translate(-471 -498)');
-    var br = reduced || quieto ? 1 : 1 + Math.sin(t * 1.3) * 0.025;
+    var br = reduced ? 1 : 1 + Math.sin(t * 1.3) * 0.025;
     glow.setAttribute('transform', 'translate(373 410) scale(' + br.toFixed(4) + ') translate(-373 -410)');
-    if (!alive || (quieto && reduced)) return;
-    // quieto: entre un parpadeo y otro no se pide ningún cuadro
-    if (!quieto || (bp >= 0 && bp < 1)) raf = requestAnimationFrame(frame);
-    else espera = setTimeout(function () { raf = requestAnimationFrame(frame); }, (nextBlink - t) * 1000);
+    if (alive) raf = requestAnimationFrame(frame);
   }
   raf = requestAnimationFrame(frame);
-  return function stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(espera); window.removeEventListener('pointermove', onMove); };
+  return function stop() { alive = false; cancelAnimationFrame(raf); window.removeEventListener('pointermove', onMove); };
   }
   function startVentana(root, opts) {
   // opciones (la isla cerrada usa las suyas): zona donde sigue el puntero ('all' = toda la pantalla),
@@ -674,10 +682,16 @@
   var gDw = root.getElementById('dome'), gLw = root.getElementById('domeLow');
   var earLb = earLw.getAttribute('transform'), earRb = earRw.getAttribute('transform');
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var quieto = root.host.hasAttribute('quieto'), espera = 0;
-  var p = null, last = -1e9, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 }, nextGaze = quieto ? Infinity : 0, nextBlink = 2.5, blinkAt = -9;
-  var onMove = function (e) { p = e; last = performance.now() / 1000; };
-  if (!quieto) window.addEventListener('pointermove', onMove, { passive: true });
+  var quieto = root.host.hasAttribute('quieto'), espera = 0, duerme = false, visto = null;
+  // al pasar de un modo a otro sigue mirando adonde miraba
+  var look = root.host._mirada || (root.host._mirada = { x: 0, y: 0 });
+  var p = null, last = -1e9, gaze = { x: look.x, y: look.y }, nextGaze = quieto ? Infinity : 0, nextBlink = 2.5, blinkAt = -9;
+  var cuadro = function () { raf = requestAnimationFrame(frame); };
+  var onMove = function (e) {
+    p = e; last = performance.now() / 1000;
+    if (duerme) { duerme = false; clearTimeout(espera); cuadro(); }
+  };
+  if (!(quieto && reduced)) window.addEventListener('pointermove', onMove, { passive: true });
   var raf = 0, alive = true;
   function frame(ms) {
     var t = ms / 1000, tx, ty, dt = Math.min(0.05, Math.max(0, t - (frame.lt || t))); frame.lt = t;
@@ -707,6 +721,18 @@
     // postura fija: queda un poco girado hacia la derecha
     var lx = Math.max(-1, Math.min(1, look.x + bias)) * amp, ly = look.y * amp, fs = (1 - Math.abs(lx) * 0.06).toFixed(3);
     var dx = lx * 22, dy = ly * 14;
+    if (t > nextBlink) { blinkAt = t; nextBlink = t + 2.6 + Math.random() * 3.6; }
+    var bp = (t - blinkAt) / .18, s = bp >= 0 && bp < 1 ? Math.max(.08, Math.abs(1 - bp * 2)) : 1;
+    // quieto: cada dibujo cuesta. Mientras gira, 30 veces por segundo y solo si se nota (un cuarto de píxel en la isla); en el
+    // parpadeo, 60; después, nada hasta el próximo parpadeo o movimiento
+    if (quieto) {
+      if (!alive) return;
+      var parpadea = bp >= 0 && bp < 1;
+      duerme = !parpadea && Math.abs(tx - look.x) + Math.abs(ty - look.y) < .02;
+      if (!reduced) espera = setTimeout(cuadro, parpadea ? 10 : duerme ? (nextBlink - t) * 1000 : 33);
+      if (visto && visto.s === s && Math.abs(visto.x - dx) + Math.abs(visto.y - dy) < 1) return;
+      visto = { x: dx, y: dy, s: s };
+    }
     L.setAttribute('transform', 'translate(' + dx.toFixed(2) + ' ' + dy.toFixed(2) + ') translate(328 500) scale(' + fs + ' 1) translate(-328 -500)');
     R.setAttribute('transform', 'translate(' + (dx * 1.05).toFixed(2) + ' ' + dy.toFixed(2) + ') translate(471 498) scale(' + fs + ' 1) translate(-471 -498)');
     var gx = (375 + lx * 14).toFixed(1), gy = (556 + ly * 10).toFixed(1);
@@ -714,18 +740,13 @@
     spw.setAttribute('transform', 'translate(' + (-lx * 5).toFixed(2) + ' 0)');
     earLw.setAttribute('transform', 'translate(' + (lx * 11).toFixed(2) + ' ' + (-ly * 3).toFixed(2) + ') ' + earLb + ' translate(300 244) scale(' + (1 + lx * 0.06).toFixed(3) + ' 1) translate(-300 -244)');
     earRw.setAttribute('transform', 'translate(' + (lx * 11).toFixed(2) + ' ' + (-ly * 3).toFixed(2) + ') ' + earRb + ' translate(446 244) scale(' + (1 - lx * 0.06).toFixed(3) + ' 1) translate(-446 -244)');
-    if (t > nextBlink) { blinkAt = t; nextBlink = t + 2.6 + Math.random() * 3.6; }
-    var bp = (t - blinkAt) / .18, s = bp >= 0 && bp < 1 ? Math.max(.08, Math.abs(1 - bp * 2)) : 1;
     Lb.setAttribute('transform', 'rotate(-12 328 500) translate(328 500) scale(1 ' + s.toFixed(3) + ') translate(-328 -500)');
     Rb.setAttribute('transform', 'rotate(12 471 498) translate(471 498) scale(1 ' + s.toFixed(3) + ') translate(-471 -498)');
     var br = reduced || quieto ? 1 : 1 + Math.sin(t * 1.3) * 0.025;
     glow.setAttribute('transform', 'translate(' + (lx * 3).toFixed(2) + ' ' + (ly * 2).toFixed(2) + ') rotate(' + (lx * 1.8).toFixed(2) + ' 375 556) translate(375 556) scale(' + br.toFixed(4) + ') translate(-375 -556)');
-    if (!alive || (quieto && reduced)) return;
-    // quieto: entre un parpadeo y otro no se pide ningún cuadro
-    if (!quieto || (bp >= 0 && bp < 1)) raf = requestAnimationFrame(frame);
-    else espera = setTimeout(function () { raf = requestAnimationFrame(frame); }, (nextBlink - t) * 1000);
+    if (alive && !quieto) cuadro();
   }
-  raf = requestAnimationFrame(frame);
+  frame(performance.now()); // ya, sin esperar un cuadro: si no, se vería mirando al frente un instante
   return function stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(espera); window.removeEventListener('pointermove', onMove); };
   }
   customElements.define('byte-buddy', ByteBuddy);

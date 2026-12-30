@@ -4,7 +4,7 @@
 part SalirNegocio(abierto: bool, onPedir: action, onSi: action, onNo: action) {
   Stack class("dd-pf-list") {
     when not $abierto {
-      Button -> $onPedir class("dd-pf-opt") { Icon "fluent-emoji-flat:door"  Span "Salir del negocio"  Icon "lucide:chevron-right" class("chev") }
+      Button -> $onPedir class("dd-pf-opt") { Icon "lucide:door-open"  Span "Salir del negocio"  Icon "lucide:chevron-right" class("chev") }
     }
     when $abierto {
       Stack class("dd-cat-item") aria(role: "group", label: "Confirmar la salida del negocio") {

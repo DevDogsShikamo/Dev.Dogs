@@ -13,7 +13,7 @@ part PerroFicha(onEditar: action) {
         Stack class("dd-perro-hero") {
           Stack class("dd-perro-av") {
             when p.foto { Image "{p.foto}" alt("{p.nombre}") }
-            when p.foto == "" { Icon "fluent-emoji-flat:dog-face" }
+            when p.foto == "" { Span "🐕" }
           }
           Stack class("dd-perro-id") {
             Span "{p.nombre}" class("nm")
@@ -44,7 +44,7 @@ part PerroFicha(onEditar: action) {
                 Button -> ficha.ver(r.aId) class("dd-rel-open") aria(label: "Ver ficha de " + r.aNombre) {
                   Stack class("av") {
                     when r.aFoto { Image "{r.aFoto}" alt("{r.aNombre}") }
-                    when r.aFoto == "" { Icon "fluent-emoji-flat:dog-face" }
+                    when r.aFoto == "" { Span "🐕" }
                   }
                   Stack class("nm-wrap") {
                     Stack class("topline") {

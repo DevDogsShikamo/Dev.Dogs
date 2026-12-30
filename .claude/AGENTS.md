@@ -38,11 +38,12 @@ Web, Android and the desktop app load the same `dist/`: change `src/`, never `an
 3. `npm run test:ui`. A wanted change is approved with `npm run ui:aceptar` after looking at `tests/ui/_diferencias/`.
 4. A function goes to every role the database allows, in both portals: share a part (with a `.store` for its state, never `grupos.store`: naming it makes the business portal store the walker's day; a part can also `bind($x)` a state of its page), and keep the table of
    `docs/sdd/TASK-036.md`. `{…}` is not filled inside `aria()` nor in the arguments of an action: `"Editar " + p.nombre`.
+5. The look is the one the owner had before 2026-12-28 and changes only when they ask, one step at a time (`docs/sdd/TASK-042.md`): propose nothing
+   on your own. Dates with `diaCorto`.
+6. What could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only
+   `when lecturas.leidas contains "…"` (TASK-039).
 
-5. The look (`docs/sdd/TASK-038.md`): white ground, 0.125rem lines, Nunito, colour icons `fluent-emoji-flat:*` (line icons `lucide:*` only
-   for actions inside a button), sentence case, no emoji in a text, dates with `diaCorto`; what could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only `when lecturas.leidas contains "…"` (TASK-039). Home = numbers, Byte, banner, path; a page without a portal = `ByteDice` + `gbar`.
-
-Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-038.md`.
+Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-042.md`.
 
 ## File map
 ```

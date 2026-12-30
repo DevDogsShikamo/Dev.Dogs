@@ -10,7 +10,7 @@
 
 ## 3. How it works
 - [Tauri](https://v2.tauri.app) opens a window with the same `dist/` as the web and Android, in WebView2, the engine Windows 11 already
-  has. `src-tauri/` holds only what is ours; the icons are generated from `public/icon-512.png` in each build.
+  has. `src-tauri/` holds only what is ours; the icon of Windows is drawn by `scripts/iconos.mjs` (TASK-044) and that of the Mac comes from `public/icon-512.png` in each build.
 - The owner's computer has no Rust, and does not need it: `.github/workflows/windows.yml` builds the installer on each change of the app
   and keeps it 7 days. The repository is public, so [it costs nothing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
   and anyone with a GitHub account can download the installer: it carries nothing that is not already in the repository.

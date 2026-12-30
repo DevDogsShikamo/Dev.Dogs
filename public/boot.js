@@ -21,6 +21,39 @@ if ("serviceWorker" in navigator && !enApp) {
 // An app opens in the portal, or in the login: the public page is for whoever does not have it yet.
 if (enApp && window.location.pathname === "/") window.history.replaceState(null, "", "/app");
 
+// The start screen (#boot in index.html) covers the page until it is drawn with its data: a second at least, six at most
+// (the page already says what it could not read). SupaAuthForm asks for it again after signing in.
+var consejos = [];
+if (enApp) consejos = ["Byte te avisa 15 minutos antes del paseo."];
+if (window.Capacitor) consejos.push("Pon a Byte en tu pantalla de inicio.");
+if (window.isTauri) consejos.push((/Mac/.test(navigator.platform) ? "Cmd" : "Ctrl") + " K te lleva a cualquier sección.", "Con Esc cierras lo que esté encima.");
+var mirando;
+window.__ddCarga = function () {
+  var desde = Date.now(), consejo = consejos[Math.floor(Math.random() * consejos.length)] || "";
+  function mirar() {
+    var boot = document.getElementById("boot"); // not there the first time: this runs in the head
+    if (!boot) return;
+    var va = Date.now() - desde, pagina = document.querySelector(".muten-outlet > *");
+    var leyendo = document.querySelector(".muten-outlet .skel-col:not(.ui-pieza *)"); // the catalogue shows one as a sample
+    var clase = va < 1000 || ((!pagina || leyendo) && va < 6000) ? "" : pagina ? "listo" : "fallo";
+    if (clase === "listo") clearInterval(mirando);
+    boot.className = clase;
+    var linea = boot.querySelector("p"), texto = clase === "fallo" ? "Está tardando más de lo normal. Revisa tu conexión." : consejo;
+    if (linea.textContent !== texto) linea.textContent = texto; // written again, a screen reader says it again
+    boot.querySelector("button").onclick = function () { window.location.reload(); };
+  }
+  clearInterval(mirando);
+  mirando = setInterval(mirar, 50);
+  mirar();
+};
+if (window.document && window.document.getElementById) window.__ddCarga();
+
+// The desktop program is a window, not a browser: at the end of the page the touchpad must not stretch it (WebView2, WKWebView).
+if (window.isTauri) {
+  window.document.documentElement.style.overscrollBehavior = "none";
+  window.document.documentElement.className = "programa"; // its bar and what goes under it: styles.css
+}
+
 // A session that is not kept lives in its tab (src/lib/sesion.js leaves the mark): everything the app stores follows it.
 try {
   var real = window.__ddLocal = window.localStorage;

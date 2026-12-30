@@ -16,7 +16,7 @@ part ReportesMes(onCobrar: action) {
     }
     when reportes.estado == "fallo" {
       Stack class("dd-ph") aria(role: "alert") {
-        Stack class("dd-pi") { Icon "fluent-emoji-flat:satellite-antenna" }
+        Stack class("dd-pi") { Icon "lucide:wifi-off" }
         Title "No pudimos cargar el reporte" h2
         Text "Revisa tu conexión. No mostramos las cifras hasta poder leerlas todas."
         Button "Reintentar" -> reportes.reintentar class("dd-cat-add")
@@ -25,16 +25,16 @@ part ReportesMes(onCobrar: action) {
     when reportes.estado == "listo" {
       Stack class("dd-rep-body") {
         Stack class("dd-emp-kpis") {
-          Stack class("dd-emp-kpi dd-rep-kpi") { Icon "fluent-emoji-flat:money-bag"        Span "{cop(reportes.mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
-          Stack class("dd-emp-kpi dd-rep-kpi") { Icon "fluent-emoji-flat:check-mark-button"  Span "{cop(reportes.mesCobrado)}" class("v")    Span "Cobrado" class("l") }
-          Stack class("dd-emp-kpi dd-rep-kpi") { Icon "fluent-emoji-flat:alarm-clock"         Span "{cop(reportes.mesPendiente)}" class("v")  Span "Pendiente" class("l") }
+          Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:wallet"        Span "{cop(reportes.mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
+          Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:circle-check"  Span "{cop(reportes.mesCobrado)}" class("v")    Span "Cobrado" class("l") }
+          Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:clock"         Span "{cop(reportes.mesPendiente)}" class("v")  Span "Pendiente" class("l") }
         }
         Span "Por servicio" class("dd-emp-lbl")
         when reportes.mesServ.length == 0 { Text "Sin servicios realizados en este mes." class("dd-cli-empty") }
         Stack class("dd-cat-list") {
           each reportes.mesServ as ms {
             Stack class("dd-cat-item") {
-              Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:label" }
+              Stack class("dd-sv-ic") { Icon "lucide:tag" }
               Stack class("dd-cat-info") {
                 Stack class("nmline") { Span "{ms.servicio}" class("nm") }
                 Span "Cobrado {cop(ms.cobrado)} · pendiente {cop(ms.pendiente)}" class("meta")
@@ -57,7 +57,7 @@ part ReportesMes(onCobrar: action) {
         Stack class("dd-cat-list") {
           each empresa.pendientes as pe {
             Stack class("dd-cat-item") {
-              Stack class("dd-sv-ic") { Icon "fluent-emoji-flat:money-bag" }
+              Stack class("dd-sv-ic") { Icon "lucide:wallet" }
               Stack class("dd-cat-info") {
                 Stack class("nmline") { Span "{pe.perro}" class("nm")  Span "{pe.servicio}" class("cd") }
                 Span "{diaCorto(pe.fecha)} · {cop(pe.monto)}" class("meta")
@@ -73,7 +73,7 @@ part ReportesMes(onCobrar: action) {
         # Muten draws no ring for a single slice (its arc starts where it ends): one service is said in words.
         when empresa.topServicios.length == 1 { Stack class("dd-rep-card") { Text "Top servicios (30d)" class("mu-chart-title")  Text "{empresa.topServicios.at(0).servicio}: {cop(empresa.topServicios.at(0).monto)}" class("dd-cli-hint") } }
         when empresa.topServicios.length > 1 { Stack class("dd-rep-card") { Chart @empresa.topServicios "Top servicios (30d)" kind(donut) x(servicio) y(monto) } }
-        when empresa.topServicios.length == 0 { Stack class("dd-rep-card") { Text "Top servicios (30d)" class("mu-chart-title")  Text "Aún no hay servicios cobrables en los últimos 30 días." class("dd-cli-hint") } }
+        when empresa.topServicios.length == 0 { Stack class("dd-rep-card") { Text "Top servicios (30d)" class("nm")  Text "Aún no hay servicios cobrables en los últimos 30 días." class("dd-cli-hint") } }
       }
     }
   }

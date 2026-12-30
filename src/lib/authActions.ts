@@ -4,7 +4,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { leida, pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
 import { perrosDe } from "./relaciones.js";
+import { islaOlvida } from "./isla.js";
 import { guardado, temporal } from "./sesion.js";
+import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
 // the computer's address), and by the test site, whose page is marked at build (`npm run build:pruebas`,
@@ -125,10 +127,7 @@ g.__ddSesion = resolveSesion;
 // Clears the cached identity so the next login resolves a fresh session.
 // Only this session, unless `todas`: signing out of a borrowed computer leaves the phone as it was.
 export function signOut(todas = false): void {
-  // Byte's floating window shows a dog's name above every program: it goes before the server answers.
-  const byte = (g.documentPictureInPicture as { window: Window | null } | undefined)?.window;
-  if (byte && "isTauri" in g) byte.document.title = "Byte fuera"; // the program closes it with its frame (src/lib/isla.js)
-  else byte?.close();
+  islaOlvida(); // it shows a dog's name above every program
   // Offline the revoke call fails and supabase-js then keeps the session (even scope "local" calls
   // the server), so the stored token is dropped by hand and the device purged. The server-side
   // refresh token stays valid until it expires: it cannot be revoked without a network.
@@ -138,6 +137,8 @@ export function signOut(todas = false): void {
   else Promise.race([supa.auth.signOut({ scope: todas ? "global" : "local" }), new Promise<{ error: unknown }>((r) => { if (!todas) setTimeout(r, 4000, { error: "tarde" }); })]).then((r) => { if (r && r.error) aMano(); });
   sesionMemo = null;
 }
+// The desktop program goes on when its window is closed; a session that is not kept does not (src-tauri/src/main.rs).
+g.__ddCerrada = () => { if (temporal() && currentUid()) signOut(); };
 
 // OAuth sign-in is commented out until the providers are enabled in Supabase.
 // // "Continuar con Google/Apple/Microsoft": a top-level navigation to Supabase /auth/v1/authorize, then the

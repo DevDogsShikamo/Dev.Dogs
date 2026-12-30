@@ -119,3 +119,5 @@ token would have replaced the cookie. Not done: a session stored by a version of
 ## 10. Checked, 2026-12-29
 S1 to S11, with the tests of section 7. The cookie was tried with the code of the Worker answering in front of the staging Supabase, in a browser that takes the page
 as https. Not checked: the Worker published in Cloudflare and its limit per address, because the site is not published; and Android's copies on a real phone.
+- Published on 2026-12-29 at the test site and tried there with a real browser and two accounts: the cookie is HttpOnly, Secure and Strict, lasts 90 days or
+  12 hours, is renewed by the Worker and goes with the sign-out; no script reads the token. The free plan accepts the limit: it cuts at about 10 a minute.

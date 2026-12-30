@@ -99,7 +99,7 @@ action cuentaFallo(m: text) mutates cuentaError { cuentaError.set(m) }
 # Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
 effect { ajustarCampos(0, false) }
 
-Page class("pv md") {
+Page class("pv") {
   Stack class("pv-wrap") {
     Link "← Volver" -> "/app" class("glink t-sm")
     Title "Mis datos" h1 class("pv-h1")
@@ -119,7 +119,7 @@ Page class("pv md") {
       Title "Tus datos" h2
       Lectura(lista: "misdatos")
       when lecturas.leidas contains "misdatos" {
-        Stack {
+        Stack class("dd-suelto") {
           Text "Nombre: {datos.nombre}" class("md-dato")
           Text "Correo: {datos.email}" class("md-dato")
           when datos.telefono != "" { Text "Teléfono: {datos.telefono}" class("md-dato") }
@@ -163,6 +163,7 @@ Page class("pv md") {
     Section class("pv-sec") {
       Title "Corregir" h2
       Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:user" }
         Stack class("gfield-body") {
           Text "Nombre" class("gfield-label")
           SearchField bind(nombre) "Tu nombre" class("gfield-input") aria(label: "Nombre")
@@ -170,6 +171,7 @@ Page class("pv md") {
       }
       Button "Guardar nombre" -> guardarNombre class("md-btn") disabled when not nombreOk
       Stack class("gfield") class("gfield-err" when not telOk) {
+        Stack class("gfield-ic") { Icon "lucide:phone" }
         Stack class("gfield-body") {
           Text "Teléfono" class("gfield-label")
           SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Teléfono")
@@ -183,12 +185,14 @@ Page class("pv md") {
       Title "Seguridad de la cuenta" h2
       Text "Para cambiar tu contraseña, confirma primero la actual." class("pv-meta")
       Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Contraseña actual" class("gfield-label")
           Password bind(actual) "Contraseña actual" class("gfield-input") aria(label: "Contraseña actual")
         }
       }
       Stack class("gfield") class("gfield-err" when pwNueva.length > 0 and not pwOk) {
+        Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Nueva contraseña" class("gfield-label")
           Password bind(pwNueva) "Nueva contraseña" class("gfield-input") aria(label: "Nueva contraseña")
@@ -196,6 +200,7 @@ Page class("pv md") {
         when pwNueva.length > 0 and not pwOk { Text "Usa mayúscula y número" class("gfield-hint") }
       }
       Stack class("gfield") class("gfield-err" when pwNueva2.length > 0 and pwNueva != pwNueva2) {
+        Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Confirmar contraseña" class("gfield-label")
           Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input") aria(label: "Confirmar contraseña")
@@ -208,6 +213,7 @@ Page class("pv md") {
 
       Text "Para cambiar el correo con el que entras, te enviaremos un enlace de confirmación. Hasta que lo confirmes sigues entrando con el actual." class("pv-meta")
       Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
           Text "Nuevo correo" class("gfield-label")
           SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input") aria(label: "Nuevo correo")

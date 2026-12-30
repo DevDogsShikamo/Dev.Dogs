@@ -1,5 +1,5 @@
 screen login
-use ajustarCampos from "~/lib/campos.ts"
+use ajustarCampos, enfocar, conRaton from "~/lib/campos.ts"
 # OAuth sign-in (Google/Apple/Microsoft) is commented out until the providers are enabled.
 # use entrarCon from "~/lib/authActions.ts"
 
@@ -11,18 +11,33 @@ state {
 
 action clearEmail mutates email { email.set("") }
 action clearPw    mutates pw    { pw.set("") }
-action submit     mutates nonce { nonce.set(nonce + 1) }
+# The button and Enter in either field: to the one that is missing, or in.
+action submit     mutates nonce {
+  if email.length < 3 { enfocar("Correo", true) } else {
+    if pw.length < 1 { enfocar("Contraseña", true) } else { nonce.set(nonce + 1) }
+  }
+}
 # action social(p: text) { entrarCon(p) }
 
 # Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
 effect { ajustarCampos(0, false) }
+effect { enfocar("Correo", conRaton()) }
+effect { enfocar("Contraseña", auth.authError.length > 0) }
 
 Page class("glogin") {
 
-  Stack class("gtop") { Link "" -> "/" { Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm") } }
+  Stack class("glogin-photo") {
+    Stack class("glogin-back") {
+      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
+    }
+    Stack class("glogin-photo-in") {
+      Title "El lugar donde los verdaderos amigos tienen cola y bigotes." h1 class("glogin-h")
+      Text "Ellos no piden mucho: un paseo, una caricia y que alguien organice el día por ellos. Entra y haz que cada salida cuente." class("glogin-sub")
+    }
+  }
 
-  Stack class("gform-body") {
-    ByteDice(titulo: "El lugar donde los verdaderos amigos tienen cola y bigotes.", detalle: "Entra y haz que cada salida cuente.")
+  Stack class("glogin-form") {
+    Stack class("gform-body") {
 
 #       Stack class("gsocial") {
 #         Button -> social("google") class("gbtn-google") {
@@ -41,45 +56,50 @@ Page class("glogin") {
 
 #       Stack class("gdiv") { Span "o con tu correo" }
 
-    Stack class("gfield") {
-      Stack class("gfield-body") {
-        Text "Correo" class("gfield-label")
-        SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo")
+      Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:mail" }
+        Stack class("gfield-body") {
+          Text "Correo" class("gfield-label")
+          SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo") on(enter: submit, input: auth.quitarError)
+        }
+        when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: "Borrar correo") { Icon "lucide:x" } }
       }
-      when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: "Borrar correo") { Icon "lucide:x" } }
-    }
 
-    Stack class("gfield") {
-      Stack class("gfield-body") {
-        Text "Contraseña" class("gfield-label")
-        Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
+      Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-body") {
+          Text "Contraseña" class("gfield-label")
+          Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña") on(enter: submit, input: auth.quitarError)
+        }
+        when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: "Borrar contraseña") { Icon "lucide:x" } }
       }
-      when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: "Borrar contraseña") { Icon "lucide:x" } }
+
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
+
+      Mantener()
+
+      Stack class("gsignup") { Link "¿Olvidaste tu contraseña?" -> "/nueva-clave" class("glink t-sm") }
+
+      Stack class("gsignup") {
+        Text "¿No tienes cuenta?" class("muted t-sm")
+        Link "Regístrate" -> "/signup" class("glink t-sm")
+      }
+      Stack class("gsignup") {
+        Text "¿Te invitaron?" class("muted t-sm")
+        Link "Usa tu código" -> "/unirse" class("glink t-sm")
+      }
+      when auth.enPruebas { Stack class("gsignup") { Link "Catálogo de la interfaz" -> "/catalogo" class("glink t-sm") } }
     }
 
-    Mantener()
-
-    when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-
-    Stack class("gsignup") { Link "¿Olvidaste tu contraseña?" -> "/nueva-clave" class("glink t-sm") }
-
-    Stack class("gsignup") {
-      Text "¿No tienes cuenta?" class("muted t-sm")
-      Link "Regístrate" -> "/signup" class("glink t-sm")
+    Stack class("gbar") {
+      Button -> submit class("gbar-cta") disabled when auth.entrando or email.length < 3 or pw.length < 1 {
+        when auth.entrando { Span "Entrando…" }
+        when not auth.entrando { Span "Entrar" }
+        when not auth.entrando { Icon "lucide:arrow-right" }
+      }
     }
-    Stack class("gsignup") {
-      Text "¿Te invitaron?" class("muted t-sm")
-      Link "Usa tu código" -> "/unirse" class("glink t-sm")
-    }
-    when auth.enPruebas { Stack class("gsignup") { Link "Catálogo de la interfaz" -> "/catalogo" class("glink t-sm") } }
+
+    Custom SupaAuthForm inputs(mode: "login", email: @email, pw: @pw, nonce: @nonce) on(enviando: auth.empezar, failed: auth.setError, session: auth.setSession)
+    Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   }
-
-  Stack class("gbar") {
-    Button -> submit class("gbar-cta") disabled when email.length < 3 or pw.length < 1 {
-      Span "Entrar"
-    }
-  }
-
-  Custom SupaAuthForm inputs(mode: "login", email: @email, pw: @pw, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
-  Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
 }

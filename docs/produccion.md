@@ -192,7 +192,7 @@ Si quieres empezar sin estos datos, repite el paso 10 ese mismo día. No borres 
 
 ## E. Publicar el sitio de prueba
 
-Está listo y sin publicar. No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
+Publicado el 2026-12-29 en `https://devdogs-pruebas.devdogsco.workers.dev`: comprobados la sesión con su cookie, el límite de intentos, el mapa y una foto. Falta el paso 3; los demás quedan para repetirlo (el 4 solo, tras cada cambio). No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
 
 1. **Claude**, desde `worker/`: `npx wrangler@4 deploy --env staging`. Y `didit-sesion`, que cambió: `supabase functions deploy didit-sesion --project-ref ruutxrqocwphzufenzti`.
 2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost,https://tauri.localhost` (las dos últimas son las apps de Android y de Windows). Sirve para `didit-sesion`, sin volver a desplegarla ([guía](https://supabase.com/docs/guides/functions/secrets)).
@@ -202,10 +202,13 @@ Está listo y sin publicar. No depende de nada de lo anterior: usa el ambiente d
 
 Sin SMTP propio, los correos de este ambiente solo le llegan a tu equipo, y pocos por hora: otra persona no puede registrarse ahí. Además traen un enlace y no el código que pide la app (visto el 2026-12-26): hay que cambiar las tres plantillas como en el paso 5, y puede que Supabase no deje sin SMTP propio. Mientras tanto se prueba con cuentas ya creadas.
 
+**Verificar una cuenta aquí:** Didit está en modo de prueba, así que nunca con un documento real. En Didit, "Empezar sin resultado" y un documento de muestra. Comprobado el 2026-12-29: el pasaporte de Argentina aprueba; el documento de España aprueba solo si en el paso 2 se eligió CE (con CC queda "no se pudo leer"). La cuenta se queda con el número de la muestra, y cada muestra sirve para una sola cuenta.
+
 ## F. Por confirmar
 
 - La región de la base de producción y si ya existe el bucket `devdogs`.
 - Cuánto dura el candado de `sellos/` en pruebas: no está escrito en el repositorio.
 - Con qué campo y tipo devuelve Didit una cédula real y un PPT: solo se ha probado con datos simulados.
+- Didit pide aceptar el uso de datos biométricos también en el flujo sin rostro, que solo lee el documento (visto en pruebas el 2026-12-29). Hay que ver si le sale a alguien en Colombia: DevDogs promete que el rostro es opcional.
 - El máximo de 3 verificaciones por persona al día (`supabase/functions/didit-sesion/handler.js`): es propuesta nuestra.
 - Si Meta deja crear un token de producción que no venza.

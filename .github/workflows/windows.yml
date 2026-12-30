@@ -3,7 +3,7 @@ name: App de Windows (pruebas)
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/windows.yml', 'src-tauri/**', 'src/**', 'public/**', 'tests/windows/**', 'index.html', 'theme.muten', 'csp.config.mjs', 'scripts/csp-inject.mjs', 'package-lock.json']
+    paths: ['.github/workflows/windows.yml', 'src-tauri/**', 'src/**', 'public/**', 'tests/windows/**', 'index.html', 'theme.muten', 'csp.config.mjs', 'scripts/csp-inject.mjs', 'scripts/isla.mjs', 'package-lock.json']
 permissions:
   contents: read
 concurrency:
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
-      - run: npm run windows:pruebas
+      - run: npm run escritorio:pruebas
       - name: Instala la app y la abre
         run: |
           Start-Process -Wait -FilePath (Get-Item src-tauri/target/release/bundle/nsis/*.exe).FullName -ArgumentList /S

@@ -6,6 +6,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
 import { iniciar, startApp } from './_app.mjs'
+import { diaCorto } from '../../src/lib/isla.js'
 
 const PORTAL = { OWNER: 'empresa', WALKER_CO: 'app', WALKER_IND: 'app', CLIENT: 'cliente' }
 const { A } = ids.negocios
@@ -145,10 +146,10 @@ test('QA-5: upcoming walks are in time order and a finished walk is not upcoming
     walk(d, day(0), '00:01', { estado: 'finalizado' }),
   ])
   const page = await loginAs('CLIENT')
-  const items = page.locator('.dd-nodo').filter({ hasText: 'QA perro orden' }) // the path of the home
+  const items = page.locator('.dd-cli-paseo').filter({ hasText: 'QA perro orden' })
   assert.ok(await until(async () => (await items.count()) >= 2), 'the upcoming walks did not load')
-  const horas = await items.locator('.dd-nodo-h').allTextContents()
-  assert.deepEqual(horas.map((h) => h.trim().split(' ').pop()), ['08:00', '15:30'])
+  const metas = await items.locator('.meta').allTextContents()
+  assert.deepEqual(metas.map((m) => m.trim()), [`QA perro orden · ${diaCorto(day(1))} 08:00`, `QA perro orden · ${diaCorto(day(1))} 15:30`])
   await page.close()
 })
 
@@ -163,7 +164,7 @@ test('QA-6: the company agenda shows the walker just assigned from Salidas, with
   await page.getByRole('dialog').getByRole('button', { name: 'Walker Co', exact: true }).click()
   await page.locator('.dd-cat-item').filter({ hasText: 'QA salida sin paseador' }).getByText('Paseador: Walker Co').waitFor({ timeout: 15_000 })
   await go(page, 'Agenda')
-  const row = page.locator('.dd-agrp-item').filter({ hasText: '23:59' }).filter({ hasText: '1 perro' })
+  const row = page.locator('.dd-agrp-item').filter({ hasText: '23:59' }).filter({ hasText: '1 🐕' })
   assert.ok(await until(async () => (await row.allInnerTexts()).some((t) => t.includes('Walker Co'))), 'the agenda kept the old walker')
   await page.close()
 })

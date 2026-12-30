@@ -35,6 +35,13 @@ export function ajustarCampos(dep: string | number | boolean, claveNueva: boolea
   });
 }
 
+// A phone would open its keyboard over the page.
+export const conRaton = (): boolean => matchMedia("(pointer: fine)").matches;
+
+export function enfocar(rotulo: string, si: boolean): void {
+  if (si) requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)?.focus());
+}
+
 // Muten's `Form` names each field after the entity field (no accents), lists the enum codes as they are stored and
 // reports a missing value in English. This puts the words a person reads; what the form saves does not change.
 // `dep` is the state that opens the form.

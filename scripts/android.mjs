@@ -44,15 +44,18 @@ export function colores(tema) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${lineas.join('\n')}\n</resources>\n`
 }
 
-// Every launcher icon and splash of the template, at its own size: our icon on white.
+// Every launcher icon and splash of the template, at its own size (scripts/iconos.mjs): the disc, on white in the splash. Android 8
+// and newer cut the shape themselves, from the mark alone (ic_launcher_foreground) on ic_launcher_background (nativo/android).
 async function dibujos(res) {
   const { default: sharp } = await import('sharp')
-  const icono = fileURLToPath(new URL('../public/icon-512.png', import.meta.url))
+  const { icono } = await import('./iconos.mjs')
   for (const dir of readdirSync(res)) for (const f of readdirSync(join(res, dir))) {
     if (!/^(ic_launcher.*|splash)\.png$/.test(f)) continue
     const png = join(res, dir, f)
     const { width, height } = await sharp(readFileSync(png)).metadata()
-    writeFileSync(png, await sharp(icono).resize(width, height, { fit: 'contain', background: '#ffffff' }).flatten({ background: '#ffffff' }).png().toBuffer())
+    writeFileSync(png, f === 'splash.png'
+      ? await sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).composite([{ input: await icono(Math.round(Math.min(width, height) * 0.4)) }]).png().toBuffer()
+      : await icono(width, f === 'ic_launcher_foreground.png' ? { fondo: '', marca: 0.53 } : {}))
   }
 }
 

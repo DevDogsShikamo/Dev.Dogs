@@ -37,7 +37,7 @@ state {
   facturaNombre = "" : text
 }
 
-# Byte's island. From the store and not from the page: its floating window stays open on other routes.
+# Byte's island. From the store and not from the page: the program's island goes on in other routes.
 effect { islaCliente(misPaseos) }
 
 get nPerros    = misPerros.length

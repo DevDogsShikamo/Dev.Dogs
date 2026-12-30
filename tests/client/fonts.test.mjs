@@ -1,5 +1,5 @@
 // Self-hosted fonts: no font request goes to a third party (Google could see the browser IP). Fraunces and
-// Nunito are served from public/fonts/ with their SIL Open Font License alongside.
+// Plus Jakarta Sans are served from public/fonts/ with their SIL Open Font License alongside.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -16,9 +16,9 @@ test('index.html, src/styles.css, csp.config.mjs and the service worker referenc
   assert.match(CSP, /font-src 'self'( data:)?(;|$)/) // data: only for the manual's embedded brush font
 })
 
-test('Fraunces and Nunito are declared with @font-face on local files that exist, with their license', () => {
+test('Fraunces and Plus Jakarta Sans are declared with @font-face on local files that exist, with their license', () => {
   const css = read('src/styles.css')
-  for (const family of ['Fraunces', 'Nunito']) {
+  for (const family of ['Fraunces', 'Plus Jakarta Sans']) {
     const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]).filter((f) => f.includes(`"${family}"`))
     assert.ok(faces.length >= 2, `${family}: latin and latin-ext faces`)
     for (const face of faces) {
@@ -28,7 +28,7 @@ test('Fraunces and Nunito are declared with @font-face on local files that exist
     }
   }
   assert.ok(/"Fraunces"[^}]*font-style:\s*italic/.test(css), 'Fraunces italic')
-  for (const license of ['fraunces-OFL.txt', 'nunito-OFL.txt']) {
+  for (const license of ['fraunces-OFL.txt', 'plus-jakarta-sans-OFL.txt']) {
     assert.match(read(`public/fonts/${license}`), /SIL Open Font License/, license)
   }
 })
