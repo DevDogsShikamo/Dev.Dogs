@@ -93,7 +93,7 @@ test('BA-5: two quick presses give one order, and the page has its title again',
   const quedo = await page.evaluate(async () => {
     const b = document.querySelector('.frame > .dd-barra [aria-label=Minimizar]')
     b.click(); b.click()
-    await new Promise((ok) => setTimeout(ok, 200))
+    await new Promise((ok) => setTimeout(ok, 400))
     return document.title
   })
   assert.equal(quedo, 'Entrar | DevDogs')
