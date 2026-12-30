@@ -1160,7 +1160,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-cal-mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.4rem}
 .dd-app .dd-cal-mgrid .wd{font-size:0.72rem;color:var(--dim);font-weight:700;text-align:center;padding:0.2rem 0}
 .dd-app .dd-cal-mcell{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:4.5rem;padding:0.4rem;border-radius:0.7rem;background:var(--panel);border:0.0625rem solid var(--line);color:var(--ink)}
-.dd-app .dd-cal-mcell .mn{font-size:0.85rem;font-weight:700}
+.dd-app .dd-cal-mcell .mnum{font-size:0.85rem;font-weight:700}
 .dd-app .dd-cal-mcell.mut{opacity:.4}
 .dd-app .dd-cal-mcell.hoy{border-color:var(--purple)}
 .dd-app .dd-cal-mcell.sel{background:var(--purple);color:#fff;border-color:var(--purple)}
