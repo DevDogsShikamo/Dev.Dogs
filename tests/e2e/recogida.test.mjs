@@ -64,7 +64,9 @@ test('the owner saves the pickup point from its location; the business sees it a
   let release
   const held = new Promise((r) => { release = r })
   await client.route('**/rest/v1/rpc/recogida_de', async (r) => { await held; await r.continue() })
-  await client.locator('.dd-cat-item', { hasText: DOG }).getByRole('button', { name: 'Editar', exact: true }).click()
+  await client.locator('.dd-lista .dd-fila', { hasText: DOG }).click()
+  await client.locator('.dd-detalle').getByRole('button', { name: 'Editar', exact: true }).click()
+  await client.getByRole('dialog').getByRole('button', { name: 'Recogida', exact: true }).click()
   const sheet = client.locator('.dd-cal-sheet .dd-recogida')
   await sheet.getByRole('status', { name: 'Cargando' }).waitFor({ timeout: 30_000 })
   assert.equal(await sheet.getByRole('button').count(), 0, 'a point could be saved over one not read yet')

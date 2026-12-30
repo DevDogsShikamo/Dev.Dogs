@@ -74,7 +74,8 @@ test('the owner picks the principal owner of a business dog; that client buys fo
 
   const client = await loginAs('CLIENT3')
   await go(client, 'Tienda')
-  await client.locator('.dd-cat-item', { hasText: SNACK }).getByRole('button', { name: 'Comprar' }).click()
+  await client.locator('.dd-lista .dd-fila', { hasText: SNACK }).click()
+  await client.locator('.dd-detalle').getByRole('button', { name: 'Comprar', exact: true }).click()
   const buy = client.getByRole('dialog')
   await buy.getByRole('button', { name: PERRO, exact: true }).click()
   await buy.getByRole('button', { name: 'Confirmar compra' }).click()

@@ -119,7 +119,7 @@ test('deleting a service asks first: "Cancelar" keeps it, "Sí, eliminar" remove
 test('Reservar: outings without a service and products are not offered; services sit in their own tab', async () => {
   const page = await loginAs('CLIENT')
   await go(page, 'Reservar')
-  assert.ok(await shown(page.locator('.dd-cat-item', { hasText: 'Norte' })), 'precondition: an outing with a service')
+  assert.ok(await shown(page.locator('.dd-lista .dd-fila', { hasText: 'Norte' })), 'precondition: an outing with a service')
   assert.equal(await page.getByText(ZONA).count(), 0, 'an outing without a service is not offered')
   assert.equal(await page.getByText('Bano', { exact: true }).count(), 0, 'services are in their own tab')
   await page.getByRole('button', { name: 'Servicios', exact: true }).click()
@@ -129,12 +129,22 @@ test('Reservar: outings without a service and products are not offered; services
   await page.close()
 })
 
+// The client's walk finished today is with the past ones; what it says is in its detail.
+async function finished(page) {
+  await go(page, 'Agenda')
+  await go(page, 'Anteriores')
+  await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).click()
+  const detail = page.locator('.dd-detalle')
+  assert.ok(await shown(detail.getByRole('heading', { name: '23:57' })), 'the walk opens')
+  return detail
+}
+
 test('the client sees the pickup and drop-off times of a finished walk in the Agenda', async () => {
   const page = await loginAs('CLIENT')
-  await go(page, 'Agenda')
-  const item = page.locator('.dd-cat-item', { hasText: '23:57' })
-  assert.ok(await shown(item.getByText('Recibido 10:05')), 'pickup time')
-  assert.ok(await shown(item.getByText('Entregado 11:10')), 'drop-off time')
+  const detail = await finished(page)
+  for (const [k, v] of [['Recibido', '10:05'], ['Entregado', '11:10']]) {
+    assert.ok(await shown(detail.locator('.dd-perro-fact', { hasText: k }).getByText(v, { exact: true })), k)
+  }
   await page.close()
 })
 
@@ -162,10 +172,9 @@ test('the business agenda shows the times and moves to the next and previous wee
 
 test('P3b: state codes read as Spanish labels for the client and the business', async () => {
   const cli = await loginAs('CLIENT')
-  await go(cli, 'Agenda')
-  const item = cli.locator('.dd-cat-item', { hasText: '23:57' })
-  assert.ok(await shown(item.getByText('Finalizado', { exact: true })), 'the client reads "Finalizado"')
-  assert.equal(await item.getByText('finalizado', { exact: true }).count(), 0, 'no raw code')
+  const detail = await finished(cli)
+  assert.ok(await shown(detail.getByText('Finalizado', { exact: true })), 'the client reads "Finalizado"')
+  assert.equal(await cli.getByText('finalizado', { exact: true }).count(), 0, 'no raw code')
   await cli.close()
   const own = await loginAs('OWNER')
   await go(own, 'Agenda')

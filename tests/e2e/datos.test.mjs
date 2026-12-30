@@ -191,7 +191,7 @@ test('the business uploads a dog photo; the dog owner sees it in Mis perros', li
 
   const client = await loginAs('CLIENT')
   await go(client, 'Mis perros')
-  const mine = client.locator('.dd-cat-item', { hasText: DOG }).locator(`img[alt="${DOG}"]`)
+  const mine = client.locator('.dd-lista .dd-fila', { hasText: DOG }).locator('.dd-cara img')
   await mine.waitFor({ timeout: 30_000 })
   assert.match(await mine.getAttribute('src'), /^blob:/)
   await client.close()
@@ -234,15 +234,17 @@ test('removing a dog with a photo deletes the object first', live, async () => {
 test('the owner edits its own dog from Mis perros', { timeout: 180_000 }, async () => {
   const page = await loginAs('CLIENT')
   await go(page, 'Mis perros')
-  await page.locator('.dd-cat-item', { hasText: DOG }).getByRole('button', { name: 'Editar', exact: true }).click()
+  const row = page.locator('.dd-lista .dd-fila', { hasText: DOG })
+  await row.click()
+  await page.locator('.dd-detalle').getByRole('button', { name: 'Editar', exact: true }).click()
   const sheet = page.getByRole('dialog')
   await sheet.getByRole('heading', { name: 'Editar perro' }).waitFor()
   await sheet.getByLabel(/^raza$/i).fill('Pug')
   await sheet.getByLabel(/^notas$/i).fill('Toma agua cada media hora.')
   await sheet.getByRole('button', { name: 'Guardar perro' }).click()
   assert.ok(await until(async () => (await admin().from('perros').select('raza').eq('id', perro).single()).data.raza === 'Pug'), 'saved')
-  const row = (await admin().from('perros').select('nombre,raza,tips,negocio_id').eq('id', perro).single()).data
-  assert.deepEqual(row, { nombre: DOG, raza: 'Pug', tips: 'Toma agua cada media hora.', negocio_id: A })
-  await page.locator('.dd-cat-item', { hasText: DOG }).getByText(/Pug/).waitFor({ timeout: 30_000 })
+  const stored = (await admin().from('perros').select('nombre,raza,tips,negocio_id').eq('id', perro).single()).data
+  assert.deepEqual(stored, { nombre: DOG, raza: 'Pug', tips: 'Toma agua cada media hora.', negocio_id: A })
+  await row.getByText(/Pug/).waitFor({ timeout: 30_000 })
   await page.close()
 })

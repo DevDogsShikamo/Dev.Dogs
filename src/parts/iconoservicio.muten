@@ -1,0 +1,15 @@
+# The drawing of a service or a product, by its type.
+part IconoServicio(tipo: text) {
+  Stack class("dd-suelto") {
+    match $tipo {
+      bano           -> Icon "lucide:bath"
+      guarderia      -> Icon "lucide:house"
+      corte          -> Icon "lucide:scissors"
+      adiestramiento -> Icon "lucide:graduation-cap"
+      veterinaria    -> Icon "lucide:stethoscope"
+      comida         -> Icon "lucide:bone"
+      accesorio      -> Icon "lucide:package"
+      paseo          -> Icon "lucide:paw-print"
+    }
+  }
+}

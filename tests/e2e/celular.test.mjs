@@ -69,6 +69,14 @@ const problems = (page) => page.evaluate(() => {
     if (a.width < 104) out.push(`${name}: the text has ${Math.round(a.width)}px`)
     if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`${name}: the buttons cover the text`)
   }
+  // The rows of a list: the text beside its picture and its state.
+  for (const row of document.querySelectorAll('.dd-fila')) {
+    const [a, ...rest] = [row.querySelector('.nm'), ...[...row.children].filter((e) => !e.matches('.dd-fila-txt'))].map((e) => e.getBoundingClientRect())
+    if (!a.width) continue
+    const name = row.innerText.split('\n')[0]
+    if (a.width < 104) out.push(`${name}: the text has ${Math.round(a.width)}px`)
+    if (rest.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)) out.push(`${name}: something covers the text`)
+  }
   for (const v of document.querySelectorAll('.dd-emp-kpi .v')) {
     if (v.getBoundingClientRect().right > v.parentElement.getBoundingClientRect().right) out.push(`${v.textContent} leaves its box`)
   }
@@ -77,28 +85,42 @@ const problems = (page) => page.evaluate(() => {
 
 test('client: the walks and the dogs read in full, with their buttons below', async () => {
   const page = await loginAs('CLIENT')
-  await page.locator('.dd-cat-item').filter({ hasText: `Rex · ${diaCorto(day(1))}` }).first().waitFor({ timeout: 30_000 })
+  await page.locator('.dd-lema h1').waitFor({ timeout: 30_000 })
+  await page.locator('.dd-semana').getByRole('button', { name: new RegExp(`^${diaCorto(day(1))}:`) }).click()
+  await page.locator('.dd-fila').filter({ hasText: '08:00 · Rex' }).first().waitFor({ timeout: 30_000 })
   assert.deepEqual(await problems(page), [], 'Inicio')
-  for (const section of ['Mis perros', 'Reservar', 'Agenda']) {
+  for (const [section, row, action] of [['Mis perros', 'Rex', 'Editar'], ['Reservar', '23:59', 'Reservar'], ['Agenda', '08:00 · Rex', 'Reprogramar']]) {
     await go(page, section)
-    await page.locator('.dd-cat-item').first().waitFor({ timeout: 30_000 })
+    await page.locator('.dd-lista .dd-fila').filter({ hasText: row }).first().click({ timeout: 30_000 })
+    await page.locator('.dd-detalle').getByRole('button', { name: action, exact: true }).waitFor({ timeout: 30_000 })
+    assert.deepEqual(await problems(page), [], `${section}, the detail`)
+    await go(page, 'Volver a la lista')
+    await page.locator('.dd-lista .dd-fila').first().waitFor()
     assert.deepEqual(await problems(page), [], section)
   }
   await page.close()
 })
 
-test('client: the agenda starts with the next walk and leaves the past ones at the end', async () => {
+test('client: the agenda starts with the next walk and leaves the past ones apart, the latest first', async () => {
   const page = await loginAs('CLIENT')
   await go(page, 'Agenda')
-  await page.locator('.dd-cli-past').first().waitFor({ timeout: 30_000 })
-  const past = await page.locator('.dd-cat-list .dd-cat-item').evaluateAll((els) => els.map((e) => e.classList.contains('dd-cli-past')))
-  assert.deepEqual(past, [...past].sort((a, b) => a - b))
-  const cuando = await page.locator('.dd-cat-list .dd-cat-item:not(.dd-cli-past) .meta:first-of-type').allTextContents()
-  // "Rex · Mañana 08:00" back to its date, to compare them.
-  const fechas = Array.from({ length: 120 }, (_, i) => day(i))
-  const dias = cuando.map((t) => { const f = fechas.find((d) => t.includes(` · ${diaCorto(d)} `)); return f && f + (t.match(/ \d\d:\d\d/)?.[0] ?? '') }).filter(Boolean)
-  assert.ok(new Set(dias).size > 1, `precondition: upcoming walks on different days (${dias})`)
-  assert.deepEqual(dias, [...dias].sort(), 'the next walk first')
+  // Each row as its date and hour: the date is the title above it ("Mañana"), and one without an hour closes its day.
+  const read = async (desde) => {
+    const fechas = Array.from({ length: 120 }, (_, i) => day(desde + i))
+    await page.locator('.dd-lista .dd-fila').first().waitFor({ timeout: 30_000 })
+    const lines = await page.locator('.dd-lista').locator('h3, .dd-fila').evaluateAll((els) => els.map((e) => e.matches('h3') ? { dia: e.textContent.trim() } : { hora: e.querySelector('.nm').textContent.match(/^\d\d:\d\d/)?.[0] ?? '99', estado: e.querySelector('.dd-est').textContent }))
+    assert.ok(lines[0].dia, 'the list starts with the title of a day')
+    let fecha
+    return lines.flatMap((l) => { if (l.dia) { fecha = fechas.find((d) => diaCorto(d) === l.dia); return [] } return fecha ? [{ cuando: `${fecha} ${l.hora}`, estado: l.estado }] : [] })
+  }
+  const next = await read(0)
+  assert.ok(new Set(next.map((w) => w.cuando.slice(0, 10))).size > 1, 'precondition: upcoming walks on different days')
+  assert.deepEqual(next.map((w) => w.cuando), next.map((w) => w.cuando).sort(), 'the next walk first')
+  assert.deepEqual(next.filter((w) => w.estado === 'Finalizado'), [], 'a finished walk is not upcoming')
+  await go(page, 'Anteriores')
+  const past = (await read(-119)).map((w) => w.cuando.slice(0, 10))
+  assert.ok(past.length > 0, 'precondition: past walks')
+  assert.deepEqual(past, [...past].sort().reverse(), 'the latest first')
   await page.close()
 })
 

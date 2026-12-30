@@ -30,19 +30,28 @@ function mount(el, inputs, on) {
       .then(function (b) { if (b) blobs[id] = URL.createObjectURL(b); })
       .catch(function () { /* sin red: se reintenta en el proximo refresco */ });
   }
-  function mostrar(tags) {
-    var vigentes = {};
+  function mostrar(tags, paseos) {
+    var vigentes = {}, de = {};
+    paseos.forEach(function (p) { de[p.id] = p; });
     tags.forEach(function (t) { vigentes[t.foto_id] = true; });
     return globalThis.__supa.auth.getSession().then(function (r) {
       var tok = r && r.data && r.data.session && r.data.session.access_token;
       return tok ? Promise.all(Object.keys(vigentes).map(function (id) { return traer(id, tok); })) : null;
     }).then(function () {
-      var rows = [];
-      tags.forEach(function (t) { if (blobs[t.foto_id]) rows.push({ id: t.foto_id, paseoId: t.prestacion_id, url: blobs[t.foto_id] }); });
+      var rows = [], vistas = {};
+      tags.forEach(function (t) {
+        var p = de[t.prestacion_id];
+        if (blobs[t.foto_id] && p) rows.push({ id: t.foto_id, paseoId: p.id, url: blobs[t.foto_id], perro: p.perro, fecha: p.fecha });
+      });
+      rows.sort(function (a, b) { return b.fecha.localeCompare(a.fecha); });
+      // A photo of two of my dogs has a row for each one: the home shows it once.
+      rows.forEach(function (r) { r.primera = !vistas[r.id]; vistas[r.id] = true; });
       on.misFotos(rows);
       Object.keys(blobs).forEach(function (id) { if (!vigentes[id]) { URL.revokeObjectURL(blobs[id]); delete blobs[id]; } });
     });
   }
+  // What it costs each time; a service with a monthly plan has no price of its own.
+  function precioDe(s) { return s.modelo_cobro === "mensual" ? 0 : ((s.tarifas && s.tarifas.precio) || 0); }
   // Novedades (notificaciones in-app): paseos de HOY + paseos finalizados recientes (<=3 dias) que
   // ya tienen fotos para ver. Sin estado "leido": es un panel de lo relevante ahora.
   function novedades(paseos, tags) {
@@ -52,17 +61,39 @@ function mount(el, inputs, on) {
     var nov = [];
     paseos.forEach(function (p) {
       if (p.fecha === today() && p.estado !== "finalizado" && p.estado !== "no_asistio" && p.estado !== "cancelado") {
-        nov.push({ kind: "hoy", perro: p.perro, servicio: p.servicio, hora: p.hora, fecha: p.fecha, fotos: false });
+        nov.push({ id: p.id, kind: "hoy", perro: p.perro, servicio: p.servicio, hora: p.hora, fecha: p.fecha, fotos: false });
       }
     });
     paseos.forEach(function (p) {
       if (p.estado === "finalizado" && conFotos[p.id] && p.fecha >= cut) {
-        nov.push({ kind: "foto", perro: p.perro, servicio: p.servicio, hora: p.hora, fecha: p.fecha, fotos: true });
+        nov.push({ id: p.id, kind: "foto", perro: p.perro, servicio: p.servicio, hora: p.hora, fecha: p.fecha, fotos: true });
       }
     });
     nov.sort(function (a, b) { return (b.fecha + b.hora).localeCompare(a.fecha + a.hora); });
     on.novedades(nov);
   }
+
+  // The home. `sigue` = in its card: who is out now or, if nobody is, who goes next (the one with an hour before the one
+  // without it that day), with the other dogs that go at that same time. `primero` = the first of its day, for its
+  // title. `proximo` = the next one of its dog.
+  function inicio(paseos) {
+    var vienen = paseos.filter(function (p) { return p.viene; }), previo = "", vistos = {};
+    var uno = vienen.find(fuera) || vienen.find(function (p) { return p.hora && p.fecha === vienen[0].fecha; }) || vienen[0];
+    paseos.forEach(function (p) {
+      p.sigue = p.viene && fuera(p) === fuera(uno) && p.fecha === uno.fecha && p.hora === uno.hora && p.servicio === uno.servicio;
+      p.proximo = p.viene && !vistos[p.perroId];
+      if (p.viene) vistos[p.perroId] = true;
+      if (p.mensual) return;
+      p.primero = p.futuro + p.fecha !== previo;
+      previo = p.futuro + p.fecha;
+    });
+    on.semana([0, 1, 2, 3, 4, 5, 6].map(function (n) {
+      var d = addDaysD(new Date(), n), f = iso(d);
+      return { id: f, sem: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][d.getDay()], num: String(d.getDate()), hoy: n === 0,
+        n: paseos.filter(function (p) { return p.fecha === f && !p.producto && !p.mensual && p.estado !== "cancelado"; }).length };
+    }));
+  }
+  function fuera(p) { return p.estado === "en_curso" || p.estado === "recibido"; }
 
   function load() {
     var supa = globalThis.__supa;
@@ -131,7 +162,8 @@ function mount(el, inputs, on) {
                 estado: estado, perro: (r.perros && r.perros.nombre) || "", perroId: r.perro_id || "",
                 precio: precio, facturable: (estado === "finalizado") ? precio : 0,
                 cobrable: cobrable, cobrado: !!cb.cobrado, cuidador: "", futuro: futuro,
-                producto: producto, mensual: mensual, cancelable: futuro && aTiempo && estado === "programado" && !producto,
+                producto: producto, mensual: mensual, hoy: r.fecha === t, viene: futuro && !producto && (aTiempo || fuera(r)),
+                cancelable: futuro && aTiempo && estado === "programado" && !producto,
                 // Pickup and drop-off times the walker marked (paseo_marcar).
                 recibido: det.hora_recibido || "", entrega: det.hora_entrega || ""
               };
@@ -141,24 +173,25 @@ function mount(el, inputs, on) {
               if (a.futuro !== b.futuro) return a.futuro ? -1 : 1;
               return (a.fecha + a.hora).localeCompare(b.fecha + b.hora) * (a.futuro ? 1 : -1);
             });
+            inicio(paseos);
             on.misPaseos(paseos);
             // Fotos del paseo: las etiquetas que el RLS me deja ver (solo perros mios, foto subida y vigente).
             // Las novedades usan las etiquetas; las imagenes se piden despues al Worker con mi token.
             fotosDe(ids).then(function (tags) {
               if (on.novedades) novedades(paseos, tags);
-              if (on.misFotos) mostrar(tags);
+              if (on.misFotos) mostrar(tags, paseos);
             });
           });
-        } else if (on.misPaseos) { on.lectura("paseos", "listo"); on.misPaseos([]); if (on.misFotos) on.misFotos([]); if (on.novedades) on.novedades([]); }
+        } else if (on.misPaseos) { on.lectura("paseos", "listo"); inicio([]); on.misPaseos([]); if (on.misFotos) on.misFotos([]); if (on.novedades) on.novedades([]); }
       });
 
       // Salidas disponibles del negocio (para reservar).
       if (on.salidas && s.negocioId) {
-        todas(function () { return supa.from("grupos").select("id,zona,hora,servicio_id,servicios(nombre,tipo)").eq("negocio_id", s.negocioId).eq("activo", true).order("hora").order("id"); }).then(function (gr) {
+        todas(function () { return supa.from("grupos").select("id,zona,hora,duracion_min,servicio_id,servicios(nombre,tipo,modelo_cobro,tarifas(precio))").eq("negocio_id", s.negocioId).eq("activo", true).order("hora").order("id"); }).then(function (gr) {
           if (!U.leida(on, "salidas", gr)) return;
           var sal = (gr.data || []).map(function (g) {
             var svc = g.servicios || {};
-            return { id: g.id, zona: g.zona || "", hora: g.hora || "08:00", servicio: svc.nombre || "", servicioId: g.servicio_id || "", tipo: svc.tipo || "paseo" };
+            return { id: g.id, zona: g.zona || "", hora: g.hora || "08:00", servicio: svc.nombre || "", servicioId: g.servicio_id || "", tipo: svc.tipo || "paseo", minutos: g.duracion_min || 0, precio: precioDe(svc), modelo: svc.modelo_cobro || "" };
           });
           on.salidas(sal);
         });
@@ -194,7 +227,8 @@ function mount(el, inputs, on) {
         supa.rpc("propuestas_mias").then(function (pr) {
           if (pr && pr.error) return;
           var DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
-          function f(d) { return d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : ""; }
+          // "sábado 19 de septiembre"
+          function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }).replace(",", "") : ""; }
           function salida(x) { return "la salida de las " + (x.hora || "") + (x.zona ? " (" + x.zona + ")" : ""); }
           on.propuestas((pr.data || []).map(function (x) {
             var t;
@@ -208,11 +242,10 @@ function mount(el, inputs, on) {
       }
       // Catálogo de servicios del negocio (para pedir baño/guardería/corte/etc.).
       if (on.servicios && s.negocioId) {
-        todas(function () { return supa.from("servicios").select("id,nombre,tipo,modelo_cobro,tarifas(precio)").eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id"); }).then(function (svr) {
+        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,tarifas(precio)").eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id"); }).then(function (svr) {
           if (!U.leida(on, "servicios", svr)) return;
           var svs = (svr.data || []).map(function (r) {
-            var mensual = r.modelo_cobro === "mensual";
-            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", precio: mensual ? 0 : ((r.tarifas && r.tarifas.precio) || 0), modelo: mensual ? "mensual" : "por_uso" };
+            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", minutos: r.duracion_min || 0, precio: precioDe(r), modelo: r.modelo_cobro || "" };
           });
           on.servicios(svs);
         });
