@@ -148,7 +148,7 @@ test('L-4: a dog called "Guardar" and a note that says "Hoy" are shown as they w
 test('L-8: in every language and at every width no button cuts its text and nothing goes sideways', { timeout: 300_000 }, async () => {
   const mal = []
   await Promise.all(['en', 'pt', 'fr'].flatMap((id) => ['empresa', 'independiente', 'cliente'].map(async (quien) => {
-    const page = await entrar(ui, 'escritorio', quien), menu = page.locator('.dd-side .dd-lnk'), opciones = page.locator('button.dd-pf-opt:not(.dd-pf-idioma)')
+    const page = await entrar(ui, 'escritorio', quien), menu = page.locator('.dd-side .dd-lnk'), opciones = page.locator('button.dd-pf-opt')
     await hablar(ui, page, id)
     const mide = async (donde) => { for (const [width, height] of ANCHOS) { await page.setViewportSize({ width, height }); await page.waitForTimeout(40); for (const d of await defectos(page)) mal.push(`${id}, ${quien}, ${donde}, ${width}: ${d}`) } }
     for (let i = 0; i < await menu.count(); i++) {

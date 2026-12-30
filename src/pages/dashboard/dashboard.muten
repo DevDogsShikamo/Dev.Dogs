@@ -976,7 +976,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
             Button -> go("horario") class("dd-pf-opt") { Icon "lucide:clock"  Span "{tx("Mi horario")}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:pencil"  Span "{tx("Editar perfil")}"  Icon "lucide:chevron-right" class("chev") }
             Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "{tx("Manual de uso")}"  Icon "lucide:chevron-right" class("chev") }
-            Button -> ajustes.abrir class("dd-pf-opt dd-pf-idioma") { Icon "lucide:languages"  Span "{tx("Idioma y letra")}" }
+            Button -> ajustes.abrir class("dd-pf-opt") { Icon "lucide:languages"  Span "{tx("Idioma y letra")}" }
             Button -> ayudaAbrir class("dd-pf-opt") { Icon "lucide:circle-help"  Span "{tx("Ayuda y soporte")}"  Icon "lucide:chevron-right" class("chev") }
           }
           Stack class("dd-bloque") {

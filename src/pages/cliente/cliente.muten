@@ -835,7 +835,7 @@ Stack class("dd-app dd-cli") {
             Stack class("dd-pf-list") {
               Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "{tx("Mis datos")}"  Icon "lucide:chevron-right" class("chev") }
               Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "{tx("Manual de uso")}"  Icon "lucide:chevron-right" class("chev") }
-              Button -> ajustes.abrir class("dd-pf-opt dd-pf-idioma") { Icon "lucide:languages"  Span "{tx("Idioma y letra")}"  Icon "lucide:chevron-right" class("chev") }
+              Button -> ajustes.abrir class("dd-pf-opt") { Icon "lucide:languages"  Span "{tx("Idioma y letra")}"  Icon "lucide:chevron-right" class("chev") }
             }
             SalirNegocio(abierto: salirNeg, onPedir: salirNegPedir, onSi: salirNegSi, onNo: salirNegNo)
             Button -> salir class("dd-pf-logout") { Icon "lucide:log-out"  Span "{tx("Cerrar sesión")}" }
