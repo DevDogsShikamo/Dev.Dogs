@@ -8,7 +8,7 @@ import { perrosDe } from "./relaciones.js";
 import { diasTexto } from "./estados.js";
 import { islaOlvida } from "./isla.js";
 import { guardado, temporal } from "./sesion.js";
-import { corta, DIAS, DIASC, escrita, fechaDe, lista, local, MESES, rango, tx } from "./t.js";
+import { corta, DIAS, DIASC, escrita, fechaDe, lista, local, mesDe, rango, tx } from "./t.js";
 import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
@@ -236,7 +236,7 @@ function addDays(d: Date, n: number): Date {
 // "2026-10" -> "Octubre 2026": the month of a monthly charge (detalle.mensualidad) and of the reports.
 export function mesLabel(ym: string): string {
   const m = /^(\d{4})-(\d{2})/.exec(ym || "");
-  return m ? MESES[Number(m[2]) - 1] + " " + m[1] : "";
+  return m ? mesDe(new Date(Number(m[1]), Number(m[2]) - 1, 1)) : "";
 }
 
 // Color por tipo de servicio (calendario/agenda).
@@ -351,4 +351,4 @@ function estadoGrupo(estados: string[]): string {
 }
 
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { tx, avisoServidor, fechaDe, rango, local, corta, escrita, lista, DIAS, DIASC, MESES, iso, today, pad, addDays, colorFor, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
+g.__ddUtils = { tx, avisoServidor, fechaDe, rango, local, corta, escrita, lista, DIAS, DIASC, mesDe, iso, today, pad, addDays, colorFor, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

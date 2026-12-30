@@ -6,10 +6,10 @@ import { build } from 'esbuild'
 const raiz = (f) => fileURLToPath(new URL('../../' + f, import.meta.url))
 export function textosDe(id) {
   if (id === 'es') return // what the app is written in
-  const window = {}
-  new Function('window', readFileSync(raiz(`public/idiomas/${id}.js`), 'utf8'))(window)
-  return window.__ddTextos
+  return JSON.parse(readFileSync(raiz(`public/idiomas/${id}.json`), 'utf8'))
 }
+// The page that public/boot.js needs to run without a browser.
+export const PAGINA = { documentElement: { dataset: {} }, querySelector: () => null, addEventListener() {} }
 // A module of src/ as a page in that language reads it.
 export async function enIdioma(id, modulo, textos = textosDe(id)) {
   const { outputFiles: [f] } = await build({ entryPoints: [raiz(modulo)], bundle: true, write: false, format: 'esm', logLevel: 'error' })

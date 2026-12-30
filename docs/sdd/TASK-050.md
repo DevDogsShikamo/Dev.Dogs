@@ -10,7 +10,7 @@ dates in the language of the browser: a person in Spanish read English too.
 ## 2. Decisions
 | | |
 |---|---|
-| Languages | Spanish, English, Portuguese, French. One file each in `public/idiomas/`; another language is another file, its name in the list of `public/boot.js` and its line in `src/ajustes.store`. `public/boot.js` reads the file before the app starts |
+| Languages | Spanish, English, Portuguese, French. One file each in `public/idiomas/`; another language is another file, its name in the list of `public/boot.js` and its line in `src/ajustes.store`. `public/boot.js` has them before the app starts. German, Japanese and Korean, and where the files live: [TASK-054](TASK-054.md) |
 | The key | The Spanish text itself: `tx("Guardar")`, `tx("Quedan %1 de %2", n, total)` (`src/lib/t.js`). What is on the page says what it shows, and a missing translation is read in Spanish, never as a code |
 | First time | The language of the device if the app has it; otherwise Spanish. What the person chooses stays on that device, signed out too |
 | Changing it | Saved and the page is loaded again in the same section: no text can stay in the other language |

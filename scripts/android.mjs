@@ -1,9 +1,10 @@
 // Runs after each `cap sync` ("capacitor:sync:after" in package.json). android/ is generated and never edited by
 // hand, so what DevDogs needs in it is written here: permissions, no backup, our icon instead of Capacitor's, and Byte's
 // widget (nativo/android, whose package is the appId of capacitor.config.json).
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import { aligera } from './ligero.mjs'
 
 // Location: the walker saves the pickup point and sees himself on the map. The camera needs none (the phone's own app takes the photo).
 const PERMISOS = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']
@@ -75,7 +76,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(join(main, 'res/values/dd_colores.xml'), colores(readFileSync(new URL('../theme.muten', import.meta.url), 'utf8')))
   await dibujos(join(main, 'res'))
   await iconoAviso(join(main, 'res'))
-  const assets = join(main, 'assets/public/assets') // source maps: 11 MB nobody reads on a phone
-  for (const f of readdirSync(assets)) if (f.endsWith('.map')) rmSync(join(assets, f))
+  aligera(join(main, 'assets/public'))
   console.log('android.mjs: permissions, no backup, icon and widget written')
 }

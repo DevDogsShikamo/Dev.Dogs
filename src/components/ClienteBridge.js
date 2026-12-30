@@ -234,7 +234,7 @@ function mount(el, inputs, on) {
             var t;
             if (x.tipo === "reserva") t = x.hora ? tx("Agendar %1 para %2 el %3 a las %4", x.servicio || tx("un servicio"), x.perro, f(x.fecha), x.hora) : tx("Agendar %1 para %2 el %3", x.servicio || tx("un servicio"), x.perro, f(x.fecha));
             else if (x.tipo === "reprogramar") t = tx("Pasar %1 de %2 del %3 al %4", x.servicio || tx("el servicio"), x.perro, f(x.fecha_antes), f(x.fecha));
-            else if (x.tipo === "salida") t = x.dias && x.dias.length ? tx("Sumar a %1 a %2 estos días: %3", x.perro, salida(x), x.dias.map(function (d) { return U.DIAS[d - 1].toLowerCase(); }).join(", ")) : tx("Sumar a %1 a %2 todos los días", x.perro, salida(x));
+            else if (x.tipo === "salida") t = x.dias && x.dias.length ? tx("Sumar a %1 a %2 estos días: %3", x.perro, salida(x), x.dias.map(function (d) { return U.escrita(new Date(2024, 0, d), { weekday: "long" }); }).join(", ")) : tx("Sumar a %1 a %2 todos los días", x.perro, salida(x));
             else t = x.modo === "hoy" ? tx("Pasar a %1 a %2 solo el %3", x.perro, salida(x), f(x.fecha)) : tx("Pasar a %1 a %2 desde el %3", x.perro, salida(x), f(x.fecha));
             return { id: x.id, tipo: x.tipo, texto: t };
           }));

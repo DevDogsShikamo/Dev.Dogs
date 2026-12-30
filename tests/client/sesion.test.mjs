@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
+import { PAGINA } from './_idioma.mjs'
 import sitio from '../../sitio/sesion.js'
 import { guardado } from '../../src/lib/sesion.js'
 import * as UTILES from '../../src/lib/t.js'
@@ -127,7 +128,7 @@ function pestana(t, local, session = memoria(), { cookie = false, porDefecto = f
   const win = { addEventListener() {} }, pedidos = []
   Object.defineProperty(win, 'localStorage', { value: local, configurable: true })
   const objeto = { ...Object, defineProperty: Object.defineProperty, keys: (x) => (x.m ? [...x.m.keys()] : Object.keys(x)) }
-  new Function('window', 'navigator', 'sessionStorage', 'Object', read('public/boot.js').replaceAll(/(?<![.\w"])localStorage/g, 'window.localStorage'))(win, {}, session, objeto)
+  new Function('window', 'navigator', 'sessionStorage', 'Object', 'document', read('public/boot.js').replaceAll(/(?<![.\w"])localStorage/g, 'window.localStorage'))(win, {}, session, objeto, PAGINA)
   cambia(t, 'sessionStorage', session)
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => win.localStorage })
   t.after(() => delete globalThis.localStorage)

@@ -507,7 +507,7 @@
     }
     // lo que dice la app: sin ruta que dibujar
     function dice() {
-      var L = { en: ['Open app', 'Open the DevDogs app', 'Close the island'], pt: ['Abrir app', 'Abrir o app do DevDogs', 'Fechar a ilha'], fr: ['Ouvrir l’app', 'Ouvrir l’application DevDogs', 'Fermer l’île'] }[host.lang] || ['Abrir app', 'Abrir la app de DevDogs', 'Cerrar la isla'];
+      var L = { en: ['Open app', 'Open the DevDogs app', 'Close the island'], pt: ['Abrir app', 'Abrir o app do DevDogs', 'Fechar a ilha'], fr: ['Ouvrir l’app', 'Ouvrir l’application DevDogs', 'Fermer l’île'], de: ['App öffnen', 'DevDogs-App öffnen', 'Insel schließen'], ja: ['アプリを開く', 'DevDogsアプリを開く', 'アイランドを閉じる'], ko: ['앱 열기', 'DevDogs 앱 열기', '아일랜드 닫기'] }[host.lang] || ['Abrir app', 'Abrir la app de DevDogs', 'Cerrar la isla'];
       var abrir = root.querySelector('.abrir'), x = root.querySelector('.x');
       set('titulo', A('titulo', '')); set('sub', A('detalle', '')); set('modo', A('aviso', ''));
       set('abrir', L[0]); abrir.title = L[1];

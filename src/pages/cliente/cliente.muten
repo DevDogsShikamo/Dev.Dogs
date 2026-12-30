@@ -318,7 +318,7 @@ Stack class("dd-app dd-cli") {
                   Title "{tx("Próximos siete días")}" h2
                   Stack class("dd-semana") {
                     each cliente.semana as d {
-                      Button -> cliente.diaSet(d.id) class("dd-dia") class("on" when d.id == cliente.verDia) class("hoy" when d.hoy) aria(current: d.id == cliente.verDia, label: diaLargo(d.id) + ": " + d.n + " " + plural(d.n, "paseo", "paseos")) {
+                      Button -> cliente.diaSet(d.id) class("dd-dia") class("on" when d.id == cliente.verDia) class("hoy" when d.hoy) aria(current: d.id == cliente.verDia, label: diaLargo(d.id) + ": " + d.n + " " + plural(d.n, tx("paseo"), tx("paseos"))) {
                         Span "{d.sem}" class("sem")
                         Span "{d.num}" class("num")
                         Stack class("cuanto") { when d.n > 0 { Stack class("dd-cli-n") { Span "{d.n}"  Span "{plural(d.n, tx("paseo"), tx("paseos"))}" } } }

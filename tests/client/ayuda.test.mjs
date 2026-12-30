@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { enIdioma, textosDe } from './_idioma.mjs'
 
-const nombres = (t) => [...t.matchAll(/«\s*([^»]+?)\s*»/g)].map((m) => m[1])
+const nombres = (t) => [...t.matchAll(/[«„“「]\s*([^»”“」]+?)\s*[»”“」]/g)].map((m) => m[1])
 
 test('M-4: a button named in the help is called there as the button is, in every language', () => {
   const ayudas = [...readFileSync(new URL('../../src/lib/ayuda.js', import.meta.url), 'utf8').matchAll(/tx\("([^"]+)"\)/g)].map((m) => m[1])
   assert.ok(ayudas.filter((t) => nombres(t).length).length > 40)
-  for (const id of ['en', 'pt', 'fr']) {
+  for (const id of ['en', 'pt', 'fr', 'de', 'ja', 'ko']) {
     const dic = textosDe(id)
     for (const es of ayudas) assert.deepEqual(nombres(dic[es]), nombres(es).map((n) => dic[n] ?? n), `${id}: ${es}`)
   }
