@@ -105,7 +105,9 @@ test('L4: nothing is offered from what could not be read', async () => {
     await sinLeer(cliente, '**/rest/v1/prestaciones*', '**/rest/v1/rpc/recogida_de*')
     await ir(cliente, 'Mis perros')
     await cliente.getByRole('button', { name: 'Editar', exact: true }).filter({ visible: true }).first().click()
-    await avisos(cliente).first().waitFor({ timeout: 30_000 }) // the pickup point
+    const ficha = cliente.getByRole('dialog')
+    await ficha.getByRole('button', { name: 'Recogida', exact: true }).click()
+    await avisos(ficha).first().waitFor({ timeout: 30_000 }) // the pickup point
     assert.equal(await cliente.getByRole('button', { name: 'Eliminar perro' }).count(), 0)
     assert.equal(await cliente.getByRole('button', { name: 'Usar mi ubicación actual' }).count(), 0, 'saving a point would erase its note')
   } finally { await cliente.close() }
