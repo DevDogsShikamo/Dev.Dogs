@@ -70,6 +70,8 @@ state {
   pdraft  = {} : PerroDraft
   pedit   = "" : text
   pform   = false : bool
+  # The part of the dog's window: datos | foto | recogida | duenos.
+  pparte  = "datos" : text
   pquery    = "" : text
   orgMode = false : bool
   hdias   = [] : list<text>
@@ -115,8 +117,8 @@ state {
   contacto = [] : list<NegocioLegal>
 }
 # Going to another row or section forgets every question that was open (TASK-047, A3).
-action abrir(id: text) mutates abierto, conf, noSalId, incPres, fotoSin { abierto.set(id)  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset() }
-action go(s: text) mutates section, abierto, conf, noSalId, incPres, fotoSin { section.set(s)  abierto.set("")  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset() }
+action abrir(id: text) mutates abierto, conf, noSalId, incPres, fotoSin { abierto.set(id)  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset()  ficha.cerrar() }
+action go(s: text) mutates section, abierto, conf, noSalId, incPres, fotoSin { section.set(s)  abierto.set("")  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset()  ficha.cerrar() }
 action pedir(k: text, id: text) mutates conf, confId { conf.set(k)  confId.set(id) }
 action confNo mutates conf { conf.set("") }
 get confInv = conf == "inv" ? confId : ""
@@ -236,15 +238,20 @@ action hguardar mutates hsaved { if hValido { horarioGuardar(hdias, hf1d, hf1h, 
 # La agenda abre siempre en hoy (la vista y los servicios ocultos sí se recuerdan).
 effect { calendario.init() }
 effect { semanaEnHoy(section, calendario.view, calendario.anchor) }
-effect { formularioLegible(pform or sform) }
+effect { formularioLegible((pform and pparte == "datos") or sform) }
 
 # ---- Catálogo de perros: alta / edición / borrado (persisten a Supabase) ----
-action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
-action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform {
+# ---- The dogs of the list (the search looks at the name and the breed) and the one on screen ----
+get perrosVis = catalogo.perros where nombre contains pquery or raza contains pquery
+get verPerro = (catalogo.perros.count where id == abierto and (nombre contains pquery or raza contains pquery)) > 0 ? abierto : perrosVis.at(0).id
+get sinPerrosTxt = auth.isOwner ? i18n.d.pr.sinSub : "Aquí aparecen los perros que paseas."
+action pparteSet(p: text) mutates pparte, conf { pparte.set(p)  conf.set("") }
+action perroNuevo mutates pdraft, pedit, pform, pparte { pdraft.reset()  pedit.set("")  pparte.set("datos")  pform.set(true) }
+action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform, pparte, conf {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, celo: celo, contagio: contagio, certificado: cert, tips: tips })
   pedit.set(id)
-  ficha.cerrar()  empresa.duenosDe(id)
-  pform.set(true)
+  empresa.duenosDe(id)  conf.set("")
+  pparte.set("datos")  pform.set(true)
 }
 action perroCerrar mutates pform { pform.set(false) }
 action perroGuardar(p: PerroDraft) mutates pform {
@@ -256,13 +263,10 @@ action perroGuardar(p: PerroDraft) mutates pform {
 # Borrado optimista: desaparece al instante; perroEliminar persiste + reconcilia.
 action perroBorrar mutates conf { catalogo.perroQuitar(confId)  perroEliminar(confId)  conf.set("") }
 action fotoQuitar mutates conf { perroFotoQuitar(pedit)  conf.set("") }
-# Ver ficha (modal linkeable) y buscador.
-action perroVer(id: text) mutates conf { ficha.ver(id)  conf.set("") }
 action pqClear mutates pquery { pquery.set("") }
 
-# ---- Editor de relación (dentro de la ficha; persiste de a una, simétrica) ----
-# Ver la ficha de un perro desde otra sección (ej. desde una alerta de Grupos).
-action verPerroEn(id: text) mutates section { section.set("perros")  ficha.ver(id) }
+# The sheet of a dog from anywhere: an alert of Grupos, or another dog it gets on badly with. The search cannot hide it.
+action verPerroEn(id: text) mutates section, abierto, pquery, conf, noSalId, incPres { section.set("perros")  abierto.set(id)  pquery.set("")  conf.set("")  noSalId.set("")  incPres.set("")  ficha.cerrar() }
 
 # ---- Servicios + precios: alta / edición / baja ----
 action servicioNuevo mutates sdraft, sedit, sform { sdraft.reset()  sedit.set("")  sform.set(true) }
@@ -1300,102 +1304,163 @@ Stack class("dd-app") {
 
       # ==== PERROS (catálogo maestro) ====
       when section == "perros" {
-        Stack class("dd-sec") {
-          Stack class("dd-cat-head") {
-            Title "{i18n.d.pr.titulo}" h2
-            when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "{i18n.d.pr.agregar}" } }
-          }
-
-          Lectura(lista: "perros")
-          when (lecturas.leidas contains "perros") and catalogo.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "{i18n.d.pr.sin}" h2  Text "{i18n.d.pr.sinSub}" }
-          }
-
-          # ---- Buscador (nombre o raza, substring case-insensitive) ----
-          when catalogo.total > 0 {
-            Stack class("dd-cat-search") {
-              Icon "lucide:search" class("ic")
-              SearchField bind(pquery) "{i18n.d.pr.buscar}"
-              when pquery != "" { Button -> pqClear class("dd-cat-searchx") aria(label: "Limpiar / Clear") { Icon "lucide:x" } }
+        Stack class("dd-sec dd-zonas") {
+          Stack class("dd-lista") {
+            Stack class("dd-cat-head") {
+              Title "{i18n.d.pr.titulo}" h2
+              when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "{i18n.d.pr.agregar}" } }
             }
-          }
+            Lectura(lista: "perros")
+            when (lecturas.leidas contains "perros") and catalogo.total == 0 { Nada(dibujo: "1", titulo: i18n.d.pr.sin, texto: sinPerrosTxt) }
 
-          Stack class("dd-cat-list") {
-            each catalogo.perros as p where p.nombre contains pquery or p.raza contains pquery {
-              Stack class("dd-cli-paseo") {
-                Stack class("dd-cat-item") {
-                  Button -> perroVer(p.id) class("dd-cat-open") aria(label: "Ver ficha de " + p.nombre) {
-                    Stack class("av") {
-                      when p.foto { Image "{p.foto}" alt("Foto de {p.nombre}") }
-                      when p.foto == "" { Span "🐕" }
-                    }
-                    Stack class("dd-cat-info") {
-                      Stack class("nmline") {
-                        Span "{p.nombre}" class("nm")
-                        when p.conducta { Span "{rasgoLabel(p.conducta)}" class("cd") }
-                        match p.sociabilidad {
-                          excelente -> Span "{i18n.d.soc.excelente}" class("dd-soc dd-soc-excelente")
-                          bueno     -> Span "{i18n.d.soc.bueno}" class("dd-soc dd-soc-bueno")
-                          cuidado   -> Span "{i18n.d.soc.cuidado}" class("dd-soc dd-soc-cuidado")
-                          selectivo -> Span "{i18n.d.soc.selectivo}" class("dd-soc dd-soc-selectivo")
-                        }
-                        when p.relN > 0 { Span "⚠ {p.relN}" class("dd-rel-badge dd-relb-{p.relWorst}") }
-                        when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }
-                        when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") }
-                      }
-                      when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
-                      Span "{estadoCertificado(p.certificado)}" class("meta")
-                      when p.tips { Span "{p.tips}" class("obs") }
-                    }
+            # ---- Buscador (nombre o raza, substring case-insensitive) ----
+            when catalogo.total > 0 {
+              Stack class("dd-cat-search") {
+                Icon "lucide:search" class("ic")
+                SearchField bind(pquery) "{i18n.d.pr.buscar}"
+                when pquery != "" { Button -> pqClear class("dd-cat-searchx") aria(label: "Limpiar / Clear") { Icon "lucide:x" } }
+              }
+            }
+            when catalogo.total > 0 and perrosVis.length == 0 { Text "{i18n.d.pr.sinResultados}" class("dd-cli-empty") }
+
+            Stack class("dd-filas") {
+              each perrosVis as p {
+                Button -> abrir(p.id) class("dd-fila") class("on" when p.id == verPerro) aria(current: p.id == verPerro, label: "Ver ficha de " + p.nombre + (p.celo ? ", en celo" : "") + (p.contagio ? ", enfermedad contagiosa" : "")) {
+                  Cara(nombre: p.nombre, foto: p.foto)
+                  Stack class("dd-fila-txt") {
+                    Span "{p.nombre}" class("nm")
+                    when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
                   }
-                  when auth.isOwner {
-                    Stack class("acts") {
-                      Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips, p.celo, p.contagio, p.certificado) class("dd-cat-icon") aria(label: "Editar " + p.nombre) { Icon "lucide:pencil" }
-                      Button -> pedir("perro", p.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar " + p.nombre) { Icon "lucide:trash-2" }
-                    }
-                  }
+                  when p.relN > 0 { Stack class("dd-rel-badge dd-relb-{p.relWorst}") { Icon "lucide:alert-triangle"  Span "{p.relN}" } }
+                  when p.celo { Span "En celo" class("dd-est e-falta") }
+                  when p.contagio { Span "Contagioso" class("dd-est e-falta") }
+                  Icon "lucide:chevron-right" class("chev")
                 }
-                when conf == "perro" and confId == p.id { Confirmar(texto: "¿Eliminar a {p.nombre}? Sale de sus salidas y se borran sus servicios futuros. Su historial se conserva.", si: "Sí, eliminar", onSi: perroBorrar, onNo: confNo) }
               }
             }
           }
+          when perrosVis.length > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto == verPerro) aria(role: "region", label: "Ficha del perro") {
+              each perrosVis as p where p.id == verPerro {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Cara(nombre: p.nombre, foto: p.foto) class("grande")
+                    Stack class("dd-det-tit") {
+                      Title "{p.nombre}" h2
+                      when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
+                      Stack class("dd-det-acts") {
+                        when p.celo { Span "En celo" class("dd-est e-falta") }
+                        when p.contagio { Span "Enfermedad contagiosa" class("dd-est e-falta") }
+                      }
+                    }
+                  }
+                  when auth.isOwner or auth.isGestion {
+                    Stack class("dd-det-acts") {
+                      Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips, p.celo, p.contagio, p.certificado) class("dd-cat-add") aria(label: "Editar " + p.nombre) { Icon "lucide:pencil"  Span "{i18n.d.pr.editar}" }
+                    }
+                  }
+                  Stack class("dd-perro-facts") {
+                    Stack class("dd-perro-fact") { Span "Salud" class("k")  Span "{estadoCertificado(p.certificado)}" class("v") }
+                    when p.conducta { Stack class("dd-perro-fact cap") { Span "Conducta" class("k")  Span "{rasgoLabel(p.conducta)}" class("v") } }
+                    when p.sociabilidad {
+                      Stack class("dd-perro-fact") {
+                        Span "{i18n.d.soc.titulo}" class("k")
+                        match p.sociabilidad {
+                          excelente -> Span "{i18n.d.soc.excelente}" class("v")
+                          bueno     -> Span "{i18n.d.soc.bueno}" class("v")
+                          cuidado   -> Span "{i18n.d.soc.cuidado}" class("v")
+                          selectivo -> Span "{i18n.d.soc.selectivo}" class("v")
+                        }
+                      }
+                    }
+                  }
+                  when p.tips { Stack class("dd-det-sec") { Title "{i18n.d.pr.desc}" h3  Text "{p.tips}" } }
+                  RelacionesPerro(p: p, onVer: verPerroEn)
+                  when auth.isOwner {
+                    Stack class("dd-det-sec") {
+                      Title "Dueños" h3
+                      Lectura(lista: "duenos")
+                      when (lecturas.leidas contains "duenos") and (empresa.duenos.count where perroId == p.id) == 0 { Text "Sin dueño: elígelo en Editar para que pueda comprar en la Tienda." class("dd-cli-empty") }
+                      each empresa.duenos as d where d.perroId == p.id {
+                        Stack class("dd-dueno") {
+                          Icon "lucide:user"
+                          Span "{d.nombre}" class("nm")
+                          match d.rol {
+                            principal -> Span "Principal" class("dd-est")
+                            co        -> Span "Co-dueño" class("dd-est e-cancelado")
+                          }
+                        }
+                      }
+                    }
+                    Stack class("dd-det-fin") {
+                      Button -> pedir("perro", p.id) class("dd-cat-add dd-alt dd-danger") aria(label: "Eliminar " + p.nombre) { Icon "lucide:trash-2"  Span "Eliminar" }
+                      when conf == "perro" and confId == p.id { Confirmar(texto: "¿Eliminar a {p.nombre}? Sale de sus salidas y se borran sus servicios futuros. Su historial se conserva.", si: "Sí, eliminar", onSi: perroBorrar, onNo: confNo) }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        Stack class("dd-suelto") {
+          when ficha.relOpen { RelacionHoja() }
 
-          # ---- FICHA DEL PERRO (modal, con incompatibilidades linkeables) ----
-          when ficha.perro != "" { PerroFicha(onEditar: perroEditar) }
-
-          # ---- Modal de alta / edición ----
+          # ---- Modal de alta / edición: a part each time, and the first one when it opens ----
           when pform {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: perroCerrar)
               Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
                 Stack class("dd-cat-formhead") {
-                  Title "{i18n.d.pr.datos}" h3
+                  Stack {
+                    Title "{i18n.d.pr.datos}" h3
+                    each catalogo.perros as p where p.id == pedit { Text "{p.nombre}" }
+                    when pedit == "" { Text "Después de guardarlo, ábrelo de nuevo para elegir su dueño principal." }
+                  }
                   Button -> perroCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
                 }
-                Form bind(pdraft) submit(perroGuardar) "Guardar perro"
-                Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses." class("dd-rel-hint")
-                Text "{i18n.d.pr.relHint}" class("dd-rel-hint")
-                when pedit == "" { Text "Después de guardarlo, ábrelo de nuevo para elegir su dueño principal." class("dd-rel-hint") }
-                # Profile photo of the dog (photo Worker, p/): the owner, the office and the dog's owners change it.
                 when pedit != "" {
-                  Stack class("dd-paseo-fotos-head") {
-                    Span "Foto del perro" class("dd-hor-lbl")
-                    Custom FotoUpload inputs(perro: @pedit)
+                  Stack class("dd-cal-seg") aria(role: "group", label: "Partes de la ficha") {
+                    Button -> pparteSet("datos") class("on" when pparte == "datos") aria(pressed: pparte == "datos") { Icon "lucide:dog"  Span "Datos" }
+                    Button -> pparteSet("foto") class("on" when pparte == "foto") aria(pressed: pparte == "foto") { Icon "lucide:camera"  Span "Foto" }
+                    Button -> pparteSet("recogida") class("on" when pparte == "recogida") aria(pressed: pparte == "recogida") { Icon "lucide:map-pin"  Span "Recogida" }
+                    when auth.isOwner { Button -> pparteSet("duenos") class("on" when pparte == "duenos") aria(pressed: pparte == "duenos") { Icon "lucide:users"  Span "Dueños" } }
                   }
                 }
-                when (catalogo.perros.count where id == pedit and foto != "") > 0 {
-                  Stack class("dd-cat-list") {
-                    Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add dd-alt dd-danger")
-                    when conf == "foto" and confId == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: confNo) }
+                when pparte == "datos" {
+                  Stack class("dd-suelto") {
+                    Stack class("dd-hoja-nota") {
+                      Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses."
+                      Text "{i18n.d.pr.relHint}"
+                    }
+                    Form bind(pdraft) submit(perroGuardar) "Guardar perro"
+                  }
+                }
+                # Profile photo of the dog (photo Worker, p/): the owner, the office and the dog's owners change it.
+                when pparte == "foto" {
+                  Stack class("dd-cuerpo dd-foto-parte") {
+                    each catalogo.perros as p where p.id == pedit { Cara(nombre: p.nombre, foto: p.foto) class("grande") }
+                    Stack class("dd-paseo-fotos-head") {
+                      Span "Foto del perro" class("dd-hor-lbl")
+                      Custom FotoUpload inputs(perro: @pedit)
+                    }
+                    when (catalogo.perros.count where id == pedit and foto != "") > 0 {
+                      Stack class("dd-cat-list") {
+                        Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add dd-alt dd-danger")
+                        when conf == "foto" and confId == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: confNo) }
+                      }
+                    }
                   }
                 }
                 # Pickup point (M1): the owner of an independent business saves it for his dogs.
-                when pedit != "" {
-                  RecogidaPunto(titulo: "Punto de recogida") {
-                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
+                when pparte == "recogida" {
+                  Stack class("dd-cuerpo") {
+                    RecogidaPunto(titulo: "Punto de recogida") {
+                      Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
+                    }
                   }
                 }
-                when pedit != "" and auth.isOwner { DuenosPerro() }
+                when pparte == "duenos" and auth.isOwner { DuenosPerro() }
               }
             }
           }

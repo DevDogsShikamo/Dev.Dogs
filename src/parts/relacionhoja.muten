@@ -1,0 +1,53 @@
+# The window that writes how two dogs get on (ficha.store): the dog, the level, the reason and a note.
+part RelacionHoja() {
+  Stack class("dd-cal-scrim") {
+    Stack class("dd-cal-scrimbg") on(click: ficha.relCerrar)
+    Stack class("dd-cal-sheet dd-perro-sheet") aria(role: "dialog", modal: true, label: "Relación con otro perro") {
+      Stack class("dd-cat-formhead") {
+        Stack {
+          each catalogo.perros as p where p.id == ficha.perro { Title "{i18n.d.pr.relacion} · {p.nombre}" h3 }
+          Text "{i18n.d.pr.relWalkHint}"
+        }
+        Button -> ficha.relCerrar class("dd-cal-sheet-x") aria(label: "Cancelar / Cancel") { Icon "lucide:x" }
+      }
+      Stack class("dd-gform") {
+        Span "{i18n.d.pr.elegirPerro}" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          each catalogo.perros as o where o.id != ficha.perro {
+            Button -> ficha.relPickPerro(o.id) class("dd-gchip") class("on" when ficha.relPerro == o.id) aria(pressed: ficha.relPerro == o.id) { Cara(nombre: o.nombre, foto: o.foto)  Span "{o.nombre}" }
+          }
+        }
+        Span "{i18n.d.pr.nivel}" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          Button -> ficha.relPickNivel("cuidado") class("dd-gchip dd-nivel-cuidado") class("on" when ficha.relNivel == "cuidado") aria(pressed: ficha.relNivel == "cuidado") { Icon "lucide:eye"  Span "{i18n.d.rel.cuidado}" }
+          Button -> ficha.relPickNivel("tolera") class("dd-gchip dd-nivel-tolera") class("on" when ficha.relNivel == "tolera") aria(pressed: ficha.relNivel == "tolera") { Icon "lucide:meh"  Span "{i18n.d.rel.tolera}" }
+          Button -> ficha.relPickNivel("no_tolera") class("dd-gchip dd-nivel-no_tolera") class("on" when ficha.relNivel == "no_tolera") aria(pressed: ficha.relNivel == "no_tolera") { Icon "lucide:ban"  Span "{i18n.d.rel.no_tolera}" }
+        }
+        Span "{i18n.d.mot.titulo}" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          Button "{i18n.d.mot.agresion}" -> ficha.relPickMotivo("agresion") class("dd-gchip") class("on" when ficha.relMotivo == "agresion") aria(pressed: ficha.relMotivo == "agresion")
+          Button "{i18n.d.mot.reactividad}" -> ficha.relPickMotivo("reactividad") class("dd-gchip") class("on" when ficha.relMotivo == "reactividad") aria(pressed: ficha.relMotivo == "reactividad")
+          Button "{i18n.d.mot.tamano}" -> ficha.relPickMotivo("tamano") class("dd-gchip") class("on" when ficha.relMotivo == "tamano") aria(pressed: ficha.relMotivo == "tamano")
+          Button "{i18n.d.mot.celos}" -> ficha.relPickMotivo("celos") class("dd-gchip") class("on" when ficha.relMotivo == "celos") aria(pressed: ficha.relMotivo == "celos")
+          Button "{i18n.d.mot.celo}" -> ficha.relPickMotivo("celo") class("dd-gchip") class("on" when ficha.relMotivo == "celo") aria(pressed: ficha.relMotivo == "celo")
+        }
+        Span "{i18n.d.pr.nota}" class("dd-hor-lbl")
+        SearchField bind(ficha.relNota) "{i18n.d.pr.notaPh}"
+      }
+      Stack class("dd-hoja-pie") {
+        Stack class("dd-hoja-res") aria(live: "polite") {
+          when ficha.relPerro == "" { Span "Elige un perro" }
+          each catalogo.perros as o where o.id == ficha.relPerro { Span "{o.nombre}" class("nm") }
+          when ficha.relPerro != "" {
+            match ficha.relNivel {
+              cuidado   -> Span "{i18n.d.rel.cuidado}" class("meta")
+              tolera    -> Span "{i18n.d.rel.tolera}" class("meta")
+              no_tolera -> Span "{i18n.d.rel.no_tolera}" class("meta")
+            }
+          }
+        }
+        Button "{i18n.d.pr.guardarRel}" -> ficha.relGuardar class("dd-cat-add dd-hor-save") disabled when ficha.relPerro == ""
+      }
+    }
+  }
+}

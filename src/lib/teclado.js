@@ -19,15 +19,16 @@ const cierre = (capa) => capa.querySelector(".dd-cal-scrimbg, .pm-x, .dd-cal-she
 let fila = null, paso = false, callado = false; // paso: the detail left a step in the history; callado: this Back is ours
 
 function tocar(e) {
-  const tocada = e.target.closest?.(".dd-fila");
+  const tocada = e.target.closest?.(".dd-fila, .dd-alert-dog, .dd-rel-open");
   requestAnimationFrame(() => {
+    if (tocada) document.querySelector(".dd-zonas > .dd-detalle")?.scrollTo(0, 0);
     const x = detalle()?.querySelector(".dd-det-x");
     if (x && tocada) {
       fila = tocada;
       x.focus({ preventScroll: true });
       if (!paso && !window.isTauri) { history.pushState({ detalle: 1 }, ""); paso = true; }
     } else if (!x && fila) {
-      if (fila.isConnected) fila.focus();
+      (fila.isConnected ? fila : document.querySelector(".dd-fila.on"))?.focus(); // it was opened from another section or dog
       fila = null;
       if (paso && history.state?.detalle) { callado = true; history.back(); }
     }

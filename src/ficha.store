@@ -1,5 +1,5 @@
-# The dog sheet both portals open (part PerroFicha): the dog on screen and the editor of how it gets on with another
-# dog. Only the owner of the business writes a relation (RLS); it is saved in both dogs (relacionSet in data.ts).
+# The dog on screen (part PerroFicha in the business) and the window that writes how it gets on with another (parts
+# RelacionesPerro and RelacionHoja, both portals): what writes names its dog, so nothing depends on what was open before. Only the owner of the business writes a relation (RLS); it is saved in both dogs (relacionSet in data.ts).
 use relacionSet, relacionQuitar from "~/lib/data.ts"
 
 state {
@@ -15,13 +15,13 @@ state {
 
 action ver(id: text) mutates perro, relOpen, relQuitar { perro.set(id)  relOpen.set(false)  relQuitar.set("") }
 action cerrar mutates perro, relOpen, relQuitar { perro.set("")  relOpen.set(false)  relQuitar.set("") }
-action relNueva mutates relOpen, relPerro, relNivel, relNota, relMotivo { relPerro.set("")  relNivel.set("cuidado")  relNota.set("")  relMotivo.set("")  relOpen.set(true) }
-action relEditar(otro: text, nivel: text, nota: text, motivo: text) mutates relOpen, relPerro, relNivel, relNota, relMotivo { relPerro.set(otro)  relNivel.set(nivel)  relNota.set(nota)  relMotivo.set(motivo)  relOpen.set(true) }
+action relNueva(id: text) mutates perro, relOpen, relPerro, relNivel, relNota, relMotivo { perro.set(id)  relPerro.set("")  relNivel.set("cuidado")  relNota.set("")  relMotivo.set("")  relOpen.set(true) }
+action relEditar(id: text, otro: text, nivel: text, nota: text, motivo: text) mutates perro, relOpen, relPerro, relNivel, relNota, relMotivo { perro.set(id)  relPerro.set(otro)  relNivel.set(nivel)  relNota.set(nota)  relMotivo.set(motivo)  relOpen.set(true) }
 action relCerrar mutates relOpen { relOpen.set(false) }
 action relPickPerro(id: text) mutates relPerro { relPerro.set(id) }
 action relPickNivel(n: text) mutates relNivel { relNivel.set(n) }
 action relPickMotivo(m: text) mutates relMotivo { if relMotivo == m { relMotivo.set("") } else { relMotivo.set(m) } }
 action relGuardar mutates relOpen { relacionSet(perro, relPerro, relNivel, relNota, relMotivo)  relOpen.set(false) }
-action relPedir(otro: text) mutates relQuitar { relQuitar.set(otro) }
+action relPedir(id: text, otro: text) mutates perro, relQuitar { perro.set(id)  relQuitar.set(otro) }
 action relNo mutates relQuitar { relQuitar.set("") }
 action relBorrar mutates relQuitar { relacionQuitar(perro, relQuitar)  relQuitar.set("") }

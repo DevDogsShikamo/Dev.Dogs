@@ -157,6 +157,8 @@ export const defectos = (page) => page.evaluate(() => {
   const raiz = capas.at(-1) ?? tapa ?? document.querySelector('.dd-app')
   const visto = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
   const quien = (e) => `${e.tagName.toLowerCase()}.${[...e.classList].filter((c) => !c.startsWith('mu-')).join('.')} "${(e.getAttribute('aria-label') || e.textContent).trim().slice(0, 30)}"`
+  // The name of a yes or no may be touched over its whole row (its ::after covers it).
+  const rotulo = (l) => l ? (getComputedStyle(l, '::after').position === 'absolute' ? l.offsetParent : l).getBoundingClientRect().height : 0
   if (document.documentElement.scrollWidth > ancho + 1) mal.add(`the page scrolls sideways: ${document.documentElement.scrollWidth} > ${ancho}`)
   const color = (c) => { const m = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0, 0]; if (c.startsWith('color(srgb')) m.splice(0, 3, ...m.slice(0, 3).map((x) => x * 255)); return [m[0], m[1], m[2], m[3] ?? 1] }
   const mezcla = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3])).concat(1)
@@ -169,7 +171,7 @@ export const defectos = (page) => page.evaluate(() => {
     if (e.matches('button, a[href], select, input, textarea, [role=button]') && !e.closest('.maplibregl-map') && caja.width) {
       if (!(e.getAttribute('aria-label') || e.textContent.trim() || e.labels?.length || e.placeholder)) mal.add(`without a name: ${quien(e)}`)
       if (caja.left < -1 || caja.right > ancho + 1) mal.add(`outside the screen: ${quien(e)}`)
-      const chico = Math.min(e.matches('input[type=checkbox], input[type=radio]') ? 99 : caja.width, (e.labels?.[0] ?? e).getBoundingClientRect().height)
+      const chico = Math.min(e.matches('input[type=checkbox], input[type=radio]') ? 99 : caja.width, Math.max(caja.height, rotulo(e.labels?.[0])))
       if (chico < 2.5 * rem - 1 && s.display !== 'inline') mal.add(`small for a finger (${(chico / rem).toFixed(1)}rem): ${quien(e)}`)
     }
     const texto = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim())

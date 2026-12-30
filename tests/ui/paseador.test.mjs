@@ -10,6 +10,7 @@ before(async () => { ui = await abrir() }, { timeout: 60_000 })
 after(() => ui?.cerrar())
 
 const CAMILO = '00000002-0000-4000-8000-000000000009', SANTI = '00000002-0000-4000-8000-000000000002'
+const camara = 'public/login-hero.jpg'
 const boton = (donde, name, exact = true) => donde.getByRole('button', { name, exact })
 // The rows of one outing of today, as the server has them.
 const deHoy = (t, quien, hora) => t.prestaciones.filter((p) => p.cuidador_id === quien && p.fecha === HOY && p.detalle.hora === hora)
@@ -147,7 +148,6 @@ test('Z-1: the incident says which walk and which dog; what was written survives
 const conDosEnCurso = (t) => { for (const hora of ['08:00', '15:00']) for (const p of deHoy(t, SANTI, hora)) p.estado = 'en_curso' }
 const unaFoto = { cambia: conDosEnCurso, responde: (rpc) => rpc === 'foto_registrar' ? '00000007-0000-4000-8000-000000000001' : null }
 const etiquetas = (page) => page.escrituras.filter((e) => e.rpc === 'foto_registrar').map((e) => e.datos.p_prestaciones)
-const camara = 'public/login-hero.jpg'
 
 test('photos: they carry the dogs ticked, and one still going up stays in its outing', async () => {
   const page = await entra('paseador', 'escritorio', null, unaFoto)
@@ -348,5 +348,167 @@ test('Z-5 and Z-6: Organizar at every size; the company\'s walker does not have 
 const alerta = (await santi.locator('.dd-alert-item').innerText()).replace(/\s+/g, ' ')
   for (const t of ['Max', 'Toby', 'Con cuidado', 'Reactividad', 'Usaquén · 08:00', 'Se gruñen por la pelota']) assert.ok(alerta.includes(t), alerta)
   await cierra(santi)
+})
+})
+
+describe('dogs', { concurrency: 3 }, () => {
+const MORA = { cambia: (t) => { const [m, , h] = t.perros.slice(-3); m.incompatibles = [{ id: h.id, nivel: 'no_tolera', motivo: 'celos', nota: 'Con la comida' }]; h.incompatibles = [{ id: m.id, nivel: 'no_tolera', motivo: 'celos', nota: 'Con la comida' }] } }
+const id = (page, n) => page.tablas.perros.find((p) => p.nombre === n).id
+const fila = (page, n) => page.filas.filter({ hasText: n })
+const rpcs = (page) => page.escrituras.map((e) => e.rpc ? [e.rpc, e.datos] : [e.tabla, e.metodo, e.datos])
+// A relation is written in both dogs: [dog, its list] each time.
+const relaciones = (page) => page.pedidos.filter((p) => p.startsWith('PATCH')).map((p, i) => [p.split('id=eq.')[1], page.escrituras.filter((e) => e.metodo === 'PATCH')[i].datos.incompatibles])
+
+test('Z-1: the company\'s walker looks up a dog and reads its sheet, with nothing of the owner\'s', async () => {
+  const page = await entra('paseador', 'escritorio', 'Perros')
+  const buscar = page.getByPlaceholder('Buscar por nombre o raza')
+  await buscar.fill('SCHN')
+  assert.deepEqual([await page.filas.count(), await titulo(page)], [1, 'Toby'], 'by breed, and its sheet is the one drawn')
+  await buscar.fill('zzz')
+  assert.deepEqual([await page.filas.count(), await page.det.count(), await page.getByText('Ningún perro coincide con tu búsqueda').count()], [0, 0, 1])
+  await boton(page, 'Limpiar / Clear').click()
+  assert.equal(await page.filas.count(), 12)
+  await buscar.fill('toby')
+  await boton(page.det, 'Ver ficha de Max').click()
+  assert.deepEqual([await titulo(page), await buscar.inputValue(), await page.filas.count()], ['Max', '', 12], 'the search does not hide the dog that was asked for')
+  assert.match(await page.det.innerText(), /Certificado de salud vigente[\s\S]*Conducta\s+Sociable[\s\S]*Pasa primero el portón/i)
+  assert.deepEqual([await page.locator('.dd-content').getByRole('button', { name: /Editar|Eliminar|Agregar|Quitar/ }).count(), await page.getByText('Dueños').count()], [0, 0])
+  await cierra(page)
+})
+
+test('Z-1 and Z-7: an alert and a relation open the sheet of the dog; on the phone it covers the list and Back leaves it', async () => {
+  const page = await entra('paseador', 'telefono', 'Grupos')
+  await boton(page, 'Ver ficha de Toby').click()
+  assert.deepEqual([await page.locator('.dd-tabbar .dd-on').getAttribute('aria-label'), await titulo(page)], ['Perros', 'Toby'])
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Volver a la lista')
+  await page.setViewportSize({ width: 390, height: 420 })
+  await boton(page.det, 'Ver ficha de Max').click()
+  await page.waitForTimeout(100)
+  assert.deepEqual([await titulo(page), await page.det.evaluate((d) => d.scrollTop)], ['Max', 0], 'the other dog is read from its top')
+  await page.goBack()
+  await page.waitForTimeout(100)
+  assert.deepEqual([await page.det.isVisible(), await page.filas.count(), await page.evaluate(() => document.activeElement.classList.contains('dd-fila'))], [false, 12, true])
+  await cierra(page)
+})
+
+test('Z-1 and A2: the owner writes how two dogs get on; a question left open is not asked about another dog', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perros', MORA)
+  const [canela, mora, thor] = ['Canela', 'Mora', 'Thor'].map((n) => id(page, n)), hoja = page.getByRole('dialog')
+  assert.equal(await titulo(page), 'Canela', 'nobody touched a row')
+  await boton(page, 'Agregar relación').click()
+  assert.deepEqual([await hoja.locator('.dd-hoja-res').innerText(), await boton(hoja, 'Guardar relación').isDisabled()], ['Elige un perro', true])
+  for (const n of ['Thor', 'Se toleran en paseo', 'Agresión']) await boton(hoja, n).click()
+  await hoja.getByRole('searchbox').or(hoja.getByRole('textbox')).fill('Solo sueltos')
+  assert.equal(await hoja.locator('.dd-hoja-res').innerText(), 'Thor\nSe toleran en paseo')
+  await boton(hoja, 'Guardar relación').click()
+  await hasta(page, () => page.escrituras.length > 1)
+  const nueva = { nivel: 'tolera', nota: 'Solo sueltos', motivo: 'agresion' }, vieja = { nivel: 'no_tolera', nota: 'Con la comida', motivo: 'celos' }
+  assert.deepEqual(relaciones(page), [[canela, [{ id: thor, ...nueva }]], [thor, [{ id: mora, ...vieja }, { id: canela, ...nueva }]]])
+  page.escrituras.length = page.pedidos.length = 0
+  await fila(page, 'Mora').click()
+  await boton(page, 'Editar relación / Edit').click()
+  assert.deepEqual([await hoja.locator('.dd-hoja-res').innerText(), await hoja.getByRole('searchbox').or(hoja.getByRole('textbox')).inputValue()], ['Thor\nNo se pueden ni ver', 'Con la comida'])
+  await boton(hoja, 'Cancelar / Cancel').click()
+  await boton(page, 'Quitar relación / Remove').click()
+  await fila(page, 'Thor').click()
+  await fila(page, 'Mora').click()
+  assert.equal(await boton(page, 'Sí, quitar').count(), 0, 'the question went away with its dog')
+  await boton(page, 'Quitar relación / Remove').click()
+  await boton(page, 'Sí, quitar').click()
+  await hasta(page, () => page.escrituras.length > 1)
+  assert.deepEqual(relaciones(page), [[mora, []], [thor, []]])
+  await cierra(page)
+})
+
+test('Z-1: the window of a dog, part by part; what was written is still there after looking at another part', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perros'), hoja = page.getByRole('dialog')
+  await fila(page, 'Mora').click()
+  await boton(page, 'Editar Mora').click()
+  await hoja.getByLabel('Nombre').fill('Mora Luz')
+  await boton(hoja, 'Foto').click()
+  await hoja.locator('input[type=file]').setInputFiles(camara)
+  await hasta(page, () => page.pedidos.some((p) => p.startsWith('PUT /p/')))
+  assert.ok(page.pedidos.includes(`PUT /p/${id(page, 'Mora')}`), 'the photo of this dog')
+  await boton(hoja, 'Datos').click()
+  await boton(hoja, 'Foto').click()
+  assert.equal(await boton(hoja, 'Cambiar foto').isEnabled(), true)
+  await boton(hoja, 'Recogida').click()
+  const nota = hoja.getByLabel('Nota para el paseador')
+  await nota.fill('Portería 3')
+  await boton(hoja, 'Quitar').click()
+  await boton(hoja, 'Sí, quitar').click()
+  await boton(hoja, 'Datos').click()
+  await boton(hoja, 'Recogida').click()
+  assert.equal(await hoja.getByText('Guardado:').count(), 1, 'the point is read again')
+  await boton(hoja, 'Dueños').click()
+  await hoja.getByRole('group', { name: 'Dueño principal' }).getByRole('button', { name: 'Tomás Gil' }).click()
+  await boton(hoja, 'Agregar co-dueño').click()
+  await boton(hoja, 'Datos').click()
+  assert.equal(await hoja.getByLabel('Nombre').inputValue(), 'Mora Luz')
+  await boton(hoja, 'Guardar perro').click()
+  await hasta(page, () => page.escrituras.some((e) => e.metodo === 'PATCH'))
+  const tomas = page.tablas.profiles.find((p) => p.nombre === 'Tomás Gil').id, m = id(page, 'Mora')
+  assert.deepEqual(rpcs(page).map((e) => e.length < 3 ? e : [e[0], e[1], e[2].nombre, e[2].raza]), [
+    ['recogida_borrar', { p_perro: m }], ['perro_dueno_principal', { p_perro: m, p_cliente: tomas }], ['coduenio_agregar', { p_perro: m, p_dueno: tomas }], ['perros', 'PATCH', 'Mora Luz', 'Criollo']])
+  assert.equal(await titulo(page), 'Mora Luz')
+  await cierra(page)
+})
+
+test('Z-1: a co-owner and a photo are taken away, a dog is removed and another one added', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perros', { cambia: (t) => {
+    const canela = t.perros.find((p) => p.nombre === 'Canela'), sofia = t.profiles.find((p) => p.nombre === 'Sofía León')
+    t.perro_duenos.push({ id: 'co', perro_id: canela.id, dueno_id: sofia.id, rol: 'co', estado: 'activo', profiles: { nombre: sofia.nombre }, perros: canela })
+  } }), hoja = page.getByRole('dialog')
+  const canela = id(page, 'Canela'), sofia = page.tablas.profiles.find((p) => p.nombre === 'Sofía León').id
+  assert.match(await page.det.innerText(), /Dueños\s+Tomás Gil\s+Principal\s+Sofía León\s+Co-dueño/)
+  await boton(page, 'Editar Canela').click()
+  await boton(hoja, 'Dueños').click()
+  await boton(hoja, 'Quitar co-dueño').click()
+  await boton(hoja, 'Sí, quitar').click()
+  await boton(hoja, 'Foto').click()
+  await boton(hoja, 'Quitar foto').click()
+  await boton(hoja, 'Sí, quitar').click()
+  await hasta(page, () => page.pedidos.some((p) => p.startsWith('DELETE')))
+  await boton(hoja, 'Cerrar').click()
+  await boton(page, 'Eliminar Canela').click()
+  await fila(page, 'Thor').click()
+  assert.equal(await boton(page, 'Sí, eliminar').count(), 0)
+  await fila(page, 'Canela').click()
+  await boton(page, 'Eliminar Canela').click()
+  await boton(page, 'Sí, eliminar').click()
+  await hasta(page, () => page.escrituras.length > 1)
+  assert.deepEqual([page.pedidos.filter((p) => p.startsWith('DELETE')), rpcs(page)], [[`DELETE /p/${canela}`, `DELETE /p/${canela}`], [['coduenio_quitar', { p_perro: canela, p_dueno: sofia }], ['perro_eliminar', { p_id: canela }]]])
+  await boton(page, 'Agregar').click()
+  assert.deepEqual([await hoja.getByLabel('Nombre').inputValue(), await hoja.locator('.dd-cal-seg').count()], ['', 0], 'a new one: only its data')
+  await hoja.getByLabel('Nombre').fill('Nube')
+  await boton(hoja, 'Guardar perro').click()
+  await hasta(page, () => page.escrituras.length > 2)
+  const [tabla, metodo, datos] = rpcs(page).at(-1)
+  assert.deepEqual([tabla, metodo, (Array.isArray(datos) ? datos[0] : datos).nombre], ['perros', 'POST', 'Nube'])
+  await cierra(page)
+})
+
+test('Z-5, Z-6 and V-6: dogs at every size, with a name of 110 letters, and every part of the window', async () => {
+  const largo = 'Maximiliano'.repeat(10)
+  const page = await entra('independiente', 'escritorio', 'Perros', { cambia: (t) => { MORA.cambia(t); const [m, c, h] = t.perros.slice(-3); m.nombre = largo; h.nombre = '<img src=x onerror="window.colado=1">'; c.en_celo = c.enfermedad_contagiosa = true; for (const p of t.profiles.slice(-2)) p.nombre = largo; for (const d of t.perro_duenos) d.profiles.nombre = largo } })
+  await fila(page, largo).click()
+  await revisa(page, 'dogs')
+  await boton(page, 'Editar relación / Edit').click()
+  await revisa(page, 'relation')
+  await boton(page, 'Cancelar / Cancel').click()
+  await boton(page, `Editar ${largo}`).click()
+  for (const parte of ['Datos', 'Foto', 'Recogida', 'Dueños']) { await boton(page.getByRole('dialog'), parte).click(); await revisa(page, `window of the dog, ${parte}`) }
+  assert.equal(await page.evaluate(() => window.colado), undefined)
+  await cierra(page)
+})
+
+test('Z-9: dogs that could not be read are said, not drawn as none', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perros', { cambia: (t) => { delete t.perros } })
+  assert.deepEqual([await boton(page, 'Reintentar').first().isVisible(), await page.locator('.dd-content .dd-nada').count()], [true, 0])
+  await page.context().close()
+  const nadie = await entra('paseador', 'escritorio', 'Perros', { cambia: (t) => { t.perros = [] } })
+  assert.deepEqual([await nadie.locator('.dd-content .dd-nada').count(), await nadie.det.count()], [1, 0])
+  await nadie.context().close()
 })
 })
