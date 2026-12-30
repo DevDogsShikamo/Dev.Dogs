@@ -5,7 +5,7 @@ part Saltar() {
     when saltar.abierto {
       Stack class("dd-cal-scrim") {
         Stack class("dd-cal-scrimbg") on(click: saltar.cerrar)
-        Stack class("dd-cal-sheet dd-saltar") aria(role: "dialog", modal: true, label: "¿A dónde quieres ir?") {
+        Stack class("dd-cal-sheet corta dd-saltar") aria(role: "dialog", modal: true, label: "¿A dónde quieres ir?") {
           Stack class("dd-cat-formhead") {
             Title "¿A dónde quieres ir?" h3
             Button -> saltar.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }

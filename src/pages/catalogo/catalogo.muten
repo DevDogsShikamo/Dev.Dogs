@@ -16,6 +16,7 @@ state {
   numero   = 8     : number
   dia      = ""    : text
   opcion   = "paseo" : text
+  sale     = true : bool
   muestra  = { nombre: "Nala", raza: "Criolla", peso: 12, castrado: true } : MuestraPerro
   invitaciones = [ { id: "i1", rol: "cliente", email: "correo@example.com", vence: "31 dic" } ] : list
   planesDemo   = [ { id: "p1", perro: "Nala", servicio: "Paseo de 1 hora", precio: 320000, desde: "2025-12-01", fin: "", activo: true } ] : list
@@ -278,7 +279,7 @@ Page class("dd-app") {
                 Stack class("dd-det-sec") {
                   Title "Salud y cuidado" h3
                   Stack class("dd-perro-facts") {
-                    Stack class("dd-perro-fact") { Span "Salud" class("k")  Span "Al día" class("v") }
+                    Stack class("dd-perro-fact cap") { Span "Salud" class("k")  Span "Al día" class("v") }
                     Stack class("dd-perro-fact") { Span "Conducta" class("k")  Span "Tranquila" class("v") }
                   }
                 }
@@ -444,7 +445,7 @@ Page class("dd-app") {
         # ---- Sheet ----
         Stack id("ui-hoja") class("ui-pieza") {
           Title "Hoja" h2
-          Text "Para editar o confirmar sin salir de la pantalla." class("dd-rel-hint")
+          Text "Para editar o confirmar sin salir de la pantalla: 44rem, corta 30rem, ancha 60rem. Lo elegido se escribe en el pie." class("dd-rel-hint")
           Stack class("dd-cal-scrim ui-quieta") {
             Stack class("dd-cal-scrimbg")
             Stack class("dd-cal-sheet") {
@@ -455,10 +456,40 @@ Page class("dd-app") {
           Stack class("dd-cal-scrim ui-quieta") {
             Stack class("dd-cal-scrimbg")
             Stack class("dd-cal-sheet") {
+              Stack class("dd-cat-formhead") {
+                Stack { Title "Reservar en Usaquén" h3  Text "Paseo grupal, sale a las 08:00." }
+                Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+              }
+              Stack class("dd-cal-seg") aria(role: "group", label: "Ejemplo de partes") {
+                Button -> nada class("on") aria(pressed: true) { Icon "lucide:calendar-days"  Span "Un día" }
+                Button -> nada aria(pressed: false) { Icon "lucide:repeat"  Span "Cada semana" }
+              }
+              Stack class("dd-gform") {
+                Span "¿Qué perro?" class("dd-hor-lbl")
+                Stack class("dd-gsvc") {
+                  Button -> nada class("dd-gchip on") aria(pressed: true) { Cara(nombre: "Nala", foto: "")  Span "Nala" }
+                  Button -> nada class("dd-gchip") aria(pressed: false) { Cara(nombre: "Rocky", foto: "/login-hero.jpg")  Span "Rocky" }
+                  Button -> nada class("dd-gchip") aria(pressed: false) { Icon "lucide:plus"  Span "Registrar otro" }
+                }
+                Span "Días" class("dd-hor-lbl")
+                Stack class("dd-siete") {
+                  Checkbox bind(sale) "Lun"  Checkbox checked(false) "Mar"  Checkbox bind(sale) "Mié"  Checkbox checked(false) "Jue"  Checkbox bind(sale) "Vie"  Checkbox checked(false) "Sáb"  Checkbox checked(false) "Dom"
+                }
+              }
+              Stack class("dd-hoja-pie") {
+                Stack class("dd-hoja-res") { Span "Nala" class("nm")  Span "Lun, Mié, Vie · 08:00" class("meta") }
+                Button "Cancelar" -> nada class("dd-cat-add dd-alt")
+                Button "Confirmar reserva" -> nada class("dd-cat-add dd-hor-save")
+              }
+            }
+          }
+          Stack class("dd-cal-scrim ui-quieta") {
+            Stack class("dd-cal-scrimbg")
+            Stack class("dd-cal-sheet corta") {
               Stack class("dd-cat-formhead") { Title "Paseo de Nala" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" } }
               Stack class("dd-paseo-fotos-head") { Span "Fotos del paseo" class("dd-hor-lbl") }
               Stack class("dd-paseo-fotos-grid") { Stack class("dd-paseo-foto") { Image "/icon-512.png" alt("Ejemplo de foto") } }
-              Button "Finalizar paseo" -> nada class("dd-cat-add dd-hor-save")
+              Stack class("dd-hoja-pie") { Button "Finalizar paseo" -> nada class("dd-cat-add dd-hor-save") }
             }
           }
         }

@@ -43,3 +43,12 @@ export function motivoLabel(code) {
 export function plural(n, uno, varios) {
   return n === 1 ? uno : varios;
 }
+
+// The weekdays of a dog in an outing, Monday first: one yes or no each.
+const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+export const diasTexto = (...on) => {
+  const n = on.filter(Boolean).length;
+  if (n === 7) return "Todos los días";
+  if (n === 5 && !on[5] && !on[6]) return "Lunes a viernes";
+  return DIAS.filter((_, i) => on[i]).join(", ");
+};

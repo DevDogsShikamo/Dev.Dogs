@@ -119,7 +119,7 @@ export async function entrar(ui, tamano, quien, { cambia, app = false, movimient
     const q = r.request(), u = new URL(q.url()), da = (json, status = 200) => r.fulfill({ status, headers: cors, json })
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     pedidos.push(`${q.method()} ${u.pathname}${u.search}`)
-    if (u.origin === FOTOS) return r.fulfill({ headers: cors, contentType: 'image/jpeg', body: readFileSync(join(ROOT, 'public', ['login-hero.jpg', 'land-hero.jpg'][parseInt(u.pathname.slice(-1), 16) % 2])) })
+    if (u.origin === FOTOS) return r.fulfill({ headers: cors, contentType: 'image/jpeg', body: readFileSync(join(ROOT, 'public', ['login-hero.jpg', 'land-hero.jpg'][(parseInt(u.pathname.slice(-1), 16) || 0) % 2])) })
     if (u.origin !== BASE) return r.abort()
     if (u.pathname.startsWith('/auth/v1/token')) return da({ access_token: `a.${Buffer.from(JSON.stringify({ sub: yo.id, exp: 4e9, role: 'authenticated' })).toString('base64url')}.c`, token_type: 'bearer', expires_in: 3e6, expires_at: 4e9, refresh_token: 'r', user })
     if (u.pathname.startsWith('/auth/v1/')) return da(user)
