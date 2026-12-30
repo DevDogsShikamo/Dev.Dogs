@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="byte_descripcion">Byte tells you which walk is next. Tap to open DevDogs.</string>
+    <string name="byte_sin_datos">Sign in to DevDogs and I will tell you about the walks.</string>
+</resources>

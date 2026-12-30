@@ -507,10 +507,11 @@
     }
     // lo que dice la app: sin ruta que dibujar
     function dice() {
-      var en = host.lang === 'en', abrir = root.querySelector('.abrir'), x = root.querySelector('.x');
+      var L = { en: ['Open app', 'Open the DevDogs app', 'Close the island'], pt: ['Abrir app', 'Abrir o app do DevDogs', 'Fechar a ilha'], fr: ['Ouvrir l’app', 'Ouvrir l’application DevDogs', 'Fermer l’île'] }[host.lang] || ['Abrir app', 'Abrir la app de DevDogs', 'Cerrar la isla'];
+      var abrir = root.querySelector('.abrir'), x = root.querySelector('.x');
       set('titulo', A('titulo', '')); set('sub', A('detalle', '')); set('modo', A('aviso', ''));
-      set('abrir', en ? 'Open app' : 'Abrir app'); abrir.title = en ? 'Open the DevDogs app' : 'Abrir la app de DevDogs';
-      abrir.setAttribute('aria-label', abrir.title); x.setAttribute('aria-label', en ? 'Close the island' : 'Cerrar la isla');
+      set('abrir', L[0]); abrir.title = L[1];
+      abrir.setAttribute('aria-label', abrir.title); x.setAttribute('aria-label', L[2]);
     }
     var dicho = host.hasAttribute('titulo');
     host._upd = dicho ? dice : geom;

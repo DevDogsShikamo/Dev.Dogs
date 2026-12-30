@@ -200,7 +200,7 @@ for (const actor of ['OFFICE', 'CLIENT', 'WALKER_CO']) {
     for (const n of [1, 0, 1]) await opcion(n).click() // three in a row
     await pasa()
     await elegida(1)
-    assert.equal(await page.evaluate(() => __ordenes.at(-1)), 'DevDogs: byte no')
+    assert.equal(await page.evaluate(() => __ordenes.at(-1)), 'DevDogs: byte no|Abrir DevDogs|Byte a la vista|No mostrar a Byte|Salir')
     assert.doesNotMatch(await page.title(), /DevDogs: /)
     await page.evaluate(() => globalThis.__ddByte('vista')) // the menu of the program
     await pasa()

@@ -17,6 +17,7 @@ part MiembroSalida() {
           when not miembro.editar {
             Stack class("dd-gform") {
               Span "{tx("Perro")}" class("dd-hor-lbl")
+              when (miembro.miembros.count where grupoId == miembro.grupo) >= catalogo.total { Text "{tx("Ya están todos los perros.")}" class("dd-cli-hint") }
               Stack class("dd-gsvc") {
                 each catalogo.perros as p {
                   when (miembro.miembros.count where grupoId == miembro.grupo and perroId == p.id) == 0 {
