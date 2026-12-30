@@ -9,7 +9,6 @@ part NotifPanel(onIr: action) {
         Title "Notificaciones" h3
         Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
       }
-      when notif.sinLeer > 0 { Button "Marcar todas como leídas" -> notif.todas class("dd-gchip dd-notif-todas") }
       Lectura(lista: "avisos")
       when (lecturas.leidas contains "avisos") and notif.notifs.length == 0 {
         Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin notificaciones por ahora." }
@@ -38,6 +37,12 @@ part NotifPanel(onIr: action) {
         }
       }
       when notif.mas { Button "Ver más" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
+      when notif.sinLeer > 0 {
+        Stack class("dd-hoja-pie") {
+          Stack class("dd-hoja-res") { Span "{notif.sinLeer} sin leer" class("nm") }
+          Button "Marcar todas como leídas" -> notif.todas class("dd-cat-add dd-alt")
+        }
+      }
     }
   }
 }
