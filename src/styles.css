@@ -2100,6 +2100,14 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-emp-perro{display:flex;flex-direction:row;align-items:center;gap:0.75rem;min-width:0}
 .dd-app .dd-emp-perro .nm{flex:0 1 auto;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+.dd-app .dd-cat-item > .dd-cat-icon{flex:none}
+.dd-app .dd-emp-chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.35rem}
+/* Perros: another dog in a row with its own buttons, and the parts of the window that are not on screen. */
+.dd-app .dd-emp-rel{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.75rem;flex:1 1 10rem;min-width:0;min-height:2.75rem;text-align:left}
+.dd-app .dd-emp-no{display:none}
+.dd-app .dd-cal-sheet .dd-cuerpo > .dd-rel-hint{margin-bottom:1.25rem}
+.dd-app .dd-emp-foto{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:1rem 1.25rem}
+
 /* Inicio: who it is, the figures and the bell in one line when they fit; the card and what has nobody side by side. */
 .dd-app .dd-emp-top{flex-wrap:wrap}
 .dd-app .dd-emp-top .dd-greet{min-width:0;flex:1 1 0}

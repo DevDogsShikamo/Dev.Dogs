@@ -76,6 +76,8 @@ state {
   pdraft   = {} : PerroDraft
   pedit    = "" : text
   pform    = false : bool
+  # The part of the dog's window on screen: datos, foto, recogida or duenos.
+  parte    = "datos" : text
   gnombre  = "" : text
   gzona    = "" : text
   ghora    = 8  : number
@@ -167,6 +169,8 @@ get pasLista = empresa.paseadores where nombre contains busca
 get verPas = (empresa.paseadores.count where id == abierto) > 0 ? abierto : pasLista.at(0).id
 get cliLista = empresa.clientes where nombre contains busca
 get verCli = (empresa.clientes.count where id == abierto) > 0 ? abierto : cliLista.at(0).id
+get perroLista = catalogo.perros where nombre contains busca or raza contains busca
+get verPerro = (catalogo.perros.count where id == abierto) > 0 ? abierto : perroLista.at(0).id
 get verGrupo = (empresa.salidas.count where id == abierto) > 0 ? abierto : empresa.salidas.at(0).id
 # ---- Route of one outing (owner and office): RutaBridge reads its stops while the sheet is open ----
 get rutaPuntos = empresa.ruta where tiene
@@ -236,11 +240,17 @@ action cierreDel mutates conf { calendario.vacaDelLocal(confId)  vacacionQuitar(
 
 # ---- Catálogo de perros (ABM del jefe) ----
 effect { formularioLegible(pform or sform) }
-action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
-action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform {
+action parteVer(cual: text) mutates parte { parte.set(cual) }
+action perroNuevo mutates pdraft, pedit, pform, parte { pdraft.reset()  pedit.set("")  parte.set("datos")  pform.set(true) }
+action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform, parte {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, celo: celo, contagio: contagio, certificado: cert, tips: tips })
-  pedit.set(id)  pform.set(true)  ficha.cerrar()  empresa.duenosDe(id)
+  pedit.set(id)  pform.set(true)  empresa.duenosDe(id)
+  if auth.isOwner { parte.set("datos") } else { parte.set("foto") }
 }
+# How a dog gets on with another one: ficha.store saves it for the dog in the detail.
+action relNueva(id: text) { ficha.ver(id)  ficha.relNueva() }
+action relEditar(id: text, otro: text, nivel: text, nota: text, motivo: text) { ficha.ver(id)  ficha.relEditar(otro, nivel, nota, motivo) }
+action relPedir(id: text, otro: text) { ficha.ver(id)  ficha.relPedir(otro) }
 action perroCerrar mutates pform { pform.set(false) }
 action perroGuardar(p: PerroDraft) mutates pform {
   if pedit == "" { perroCrear(p) }
@@ -1180,75 +1190,249 @@ Stack class("dd-app") {
         }
       }
 
-      # ==== PERROS (catálogo del negocio — ABM del jefe) ====
+      # ==== PERROS: the catalogue of the business and the detail of a dog ====
       when section == "perros" {
-        Stack class("dd-sec") {
-          Stack class("dd-cat-head") {
-            Title "Perros" h2
-            when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" } }
+        Stack class("dd-sec dd-zonas") {
+          Stack class("dd-lista") {
+            Stack class("dd-cat-head") {
+              Title "Perros" h2
+              when auth.isOwner { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" } }
+            }
+            when catalogo.total > 8 { Stack class("dd-cat-search") { Icon "lucide:search" class("ic")  SearchField bind(busca) "{i18n.d.pr.buscar}" aria(label: "Buscar perros") } }
+            Lectura(lista: "perros")
+            when (lecturas.leidas contains "perros") and catalogo.total == 0 {
+              Stack class("dd-suelto") {
+                when auth.isOwner { Nada(dibujo: "1", titulo: "Sin perros", texto: "Registra los perros del negocio.") { Button -> perroNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar perro" } } }
+                when auth.isGestion { Nada(dibujo: "1", titulo: "Sin perros", texto: "Los registra el dueño del negocio.") }
+              }
+            }
+            Stack class("dd-filas") {
+              each catalogo.perros as p where p.nombre contains busca or p.raza contains busca {
+                Button -> abrir(p.id) class("dd-fila") class("on" when p.id == verPerro) aria(current: p.id == verPerro) {
+                  Cara(nombre: p.nombre, foto: p.foto)
+                  Stack class("dd-fila-txt") {
+                    Span "{p.nombre}" class("nm")
+                    Span "{p.raza == "" ? "Sin raza" : p.raza}{p.relN > 0 ? " · " + p.relN + " " + plural(p.relN, "relación", "relaciones") : ""}" class("meta")
+                  }
+                  when p.contagio { Span "Enfermo" class("dd-est e-falta") }
+                  when p.celo and not p.contagio { Span "En celo" class("dd-est e-en_curso") }
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
+            }
+            when busca != "" and perroLista.length == 0 { Text "{i18n.d.pr.sinResultados}" class("dd-cli-hint") }
           }
-          Lectura(lista: "perros")
-          when (lecturas.leidas contains "perros") and catalogo.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:dog" }  Title "Sin perros" h2  Text "Registra los perros del negocio." }
-          }
-          Stack class("dd-cat-list") {
-            each catalogo.perros as p {
-              Stack class("dd-cli-paseo") {
-                Stack class("dd-cat-item") {
-                  Button -> ficha.ver(p.id) class("dd-cat-open") aria(label: "Ver ficha de " + p.nombre) {
-                    Stack class("av") {
-                      when p.foto { Image "{p.foto}" alt("{p.nombre}") }
-                      when p.foto == "" { Span "🐕" }
-                    }
-                    Stack class("dd-cat-info") {
-                      Stack class("nmline") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("cd") }  when p.relN > 0 { Span "⚠ {p.relN}" class("dd-rel-badge dd-relb-{p.relWorst}") }  when p.celo { Span "En celo" class("dd-soc dd-soc-cuidado") }  when p.contagio { Span "Enfermedad contagiosa" class("dd-soc dd-soc-cuidado") } }
-                      when p.tamano { Span "{rasgoLabel(p.tamano)}" class("meta") }
-                      Span "{estadoCertificado(p.certificado)}" class("meta")
+          when perroLista.length > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verPerro) aria(label: "Detalle del perro") {
+              each catalogo.perros as p where p.id == verPerro {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Cara(nombre: p.nombre, foto: p.foto) class("grande")
+                    Stack class("dd-det-tit") {
+                      Title "{p.nombre}" h2
+                      Span "{p.raza == "" ? "Sin raza" : p.raza}{p.tamano == "" ? "" : " · " + rasgoLabel(p.tamano)}" class("meta")
+                      Stack class("dd-emp-chips") {
+                        when p.contagio { Span "Enfermedad contagiosa" class("dd-est e-falta") }
+                        when p.celo { Span "En celo" class("dd-est e-en_curso") }
+                        when p.conducta { Span "{rasgoLabel(p.conducta)}" class("dd-est") }
+                        match p.sociabilidad {
+                          excelente -> Span "{i18n.d.soc.excelente}" class("dd-est e-finalizado")
+                          bueno     -> Span "{i18n.d.soc.bueno}" class("dd-est e-finalizado")
+                          cuidado   -> Span "{i18n.d.soc.cuidado}" class("dd-est e-en_curso")
+                          selectivo -> Span "{i18n.d.soc.selectivo}" class("dd-est e-falta")
+                        }
+                      }
                     }
                   }
-                  Stack class("acts") {
-                    Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips, p.celo, p.contagio, p.certificado) class("dd-cat-icon") aria(label: "Editar perro") { Icon "lucide:pencil" }
-                    when auth.isOwner { Button -> pedir("perro", p.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar perro") { Icon "lucide:trash-2" } }
+                  Stack class("dd-det-acts") {
+                    Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips, p.celo, p.contagio, p.certificado) class("dd-cat-add") aria(label: "Editar perro") { Icon "lucide:pencil"  Span "Editar" }
+                  }
+                  Stack class("dd-perro-facts") {
+                    Stack class("dd-perro-fact") { Span "Salud" class("k")  Span "{estadoCertificado(p.certificado)}" class("v") }
+                    when p.tips { Stack class("dd-perro-fact") { Span "{i18n.d.pr.desc}" class("k")  Span "{p.tips}" class("v") } }
+                  }
+                  Stack class("dd-det-sec") {
+                    Title "Salidas" h3
+                    Lectura(lista: "salidas")
+                    when (lecturas.leidas contains "salidas") and (miembro.miembros.count where perroId == p.id) == 0 { Text "No está en ninguna salida. Se agrega desde Salidas." class("dd-cli-hint") }
+                    Stack class("dd-emp-dos") {
+                      each miembro.miembros as m where m.perroId == p.id {
+                        each empresa.salidas as s where s.id == m.grupoId {
+                          Button -> irA("salidas", s.id) class("dd-fila") {
+                            Span "{s.hora}" class("dd-emp-hora")
+                            Stack class("dd-fila-txt") { Span "{s.nombre}" class("nm")  Span "{m.dias}" class("meta") }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  # Whose the dog is: only the owner reads it (RLS).
+                  when auth.isOwner {
+                    Stack class("dd-det-sec") {
+                      Title "Dueños" h3
+                      Lectura(lista: "duenos")
+                      when (lecturas.leidas contains "duenos") and (empresa.duenos.count where perroId == p.id) == 0 { Text "Aún no tiene dueño. Se elige en Editar." class("dd-cli-hint") }
+                      Stack class("dd-emp-dos") {
+                        each empresa.duenos as d where d.perroId == p.id {
+                          Button -> irA("clientes", d.id) class("dd-fila") {
+                            Span "{initial(d.nombre)}" class("dd-per") aria(hidden: true)
+                            Stack class("dd-fila-txt") { Span "{d.nombre}" class("nm")  Span "{d.rol == "principal" ? "Dueño principal" : "Co-dueño"}" class("meta") }
+                            Icon "lucide:chevron-right" class("chev")
+                          }
+                        }
+                      }
+                    }
+                  }
+                  Stack class("dd-det-sec") {
+                    Stack class("dd-emp-cab") {
+                      Title "{i18n.d.pr.relaciones}" h3
+                      when auth.isOwner and catalogo.total > 1 { Button -> relNueva(p.id) class("dd-cat-add dd-alt") { Icon "lucide:plus"  Span "{i18n.d.pr.agregarRel}" } }
+                    }
+                    when p.relN == 0 { Text "{i18n.d.pr.sinRel}" class("dd-cli-hint") }
+                    each catalogo.relaciones as r where r.deId == p.id {
+                      Stack class("dd-cli-paseo") {
+                        Stack class("dd-cat-item") {
+                          Button -> abrir(r.aId) class("dd-emp-rel") aria(label: "Ver ficha de " + r.aNombre) {
+                            Cara(nombre: r.aNombre, foto: r.aFoto)
+                            Stack class("dd-fila-txt") {
+                              Span "{r.aNombre}" class("nm")
+                              when r.nota { Span "{r.nota}" class("meta") }
+                            }
+                          }
+                          Stack class("dd-emp-chips") {
+                            match r.nivel {
+                              cuidado   -> Span "{i18n.d.rel.cuidado}" class("dd-est dd-relb-cuidado")
+                              tolera    -> Span "{i18n.d.rel.tolera}" class("dd-est dd-relb-tolera")
+                              no_tolera -> Span "{i18n.d.rel.no_tolera}" class("dd-est dd-relb-no_tolera")
+                            }
+                            match r.motivo {
+                              agresion    -> Span "{i18n.d.mot.agresion}" class("dd-est")
+                              reactividad -> Span "{i18n.d.mot.reactividad}" class("dd-est")
+                              tamano      -> Span "{i18n.d.mot.tamano}" class("dd-est")
+                              celos       -> Span "{i18n.d.mot.celos}" class("dd-est")
+                              celo        -> Span "{i18n.d.mot.celo}" class("dd-est")
+                            }
+                          }
+                          when auth.isOwner { Button -> relEditar(p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: "Editar relación / Edit") { Icon "lucide:pencil" } }
+                          when auth.isOwner { Button -> relPedir(p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: "Quitar relación / Remove") { Icon "lucide:trash-2" } }
+                        }
+                        when ficha.perro == p.id and ficha.relQuitar == r.aId { Confirmar(texto: "¿Quitar la relación con {r.aNombre}? Se quita en los dos perros.", si: "Sí, quitar", onSi: ficha.relBorrar, onNo: ficha.relNo) }
+                      }
+                    }
+                  }
+                  when auth.isOwner {
+                    Stack class("dd-det-fin") {
+                      when conf != "perro" { Button "Eliminar perro" -> pedir("perro", p.id) class("dd-cat-add dd-alt dd-danger") }
+                      when conf == "perro" and confId == p.id { Confirmar(texto: "¿Eliminar a {p.nombre}? Sale de sus salidas y se borran sus servicios futuros. Su historial se conserva.", si: "Sí, eliminar", onSi: perroBorrar, onNo: confNo) }
+                    }
                   }
                 }
-                when conf == "perro" and confId == p.id { Confirmar(texto: "¿Eliminar a {p.nombre}? Sale de sus salidas y se borran sus servicios futuros. Su historial se conserva.", si: "Sí, eliminar", onSi: perroBorrar, onNo: confNo) }
               }
             }
           }
-          when ficha.perro != "" { PerroFicha(onEditar: perroEditar) }
+
+          # ---- Window: how the dog gets on with another one (owner) ----
+          when ficha.relOpen {
+            Stack class("dd-cal-scrim") {
+              Stack class("dd-cal-scrimbg") on(click: ficha.relCerrar)
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Relación con otro perro") {
+                Stack class("dd-cat-formhead") {
+                  Stack { Title "{i18n.d.pr.relaciones}" h3  Text "{i18n.d.pr.relWalkHint}" }
+                  Button -> ficha.relCerrar class("dd-cal-sheet-x") aria(label: "Cancelar / Cancel") { Icon "lucide:x" }
+                }
+                Stack class("dd-gform") {
+                  Span "{i18n.d.pr.nivel}" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    Button -> ficha.relPickNivel("cuidado") class("dd-gchip dd-nivel-cuidado") class("on" when ficha.relNivel == "cuidado") aria(pressed: ficha.relNivel == "cuidado") { Icon "lucide:eye"  Span "{i18n.d.rel.cuidado}" }
+                    Button -> ficha.relPickNivel("tolera") class("dd-gchip dd-nivel-tolera") class("on" when ficha.relNivel == "tolera") aria(pressed: ficha.relNivel == "tolera") { Icon "lucide:handshake"  Span "{i18n.d.rel.tolera}" }
+                    Button -> ficha.relPickNivel("no_tolera") class("dd-gchip dd-nivel-no_tolera") class("on" when ficha.relNivel == "no_tolera") aria(pressed: ficha.relNivel == "no_tolera") { Icon "lucide:ban"  Span "{i18n.d.rel.no_tolera}" }
+                  }
+                  Span "{i18n.d.mot.titulo}" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    Button "{i18n.d.mot.agresion}" -> ficha.relPickMotivo("agresion") class("dd-gchip") class("on" when ficha.relMotivo == "agresion") aria(pressed: ficha.relMotivo == "agresion")
+                    Button "{i18n.d.mot.reactividad}" -> ficha.relPickMotivo("reactividad") class("dd-gchip") class("on" when ficha.relMotivo == "reactividad") aria(pressed: ficha.relMotivo == "reactividad")
+                    Button "{i18n.d.mot.tamano}" -> ficha.relPickMotivo("tamano") class("dd-gchip") class("on" when ficha.relMotivo == "tamano") aria(pressed: ficha.relMotivo == "tamano")
+                    Button "{i18n.d.mot.celos}" -> ficha.relPickMotivo("celos") class("dd-gchip") class("on" when ficha.relMotivo == "celos") aria(pressed: ficha.relMotivo == "celos")
+                    Button "{i18n.d.mot.celo}" -> ficha.relPickMotivo("celo") class("dd-gchip") class("on" when ficha.relMotivo == "celo") aria(pressed: ficha.relMotivo == "celo")
+                  }
+                  Span "{i18n.d.pr.nota}" class("dd-hor-lbl")
+                  SearchField bind(ficha.relNota) "{i18n.d.pr.notaPh}" aria(label: "Nota")
+                  Span "{i18n.d.pr.elegirPerro}" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    each catalogo.perros as o where o.id != ficha.perro {
+                      Button -> ficha.relPickPerro(o.id) class("dd-gchip") class("on" when ficha.relPerro == o.id) aria(pressed: ficha.relPerro == o.id) { Cara(nombre: o.nombre, foto: o.foto)  Span "{o.nombre}" }
+                    }
+                  }
+                }
+                Stack class("dd-hoja-pie") {
+                  Stack class("dd-hoja-res") aria(live: "polite") {
+                    when ficha.relPerro == "" { Span "Elige un perro" }
+                    each catalogo.perros as o where o.id == ficha.relPerro { Span "{o.nombre}" class("nm") }
+                    when ficha.relPerro != "" {
+                      match ficha.relNivel {
+                        cuidado   -> Span "{i18n.d.rel.cuidado}" class("meta")
+                        tolera    -> Span "{i18n.d.rel.tolera}" class("meta")
+                        no_tolera -> Span "{i18n.d.rel.no_tolera}" class("meta")
+                      }
+                    }
+                  }
+                  Button "{i18n.d.pr.guardarRel}" -> ficha.relGuardar class("dd-cat-add dd-hor-save") disabled when ficha.relPerro == ""
+                }
+              }
+            }
+          }
+
+          # ---- Window: a dog. Its parts stay mounted and only one is seen, so a photo that did not go up or a note half written is not lost. ----
           when pform {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: perroCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Datos del perro") {
                 Stack class("dd-cat-formhead") {
-                  Title "Datos del perro" h3
+                  Stack {
+                    Title "Datos del perro" h3
+                    when pedit != "" and auth.isOwner { Text "{pdraft.nombre}" }
+                    when pedit == "" { Text "Después de guardarlo, ábrelo de nuevo para elegir su dueño principal." }
+                    # The office keeps the photo and the pickup point; the dog's data belong to the owner of the business (RLS).
+                    when auth.isGestion { Text "Los datos de {pdraft.nombre} los cambia el dueño del negocio." }
+                  }
                   Button -> perroCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
                 }
-                # The office keeps the photo and the pickup point; the dog's data belong to the owner of the business (RLS).
-                when auth.isOwner { Form bind(pdraft) submit(perroGuardar) "Guardar perro" }
-                when auth.isOwner { Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses." class("dd-rel-hint") }
-                when auth.isGestion { Text "Los datos de {pdraft.nombre} los cambia el dueño del negocio." class("dd-rel-hint") }
-                when pedit == "" { Text "Después de guardarlo, ábrelo de nuevo para elegir su dueño principal." class("dd-rel-hint") }
-                # Profile photo of the dog (photo Worker, p/): the owner, the office and the dog's owners change it.
                 when pedit != "" {
-                  Stack class("dd-paseo-fotos-head") {
-                    Span "Foto del perro" class("dd-hor-lbl")
-                    Custom FotoUpload inputs(perro: @pedit)
+                  Stack class("dd-cal-seg") aria(role: "group", label: "Partes del perro") {
+                    when auth.isOwner { Button -> parteVer("datos") class("on" when parte == "datos") aria(pressed: parte == "datos") { Icon "lucide:dog"  Span "Datos" } }
+                    Button -> parteVer("foto") class("on" when parte == "foto") aria(pressed: parte == "foto") { Icon "lucide:camera"  Span "Foto" }
+                    Button -> parteVer("recogida") class("on" when parte == "recogida") aria(pressed: parte == "recogida") { Icon "lucide:map-pin"  Span "Recogida" }
+                    when auth.isOwner { Button -> parteVer("duenos") class("on" when parte == "duenos") aria(pressed: parte == "duenos") { Icon "lucide:user-round"  Span "Dueños" } }
                   }
                 }
-                when (catalogo.perros.count where id == pedit and foto != "") > 0 {
-                  Stack class("dd-cat-list") {
-                    Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add dd-alt dd-danger")
+                when auth.isOwner {
+                  Stack class("dd-cuerpo") class("dd-emp-no" when parte != "datos") {
+                    Text "Certificado: fecha de expedición del certificado de salud. Vale 6 meses." class("dd-rel-hint")
+                    Form bind(pdraft) submit(perroGuardar) "Guardar perro"
+                  }
+                }
+                # Profile photo of the dog (photo Worker, p/): the owner, the office and the dog's owners change it.
+                when pedit != "" {
+                  Stack class("dd-cuerpo") class("dd-emp-no" when parte != "foto") {
+                    Span "Foto del perro" class("dd-hor-lbl")
+                    Stack class("dd-emp-foto") {
+                      each catalogo.perros as p where p.id == pedit { Cara(nombre: p.nombre, foto: p.foto) class("grande") }
+                      Custom FotoUpload inputs(perro: @pedit)
+                      when (catalogo.perros.count where id == pedit and foto != "") > 0 { Button "Quitar foto" -> pedir("foto", pedit) class("dd-cat-add dd-alt dd-danger") }
+                    }
                     when conf == "foto" and confId == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: confNo) }
                   }
                 }
                 # Pickup point (M1): any active owner of the dog, the owner and the office save it; the walker sees it later.
                 when pedit != "" {
-                  RecogidaPunto(titulo: "Punto de recogida") {
-                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
+                  Stack class("dd-cuerpo") class("dd-emp-no" when parte != "recogida") {
+                    RecogidaPunto(titulo: "Punto de recogida") {
+                      Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
+                    }
                   }
                 }
-                when pedit != "" and auth.isOwner { DuenosPerro() }
+                when pedit != "" and auth.isOwner { Stack class("dd-cuerpo") class("dd-emp-no" when parte != "duenos") { DuenosPerro() } }
               }
             }
           }
