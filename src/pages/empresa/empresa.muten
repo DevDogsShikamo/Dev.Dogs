@@ -171,6 +171,11 @@ get cliLista = empresa.clientes where nombre contains busca
 get verCli = (empresa.clientes.count where id == abierto) > 0 ? abierto : cliLista.at(0).id
 get perroLista = catalogo.perros where nombre contains busca or raza contains busca
 get verPerro = (catalogo.perros.count where id == abierto) > 0 ? abierto : perroLista.at(0).id
+get verServicio = (servicios.servicios.count where id == abierto) > 0 ? abierto : servicios.servicios.at(0).id
+get resPend = empresa.resenas where estado == "pendiente"
+# The first one that waits for an answer.
+get verResena = (empresa.resenas.count where id == abierto) > 0 ? abierto : (resPend.length > 0 ? resPend.at(0).id : empresa.resenas.at(0).id)
+get verIncidente = (incidentes.items.count where id == abierto) > 0 ? abierto : incidentes.items.at(0).id
 get verGrupo = (empresa.salidas.count where id == abierto) > 0 ? abierto : empresa.salidas.at(0).id
 # ---- Route of one outing (owner and office): RutaBridge reads its stops while the sheet is open ----
 get rutaPuntos = empresa.ruta where tiene
@@ -1158,35 +1163,162 @@ Stack class("dd-app") {
 
       # ==== RESEÑAS (el jefe aprueba o rechaza antes de que sean públicas) ====
       when section == "resenas" and auth.isOwner {
-        Stack class("dd-sec") { ResenasMod(onAprobar: aprobar, onRechazar: rechazar) }
+        Stack class("dd-sec dd-zonas") {
+          Stack class("dd-lista") {
+            Stack class("dd-cat-head") { Title "Reseñas" h2 }
+            Text "Solo se publican las aprobadas cuyo autor aceptó mostrar su nombre." class("dd-cli-hint")
+            Lectura(lista: "resenas")
+            when (lecturas.leidas contains "resenas") and empresa.nResenas == 0 { Nada(dibujo: "3", titulo: "Sin reseñas", texto: "Tus clientes pueden dejar una reseña después de un servicio finalizado.") }
+            Stack class("dd-filas") {
+              each empresa.resenas as r {
+                Button -> abrir(r.id) class("dd-fila") class("on" when r.id == verResena) class("apagada" when r.estado == "rechazada") aria(current: r.id == verResena) {
+                  Span "{initial(r.autor)}" class("dd-per") aria(hidden: true)
+                  Stack class("dd-fila-txt") {
+                    Span "{r.autor} · {r.rating} de 5" class("nm")
+                    Span "{r.texto}" class("meta")
+                  }
+                  match r.estado {
+                    pendiente -> Span "Pendiente" class("dd-est e-en_curso")
+                    aprobada  -> Span "Aprobada" class("dd-est e-finalizado")
+                    rechazada -> Span "Rechazada" class("dd-est e-cancelado")
+                  }
+                }
+              }
+            }
+          }
+          when empresa.nResenas > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verResena) aria(label: "Detalle de la reseña") {
+              each empresa.resenas as r where r.id == verResena {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Span "{initial(r.autor)}" class("dd-per") aria(hidden: true)
+                    Stack class("dd-det-tit") {
+                      Title "{r.autor}" h2
+                      Span "{r.rating} de 5 · {diaCorto(r.fecha)}" class("meta")
+                    }
+                    match r.estado {
+                      pendiente -> Span "Pendiente" class("dd-est e-en_curso")
+                      aprobada  -> Span "Aprobada" class("dd-est e-finalizado")
+                      rechazada -> Span "Rechazada" class("dd-est e-cancelado")
+                    }
+                  }
+                  Text "{r.texto}" class("dd-emp-cita")
+                  when not r.publicar { Text "Sin permiso para publicar su nombre" class("dd-cli-hint") }
+                  Stack class("dd-det-acts") {
+                    when r.estado != "aprobada" { Button "Aprobar" -> aprobar(r.id) class("dd-cat-add") }
+                    when r.estado != "rechazada" and reportes.rechazoId != r.id { Button "Rechazar" -> reportes.rechazoAbrir(r.id) class("dd-cat-add dd-alt dd-danger") }
+                  }
+                  # The cause is mandatory and fixed: the business cannot reject a review only for being negative.
+                  when reportes.rechazoId == r.id {
+                    Stack class("dd-det-sec") aria(role: "group", label: "Causa del rechazo") {
+                      Title "¿Por qué la rechazas?" h3
+                      Text "Solo puedes rechazar una reseña por estas causas; una opinión negativa no es causa de rechazo. Su autor ve la causa." class("dd-cli-hint")
+                      Stack class("dd-gsvc") {
+                        Button "Ofensiva o discriminatoria" -> rechazar(r.id, "ofensiva") class("dd-gchip")
+                        Button "Contiene datos personales" -> rechazar(r.id, "datos_personales") class("dd-gchip")
+                        Button "No es sobre el servicio" -> rechazar(r.id, "no_relacionada") class("dd-gchip")
+                        Button "Falsa o spam" -> rechazar(r.id, "falsa_o_spam") class("dd-gchip")
+                      }
+                      Stack class("dd-det-acts") { Button "Cancelar" -> reportes.rechazoCerrar class("dd-cat-add dd-alt") }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
 
       # ==== INCIDENTES (Ley 2480 arts. 15-16): what walkers and the office reported; the dog owners see them too ====
       when section == "incidentes" {
-        Stack class("dd-sec") {
-          Stack class("dd-cat-head") {
-            Title "Incidentes" h2
-            when not incForm { Button -> incAbrir class("dd-cat-add") { Icon "lucide:plus"  Span "Reportar" } }
-          }
-          Text "Pérdidas, lesiones, problemas de salud, peleas o fallecimientos. Los reportan los paseadores durante el paseo o la oficina; los dueños del perro los ven en su portal." class("dd-cli-hint")
-          Text "Las fotos del paseo en las que sale el perro se guardan como evidencia más allá de los 30 días. Si un cliente reporta una de ellas, deja de verla y solo la ven el dueño del negocio y la oficina." class("dd-cli-hint")
-          when incForm {
-            IncidenteForm(tipo: incTipo, error: incError, onTipo: incTipoSet, onEnviar: incEnviar, onCancelar: incCerrar) {
-              Span "Perro" class("dd-hor-lbl")
-              Stack class("dd-gsvc") {
-                each catalogo.perros as p { Button "{p.nombre}" -> incPerroSet(p.id) class("dd-gchip") class("on" when incPerro == p.id) }
+        Stack class("dd-sec dd-zonas") {
+          Stack class("dd-lista") {
+            Stack class("dd-cat-head") {
+              Title "Incidentes" h2
+              Button -> incAbrir class("dd-cat-add") { Icon "lucide:plus"  Span "Reportar" }
+            }
+            Text "Pérdidas, lesiones, problemas de salud, peleas o fallecimientos. Los reportan los paseadores durante el paseo o la oficina; los dueños del perro los ven en su portal." class("dd-cli-hint")
+            Lectura(lista: "incidentes")
+            when (lecturas.leidas contains "incidentes") and incidentes.total == 0 { Nada(dibujo: "1", titulo: "Sin incidentes", texto: "Cuando un paseador o la oficina reporten un incidente, aparece aquí.") }
+            Stack class("dd-filas") {
+              each incidentes.items as i {
+                Button -> abrir(i.id) class("dd-fila") class("on" when i.id == verIncidente) aria(current: i.id == verIncidente) {
+                  Stack class("dd-ic") { Icon "lucide:triangle-alert" }
+                  Stack class("dd-fila-txt") {
+                    Span "{i.perro} · {i.tipo}" class("nm")
+                    Span "{i.fecha} · {i.descripcion}" class("meta")
+                  }
+                  Icon "lucide:chevron-right" class("chev")
+                }
               }
-              Textarea bind(incTexto) "Qué pasó, dónde y qué se hizo" aria(label: "Descripción del incidente")
+            }
+            when incidentes.hayMas { Button "Ver más" -> incMas class("dd-cat-add dd-alt dd-ver-mas") }
+          }
+          when incidentes.total > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verIncidente) aria(label: "Detalle del incidente") {
+              each incidentes.items as i where i.id == verIncidente {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Stack class("dd-det-tit") {
+                      Title "{i.perro} · {i.tipo}" h2
+                      Span "{i.fecha}" class("meta")
+                    }
+                  }
+                  Text "{i.descripcion}" class("dd-emp-cita")
+                  Text "Las fotos del paseo en las que sale el perro se guardan como evidencia más allá de los 30 días. Si un cliente reporta una de ellas, deja de verla y solo la ven el dueño del negocio y la oficina." class("dd-cli-hint")
+                }
+              }
             }
           }
-          Lectura(lista: "incidentes")
-          when (lecturas.leidas contains "incidentes") and incidentes.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:triangle-alert" }  Title "Sin incidentes" h2  Text "Cuando un paseador o la oficina reporten un incidente, aparece aquí." }
+          when incForm {
+            Stack class("dd-cal-scrim") {
+              Stack class("dd-cal-scrimbg") on(click: incCerrar)
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Reportar incidente") {
+                Stack class("dd-cat-formhead") {
+                  Stack { Title "Reportar incidente" h3  Text "Lo ven el negocio y los dueños del perro. Las fotos de ese paseo en las que sale el perro se guardan como evidencia." }
+                  Button -> incCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+                }
+                Stack class("dd-gform") {
+                  Span "Tipo de incidente" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    Button -> incTipoSet("perdida") class("dd-gchip") class("on" when incTipo == "perdida") aria(pressed: incTipo == "perdida") { Icon "lucide:search-x"  Span "Pérdida" }
+                    Button -> incTipoSet("lesion") class("dd-gchip") class("on" when incTipo == "lesion") aria(pressed: incTipo == "lesion") { Icon "lucide:bandage"  Span "Lesión" }
+                    Button -> incTipoSet("salud") class("dd-gchip") class("on" when incTipo == "salud") aria(pressed: incTipo == "salud") { Icon "lucide:stethoscope"  Span "Problema de salud" }
+                    Button -> incTipoSet("pelea") class("dd-gchip") class("on" when incTipo == "pelea") aria(pressed: incTipo == "pelea") { Icon "lucide:swords"  Span "Pelea" }
+                    Button -> incTipoSet("fallecimiento") class("dd-gchip") class("on" when incTipo == "fallecimiento") aria(pressed: incTipo == "fallecimiento") { Icon "lucide:heart-off"  Span "Fallecimiento" }
+                    Button -> incTipoSet("otro") class("dd-gchip") class("on" when incTipo == "otro") aria(pressed: incTipo == "otro") { Icon "lucide:circle-help"  Span "Otro" }
+                  }
+                  Span "Qué pasó" class("dd-hor-lbl")
+                  Textarea bind(incTexto) "Qué pasó, dónde y qué se hizo" aria(label: "Descripción del incidente")
+                  Span "Perro" class("dd-hor-lbl")
+                  Lectura(lista: "perros")
+                  Stack class("dd-gsvc") {
+                    each catalogo.perros as p { Button -> incPerroSet(p.id) class("dd-gchip") class("on" when incPerro == p.id) aria(pressed: incPerro == p.id) { Cara(nombre: p.nombre, foto: p.foto)  Span "{p.nombre}" } }
+                  }
+                }
+                Stack class("dd-hoja-pie") {
+                  Stack class("dd-hoja-res") aria(live: "polite") {
+                    each catalogo.perros as p where p.id == incPerro { Span "{p.nombre}" class("nm") }
+                    when incError != "" { Span "{incError}" class("meta") }
+                    when incError == "" {
+                      match incTipo {
+                        perdida       -> Span "Pérdida" class("meta")
+                        lesion        -> Span "Lesión" class("meta")
+                        salud         -> Span "Problema de salud" class("meta")
+                        pelea         -> Span "Pelea" class("meta")
+                        fallecimiento -> Span "Fallecimiento" class("meta")
+                        otro          -> Span "Otro" class("meta")
+                      }
+                    }
+                  }
+                  Button "Cancelar" -> incCerrar class("dd-cat-add dd-alt")
+                  Button "Reportar" -> incEnviar class("dd-cat-add dd-hor-save") disabled when incError != ""
+                }
+              }
+            }
           }
-          Stack class("dd-cat-list") {
-            each incidentes.items as i { IncidenteItem(i: i) }
-          }
-          when incidentes.hayMas { Button "Ver más" -> incMas class("dd-cat-add dd-alt dd-ver-mas") }
         }
       }
 
@@ -1439,60 +1571,102 @@ Stack class("dd-app") {
         }
       }
 
-      # ==== SERVICIOS (catálogo del negocio — ABM del jefe) ====
-      when section == "servicios" {
-        Stack class("dd-sec") {
-          Stack class("dd-cat-head") {
-            Title "Servicios" h2
-            Button -> servicioNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
-          }
-          # Zones where the business works: the chips a salida picks (same block as the independent walker's).
-          Span "Zonas donde trabajas" class("dd-hor-lbl")
-          Stack class("dd-zn-list") {
-            each servicios.zonas as z {
-              Stack class("dd-zn-chip") {
-                Span "{z}"
-                Button -> pedir("zona", z) class("dd-zn-x") aria(label: "Quitar zona") { Icon "lucide:x" }
+      # ==== SERVICIOS: what the business offers, its price, and the areas where it works ====
+      when section == "servicios" and auth.isOwner {
+        Stack class("dd-sec dd-zonas") {
+          Stack class("dd-lista") {
+            Stack class("dd-cat-head") {
+              Title "Servicios" h2
+              Button -> servicioNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
+            }
+            Lectura(lista: "servicios")
+            when (lecturas.leidas contains "servicios") and servicios.total == 0 { Nada(dibujo: "3", titulo: "Sin servicios", texto: "Crea tu oferta: paseo, guardería, baño, corte de garras…") }
+            Stack class("dd-filas") {
+              each servicios.servicios as s {
+                Button -> abrir(s.id) class("dd-fila") class("on" when s.id == verServicio) aria(current: s.id == verServicio) {
+                  Stack class("dd-ic") {
+                    match s.tipo {
+                      paseo          -> Icon "lucide:footprints"
+                      guarderia      -> Icon "lucide:house"
+                      bano           -> Icon "lucide:bath"
+                      corte          -> Icon "lucide:scissors"
+                      adiestramiento -> Icon "lucide:graduation-cap"
+                      veterinaria    -> Icon "lucide:stethoscope"
+                      comida         -> Icon "lucide:bone"
+                      accesorio      -> Icon "lucide:shopping-bag"
+                    }
+                  }
+                  Stack class("dd-fila-txt") {
+                    Span "{s.nombre}" class("nm")
+                    Span "{tipoLabel(s.tipo)}{s.duracion > 0 ? " · " + s.duracion + " min" : ""}" class("meta")
+                  }
+                  Span "{cop(s.precio)}{s.modelo == "mensual" ? "/mes" : ""}" class("dd-emp-monto")
+                }
               }
             }
-            Lectura(lista: "zonas")
-            when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Span "Sin zonas definidas todavía" class("dd-zn-empty") }
-          }
-          when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
-          Stack class("dd-zn-add") {
-            SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" on(enter: zonaAdd)
-            Button -> zonaAdd class("dd-cat-add") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
-          }
-          Lectura(lista: "servicios")
-          when (lecturas.leidas contains "servicios") and servicios.total == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:tag" }  Title "Sin servicios" h2  Text "Crea tu oferta: paseo, guardería, baño, corte de garras…" }
-          }
-          Stack class("dd-cat-list") {
-            each servicios.servicios as s {
-              Stack class("dd-cli-paseo") {
-                Stack class("dd-cat-item") {
-                  Stack class("dd-sv-ic") { Icon "lucide:tag" }
-                  Stack class("dd-cat-info") {
-                    Stack class("nmline") { Span "{s.nombre}" class("nm")  Span "{tipoLabel(s.tipo)}" class("cd") }
-                    Span "{s.duracion} min" class("meta")
-                  }
-                  Stack class("dd-sv-price") {
-                    Span "{cop(s.precio)}" class("amt")
-                    when s.modelo == "mensual" { Span "/mes" class("per") }
-                  }
-                  Stack class("acts") {
-                    Button -> servicioEditar(s.id, s.nombre, s.tipo, s.duracion, s.precio, s.modelo) class("dd-cat-icon") aria(label: "Editar servicio") { Icon "lucide:pencil" }
-                    Button -> pedir("servicio", s.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar servicio") { Icon "lucide:trash-2" }
+            # Zones where the business works: the chips a salida picks (same block as the independent walker's).
+            Stack class("dd-det-sec dd-emp-zonas") {
+              Title "Zonas donde trabajas" h3
+              Lectura(lista: "zonas")
+              when (lecturas.leidas contains "zonas") and servicios.zonas.length == 0 { Text "Sin zonas definidas todavía" class("dd-cli-hint") }
+              Stack class("dd-zn-list") {
+                each servicios.zonas as z {
+                  Stack class("dd-zn-chip") {
+                    Span "{z}"
+                    Button -> pedir("zona", z) class("dd-zn-x") aria(label: "Quitar zona") { Icon "lucide:x" }
                   }
                 }
-                when conf == "servicio" and confId == s.id { Confirmar(texto: "¿Eliminar el servicio {s.nombre}? Ya no se podrá reservar; lo ya reservado se conserva.", si: "Sí, eliminar", onSi: servicioBorrar, onNo: confNo) }
+              }
+              when conf == "zona" { Confirmar(texto: "¿Quitar la zona {confId}? Las salidas que la usan la conservan.", si: "Sí, quitar", onSi: zonaDel, onNo: confNo) }
+              Stack class("dd-zn-add") {
+                SearchField bind(znueva) "Nueva zona, p. ej. Chapinero" aria(label: "Nueva zona") on(enter: zonaAdd)
+                Button -> zonaAdd class("dd-cat-add dd-alt") disabled when znueva.length == 0 { Icon "lucide:plus"  Span "Agregar zona" }
+              }
+            }
+          }
+          when servicios.total > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verServicio) aria(label: "Detalle del servicio") {
+              each servicios.servicios as s where s.id == verServicio {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Stack class("dd-det-tit") {
+                      Title "{s.nombre}" h2
+                      Span "{tipoLabel(s.tipo)}" class("meta")
+                    }
+                  }
+                  Stack class("dd-det-acts") {
+                    Button -> servicioEditar(s.id, s.nombre, s.tipo, s.duracion, s.precio, s.modelo) class("dd-cat-add") aria(label: "Editar servicio") { Icon "lucide:pencil"  Span "Editar" }
+                  }
+                  Stack class("dd-perro-facts") {
+                    Stack class("dd-perro-fact") { Span "Precio" class("k")  Span "{cop(s.precio)}{s.modelo == "mensual" ? " al mes" : " por servicio"}" class("v") }
+                    when s.duracion > 0 { Stack class("dd-perro-fact") { Span "Duración" class("k")  Span "{s.duracion} min" class("v") } }
+                  }
+                  when (empresa.salidas.count where servicioId == s.id) > 0 {
+                    Stack class("dd-det-sec") {
+                      Title "Salidas con este servicio" h3
+                      Stack class("dd-emp-dos") {
+                        each empresa.salidas as g where g.servicioId == s.id {
+                          Button -> irA("salidas", g.id) class("dd-fila") {
+                            Span "{g.hora}" class("dd-emp-hora")
+                            Stack class("dd-fila-txt") { Span "{g.nombre}" class("nm")  Span "{g.cuidadorNombre == "" ? "Sin paseador" : g.cuidadorNombre}" class("meta") }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  Stack class("dd-det-fin") {
+                    when conf != "servicio" { Button "Eliminar servicio" -> pedir("servicio", s.id) class("dd-cat-add dd-alt dd-danger") }
+                    when conf == "servicio" and confId == s.id { Confirmar(texto: "¿Eliminar el servicio {s.nombre}? Ya no se podrá reservar; lo ya reservado se conserva.", si: "Sí, eliminar", onSi: servicioBorrar, onNo: confNo) }
+                  }
+                }
               }
             }
           }
           when sform {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: servicioCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Datos del servicio") {
                 Stack class("dd-cat-formhead") {
                   Title "Datos del servicio" h3
                   Button -> servicioCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }

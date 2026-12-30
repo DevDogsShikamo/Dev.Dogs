@@ -2087,7 +2087,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 /* Lists in the first zone: what goes under the rows. */
 .dd-app .dd-lista > :is(.dd-emp-cab,.dd-semana){margin-bottom:1rem}
 .dd-app .dd-lista > .dd-det-sec{margin-top:var(--dd-gap)}
-.dd-app .dd-fila.on > :is(.dd-per,.dd-ic){background:var(--panel)}
+@media (min-width:64rem){ .dd-app .dd-fila.on > :is(.dd-per,.dd-ic){background:var(--panel)} }
 .dd-app .dd-emp-hora{flex:none;width:3.1rem;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-accioncanto)}
 .dd-app .dd-fila.apagada .dd-emp-hora{color:var(--dim)}
 /* The state goes under the text when it does not fit beside it. */
@@ -2107,6 +2107,14 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-emp-no{display:none}
 .dd-app .dd-cal-sheet .dd-cuerpo > .dd-rel-hint{margin-bottom:1.25rem}
 .dd-app .dd-emp-foto{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:1rem 1.25rem}
+
+.dd-app .dd-emp-monto{flex:none;font-weight:800;color:var(--color-accioncanto);font-variant-numeric:tabular-nums}
+/* What somebody wrote, whole. */
+.dd-app .dd-emp-cita{margin:0;max-width:65ch;font-size:1.05rem;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.dd-app .dd-emp-zonas .dd-zn-chip{max-width:100%;padding-block:0;border:0.0625rem solid var(--line);background:var(--panel);color:var(--color-accioncanto);overflow-wrap:anywhere}
+.dd-app .dd-emp-zonas .dd-zn-x{width:2.5rem;height:2.5rem;background:none;color:inherit}
+.dd-app .dd-emp-zonas .dd-zn-add{flex-wrap:wrap;margin:0}
+.dd-app .dd-emp-zonas .dd-zn-add input{flex-basis:12rem;background:var(--panel)}
 
 /* Inicio: who it is, the figures and the bell in one line when they fit; the card and what has nobody side by side. */
 .dd-app .dd-emp-top{flex-wrap:wrap}

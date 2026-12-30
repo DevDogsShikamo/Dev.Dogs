@@ -538,4 +538,106 @@ test('Perros, Z-6: nothing wrong at any width, with 300 dogs and its windows', a
   await mide(otra, { largo: async (p) => fila(p, LARGO).click(), recogida: abre('Editar perro', 'Recogida'), duenos: abre('Editar perro', 'Dueños') })
   await bien(otra)
 })
+
+// ---------------------------------------------------------------------------------------------------- Servicios, Reseñas, Incidentes
+test('Servicios, Z-1: add, edit, remove, and the areas where the business works', async () => {
+  const page = await en('escritorio', 'empresa', 'Servicios'), d = detalle(page)
+  assert.match(await fila(page, 'Baño y cepillado').innerText(), /Baño · 90 min\s+\$\s?45[.,]000/)
+  await fila(page, 'Paseo grupal').click()
+  assert.equal(await d.locator('.dd-det-sec .dd-fila').count(), 5, 'the outings with this service')
+  await pulsa(d, 'Editar servicio')
+  await hoja(page).locator('form input').first().fill('Paseo en grupo')
+  await pulsa(hoja(page), 'Guardar servicio')
+  const edita = await guardado(page)
+  assert.match(JSON.stringify(edita), /Paseo en grupo/)
+  assert.ok(page.pedidos.some((p) => /^(PATCH|POST)/.test(p) && p.includes('servicio')))
+  await pulsa(page, 'Agregar')
+  assert.equal(await hoja(page).locator('form input').first().inputValue(), '')
+  await hoja(page).locator('form input').first().fill('Corte de uñas')
+  await pulsa(hoja(page), 'Guardar servicio')
+  assert.match(JSON.stringify(await guardado(page)), /Corte de uñas/)
+  await fila(page, 'Guardería de día').click()
+  await pulsa(d, 'Eliminar servicio')
+  await fila(page, 'Baño y cepillado').click()
+  assert.equal(await hay(d, 'Sí, eliminar'), false, 'the question was about another')
+  await pulsa(d, 'Eliminar servicio'); await pulsa(d, 'Sí, eliminar')
+  assert.equal((await guardado(page)).length, 1)
+  assert.ok(page.pedidos.findLast((p) => /^(PATCH|DELETE)/.test(p)).includes(id(5, 2)))
+  await page.getByLabel('Nueva zona').fill('Cedritos norte')
+  await pulsa(page, 'Agregar zona')
+  assert.match(JSON.stringify(await guardado(page)), /Cedritos norte/)
+  await page.locator('.dd-zn-chip').filter({ hasText: 'Chicó' }).getByRole('button', { name: 'Quitar zona' }).click()
+  await pulsa(page, 'Sí, quitar')
+  assert.match(JSON.stringify(await guardado(page)), /Chicó|zona/)
+  await bien(page)
+})
+
+test('Reseñas, Z-1: approve, or reject with one of the four causes', async () => {
+  const page = await en('escritorio', 'empresa', 'Reseñas'), d = detalle(page)
+  assert.equal(await titulo(page), 'Ana Torres', 'the one that waits')
+  await pulsa(d, 'Rechazar')
+  await fila(page, 'Carlos Medina').click()
+  assert.equal(await page.getByRole('group', { name: 'Causa del rechazo' }).count(), 0, 'the question was about another')
+  assert.equal(await hay(d, 'Aprobar'), false, 'approved already')
+  for (const [n, [boton, causa]] of [['Ofensiva o discriminatoria', 'ofensiva'], ['Contiene datos personales', 'datos_personales'], ['No es sobre el servicio', 'no_relacionada'], ['Falsa o spam', 'falsa_o_spam']].entries()) {
+    if (n) await refrescar(page) // the server has it as it was
+    await fila(page, 'Ana Torres').click()
+    await pulsa(d, 'Rechazar'); await pulsa(d, boton)
+    assert.deepEqual((await guardado(page)).map((e) => [e.rpc, Object.values(e.datos)]), [['resena_moderar', [id(11, 0), 'rechazada', causa]]])
+  }
+  await pulsa(d, 'Aprobar')
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos.p_id ?? Object.values(e.datos)[0]]), [['resena_moderar', id(11, 0)]])
+  await bien(page)
+})
+
+test('Incidentes, Z-1: Reportar says what is missing and saves what was chosen, for the owner and the office', async () => {
+  for (const quien of ['empresa', 'oficina']) {
+    const page = await en('escritorio', quien, 'Incidentes')
+    assert.match(await detalle(page).innerText(), /Kira · Lesión[^]*Se cortó una almohadilla/)
+    await pulsa(page, 'Reportar')
+    const v = hoja(page), pie = v.locator('.dd-hoja-res')
+    assert.deepEqual([await pie.innerText(), await boton(v, 'Reportar').isDisabled()], ['Elige el perro.', true])
+    await pulsa(v, 'Rocky')
+    assert.match(await pie.innerText(), /Rocky\s+Elige el tipo de incidente\./)
+    await pulsa(v, 'Pelea')
+    await v.getByLabel('Descripción del incidente').fill('Se peleó con otro perro en el parque.')
+    assert.match(await pie.innerText(), /Rocky\s+Pelea/)
+    await pulsa(v, 'Reportar')
+    const [uno, ...mas] = await guardado(page)
+    assert.deepEqual([uno.rpc, mas.length, [id(3, 0), 'pelea', 'Se peleó con otro perro en el parque.'].every((x) => Object.values(uno.datos).includes(x))], ['incidente_reportar', 0, true])
+    await bien(page)
+  }
+  const muchos = await en('escritorio', 'empresa', 'Incidentes', (t) => { for (let i = 0; i < 70; i++) t.incidentes.push({ ...t.incidentes[0], id: id(13, 10 + i), descripcion: `Otro ${i}` }) })
+  const antes = await muchos.locator('.dd-lista .dd-fila').count()
+  await pulsa(muchos, 'Ver más')
+  await muchos.waitForTimeout(400)
+  assert.ok(await muchos.locator('.dd-lista .dd-fila').count() > antes)
+  await bien(muchos)
+})
+
+test('Servicios, Reseñas and Incidentes, Z-5 and Z-9: none, and what did not arrive', async () => {
+  const page = await en('escritorio', 'empresa', 'Servicios', (t) => { t.servicios = []; t.resenas = []; t.incidentes = [] })
+  const roto = await en('escritorio', 'empresa', 'Servicios', (t) => { t.servicios = t.resenas = t.incidentes = undefined })
+  for (const s of ['Servicios', 'Reseñas', 'Incidentes']) {
+    await ir(page, s); await ir(roto, s)
+    assert.deepEqual([s, await detalle(page).count(), await page.locator('.dd-nada').count()], [s, 0, 1])
+    assert.deepEqual([s, await detalle(roto).count(), await roto.locator('.dd-nada').count(), await hay(roto, 'Reintentar')], [s, 0, 0, true])
+  }
+  await bien(page)
+  await roto.context().close()
+})
+
+test('Servicios, Reseñas and Incidentes, Z-6: nothing wrong at any width', async () => {
+  const page = await en('escritorio', 'empresa', 'Servicios', (t) => {
+    t.servicios[1].nombre = LARGO; t.negocios[0].zonas.push(LARGO)
+    Object.assign(t.resenas[0], { texto: LARGO + ' ' + MALO }); Object.assign(t.incidentes[0], { descripcion: LARGO + ' ' + MALO })
+  })
+  const abre = (nombre) => async (p) => { await p.locator('.dd-lista .dd-fila').first().click(); if (nombre) await pulsa(detalle(p), nombre) }
+  await mide(page, { largo: (p) => fila(p, LARGO).click(), eliminar: abre('Eliminar servicio'), editar: abre('Editar servicio'), zona: (p) => pulsa(p, 'Quitar zona') })
+  await ir(page, 'Reseñas')
+  await mide(page, { rechazar: async (p) => { await fila(p, 'Ana Torres').click(); await pulsa(detalle(p), 'Rechazar') } })
+  await ir(page, 'Incidentes')
+  await mide(page, { detalle: abre(), reportar: (p) => pulsa(p, 'Reportar') })
+  await bien(page)
+})
 })
