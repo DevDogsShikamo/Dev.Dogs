@@ -48,7 +48,7 @@ open; it is there from the start.
 - IS-4 The island cannot go to another address or call anybody (its CSP has no `connect-src`), and any other title does nothing.
 - IS-5 Neither the web nor the phone carries the island's page, and no browser offers the window.
 - IS-6 Frame by frame, opening and folding: the same on both sides, never backwards, Byte's eyes without a jump, and its window does not change. Turned around at any moment, it always folds.
-- IS-8 On the real screen, what is beside Byte is what is behind him, before and after he is used.
+- IS-8 On the real screen, what is beside Byte is what is behind him: before and after he is used, and when his window gets or loses the keyboard, closed and open.
 - IS-7 The example route of the component is never shown: not signed out, not before the first read, not with nothing ahead.
 
 ## 5. Acceptance
@@ -63,6 +63,8 @@ Actions inside the island (the owner will say which), the route and the distance
 - The Windows program compiled on this PC and opened for real (`tests/windows/`, 8 of 8, screen at 125 %): A1, A2 (closing; not "Salir", which nobody clicked), A3, WN-1 to WN-3,
   IS-3, IS-4, IS-6, and with a session: kept after a restart, told by the pill with the app hidden, gone from it on sign-out. Filmed frame by frame, opening and folding.
 - The browser suite, 179 of 181; the two others (L7 WALKER_IND, "unverified: the chain…") passed alone afterwards. The pill after the change of how it opens, 6 of 6. Client 252 of 252.
+- IS-8 again, reported by the owner: the bar came back with a real click, which the clicks of the tests (inside the page) never cause. Its edge, 0 to 255, when the keyboard comes
+  and goes: closed 18 to 219 and open 1 to 204 before; 18 to 18 and 1 to 1 now. Seen on the real screen, next to the old program with the bar.
 - Found by the real program and not by the browser: the island loaded `http://tauri.localhost`, another origin than the app's `https`, and rejected its own page.
 - The owner saw the pill jump while opening: the program changed the size and then the place of the window, and the page drew itself again later. Found again in a film of the screen.
 - The third version, the component whole: the Windows program again; the island in the browser with 192 rounds of the pointer, clicks, the arrow and "Abrir app" at random moments.

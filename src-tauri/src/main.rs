@@ -105,6 +105,31 @@ fn asomar(isla: &WebviewWindow, si: bool) -> tauri::Result<()> {
     if si { isla.show() } else { isla.hide() }
 }
 
+// Windows also draws that bar every time the window gets or loses the keyboard: a click on Byte, and then one outside. With -1 in the last
+// value it changes who has the keyboard and draws nothing.
+#[cfg(windows)]
+fn callar_marco(isla: &WebviewWindow) -> tauri::Result<()> {
+    use std::ffi::c_void;
+    type Oye = unsafe extern "system" fn(*mut c_void, u32, usize, isize, usize, usize) -> isize;
+    #[link(name = "comctl32")]
+    extern "system" {
+        fn SetWindowSubclass(ventana: *mut c_void, oye: Oye, id: usize, dato: usize) -> i32;
+        fn DefSubclassProc(ventana: *mut c_void, mensaje: u32, w: usize, l: isize) -> isize;
+    }
+    unsafe extern "system" fn oye(ventana: *mut c_void, mensaje: u32, w: usize, l: isize, _: usize, _: usize) -> isize {
+        const WM_NCPAINT: u32 = 0x85;
+        const WM_NCACTIVATE: u32 = 0x86;
+        match mensaje {
+            WM_NCPAINT => 0,
+            WM_NCACTIVATE => DefSubclassProc(ventana, mensaje, w, -1),
+            _ => DefSubclassProc(ventana, mensaje, w, l),
+        }
+    }
+    // SAFETY: the window is ours and alive, this is its thread, and `oye` lives as long as the program.
+    unsafe { SetWindowSubclass(isla.hwnd()?.0, oye, 1, 0) };
+    Ok(())
+}
+
 fn crear_isla(app: &App) -> tauri::Result<()> {
     let isla = WebviewWindowBuilder::new(app, "byte", WebviewUrl::App("isla.html".into()))
         .use_https_scheme(true) // like the window of the app: they only hear each other from the same address
@@ -126,6 +151,8 @@ fn crear_isla(app: &App) -> tauri::Result<()> {
             let _ = obedecer(&isla, &titulo);
         })
         .build()?;
+    #[cfg(windows)]
+    callar_marco(&isla)?;
     medir(&isla, false)?;
     asomar(&isla, true)
 }

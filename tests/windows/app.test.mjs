@@ -48,6 +48,7 @@ after(async () => { if (proceso) await cerrar(); if (!suya) rmSync(datos, { recu
 // "…-siw" is how the single-instance plugin hears the second start: empty, nobody sees it.
 const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo && !v.titulo.endsWith('-siw'))
 const byte = () => ventanas().find((v) => /^Byte( abierta)?$/.test(v.titulo))
+const sinFranja = () => { ventanas(['-Activa', byte().titulo]); const { borde } = byte(); assert.ok(borde < 25, 'Windows draws a title bar behind Byte: ' + borde) } // IS-8
 const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
 const centro = (v) => v.x + v.ancho / 2
 const dice = () => isla.locator('byte-buddy').getAttribute('titulo')
@@ -97,6 +98,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     const cerrada = byte(), pantalla = await page.evaluate(() => screen.width * devicePixelRatio)
     assert.equal(cerrada.encima, true)
     assert.ok(cerrada.borde < 25, 'Windows draws a title bar behind Byte: ' + cerrada.borde)
+    sinFranja()
     assert.equal(cerrada.y, 0)
     assert.ok(Math.abs(centro(cerrada) - pantalla / 2) <= 1, JSON.stringify([cerrada, pantalla]))
     assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 164 / 64) < 0.1, JSON.stringify(cerrada))
@@ -115,6 +117,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await mira('pointerleave')
     await espera(900)
     assert.ok(byte().alto > cerrada.alto * 4, 'a click keeps it open')
+    sinFranja()
     await isla.locator('byte-buddy .x').click()
     const { borde } = await doblada()
     assert.ok(borde < 25, 'nor after it was used: ' + borde)
