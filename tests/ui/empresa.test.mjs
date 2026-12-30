@@ -406,6 +406,8 @@ test('Clientes, Z-1: the owner has the detail and the dogs; the office the names
   await page.keyboard.press('Escape')
   await d.getByRole('button', { name: /Kira/ }).click()
   assert.equal(await seccion(page), 'Perros')
+  await ir(page, 'Clientes'); await fila(page, 'Ana Torres').click()
+  assert.deepEqual(await d.locator('.dd-emp-dos .nm').allInnerTexts(), ['Nala', 'Rocky'], 'every dog of the person')
   await bien(page)
   const oficina = await en('escritorio', 'oficina', 'Clientes')
   assert.deepEqual([await oficina.locator('.dd-lista .dd-cat-item .nm').count(), await detalle(oficina).count(), await oficina.getByText('+57').count(), await oficina.locator('.dd-lista button').count(), await oficina.getByText('nuevo.paseador@example.com').count()], [8, 0, 0, 0, 0])

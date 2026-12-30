@@ -704,13 +704,11 @@ Stack class("dd-app") {
                     Lectura(lista: "duenos")
                     when (lecturas.leidas contains "duenos") and (empresa.duenos.count where id == c.id) == 0 { Text "No tiene perros en el negocio. Se le asigna uno desde Perros, con Editar." class("dd-cli-hint") }
                     Stack class("dd-emp-dos") {
-                      each empresa.duenos as d where d.id == c.id {
-                        each catalogo.perros as p where p.id == d.perroId {
-                          Button -> irA("perros", p.id) class("dd-fila") {
-                            Cara(nombre: p.nombre, foto: p.foto)
-                            Stack class("dd-fila-txt") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("meta") } }
-                            Icon "lucide:chevron-right" class("chev")
-                          }
+                      each catalogo.perros as p where (empresa.duenos.count where id == c.id and perroId == p.id) > 0 { # not over empresa.duenos: its id is the owner's, and one id draws one row
+                        Button -> irA("perros", p.id) class("dd-fila") {
+                          Cara(nombre: p.nombre, foto: p.foto)
+                          Stack class("dd-fila-txt") { Span "{p.nombre}" class("nm")  when p.raza { Span "{p.raza}" class("meta") } }
+                          Icon "lucide:chevron-right" class("chev")
                         }
                       }
                     }
