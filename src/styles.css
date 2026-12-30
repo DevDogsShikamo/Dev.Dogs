@@ -1445,7 +1445,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-alert-salida{font-size:0.72rem;color:var(--dim);font-weight:600}
 .dd-app .dd-alert-nota{font-size:0.76rem;color:var(--dim);line-height:1.35}
 .dd-app .dd-cat-formhead{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
-.dd-app .dd-cat-formhead h3{margin:0;font-size:1.2rem;font-weight:800}
+.dd-app .dd-cat-formhead h3{margin:0;min-width:0;font-size:1.2rem;font-weight:800;overflow-wrap:anywhere}
 
 /* Auto-Form de Muten dentro del sheet */
 .dd-app .dd-cal-sheet form{display:flex;flex-direction:column;gap:0.85rem}
@@ -2089,7 +2089,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 @media (min-width:64rem){ .dd-app .dd-nodo.on{padding:0.75rem 0.5rem;border-radius:1.2rem;background:var(--purple-soft)} .dd-app .dd-nodo.on::before{display:none} }
 
 /* ---- Seven days to touch. ---- */
-.dd-app .dd-semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(0.25rem,1vw,0.6rem)}
+.dd-app .dd-semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(0.125rem,(100% - 17.5rem) / 6,0.6rem)}
 .dd-app .dd-dia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.15rem;min-width:0;min-height:4.5rem;padding:0.4rem 0.1rem;border-radius:1rem;border:0.125rem solid var(--line);background:var(--panel)}
 .dd-app .dd-dia:hover{border-color:var(--purple)}
 .dd-app .dd-dia .sem{font-size:0.75rem;font-weight:700;color:var(--dim)}
