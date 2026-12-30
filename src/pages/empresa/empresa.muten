@@ -391,6 +391,7 @@ Stack class("dd-app") {
       Button -> go("reportes") class("dd-lnk") class("dd-on" when section == "reportes") aria(current: section == "reportes") { Icon "material-symbols:bar-chart" Span "{tx("Reportes")}" }
     }
     Button -> go("perfil")     class("dd-lnk") class("dd-on" when section == "perfil") aria(current: section == "perfil")     { Icon "material-symbols:person-outline"  Span "{tx("Perfil")}" }
+    AyudaPantalla(seccion: section, duenio: auth.isOwner)
     Stack class("dd-foot") {
       Span "{initial(auth.userName)}" class("dd-ua") aria(hidden: true)
       Stack { Span "{auth.userName}" class("dd-un")  when auth.isOwner { Span "{tx("Dueño")}" class("dd-ur") }  when auth.isGestion { Span "{tx("Gestión")}" class("dd-ur") } }
@@ -1880,6 +1881,7 @@ Stack class("dd-app") {
         }
       }
     }
+    AyudaPantalla(seccion: section, duenio: auth.isOwner)
   }
 
   # ---------- BOTTOM NAV (móvil) ----------

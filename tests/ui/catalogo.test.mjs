@@ -74,9 +74,10 @@ test('U4: no new loose colour or px in the styles', () => {
   const px = (css.match(/(?<![\w.-])[\d.]+px\b/g) || []).length
   assert.ok(sueltos <= COLORES_SUELTOS, `${sueltos} loose colours, the limit is ${COLORES_SUELTOS}: name it in theme.muten and use var(--color-…)`)
   assert.ok(px <= PX, `${px} px, the limit is ${PX}: use rem, vh or vw`)
+  assert.deepEqual(css.match(/font(-size)?:[^;}]*[\d.]px/g) ?? [], [], 'letters in px do not grow with the size the person chose (docs/sdd/TASK-052.md)')
 })
 const COLORES_SUELTOS = 281
-const PX = 953
+const PX = 802
 
 test('U5: the Android widget takes its colours from theme.muten', () => {
   const xml = colores(leer('theme.muten'))

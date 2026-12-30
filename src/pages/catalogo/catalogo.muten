@@ -594,6 +594,8 @@ Page class("dd-app") {
             Button -> elegir("dos") class("dd-on" when elegido == "dos") aria(label: "Agenda") { Icon "material-symbols:calendar-today-outline" }
             Button -> elegir("tres") class("dd-on" when elegido == "tres") aria(label: "Perfil") { Icon "material-symbols:person-outline" }
           }
+          # The help of each section (parts/ayudapantalla.muten): last in the menu, and at the end of the page on the phone.
+          Button -> nada class("dd-ayuda-ir") { Icon "material-symbols:help-outline"  Span "¿Qué puedo hacer aquí?" }
         }
       }
     }

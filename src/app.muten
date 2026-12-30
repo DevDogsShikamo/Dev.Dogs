@@ -136,6 +136,30 @@ shell {
           }
         }
       }
+      # "¿Qué puedo hacer aquí?" (guia.store): from the menu or the end of each section.
+      when guia.abierta {
+        Stack class("dd-app dd-ajustes") {
+          Stack class("dd-cal-scrim") {
+            Stack class("dd-cal-scrimbg") on(click: guia.cerrar)
+            Stack class("dd-cal-sheet corta dd-ayuda") aria(role: "dialog", modal: true, label: tx("¿Qué puedo hacer aquí?")) on(callada: guia.callada) {
+              Stack class("dd-cat-formhead") {
+                Title "{tx("¿Qué puedo hacer aquí?")}" h3
+                Button -> guia.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
+              }
+              List class("dd-cuerpo dd-ayuda-l") { each guia.frases as f { Text "{f}" } }
+              when guia.voz {
+                Stack class("dd-hoja-pie") {
+                  Button -> guia.escuchar class("dd-cat-add dd-alt") {
+                    when not guia.leyendo { Icon "material-symbols:volume-up-outline" }
+                    when guia.leyendo { Icon "material-symbols:stop-outline" }
+                    Span "{guia.leyendo ? tx("Parar") : tx("Escuchar")}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
       # Código enviado al correo (src/lib/confirmar.ts): registro, contraseña olvidada, y dinero, personas y datos legales.
       when confirmacion.abierto {
         Stack class("pm-overlay") {

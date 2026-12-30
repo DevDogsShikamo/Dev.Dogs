@@ -717,7 +717,7 @@ test('Z-1: the company\'s walker reads services and groups without prices nor bu
   await fila(page, 'Baño y cepillado').click()
   assert.deepEqual((await page.det.innerText()).split('\n').filter(Boolean), ['Baño y cepillado', 'Baño', 'DURACIÓN', '90 min'])
   await ir(page, 'Perfil/Mis grupos')
-  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content button:not(.dd-fila, .dd-hor-back, .dd-det-x)').count()], [5, 0])
+  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content button:not(.dd-fila, .dd-hor-back, .dd-det-x, .dd-ayuda-ir)').count()], [5, 0])
   await ir(page, 'Perfil')
   await boton(page, 'Salir del negocio').click(); await boton(page, 'Cancelar').click()
   assert.equal(page.escrituras.length, 0)

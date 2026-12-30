@@ -40,8 +40,8 @@
 | TASK-048 | The windows that open on top: wide, in order, one clear action | IN PROGRESS | TASK-034, TASK-035, TASK-047 | HIGH |
 | TASK-049 | The walker's home, exactly the published one, with line icons in the menu | TESTING | TASK-042, TASK-047 | HIGH |
 | TASK-050 | The whole app in the language of the person: Spanish, English, Portuguese and French | TESTING | TASK-047, TASK-048 | HIGH |
-| TASK-051 | Everything can be read by a screen reader | IN PROGRESS | TASK-050 | HIGH |
-| TASK-052 | For older people: bigger letters, words with the icons, help in each section, read aloud | IN PROGRESS | TASK-050 | HIGH |
+| TASK-051 | Everything can be read by a screen reader | TESTING | TASK-050 | HIGH |
+| TASK-052 | For older people: bigger letters, words with the icons, help in each section, read aloud | TESTING | TASK-050 | HIGH |
 | TASK-053 | One family of icons, Material Symbols | TESTING | TASK-047, TASK-049 | MEDIUM |
 
 ## What is missing in the tasks not COMPLETED

@@ -369,6 +369,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
     Button -> go("grupos")    class("dd-lnk") class("dd-on" when section == "grupos") aria(current: section == "grupos")    { Icon "material-symbols:footprint-outline"  Span "{tx("Grupos")}" }
     Button -> go("perros")    class("dd-lnk") class("dd-on" when section == "perros") aria(current: section == "perros")    { Icon "material-symbols:sound-detection-dog-barking-outline"  Span "{tx("Perros")}" }
     Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil") aria(current: section == "perfil")    { Icon "material-symbols:person-outline"  Span "{tx("Perfil")}" }
+    when section != "dashboard" { AyudaPantalla(seccion: section, duenio: auth.isOwner) }
     Stack class("dd-foot") {
       Span "{initial(auth.userName)}" class("dd-ua") aria(hidden: true)
       Stack { Span "{auth.userName}" class("dd-un")  Span "{tx("Paseador")}" class("dd-ur") }
@@ -1832,6 +1833,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
         }
       }
     }
+    when section != "dashboard" { AyudaPantalla(seccion: section, duenio: auth.isOwner) }
   }
 
   # ---------- BOTTOM NAV (móvil / tablet) ----------

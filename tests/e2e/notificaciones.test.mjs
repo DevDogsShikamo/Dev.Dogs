@@ -4,6 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, day, ids, seed } from '../security/_actors.mjs'
+import { enIdioma } from '../client/_idioma.mjs'
 import { iniciar, startApp } from './_app.mjs'
 
 const A = ids.negocios.A
@@ -42,7 +43,7 @@ test('a client books, the owner sees the badge, opens the sheet, taps it, lands 
     assert.equal(res.error, null, res.error?.message)
     made.push(res.data)
   }
-  const fecha = day(10).split('-').reverse().join('/')
+  const fecha = (await enIdioma('es', 'src/lib/t.js')).fechaDe(`${day(10)}T12:00:00-05:00`)
 
   const owner = await login('OWNER', 'empresa')
   await badge(owner).filter({ hasText: '2' }).waitFor({ timeout: 30_000 })

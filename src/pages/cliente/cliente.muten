@@ -220,6 +220,7 @@ Stack class("dd-app dd-cli") {
     Button -> go("tienda")    class("dd-lnk") class("dd-on" when section == "tienda") aria(current: section == "tienda")    { Icon "material-symbols:local-mall-outline" Span "{tx("Tienda")}" }
     Button -> go("agenda")    class("dd-lnk") class("dd-on" when section == "agenda") aria(current: section == "agenda")    { Icon "material-symbols:calendar-today-outline"  Span "{tx("Agenda")}" }
     Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil") aria(current: section == "perfil")    { Icon "material-symbols:person-outline"  Span "{tx("Perfil")}" }
+    AyudaPantalla(seccion: section, duenio: auth.isOwner)
     Stack class("dd-foot") {
       Span "{initial(auth.userName)}" class("dd-ua") aria(hidden: true)
       Stack { Span "{auth.userName}" class("dd-un")  Span "{tx("Cliente")}" class("dd-ur") }
@@ -1107,6 +1108,7 @@ Stack class("dd-app dd-cli") {
         }
       }
     }
+    AyudaPantalla(seccion: section, duenio: auth.isOwner)
   }
 
   # ---------- BOTTOM NAV ----------
