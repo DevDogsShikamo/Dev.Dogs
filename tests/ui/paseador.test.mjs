@@ -299,3 +299,54 @@ test('Z-5 and Z-6: the home and the outing at every size, with its questions ope
   await cierra(page)
 })
 })
+
+const arrastra = async (page, desde, hasta) => {
+  await page.waitForTimeout(300) // what was saved is read again and draws it anew
+  const [a, b] = [await desde.boundingBox(), await hasta.boundingBox()]
+  await page.mouse.move(a.x + 20, a.y + a.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height - 12, { steps: 6 })
+  await page.mouse.up()
+}
+
+describe('groups', { concurrency: 3 }, () => {
+test('Z-1: Organizar moves a dog, today or always, and a whole group to another hour', async () => {
+  const page = await entra('independiente', 'escritorio', 'Grupos', { cambia: (t) => { for (const g of t.grupos) g.grupo_membresias = g.grupo_membresias.filter((m) => m.perros.nombre !== 'Thor') } })
+  await boton(page, 'Organizar').click()
+  const [manana, tarde] = ['Mañana Teusaquillo', 'Tarde Teusaquillo'].map((n) => page.locator('.dd-org-gcard').filter({ hasText: n }))
+  const chip = (donde, n) => donde.locator('.dd-org-chip').filter({ hasText: n }), id = (l, n) => l.find((x) => x.nombre === n).id
+  const [canela, thor] = ['Canela', 'Thor'].map((n) => id(page.tablas.perros, n)), [gm, gt] = ['Mañana Teusaquillo', 'Tarde Teusaquillo'].map((n) => id(page.tablas.grupos, n))
+  await arrastra(page, chip(manana, 'Canela'), tarde.locator('.dd-org-drop'))
+  await boton(page, 'Solo hoy').click()
+  await arrastra(page, chip(manana, 'Canela'), tarde.locator('.dd-org-drop'))
+  await boton(page, 'Siempre (recurrente)').click()
+  await arrastra(page, chip(page.locator('.dd-org > .dd-org-gcard'), 'Thor'), tarde.locator('.dd-org-drop'))
+  await boton(page, 'Siempre (recurrente)').click()
+  await arrastra(page, manana.locator('.dd-org-ghead'), page.locator('.dd-org-lane[data-hora="13:00"]'))
+  await arrastra(page, chip(manana, 'Mora'), tarde.locator('.dd-org-drop'))
+  await boton(page, 'Cancelar').click()
+  await hasta(page, () => page.escrituras.length > 3)
+  assert.deepEqual(page.escrituras.map((e) => [e.rpc, e.datos]), [
+    ['propuesta_crear', { p_tipo: 'mover', p_perro: canela, p_grupo: gt, p_modo: 'hoy', p_fecha: HOY }],
+    ['propuesta_crear', { p_tipo: 'mover', p_perro: canela, p_grupo: gt, p_modo: 'siempre', p_fecha: HOY }],
+    ['propuesta_crear', { p_tipo: 'salida', p_perro: thor, p_grupo: gt, p_dias: null }],
+    ['grupo_set_hora', { p_grupo: gm, p_hora: '13:00', p_fecha: HOY }],
+  ])
+  await boton(page, 'Timeline').click()
+  assert.equal(await titulo(page), 'Teusaquillo')
+  await cierra(page)
+})
+
+test('Z-5 and Z-6: Organizar at every size; the company\'s walker does not have it', async () => {
+  const page = await entra('independiente', 'escritorio', 'Grupos', { cambia: (t) => { t.grupos.at(-1).grupo_membresias = []; for (const p of t.perros.slice(-2)) p.nombre = 'Maximiliano'.repeat(6) } })
+  await boton(page, 'Organizar').click()
+  await page.locator('.dd-org').waitFor()
+  await revisa(page, 'organizer')
+  await cierra(page)
+  const santi = await entra('paseador', 'telefono', 'Grupos')
+  assert.equal(await boton(santi, 'Organizar').count(), 0)
+const alerta = (await santi.locator('.dd-alert-item').innerText()).replace(/\s+/g, ' ')
+  for (const t of ['Max', 'Toby', 'Con cuidado', 'Reactividad', 'Usaquén · 08:00', 'Se gruñen por la pelota']) assert.ok(alerta.includes(t), alerta)
+  await cierra(santi)
+})
+})

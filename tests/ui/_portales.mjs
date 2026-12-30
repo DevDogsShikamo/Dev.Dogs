@@ -43,7 +43,7 @@ const GRUPOS = [ // name, area, hour, colour, walker, dogs, days
 ]
 const svcDe = (neg) => servicios.find((s) => s.negocio_id === NEG[neg].id)
 const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, neg = 1], i) => ({ id: id(4, i), negocio_id: NEG[neg].id, activo: true, nombre, zona, hora, duracion_min: 60, color, servicio_id: svcDe(neg).id, cuidador_id: quien ? id(2, quien) : null, servicios: { nombre: svcDe(neg).nombre, tipo: 'paseo' },
-  grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { nombre: PERROS[p][0] } })) }))
+  grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { id: id(3, p), nombre: PERROS[p][0], foto_at: perros[p].foto_at } })) }))
 const prestaciones = []
 const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null,
   perros: perros[n], servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, grupos: grupos.find((g) => g.id === grupo) ?? null, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
@@ -95,7 +95,9 @@ function filtrar(filas, params) {
     if (['select', 'order', 'offset', 'limit', 'or'].includes(campo)) continue // `or` = plans still open: ours all are
     const [, no, op, dato] = v.match(/^(not\.)?(\w+)\.(.*)$/s)
     if (!prueba[op]) throw new Error(`_portales: ${campo}=${v}`)
-    filas = filas.filter((f) => prueba[op](valor(f, campo), dato) !== !!no)
+    const pasa = (f, c) => prueba[op](valor(f, c), dato) !== !!no, [rel, col] = campo.split('.')
+    // A condition on a list inside each row (grupo_membresias.activo) picks in that list, not among the rows.
+    filas = filas.some((f) => Array.isArray(f[rel])) ? filas.map((f) => ({ ...f, [rel]: f[rel].filter((x) => pasa(x, col)) })) : filas.filter((f) => pasa(f, campo))
   }
   const orden = (params.get('order') || '').split(',').filter(Boolean).map((o) => o.split('.'))
   filas = [...filas].sort((a, b) => { for (const [c, d] of orden) { const x = valor(a, c), y = valor(b, c); if (x !== y) return (x < y ? -1 : 1) * (d === 'desc' ? -1 : 1) } return 0 })

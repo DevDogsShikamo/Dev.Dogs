@@ -1404,7 +1404,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-org-lane.over{background:var(--purple-soft);outline-color:var(--purple)}
 .dd-app .dd-org-lanehr{flex:0 0 2.8rem;font-size:0.72rem;font-weight:800;color:var(--dim);padding-top:0.7rem;text-align:right;font-variant-numeric:tabular-nums}
 .dd-app .dd-org-lanebody{flex:1 1 auto;min-width:0;display:flex;flex-direction:row;flex-wrap:wrap;gap:0.6rem;min-height:2.6rem;border-left:0.0625rem solid var(--line);padding:0.15rem 0 0.15rem 0.6rem;align-content:flex-start}
-.dd-app .dd-org-gcard{flex:0 0 14rem;width:14rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1rem;overflow:hidden}
+.dd-app .dd-org-gcard{flex:1 1 14rem;max-width:26rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1rem;overflow:hidden}
 .dd-app .dd-org-c-purple{border-top:0.22rem solid var(--purple)}
 .dd-app .dd-org-c-blue{border-top:0.22rem solid var(--color-blue)}
 .dd-app .dd-org-c-green{border-top:0.22rem solid var(--color-green)}
@@ -1597,7 +1597,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-mbr-chip .d{color:var(--dim);font-weight:600}
 .dd-app .dd-mbr-chip button{background:none;border:0;padding:0.15rem;color:var(--dim);cursor:pointer;display:flex}
 .dd-app .dd-mbr-add{font-size:0.78rem;padding:0.25rem 0.6rem}
-.dd-app .dd-org > .dd-org-gcard{width:100%;flex:none;margin-bottom:0.6rem}
+.dd-app .dd-org > .dd-org-gcard{max-width:none;margin-bottom:0.6rem}
 .dd-app .dd-org-c-pool{border-top:0.22rem dashed var(--dim)}
 .dd-app .dd-org-pool{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem;margin:0.4rem;padding:0.3rem}
 .dd-app .dd-org-pool .dd-org-chip{width:auto}
@@ -2068,12 +2068,25 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 
 /* ---- Paseador (TASK-047) ---- */
 .dd-app .dd-dia-zonas .dd-lista{container-type:inline-size}
+/* A list that scrolls does not squeeze what it holds. */
+.dd-app .dd-zonas > .dd-lista > *{flex:none}
 .dd-app .dd-inicio-lista{display:flex;flex-direction:column;gap:var(--dd-gap-sm)}
-.dd-app .dd-inicio-lista > *{margin:0;flex:none}
+.dd-app .dd-inicio-lista > *{margin:0}
 .dd-app .dd-inicio-lista > .dd-bloque{margin-top:0.6rem}
 .dd-app .dd-dia-zonas .dd-cat-head{margin:0}
 @container (max-width:26rem){ .dd-app .dd-inicio-lista .dd-lema{grid-template-columns:minmax(0,1fr)} .dd-app .dd-inicio-lista .dd-lema > .dd-cat-add{width:100%} }
 @media (min-width:64rem){ .dd-app .dd-dia-zonas:has(> .dd-inicio-lista):has(> .dd-detalle){grid-template-columns:clamp(24rem,44%,36rem) minmax(0,1fr)} }
+/* Organizar: the dogs in no group stay beside the hours. */
+.dd-app .dd-org :is(.dd-org-chip .e),.dd-org-ghost .e{background:var(--purple-soft);color:var(--color-accioncanto);font-weight:800;text-transform:uppercase}
+.dd-app .dd-org-chip{min-height:2.75rem}
+@media (min-width:64rem){
+  .dd-app .dd-org:has(> .dd-org-gcard){display:grid;grid-template-columns:clamp(13rem,20%,17rem) minmax(0,1fr);align-items:start;gap:1rem;margin-top:1rem}
+  .dd-app .dd-org > .dd-org-gcard{position:sticky;top:0;margin:0}
+  /* Morning and afternoon side by side: a group goes to any hour without scrolling. */
+  .dd-app .dd-org-lanes{display:grid;grid-template:repeat(7,auto)/repeat(2,minmax(0,1fr));grid-auto-flow:column;gap:0.35rem 1rem;margin-top:0.6rem}
+  .dd-app .dd-org-drop{flex-direction:row;flex-wrap:wrap}
+  .dd-app .dd-org-drop .dd-org-chip{width:auto}
+}
 /* The hour of an outing, where another row has its icon. */
 .dd-app .dd-ic.hora{width:3.6rem;font-size:0.95rem;font-weight:800;font-variant-numeric:tabular-nums}
 .dd-app .dd-salida.ahora{border-color:var(--color-yellow)}
