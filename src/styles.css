@@ -2181,6 +2181,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cal-scrim,.pm-overlay{overflow:hidden;overscroll-behavior:contain} /* the page behind stays still */
 .dd-app .dd-cal-scrim{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
 .dd-app .dd-cal-scrimbg{position:absolute;inset:0;background:rgba(18,16,28,.66);cursor:pointer;animation:dd-aparece .18s ease}
+.dd-app .dd-cal-scrim:not(:has(> .dd-cal-scrimbg)){background:rgba(18,16,28,.66)} /* the one that a touch outside does not close */
 .dd-app .dd-cal-sheet{--aire:1.15rem;position:relative;z-index:1;display:flex;flex-direction:column;width:100%;max-width:44rem;max-height:92vh;padding:0 var(--aire) var(--aire);overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;
   background:var(--panel);border-radius:1.5rem 1.5rem 0 0;box-shadow:0 1.5rem 4rem -1rem rgba(18,16,28,.6);animation:dd-sube .24s cubic-bezier(.2,.8,.2,1)}
 .dd-app .dd-cal-sheet:focus{outline:none}
@@ -2208,7 +2209,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cal-sheet .dd-gform{gap:0}
 .dd-app .dd-cal-sheet .dd-hor-lbl{margin:1.4rem 0 0.6rem;font-size:0.95rem;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
 .dd-app .dd-cal-sheet :is(.dd-gform,.dd-gcol,.dd-cuerpo) > .dd-hor-lbl:first-child{margin-top:0}
-.dd-app .dd-cal-sheet .dd-grow{gap:1.1rem;margin-top:1.4rem}
+.dd-app .dd-cal-sheet .dd-grow{align-items:flex-end;gap:1.1rem;margin-top:1.4rem}
 .dd-app .dd-cal-sheet .dd-gcol{min-width:0;flex-basis:0;gap:0}
 .dd-app .dd-cal-sheet form{display:grid;grid-template-columns:minmax(0,1fr);gap:1.15rem 1.1rem}
 .dd-app .dd-cal-sheet form:not(:last-child){margin-bottom:var(--aire)}
