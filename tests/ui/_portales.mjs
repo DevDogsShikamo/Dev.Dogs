@@ -167,7 +167,9 @@ export const defectos = (page) => page.evaluate(() => {
     if (e.matches('button, a[href], select, input, textarea, [role=button]') && !e.closest('.maplibregl-map') && caja.width) {
       if (!(e.getAttribute('aria-label') || e.textContent.trim() || e.labels?.length || e.placeholder)) mal.add(`without a name: ${quien(e)}`)
       if (caja.left < -1 || caja.right > ancho + 1) mal.add(`outside the screen: ${quien(e)}`)
-      const chico = Math.min(e.matches('input[type=checkbox], input[type=radio]') ? 99 : caja.width, (e.labels?.[0] ?? e).getBoundingClientRect().height)
+      // A box to mark is touched on its label, or on the whole row in the forms Muten draws; the rest, on itself.
+      const marca = e.matches('input[type=checkbox], input[type=radio]'), toca = marca ? e.closest('.dd-cal-sheet form .mu-field-group') ?? e.labels?.[0] ?? e : e
+      const chico = Math.min(marca ? 99 : caja.width, toca.getBoundingClientRect().height)
       if (chico < 2.5 * rem - 1 && s.display !== 'inline') mal.add(`small for a finger (${(chico / rem).toFixed(1)}rem): ${quien(e)}`)
     }
     const texto = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim())

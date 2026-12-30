@@ -1643,6 +1643,7 @@ body.dd-org-grabbing{cursor:grabbing}
 /* ===================== PORTAL CLIENTE ===================== */
 .dd-app .dd-cli-empty{font-size:0.9rem;color:var(--dim)}
 .dd-app .dd-cli-hint{font-size:0.82rem;color:var(--dim);margin-bottom:0.8rem;line-height:1.4}
+.dd-app .dd-recogida .acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.6rem}
 .dd-app .dd-recogida-aviso{color:var(--color-cuidado);background:var(--color-cuidadosoft);border-radius:8px;padding:0.5rem 0.7rem}
 .dd-app .dd-cli-resbtn{padding:0.45rem 0.9rem;font-size:0.85rem}
 /* Estado de cuenta / registro del perro (la "libreta" + export) */
@@ -2164,6 +2165,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cal-sheet > .dd-cal-seg button:hover{color:var(--ink)}
 .dd-app .dd-cal-sheet > .dd-cal-seg button.on{background:var(--panel);color:var(--color-accioncanto);box-shadow:0 0.1rem 0.4rem rgba(30,20,60,.14)}
 .dd-app .dd-cal-sheet > .dd-cal-seg svg{width:1.2rem;height:1.2rem;flex:none}
+@media (max-width:30rem){ .dd-app .dd-cal-sheet > .dd-cal-seg:has(> :nth-child(4)) button{flex-direction:column;gap:0.15rem;padding-inline:0.1rem;font-size:0.8rem} } /* four do not fit side by side with their icon */
 /* Fields: a name that reads as a sentence and a box where a finger fits. */
 .dd-app .dd-cal-sheet .dd-gform{gap:0}
 .dd-app .dd-cal-sheet .dd-hor-lbl{margin:1.4rem 0 0.6rem;font-size:0.95rem;font-weight:700;color:var(--ink);text-transform:none;letter-spacing:0}
