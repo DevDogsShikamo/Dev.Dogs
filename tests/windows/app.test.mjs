@@ -1,4 +1,4 @@
-// The built Windows program (docs/sdd/TASK-037.md and TASK-043.md), opened for real: `npm run escritorio:pruebas`, or another copy in
+// The built Windows program (docs/sdd/TASK-037.md, TASK-043.md and TASK-046.md), opened for real: `npm run escritorio:pruebas`, or another copy in
 // DEVDOGS_EXE (GitHub installs it first). Playwright drives its WebView2 through the debugging port that Microsoft documents for tests, with a
 // throwaway data folder. The part with a session needs .env.test: GitHub has none and skips it.
 import { after, test } from 'node:test'
@@ -18,7 +18,7 @@ const datos = suya || mkdtempSync(join(tmpdir(), 'devdogs-'))
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
 const PUERTO = join(datos, 'EBWebView/DevToolsActivePort') // WebView2 picks a free port and writes it here
 const MUESTRA = { ...process.env, WEBVIEW2_USER_DATA_FOLDER: datos, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0' }
-let proceso, isla
+let proceso, isla, pagina
 
 async function hasta(f, que, ms = 30_000) {
   for (const fin = Date.now() + ms; Date.now() < fin; await espera(250)) { const r = await f(); if (r) return r }
@@ -31,12 +31,15 @@ async function abrir() {
   const conectar = async () => chromium.connectOverCDP(`http://127.0.0.1:${readFileSync(PUERTO, 'utf8').split('\n')[0].trim()}`).catch((e) => { fallo = e.message; return null })
   const navegador = await hasta(() => existsSync(PUERTO) && conectar(), 'the program did not open its page')
     .catch((e) => { throw new Error(`${e.message}: ${fallo}; exit ${proceso.exitCode}, windows ${JSON.stringify(ventanas())}`) })
-  const pagina = (es) => hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/') && p.url().endsWith('/isla.html') === es), 'our page')
+  pagina = (es) => hasta(() => navegador.contexts()[0].pages().find((p) => p.url().startsWith('https://tauri.localhost/') && p.url().endsWith('/isla.html') === es), 'our page')
+  return pagina(false)
+}
+// Byte's island, once it was chosen.
+async function conIsla() {
   isla = await pagina(true)
   await isla.waitForFunction(() => document.querySelector('byte-buddy[mode=isla]:not([style*=opacity])')) // rehearsed, it is seen
   // The mouse of whoever is at this computer goes over the island too, and folds it in the middle of a test.
-  await isla.evaluate(() => { for (const q of ['pointerenter', 'pointerleave']) window.addEventListener(q, (e) => { if (e.isTrusted) e.stopImmediatePropagation() }, true) })
-  return pagina(false)
+  await isla.evaluate(() => { for (const q of ['pointerenter', 'pointerleave']) window.addEventListener(q, (e) => { if (e.isTrusted) e.stopImmediatePropagation() }, true); globalThis.mira = () => {} })
 }
 async function cerrar() {
   if (proceso.exitCode === null) { proceso.kill(); await hasta(() => proceso.exitCode !== null || proceso.signalCode, 'closing') }
@@ -44,10 +47,12 @@ async function cerrar() {
 }
 after(async () => { if (proceso) await cerrar(); if (!suya) rmSync(datos, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }) })
 
+const mira = (que) => isla.evaluate((q) => document.querySelector('byte-buddy').dispatchEvent(new PointerEvent(q, { screenX: Math.random() })), que)
 // The windows of our process, as Windows sees them, and what is seen of each: [{ titulo, encima, ancho, alto, x, y, minimizada, esquina, borde }].
 // "…-siw" is how the single-instance plugin hears the second start: empty, nobody sees it.
-const ventanas = (orden = []) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter((v) => v.titulo && !v.titulo.endsWith('-siw'))
-const byte = () => ventanas().find((v) => /^Byte( abierta)?$/.test(v.titulo))
+const ventanas = (orden = [], cuales = (v) => v.titulo && !v.titulo.endsWith('-siw')) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter(cuales)
+const byte = () => ventanas().find((v) => v.titulo === 'Byte')
+const como = (v = byte()) => (!v ? 'no' : v.alto < 20 ? 'minimizado' : v.alto < 200 ? 'cerrado' : 'abierto') // its window, at 100 % or 125 %: 10, 64 or 366 high
 const sinFranja = () => { ventanas(['-Activa', byte().titulo]); const { borde } = byte(); assert.ok(borde < 25, 'Windows draws a title bar behind Byte: ' + borde) } // IS-8
 const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
 const centro = (v) => v.x + v.ancho / 2
@@ -68,7 +73,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(await page.evaluate(() => globalThis.__ddWeb), 'https://devdogs-pruebas.devdogsco.workers.dev')
     assert.equal(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)), 0)
     assert.deepEqual(otros.filter((h) => h !== 'ruutxrqocwphzufenzti.supabase.co'), [])
-    assert.deepEqual(ventanas().map((v) => v.titulo).sort(), ['Byte', 'DevDogs Pruebas'])
+    assert.deepEqual(ventanas().map((v) => v.titulo), ['DevDogs Pruebas'], 'BY-1: no island by itself')
   })
 
   await t.test('WN-2: foreign code in the page cannot call Windows', async () => {
@@ -79,7 +84,41 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     ].map(([c, a]) => Promise.race([window.__TAURI_INTERNALS__.invoke(c, a).then(() => c + ' worked', () => ''), new Promise((r) => setTimeout(r, 4000, ''))]))))
     assert.deepEqual(intentos.filter(Boolean), [])
     assert.equal(await page.evaluate(() => typeof window.__TAURI__), 'undefined')
-    assert.equal(ventanas().length, 2)
+    assert.equal(ventanas().length, 1)
+  })
+
+  await t.test('BY-1, BY-2: Byte is there when he is chosen, in the app or in the menu, and the menu says which; the last of three in a row counts', async () => {
+    const elige = (...como) => page.evaluate((como) => { for (const c of como) globalThis.__ddByte(c) }, como)
+    await elige('vista')
+    await conIsla()
+    const menu = async (baja = 0) => { await isla.evaluate(() => { document.querySelector('byte-buddy').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true })) }); return ventanas(['-Menu', String(baja)], (v) => v) }
+    const dice = (cual) => [['Abrir DevDogs', false], ['Byte a la vista', cual === 0], ['Byte minimizado', cual === 1], ['No mostrar a Byte', cual === 2], ['Salir', false]].map(([texto, marcado]) => ({ texto, marcado }))
+    assert.deepEqual(await menu(), dice(0))
+    await espera(500)
+    assert.equal(como(), 'cerrado')
+    await menu(3) // Byte minimizado
+    await hasta(() => como() === 'minimizado', 'the menu minimises him')
+    assert.equal(await page.evaluate(() => localStorage.getItem('dd_byte')), 'minimizado', 'and the app knows')
+    assert.deepEqual(await menu(), dice(1))
+    await elige('no')
+    await hasta(() => como() === 'no', 'he goes')
+    await hasta(() => page.context().pages().length === 1, 'nothing of him is left working')
+    await elige('vista', 'no', 'minimizado', 'no')
+    await espera(1500)
+    assert.equal(como(), 'no')
+    await elige('no', 'minimizado', 'vista')
+    await conIsla()
+    assert.equal(como(), 'cerrado')
+  })
+
+  await t.test('BY-6: the program tells Byte where the mouse is, and says nothing when it is still', async (este) => {
+    await isla.evaluate(() => { globalThis.__visto = []; globalThis.mira = (x, y) => __visto.push([x, y]) })
+    const sitios = ventanas(['-Raton'], (v) => v)
+    if (!sitios.length) return este.skip('this desktop has no pointer')
+    const visto = await isla.evaluate(() => __visto), [ox, oy, dpr] = await isla.evaluate(() => [screenX, screenY, devicePixelRatio])
+    assert.ok(visto.length && visto.length < 25, 'ten times a second at most: ' + visto.length)
+    assert.ok(visto.some(([a, b]) => sitios.some(({ x, y }) => Math.abs(a - (x / dpr - ox)) < 3 && Math.abs(b - (y / dpr - oy)) < 3)), JSON.stringify([ox, oy, dpr, visto, sitios]))
+    await isla.evaluate(() => { globalThis.mira = () => {} })
   })
 
   await t.test('WN-3: neither a link nor a script takes the window elsewhere, nor opens a file', async () => {
@@ -94,7 +133,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(ventanas().length, 2)
   })
 
-  await t.test('A1: the island is there by itself, at the middle of the top edge, and takes no click that is not on it; it opens with the pointer or a click, and folds', async () => {
+  await t.test('A1: the island is at the middle of the top edge, and takes no click that is not on it; it opens with the pointer or a click, and folds', async () => {
     const cerrada = byte(), pantalla = await page.evaluate(() => screen.width * devicePixelRatio)
     assert.equal(cerrada.encima, true)
     assert.ok(cerrada.borde < 25, 'Windows draws a title bar behind Byte: ' + cerrada.borde)
@@ -103,7 +142,6 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.ok(Math.abs(centro(cerrada) - pantalla / 2) <= 1, JSON.stringify([cerrada, pantalla]))
     assert.ok(Math.abs(cerrada.ancho / cerrada.alto - 164 / 64) < 0.1, JSON.stringify(cerrada))
     assert.equal(cerrada.esquina, false, 'what is beside the closed pill is of the window behind')
-    const mira = (que) => isla.evaluate((q) => document.querySelector('byte-buddy').dispatchEvent(new PointerEvent(q)), que)
     const abierta = () => hasta(() => { const v = byte(); return v.alto > cerrada.alto * 4 && v }, 'it opens')
     const doblada = () => hasta(() => { const v = byte(); return v.alto === cerrada.alto && v }, 'it folds')
     await mira('pointerenter')
@@ -126,6 +164,30 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     for (const t of ['Byte fuera', 'byte abierta', 'Byte app ya']) { await isla.evaluate((t) => { document.title = t }, t); await espera(300) }
     assert.equal(ventanas().filter((v) => v.alto === cerrada.alto).length, 1)
     await isla.evaluate(() => { document.title = 'Byte' })
+  })
+
+  await t.test('BY-4: minimised, only his edge is of the island; the pointer brings him down and a click opens him', async () => {
+    const abajo = byte()
+    await page.evaluate(() => globalThis.__ddByte('minimizado'))
+    const arriba = () => hasta(() => { const v = byte(); return como(v) === 'minimizado' && v }, 'he goes up')
+    const v = await arriba()
+    assert.ok(v.y === 0 && v.ancho === abajo.ancho && Math.abs(v.alto / abajo.alto - 10 / 64) < 0.03, JSON.stringify([v, abajo]))
+    sinFranja()
+    await mira('pointerenter')
+    await hasta(() => como() === 'cerrado', 'he comes down')
+    await espera(700)
+    assert.equal(como(), 'cerrado', 'and does not open')
+    await mira('pointerleave')
+    await arriba()
+    await isla.evaluate(() => document.querySelector('byte-buddy').click())
+    await hasta(() => como() === 'abierto', 'a click opens him')
+    await espera(600)
+    await isla.locator('byte-buddy .x').click()
+    await arriba()
+    sinFranja()
+    await page.evaluate(() => globalThis.__ddByte('vista'))
+    await hasta(() => como() === 'cerrado', 'in view again')
+    await espera(500)
   })
 
   await t.test("IS-6: it grows from the middle and never jumps, neither the card nor Byte's eyes", async () => {
@@ -181,8 +243,9 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await page.waitForURL('https://verify.didit.me/x')
     await espera(800)
     assert.ok((await dentro())[1] < h - 15, 'the bar of Windows is there')
-    for (const orden of ['minimizar', 'cerrar']) { await page.evaluate((o) => { document.title = 'DevDogs: ' + o }, orden); await espera(500) }
+    for (const orden of ['minimizar', 'cerrar', 'byte no']) { await page.evaluate((o) => { document.title = 'DevDogs: ' + o }, orden); await espera(500) }
     assert.deepEqual(caja(), antes)
+    assert.ok(byte(), 'BY-3')
     await page.goBack()
     await page.waitForURL('https://tauri.localhost/login')
     await page.unroute('https://verify.didit.me/**')
@@ -232,6 +295,7 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await cerrar()
     page = await abrir()
     await page.waitForURL('https://tauri.localhost/app', { timeout: 60_000 })
+    await conIsla() // BY-2: chosen once, he is there the next time
     await hasta(async () => !/Entra a DevDogs/.test(await dice()), 'the island hears from the app')
     ventanas(['-Cierra', 'DevDogs Pruebas'])
     await hasta(() => !app(), 'the window hides')

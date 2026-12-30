@@ -396,6 +396,15 @@ Page class("dd-app") {
             Stack class("dd-isla") { Text "Nala sale a las 8:00" }
             Button -> nada class("dd-cat-add dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "Mantener a la vista" }
           }
+          # In the desktop program, in the place of that button: whether he is at the top of the screen (TASK-046).
+          Stack class("dd-isla-fila") {
+            Stack class("dd-isla") { Text "Nala sale a las 8:00" }
+            Stack class("dd-gsvc") aria(role: "group", label: "Ejemplo de Byte en el computador") {
+              Button "Byte a la vista" -> elegir("uno") class("dd-gchip") class("on" when elegido == "uno")
+              Button "Byte minimizado" -> elegir("dos") class("dd-gchip") class("on" when elegido == "dos")
+              Button "No mostrar a Byte" -> elegir("tres") class("dd-gchip") class("on" when elegido == "tres")
+            }
+          }
           Stack class("dd-isla dd-isla-aviso") { Text "Faltan 15 minutos: Nala, Ruffo y Konnor" }
         }
 

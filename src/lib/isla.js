@@ -162,6 +162,6 @@ function montar(el) {
 if (typeof window !== "undefined") globalThis.__ddIsla = montar; // ByteIsla.js cannot import
 
 // "Mantener a la vista" is only of the phone app: it puts the widget on the home screen (telefono.ts). The desktop program has
-// its island without asking, and a browser has none.
+// its three choices beside it (barra.js), and a browser has none.
 export const islaPuede = () => "Capacitor" in globalThis;
 export function islaFijar() { globalThis.__ddByteFijar(); }

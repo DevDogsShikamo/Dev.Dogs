@@ -4,6 +4,7 @@
 const ES = {
   nav: { menu: "Menú", inicio: "Inicio", agenda: "Agenda", grupos: "Grupos", perros: "Perros", perfil: "Perfil" },
   rol: { paseador: "Paseador" },
+  byte: { vista: "Byte a la vista", minimizado: "Byte minimizado", no: "No mostrar a Byte" },
   dash: { saludo: "Buen día 👋", tenes: "Tienes", grupoW: "grupo", gruposW: "grupos", h1b: "para hoy", perroHoy: "perro hoy", perrosHoy: "perros hoy", proximo: "Próximo grupo", sinHoy: "Sin grupos para hoy", fijar: "Mantener a la vista" },
   ag: { dia: "Día", semana: "Semana", mes: "Mes", hoy: "Hoy", titulo: "Agenda de paseos", misServicios: "Mis servicios", categorias: "Categorías" },
   svc: { paseos: "Paseos", guarderia: "Guardería", veterinaria: "Veterinaria", descanso: "Descanso", adiestramiento: "Adiestramiento" },
@@ -29,6 +30,7 @@ const ES = {
 const EN = {
   nav: { menu: "Menu", inicio: "Home", agenda: "Schedule", grupos: "Groups", perros: "Dogs", perfil: "Profile" },
   rol: { paseador: "Walker" },
+  byte: { vista: "Byte in view", minimizado: "Byte minimised", no: "Do not show Byte" },
   dash: { saludo: "Good morning 👋", tenes: "You have", grupoW: "group", gruposW: "groups", h1b: "today", perroHoy: "dog today", perrosHoy: "dogs today", proximo: "Next group", sinHoy: "No groups today", fijar: "Keep in view" },
   ag: { dia: "Day", semana: "Week", mes: "Month", hoy: "Today", titulo: "Walk schedule", misServicios: "My services", categorias: "Categories" },
   svc: { paseos: "Walks", guarderia: "Daycare", veterinaria: "Vet", descanso: "Break", adiestramiento: "Training" },

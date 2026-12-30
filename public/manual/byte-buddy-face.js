@@ -32,8 +32,9 @@
  *       los hijos de la etiqueta: <byte-buddy mode="isla-abierta" titulo="El paseo de Max" detalle="Hoy 15:00">…</byte-buddy>
  *   Antes de cambiar emite el evento "byte-isla" (detail.abierta); con preventDefault() se cancela.
  *   toggle="off" desactiva el toque si la app quiere controlarlo ella misma.
- * quieto (isla y ventana): mira al frente y solo parpadea. Es para tenerlo siempre a la vista: la animación continua
- *   gasta batería. Si el equipo pide menos movimiento, tampoco parpadea.
+ * quieto (isla y ventana): sigue el puntero y parpadea, y entre una cosa y otra no dibuja nada: no respira ni mira alrededor
+ *   por su cuenta. Es para tenerlo siempre a la vista: la animación continua gasta batería. Si el equipo pide menos
+ *   movimiento, mira al frente y tampoco parpadea.
  *
  * El modo se puede cambiar en vivo: el.setAttribute('mode', 'ventana').
  * El tamaño lo controla el CSS (ancho; el alto se ajusta solo). Usa Shadow DOM.
@@ -681,10 +682,16 @@
   var gDw = root.getElementById('dome'), gLw = root.getElementById('domeLow');
   var earLb = earLw.getAttribute('transform'), earRb = earRw.getAttribute('transform');
   var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var quieto = root.host.hasAttribute('quieto'), espera = 0;
-  var p = null, last = -1e9, look = { x: 0, y: 0 }, gaze = { x: 0, y: 0 }, nextGaze = quieto ? Infinity : 0, nextBlink = 2.5, blinkAt = -9;
-  var onMove = function (e) { p = e; last = performance.now() / 1000; };
-  if (!quieto) window.addEventListener('pointermove', onMove, { passive: true });
+  var quieto = root.host.hasAttribute('quieto'), espera = 0, duerme = false, visto = null;
+  // al pasar de un modo a otro sigue mirando adonde miraba
+  var look = root.host._mirada || (root.host._mirada = { x: 0, y: 0 });
+  var p = null, last = -1e9, gaze = { x: look.x, y: look.y }, nextGaze = quieto ? Infinity : 0, nextBlink = 2.5, blinkAt = -9;
+  var cuadro = function () { raf = requestAnimationFrame(frame); };
+  var onMove = function (e) {
+    p = e; last = performance.now() / 1000;
+    if (duerme) { duerme = false; clearTimeout(espera); cuadro(); }
+  };
+  if (!(quieto && reduced)) window.addEventListener('pointermove', onMove, { passive: true });
   var raf = 0, alive = true;
   function frame(ms) {
     var t = ms / 1000, tx, ty, dt = Math.min(0.05, Math.max(0, t - (frame.lt || t))); frame.lt = t;
@@ -714,6 +721,18 @@
     // postura fija: queda un poco girado hacia la derecha
     var lx = Math.max(-1, Math.min(1, look.x + bias)) * amp, ly = look.y * amp, fs = (1 - Math.abs(lx) * 0.06).toFixed(3);
     var dx = lx * 22, dy = ly * 14;
+    if (t > nextBlink) { blinkAt = t; nextBlink = t + 2.6 + Math.random() * 3.6; }
+    var bp = (t - blinkAt) / .18, s = bp >= 0 && bp < 1 ? Math.max(.08, Math.abs(1 - bp * 2)) : 1;
+    // quieto: cada dibujo cuesta. Mientras gira, 30 veces por segundo y solo si se nota (un cuarto de píxel en la isla); en el
+    // parpadeo, 60; después, nada hasta el próximo parpadeo o movimiento
+    if (quieto) {
+      if (!alive) return;
+      var parpadea = bp >= 0 && bp < 1;
+      duerme = !parpadea && Math.abs(tx - look.x) + Math.abs(ty - look.y) < .02;
+      if (!reduced) espera = setTimeout(cuadro, parpadea ? 10 : duerme ? (nextBlink - t) * 1000 : 33);
+      if (visto && visto.s === s && Math.abs(visto.x - dx) + Math.abs(visto.y - dy) < 1) return;
+      visto = { x: dx, y: dy, s: s };
+    }
     L.setAttribute('transform', 'translate(' + dx.toFixed(2) + ' ' + dy.toFixed(2) + ') translate(328 500) scale(' + fs + ' 1) translate(-328 -500)');
     R.setAttribute('transform', 'translate(' + (dx * 1.05).toFixed(2) + ' ' + dy.toFixed(2) + ') translate(471 498) scale(' + fs + ' 1) translate(-471 -498)');
     var gx = (375 + lx * 14).toFixed(1), gy = (556 + ly * 10).toFixed(1);
@@ -721,18 +740,13 @@
     spw.setAttribute('transform', 'translate(' + (-lx * 5).toFixed(2) + ' 0)');
     earLw.setAttribute('transform', 'translate(' + (lx * 11).toFixed(2) + ' ' + (-ly * 3).toFixed(2) + ') ' + earLb + ' translate(300 244) scale(' + (1 + lx * 0.06).toFixed(3) + ' 1) translate(-300 -244)');
     earRw.setAttribute('transform', 'translate(' + (lx * 11).toFixed(2) + ' ' + (-ly * 3).toFixed(2) + ') ' + earRb + ' translate(446 244) scale(' + (1 - lx * 0.06).toFixed(3) + ' 1) translate(-446 -244)');
-    if (t > nextBlink) { blinkAt = t; nextBlink = t + 2.6 + Math.random() * 3.6; }
-    var bp = (t - blinkAt) / .18, s = bp >= 0 && bp < 1 ? Math.max(.08, Math.abs(1 - bp * 2)) : 1;
     Lb.setAttribute('transform', 'rotate(-12 328 500) translate(328 500) scale(1 ' + s.toFixed(3) + ') translate(-328 -500)');
     Rb.setAttribute('transform', 'rotate(12 471 498) translate(471 498) scale(1 ' + s.toFixed(3) + ') translate(-471 -498)');
     var br = reduced || quieto ? 1 : 1 + Math.sin(t * 1.3) * 0.025;
     glow.setAttribute('transform', 'translate(' + (lx * 3).toFixed(2) + ' ' + (ly * 2).toFixed(2) + ') rotate(' + (lx * 1.8).toFixed(2) + ' 375 556) translate(375 556) scale(' + br.toFixed(4) + ') translate(-375 -556)');
-    if (!alive || (quieto && reduced)) return;
-    // quieto: entre un parpadeo y otro no se pide ningún cuadro
-    if (!quieto || (bp >= 0 && bp < 1)) raf = requestAnimationFrame(frame);
-    else espera = setTimeout(function () { raf = requestAnimationFrame(frame); }, (nextBlink - t) * 1000);
+    if (alive && !quieto) cuadro();
   }
-  raf = requestAnimationFrame(frame);
+  frame(performance.now()); // ya, sin esperar un cuadro: si no, se vería mirando al frente un instante
   return function stop() { alive = false; cancelAnimationFrame(raf); clearTimeout(espera); window.removeEventListener('pointermove', onMove); };
   }
   customElements.define('byte-buddy', ByteBuddy);

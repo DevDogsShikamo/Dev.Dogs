@@ -97,7 +97,7 @@ test('walker on a small phone: the next outing, then the countdown, in Spanish a
 test('IS-1, IS-2: the island of the program says the same, opens with a click, keeps up and is emptied on sign-out', async () => {
   const page = await loginAs('CLIENT', { programa: true })
   await dice(page, `El paseo de ${CORTO} es hoy a las 00:40`)
-  assert.equal(await page.getByRole('button', { name: 'Mantener a la vista' }).count(), 0, 'it is there without asking')
+  assert.equal(await page.getByRole('button', { name: 'Mantener a la vista' }).count(), 0, 'that one is of the phone')
   const { isla, errores, titulo, detalle, marca } = await abrirIsla(page)
   await cerrada(isla, 'Byte: Hoy 00:40')
   await pildora(isla, 'Byte: Hoy 00:40').click()
@@ -179,9 +179,37 @@ test('IS-3: closing the window ends the session that is not kept, and only that 
 test('IS-5: a browser offers no window for Byte', async () => {
   const page = await loginAs('CLIENT')
   await dice(page, 'El paseo de')
-  assert.equal(await page.getByRole('button', { name: 'Mantener a la vista' }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: /Mantener a la vista|Byte/ }).count(), 0)
   await page.context().close()
 })
+
+const nombres = ['Byte a la vista', 'Byte minimizado', 'No mostrar a Byte']
+for (const actor of ['OFFICE', 'CLIENT', 'WALKER_CO']) {
+  test(`BY-1, BY-2: ${actor} has no Byte on the computer until it is chosen; it is told to the program, and stays after signing out`, async () => {
+    const page = await loginAs(actor, { programa: true })
+    await page.evaluate(() => { globalThis.__ordenes = []; new MutationObserver(() => { if (/byte/.test(document.title)) __ordenes.push(document.title) }).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true }) })
+    const opcion = (n) => page.getByRole('group', { name: 'Byte' }).getByRole('button', { name: nombres[n], exact: true })
+    const elegida = async (n) => { for (const k of [0, 1, 2]) await page.waitForFunction(([t, si]) => [...document.querySelectorAll('.dd-isla-fila .dd-gchip')].find((b) => b.textContent === t)?.classList.contains('on') === si, [nombres[k], k === n]) }
+    const pasa = () => page.clock.runFor(400) // the clock of the browser is the one of the test
+    await elegida(2)
+    await opcion(0).click()
+    await pasa()
+    await elegida(0)
+    for (const n of [2, 0, 1]) await opcion(n).click() // three in a row
+    await pasa()
+    await elegida(1)
+    assert.equal(await page.evaluate(() => __ordenes.at(-1)), 'DevDogs: byte minimizado')
+    assert.doesNotMatch(await page.title(), /DevDogs: /)
+    await page.evaluate(() => globalThis.__ddByte('vista')) // the menu of the program
+    await pasa()
+    await elegida(0)
+    await go(page, 'Perfil')
+    await page.getByRole('button', { name: /Cerrar sesión/ }).click()
+    await page.waitForFunction(() => location.pathname === '/login' && !globalThis.__ordenes, null, { timeout: 30_000 }) // the page starts again
+    assert.equal(await page.evaluate(() => localStorage.getItem('dd_byte')), 'vista')
+    await page.context().close()
+  })
+}
 
 test('client: the notice is said once and stops when the walk is cancelled', async () => {
   const page = await loginAs('CLIENT')

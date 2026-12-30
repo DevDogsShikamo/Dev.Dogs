@@ -1,5 +1,5 @@
-// The bar at the top of the desktop program (shell of app.muten, docs/sdd/TASK-045.md): the steps back and forward, and the
-// three buttons of the window. On the web and on the phone nothing here runs.
+// The bar at the top of the desktop program (shell of app.muten, docs/sdd/TASK-045.md): the steps back and forward, the three
+// buttons of the window, and whether Byte is on the screen (docs/sdd/TASK-046.md). On the web and on the phone nothing here runs.
 const programa = typeof window !== "undefined" && !!window.isTauri;
 const nav = programa && window.navigation;
 const indice = () => nav.currentEntry.index;
@@ -16,12 +16,28 @@ export const llena = () => innerWidth >= screen.availWidth && innerHeight >= scr
 export const irAntes = () => history.back();
 export const irDespues = () => history.forward();
 
-// The page has no command of the program: it says the order in its title, and the program obeys these three (src-tauri/src/main.rs).
+// The page has no command of the program: it says the order in its title, and the program obeys these (src-tauri/src/main.rs).
 export function ventana(orden) {
   const antes = document.title, dicho = "DevDogs: " + orden;
   if (antes.startsWith("DevDogs: ")) return;
   document.title = dicho;
   setTimeout(() => { if (document.title === dicho) document.title = antes; }, 100);
+}
+
+// Byte's island: "vista", "minimizado" or "no", which is how it starts. It is of the computer and not of the session: kept in the real
+// storage also when the session is of one tab (public/boot.js), under a name that signing out does not delete.
+const cajon = () => window.__ddLocal || localStorage;
+export const byteComo = () => cajon().getItem("dd_byte") || "no";
+export function elegirByte(como) {
+  cajon().setItem("dd_byte", como);
+  decirByte();
+  avisar();
+}
+// Said again while something else is in the title (another order, a page that opens) or the choice has changed.
+function decirByte() {
+  const orden = "byte " + byteComo();
+  ventana(orden);
+  setTimeout(() => { if (document.title !== "DevDogs: " + orden || orden !== "byte " + byteComo()) decirByte(); }, 60);
 }
 
 const avisar = () => document.querySelector(".dd-barra")?.dispatchEvent(new Event("barra"));
@@ -51,6 +67,8 @@ function pasos(el, { seccion }, on) {
 
 if (programa) {
   globalThis.__ddPasos = pasos;
+  globalThis.__ddByte = elegirByte; // the menus of the program
+  if (byteComo() !== "no") window.addEventListener("load", decirByte);
   // Before Muten hears it, which would draw the whole portal again.
   window.addEventListener("popstate", (e) => {
     if (!enPortal() || !portal.el.isConnected || !e.state?.seccion || e.state.visita !== visita) return;

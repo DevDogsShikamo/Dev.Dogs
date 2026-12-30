@@ -20,14 +20,14 @@ open; it is there from the start.
 | | |
 |---|---|
 | Where | Only the program (Windows and Mac). The browser has no button and no window; Byte's bubble inside the page stays. The phone keeps its widget |
-| Appears | By itself when the program starts, before signing in too |
+| Appears | Only if the person chose it ([TASK-046](TASK-046.md), which replaces what it said here: by itself when the program starts) |
 | Place | At the top edge, in the middle of the main screen, above the other programs. It cannot be dragged |
 | Closed | Byte's `isla` as it is, 2.75 rem high, a quarter of rem below the edge. No text: a screen reader hears when ("Byte: Hoy 15:00"), never a name. In a notice (15 min before) it glows in Byte's blue |
 | Opens | 260 ms with the pointer on it, or a click or Enter, which keep it open until its arrow or Escape. Opened by the pointer, it closes 420 ms after it leaves; a click on the card keeps it |
 | Open | Byte's `isla-abierta` at its size, 760 x 330: his eyes and "Abrir app"; what is next and when, "En 12 min" in a notice, the arrow that folds it, and up to three outings after it. Where the component draws the route of a walk there is none: DevDogs keeps no routes yet, and the one the component brings is an example |
 | How it opens | Smoothly, growing from the middle to its size in 0.4 s: Byte's eyes go to their place and the rest of his face fades; it folds the same way back. With reduced motion, at once |
 | Signed out, or nothing heard from the app | "Entra a DevDogs y te cuento qué hay hoy." |
-| Closing the app's window | The window hides and the island stays. An icon by the clock has "Abrir DevDogs", "Byte arriba de la pantalla" (on/off) and "Salir" |
+| Closing the app's window | The window hides and the island stays. An icon by the clock has "Abrir DevDogs", the three choices of TASK-046 and "Salir" |
 
 ## 3. How
 - The island is a page of its own (`src-tauri/isla/`), copied into `dist/` only for the program (`scripts/isla.mjs`). The program opens it; no page opens a window.

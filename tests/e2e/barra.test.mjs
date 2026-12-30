@@ -11,6 +11,8 @@ before(async () => { await seed(); app = await startApp() }, { timeout: 180_000 
 after(() => app?.stop())
 
 const boton = (page, nombre) => page.locator('.frame > .dd-barra').getByLabel(nombre, { exact: true })
+// The arrows are read a moment after the section changes.
+const gris = (page, nombre) => page.waitForFunction((n) => document.querySelector(`.frame > .dd-barra [aria-label="${n}"]`).disabled, nombre, { timeout: 5_000 })
 const abierta = (page, nombre) => page.waitForFunction((n) => document.querySelector('.dd-side .dd-on')?.textContent.trim() === n, nombre, { timeout: 15_000 })
 const ir = async (page, nombre) => { await page.locator('.dd-side .dd-lnk').filter({ hasText: nombre }).click(); await abierta(page, nombre) }
 async function entrar(page, actor) {
@@ -27,7 +29,7 @@ for (const [actor, [, seccion, avisos]] of Object.entries(ROLES)) {
     await page.goto(app.url + '/login')
     await entrar(page, actor)
     const [inicio, segunda] = (await page.locator('.dd-side .dd-lnk').allInnerTexts()).map((s) => s.trim())
-    assert.equal(await boton(page, 'Atrás').isDisabled(), true, 'the sign-in page is not a step')
+    await gris(page, 'Atrás') // the sign-in page is not a step
 
     await ir(page, segunda)
     await ir(page, seccion)
@@ -36,12 +38,12 @@ for (const [actor, [, seccion, avisos]] of Object.entries(ROLES)) {
     await abierta(page, segunda)
     await page.evaluate(() => history.back()) // what the side button of the mouse and Alt+left do
     await abierta(page, inicio)
-    assert.equal(await boton(page, 'Atrás').isDisabled(), true)
+    await gris(page, 'Atrás')
     await boton(page, 'Adelante').click()
     await abierta(page, segunda)
     assert.equal(await portal.evaluate((e) => e.isConnected), true, 'the portal was drawn again, and read again')
     await ir(page, seccion)
-    assert.equal(await boton(page, 'Adelante').isDisabled(), true)
+    await gris(page, 'Adelante')
 
     // The manual, and back to where one was.
     await boton(page, 'Ayuda').click()
@@ -81,8 +83,8 @@ test('BA-3: signed out, and as another person in the same window, nothing of the
   await page.getByRole('button', { name: /Cerrar sesión/ }).click()
   await page.waitForURL('**/login')
   await page.getByPlaceholder('tu@correo.com').waitFor()
-  await page.waitForTimeout(300)
-  assert.deepEqual([await boton(page, 'Atrás').isDisabled(), await boton(page, 'Adelante').isDisabled()], [true, true])
+  // The page starts again when the server has closed the session: until then the arrows are of the one who left.
+  await page.waitForFunction(() => ['Atrás', 'Adelante'].every((n) => document.querySelector(`.frame > .dd-barra [aria-label="${n}"]`)?.disabled), null, { timeout: 10_000 })
 
   await entrar(page, 'OFFICE')
   assert.equal(await boton(page, 'Atrás').isDisabled(), true)

@@ -2,7 +2,9 @@
 # the whole window catches the clicks, and
 # how different (0-255) its left edge is from what is beside it, all the way down: an old title bar drawn behind Byte is a rectangle there, and an icon of the program behind is not. -Cierra <title> closes one first, like its X; -Minimiza <title> minimises it;
 # -Activa <title> tells it that it got the keyboard and lost it, as a real click on it and then on another program do.
-param([uint32]$Id, [string]$Cierra, [string]$Minimiza, [string]$Activa)
+# -Menu instead: the menu it has open, [{ texto, marcado }], left by pressing <n> times the arrow and Enter, or Escape with 0. -Raton instead: where
+# the pointer is during a second, [{ x, y }]; if nobody moves it, it is moved one point and back.
+param([uint32]$Id, [string]$Cierra, [string]$Minimiza, [string]$Activa, [int]$Menu = -1, [switch]$Raton)
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public class Ventanas {
@@ -26,6 +28,35 @@ public class Ventanas {
   [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
   [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
   [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern int GetMenuItemCount(IntPtr m);
+  [DllImport("user32.dll")] static extern uint GetMenuState(IntPtr m, uint n, uint f);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetMenuString(IntPtr m, uint n, StringBuilder s, int max, uint f);
+  [DllImport("user32.dll")] static extern bool GetCursorPos(out Punto p);
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  public static List<object> Menu(uint id, int baja) {
+    var o = new List<object>(); IntPtr v = IntPtr.Zero;
+    for (int n = 0; n < 30 && v == IntPtr.Zero; n++) {
+      EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); var c = new StringBuilder(20); GetClassName(h, c, 20); if (p == id && IsWindowVisible(h) && c.ToString() == "#32768") v = h; return true; }, IntPtr.Zero);
+      if (v == IntPtr.Zero) System.Threading.Thread.Sleep(100);
+    }
+    if (v == IntPtr.Zero) return o;
+    IntPtr m = SendMessage(v, 0x1E1, IntPtr.Zero, IntPtr.Zero); // MN_GETHMENU
+    for (uint i = 0; i < GetMenuItemCount(m); i++) { var t = new StringBuilder(100); GetMenuString(m, i, t, 100, 0x400); o.Add(new { texto = t.ToString(), marcado = (GetMenuState(m, i, 0x400) & 8) != 0 }); }
+    for (int n = 0; n < baja; n++) PostMessage(v, 0x100, (IntPtr)0x28, IntPtr.Zero);
+    PostMessage(v, 0x100, (IntPtr)(baja > 0 ? 0x0D : 0x1B), IntPtr.Zero);
+    return o;
+  }
+  public static List<object> Raton() {
+    SetProcessDPIAware(); var o = new List<object>(); Punto a, p; bool quieto = true;
+    if (!GetCursorPos(out a)) return o; // a desktop that nobody is looking at has no pointer
+    for (int n = 0; n < 50; n++) {
+      GetCursorPos(out p); o.Add(new { x = p.X, y = p.Y }); quieto = quieto && p.X == a.X && p.Y == a.Y;
+      if (n == 25 && quieto) { SetCursorPos(a.X + 1, a.Y); System.Threading.Thread.Sleep(250); SetCursorPos(a.X, a.Y); quieto = false; }
+      System.Threading.Thread.Sleep(20);
+    }
+    return o;
+  }
   static int Borde(Caja c) {
     IntPtr dc = GetDC(IntPtr.Zero); int menos = 255;
     for (int y = c.A + 5; y < c.A + 25; y++) { int suma = 0; uint a = GetPixel(dc, c.I + 2, y), b = GetPixel(dc, c.I - 3, y); for (int k = 0; k < 24; k += 8) suma += Math.Abs((int)((a >> k) & 255) - (int)((b >> k) & 255)); menos = Math.Min(menos, suma / 3); }
@@ -50,4 +81,6 @@ public class Ventanas {
   }
 }
 "@
-ConvertTo-Json -Compress -InputObject @([Ventanas]::De($Id, $Cierra, $Minimiza, $Activa))
+$sale = if ($Menu -ge 0) { @([Ventanas]::Menu($Id, $Menu)) } elseif ($Raton) { @([Ventanas]::Raton()) } else { @([Ventanas]::De($Id, $Cierra, $Minimiza, $Activa)) }
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+if ($sale) { ConvertTo-Json -Compress -InputObject @($sale) } else { "[]" }
