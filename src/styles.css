@@ -2127,6 +2127,14 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-emp-rep .dd-rep-card{max-width:none;margin:0}
 @media (min-width:75rem){ .dd-app .dd-emp-rep:has(> .dd-inicio-main){grid-template-columns:repeat(2,minmax(0,1fr))} }
 
+/* Perfil: each half fills its column, and what goes first in one has nothing above to be told apart from. */
+.dd-app .dd-emp-perfil :is(.dd-pf-stats,.dd-pf-list,.dd-pf-team,.dd-pf-logout,.dd-cat-list,.dd-inv-item){max-width:none}
+.dd-app .dd-emp-perfil :is(.dd-pf-hero,.dd-pf-stats,.dd-pf-list,.dd-pf-team){margin:0}
+.dd-app .dd-emp-perfil .dd-pf-team h2{font-size:1.35rem}
+.dd-app .dd-emp-perfil .dd-pf-team > :is(.dd-emp-cab,.dd-rel-hint){margin-bottom:0.9rem}
+.dd-app .dd-emp-perfil :is(input:not([type=checkbox]),textarea){background:var(--panel)}
+@media (min-width:75rem){ .dd-app .dd-emp-perfil .dd-inicio-lado > .dd-pf-team:first-child{border-top:0;padding-top:0} }
+
 /* Inicio: who it is, the figures and the bell in one line when they fit; the card and what has nobody side by side. */
 .dd-app .dd-emp-top{flex-wrap:wrap}
 .dd-app .dd-emp-top .dd-greet{min-width:0;flex:1 1 0}

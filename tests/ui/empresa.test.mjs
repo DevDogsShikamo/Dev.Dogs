@@ -710,4 +710,83 @@ test('Reportes, Z-6: nothing wrong at any width', async () => {
   await mide(page, { cancelar: (p) => pulsa(p, 'Cancelar plan'), activar: (p) => pulsa(p, 'Activar plan mensual') })
   await bien(page)
 })
+
+
+// ---------------------------------------------------------------------------------------------------- Perfil
+const gestion = (t) => t.invitaciones.push({ ...t.invitaciones[0], id: id(12, 7), rol: 'empresa', email: 'oficina.nueva@example.com' })
+
+test('Perfil, Z-1: the name, the office staff and their finances', async () => {
+  const page = await en('escritorio', 'empresa', 'Perfil', gestion)
+  await pulsa(page, 'Cambiar nombre')
+  await page.getByPlaceholder('Nombre del negocio').fill('Patas y Parque')
+  await pulsa(page, 'Guardar nombre')
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos]), [['negocio_renombrar', { p_nombre: 'Patas y Parque' }]])
+  await pulsa(page, 'Invitar')
+  await hoja(page).getByPlaceholder('correo@ejemplo.com').fill('otra@example.com')
+  await pulsa(hoja(page), 'Crear invitación')
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos]), [['invitacion_crear', { p_rol: 'empresa', p_email: 'otra@example.com' }]])
+  for (const b of ['Revocar invitación', 'Sí, revocar']) await pulsa(page, b)
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos]), [['invitacion_revocar', { p_id: id(12, 7) }]])
+  await page.getByLabel('Finanzas').click()
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos]), [['permiso_finanzas_set', { p_user: id(2, 5), p_on: true }]])
+  await pulsa(page, 'Dar de baja')
+  await page.getByRole('button', { name: /^Sí/ }).click()
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos]), [['miembro_dar_de_baja', { p_usuario: id(2, 5) }]])
+  await bien(page)
+})
+
+test('Perfil, Z-1: the legal data and the policies', async () => {
+  const page = await en('escritorio', 'empresa', 'Perfil')
+  await pulsa(page, 'Cédula de ciudadanía')
+  await page.getByPlaceholder('Número de documento').fill('123456')
+  await pulsa(page, 'Guardar')
+  const [legal] = await guardado(page)
+  assert.deepEqual([legal.rpc, legal.datos.p_razon_social, legal.datos.p_doc_tipo, legal.datos.p_doc_numero], ['negocio_identidad_guardar', 'Patas al Parque SAS', 'CC', '123456'])
+  const servicios = page.getByLabel('Servicios que prestamos')
+  await servicios.fill('Paseos de una hora.')
+  for (const t of await page.locator('.dd-pol-txt').all()) await t.fill((await t.inputValue()).replace('Ejemplo, edítalo según tu negocio: ', ''))
+  await pulsa(page, 'Publicar nueva versión')
+  const [pol] = await guardado(page)
+  assert.equal(pol?.rpc, 'negocio_politica_publicar')
+  assert.match(JSON.stringify(pol.datos), /Paseos de una hora\./)
+  await bien(page)
+})
+
+test('Perfil, Z-1: the options of the owner and the office, who does not see what is the owner\'s', async () => {
+  for (const quien of ['empresa', 'oficina']) {
+    const page = await en('escritorio', quien, 'Perfil', gestion)
+    const suyo = quien === 'empresa'
+    assert.deepEqual([await page.getByRole('link', { name: 'Mis datos' }).getAttribute('href'), await page.getByRole('link', { name: 'Manual de uso' }).getAttribute('href')], ['/mis-datos', '/manual'])
+    for (const b of ['Cambiar nombre', 'Invitar', 'Dar de baja', 'Guardar', 'Publicar nueva versión']) assert.equal(await hay(page, b), suyo, `${quien}: ${b}`)
+    assert.equal(await page.locator('.dd-pf-stat').count(), suyo ? 3 : 1)
+    assert.equal(await hay(page, 'Salir del negocio'), !suyo)
+    if (!suyo) {
+      await pulsa(page, 'Salir del negocio'); await pulsa(page, 'Cancelar')
+      assert.deepEqual(await guardado(page), [])
+      await pulsa(page, 'Salir del negocio'); await pulsa(page, 'Sí, salir del negocio')
+      assert.deepEqual((await guardado(page)).map((e) => e.rpc), ['miembro_salir'])
+    } else {
+      await pulsa(page, 'Cerrar sesión')
+      await page.waitForURL(/\/(login)?$/)
+    }
+    await bien(page)
+  }
+})
+
+test('Perfil, Z-9 and Z-6: what did not arrive is said, and nothing is wrong at any width', async () => {
+  const roto = await en('escritorio', 'empresa', 'Perfil', (t) => { t.negocio_identidad = t.negocio_politicas = undefined })
+  assert.deepEqual([await hay(roto, 'Guardar'), await hay(roto, 'Publicar nueva versión'), await hay(roto, 'Cerrar sesión'), await boton(roto, 'Reintentar').count() > 0], [false, false, true, true])
+  await roto.context().close()
+  const page = await en('escritorio', 'empresa', 'Perfil', (t) => {
+    gestion(t)
+    for (const [i, nombre] of [LARGO, MALO].entries()) t.profiles.push({ ...t.profiles.find((p) => p.id === id(2, 5)), id: id(2, 90 + i), nombre })
+    t.negocios[0].nombre = LARGO; t.invitaciones.at(-1).email = `${LARGO}@example.com`
+    t.profiles.find((p) => p.id === id(2, 1)).nombre = LARGO
+  })
+  await mide(page, { baja: (p) => pulsa(p, 'Dar de baja'), revocar: (p) => pulsa(p, 'Revocar invitación'), invitar: (p) => pulsa(p, 'Invitar'), nombre: async (p) => { if (await hay(p, 'Cambiar nombre')) await pulsa(p, 'Cambiar nombre') } })
+  await bien(page)
+  const oficina = await en('escritorio', 'oficina', 'Perfil')
+  await mide(oficina, { salir: async (p) => { if (await hay(p, 'Salir del negocio')) await pulsa(p, 'Salir del negocio') } })
+  await bien(oficina)
+})
 })

@@ -1775,83 +1775,82 @@ Stack class("dd-app") {
         }
       }
 
-      # ==== PERFIL ====
+      # ==== PERFIL: who it is and the options; beside them what the clients read of the business (owner only) ====
       when section == "perfil" {
-        Stack class("dd-sec") {
-          Stack class("dd-pf-hero") {
-            Span "{initial(auth.userName)}" class("dd-pf-av")
-            Span "{auth.userName}" class("dd-pf-name")
-            when auth.isOwner { Span "Dueño" class("dd-pf-role") }
-            when auth.isGestion { Span "Gestión" class("dd-pf-role") }
-          }
-          Stack class("dd-pf-stats") {
-            when lecturas.leidas contains "paseadores" { Stack class("dd-pf-stat") { Span "{empresa.nPaseadores}" class("v")  Span "Paseadores" class("l") } }
-            when auth.isOwner and (lecturas.leidas contains "clientes") { Stack class("dd-pf-stat") { Span "{empresa.nClientes}" class("v")  Span "Clientes" class("l") } }
-            when auth.isOwner and (lecturas.leidas contains "perros") { Stack class("dd-pf-stat") { Span "{empresa.perrosTot}" class("v")  Span "Perros" class("l") } }
-          }
+        Stack class("dd-sec dd-emp-rep dd-emp-perfil") {
+          Stack class("dd-inicio-main") {
+            Stack class("dd-pf-hero") {
+              Span "{initial(auth.userName)}" class("dd-pf-av")
+              Span "{auth.userName}" class("dd-pf-name")
+              when auth.isOwner { Span "Dueño" class("dd-pf-role") }
+              when auth.isGestion { Span "Gestión" class("dd-pf-role") }
+            }
+            Stack class("dd-pf-stats") {
+              when lecturas.leidas contains "paseadores" { Stack class("dd-pf-stat") { Span "{empresa.nPaseadores}" class("v")  Span "Paseadores" class("l") } }
+              when auth.isOwner and (lecturas.leidas contains "clientes") { Stack class("dd-pf-stat") { Span "{empresa.nClientes}" class("v")  Span "Clientes" class("l") } }
+              when auth.isOwner and (lecturas.leidas contains "perros") { Stack class("dd-pf-stat") { Span "{empresa.perrosTot}" class("v")  Span "Perros" class("l") } }
+            }
+            Stack class("dd-pf-list") {
+              Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
+              Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
+              when auth.isGestion { SalirNegocio(abierto: salirNeg, onPedir: salirNegPedir, onSi: salirNegSi, onNo: salirNegNo) }
+              Button -> salir class("dd-pf-logout") { Icon "lucide:log-out"  Span "Cerrar sesión" }
+            }
 
-          # ---- Nombre del negocio — only the owner renames it; its clients see it in their portal ----
-          when auth.isOwner { NegocioNombre() }
-
-          # ---- Equipo de gestión (la oficina) — solo el jefe invita y ve ----
-          when auth.isOwner {
-            Stack class("dd-pf-team") {
-              Stack class("dd-cat-head") {
-                Title "Equipo de gestión" h2
-                Button -> invAbrir("empresa") class("dd-cat-add") { Icon "lucide:user-plus"  Span "Invitar" }
-              }
-              # Invitaciones de gestión pendientes.
-              each empresa.invitaciones as iv where iv.rol == "empresa" {
-                InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
-              }
-              Lectura(lista: "gestion")
-              when (lecturas.leidas contains "gestion") and empresa.nGestion == 0 {
-                Text "Aún no hay empleados de gestión. Invita a alguien para compartir la oficina." class("dd-rel-hint")
-              }
-              Stack class("dd-cat-list") {
-                each empresa.gestion as g {
-                  Stack class("dd-cli-paseo") {
-                    Stack class("dd-cat-item") {
-                      Stack class("av") { Span "{initial(g.nombre)}" }
-                      Stack class("dd-cat-info") {
-                        Stack class("nmline") { Span "{g.nombre}" class("nm") }
-                        when g.telefono { Span "{g.telefono}" class("meta") }
+            # ---- The name and the office staff: only the owner renames, invites and opens the finances ----
+            when auth.isOwner { NegocioNombre() }
+            when auth.isOwner {
+              Stack class("dd-pf-team") {
+                Stack class("dd-emp-cab") {
+                  Title "Equipo de gestión" h2
+                  Button -> invAbrir("empresa") class("dd-cat-add") { Icon "lucide:user-plus"  Span "Invitar" }
+                }
+                each empresa.invitaciones as iv where iv.rol == "empresa" {
+                  InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo)
+                }
+                Lectura(lista: "gestion")
+                when (lecturas.leidas contains "gestion") and empresa.nGestion == 0 {
+                  Text "Aún no hay empleados de gestión. Invita a alguien para compartir la oficina." class("dd-rel-hint")
+                }
+                Stack class("dd-cat-list") {
+                  each empresa.gestion as g {
+                    Stack class("dd-cli-paseo") {
+                      Stack class("dd-cat-item") {
+                        Stack class("av") { Span "{initial(g.nombre)}" }
+                        Stack class("dd-cat-info") {
+                          Stack class("nmline") { Span "{g.nombre}" class("nm") }
+                          when g.telefono { Span "{g.telefono}" class("meta") }
+                        }
+                        Checkbox checked(g.finanzas) -> finanzasToggle(g.id, not g.finanzas) "Finanzas"
+                        Stack class("acts") { Button -> bajaPedir(g.id) class("dd-cat-icon dd-danger") aria(label: "Dar de baja") { Icon "lucide:user-x" } }
                       }
-                      Checkbox checked(g.finanzas) -> finanzasToggle(g.id, not g.finanzas) "Finanzas"
-                      Stack class("acts") { Button -> bajaPedir(g.id) class("dd-cat-icon dd-danger") aria(label: "Dar de baja") { Icon "lucide:user-x" } }
+                      when bajaId == g.id { BajaConfirm(nombre: g.nombre, onSi: bajaSi, onNo: bajaNo) }
                     }
-                    when bajaId == g.id { BajaConfirm(nombre: g.nombre, onSi: bajaSi, onNo: bajaNo) }
                   }
                 }
               }
             }
           }
 
-          # ---- Datos legales del negocio (Ley 1480 art. 50 and 53) — only the owner writes them ----
           when auth.isOwner {
-            IdentidadNegocio()
-          }
-
-          # ---- Políticas de tu negocio — only the owner publishes them; its clients accept each version ----
-          when auth.isOwner and not (lecturas.leidas contains "politica") { Stack class("dd-pf-team") { Lectura(lista: "politica") } }
-          when auth.isOwner and (lecturas.leidas contains "politica") {
-            PoliticaEditor(version: polVer, fecha: polFecha, error: polError, onPublicar: polPublicar) {
-              each pol as s {
-                Stack class("dd-pol-sec") {
-                  Span "{s.titulo}" class("dd-hor-lbl")
-                  when s.req { Span "Obligatoria" class("dd-pol-req") }
-                  Textarea bind(s.texto) "{s.titulo}" aria(label: s.titulo) class("dd-pol-txt")
+            Stack class("dd-inicio-lado") {
+              # ---- Datos legales del negocio (Ley 1480 art. 50 and 53) ----
+              IdentidadNegocio()
+              # ---- Políticas de tu negocio: its clients accept each version ----
+              when not (lecturas.leidas contains "politica") { Stack class("dd-pf-team") { Lectura(lista: "politica") } }
+              when lecturas.leidas contains "politica" {
+                PoliticaEditor(version: polVer, fecha: polFecha, error: polError, onPublicar: polPublicar) {
+                  each pol as s {
+                    Stack class("dd-pol-sec") {
+                      Span "{s.titulo}" class("dd-hor-lbl")
+                      when s.req { Span "Obligatoria" class("dd-pol-req") }
+                      Textarea bind(s.texto) "{s.titulo}" aria(label: s.titulo) class("dd-pol-txt")
+                    }
+                  }
                 }
               }
             }
           }
-
-          Stack class("dd-pf-list") {
-            Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "lucide:shield-check"  Span "Mis datos"  Icon "lucide:chevron-right" class("chev") }
-            Link "" -> "/manual" class("dd-pf-opt") { Icon "lucide:book-open"  Span "Manual de uso"  Icon "lucide:chevron-right" class("chev") }
-          }
-          when auth.isGestion { SalirNegocio(abierto: salirNeg, onPedir: salirNegPedir, onSi: salirNegSi, onNo: salirNegNo) }
-          Button -> salir class("dd-pf-logout") { Icon "lucide:log-out"  Span "Cerrar sesión" }
         }
       }
 
