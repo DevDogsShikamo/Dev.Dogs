@@ -4,7 +4,7 @@
 part PlanItem(pl: PlanMensual, cancelId: text, onPedir: action, onSi: action, onNo: action) {
   Stack class("dd-cli-paseo") {
     Stack class("dd-cat-item") {
-      Stack class("dd-sv-ic") { Icon "lucide:calendar-check" }
+      Stack class("dd-sv-ic") { Icon "material-symbols:event-available-outline" }
       Stack class("dd-cat-info") {
         Stack class("nmline") { Span "{$pl.perro}" class("nm")  Span "{$pl.servicio}" class("cd") }
         when $pl.activo { Span "{tx("%1 al mes · desde %2", cop($pl.precio), lower(diaCorto($pl.desde)))}" class("meta") }

@@ -5,6 +5,6 @@ part FilaPaseo(p: PaseoMio, titulo: text, detalle: text, abierto: text, onAbrir:
     slot
     Stack class("dd-fila-txt") { Span "{$titulo}" class("nm")  Span "{$detalle}" class("meta") }
     Span "{estadoLabel($p.estado)}" class("dd-est e-{$p.estado}")
-    Icon "lucide:chevron-right" class("chev")
+    Icon "material-symbols:chevron-right" class("chev")
   }
 }

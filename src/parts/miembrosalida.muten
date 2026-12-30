@@ -11,7 +11,7 @@ part MiembroSalida() {
             when not miembro.editar { Title "{tx("Agregar perro · %1", miembro.nombre)}" h3 }
             Text "{tx("Sus paseos se programan solos los días que elijas.")}"
           }
-          Button -> miembro.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
+          Button -> miembro.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
         }
         Stack class("dd-gform") {
           when not miembro.editar {

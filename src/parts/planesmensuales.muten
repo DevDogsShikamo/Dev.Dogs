@@ -15,7 +15,7 @@ part PlanesMensuales() {
         Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
           Stack class("dd-cat-formhead") {
             Stack { Title "{tx("Activar plan mensual")}" h3  Text "{tx("Se cobra ahora el mes en curso completo.")}" }
-            Button -> planes.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
+            Button -> planes.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
           }
           Stack class("dd-gform") {
             Span "{tx("Perro")}" class("dd-hor-lbl")

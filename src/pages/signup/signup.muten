@@ -92,15 +92,15 @@ Page class("su") {
         Stack class("su-step") {
           Stack class("su-roles") {
             Button -> pick("PASEADOR") class("su-role") class("su-role-on" when rol == "PASEADOR") {
-              Stack class("su-role-ic") { Icon "lucide:footprints" }
+              Stack class("su-role-ic") { Icon "material-symbols:steps" }
               Span "{tx("Paseador")}" class("su-role-name")
             }
             Button -> pick("EMPRESA") class("su-role") class("su-role-on" when rol == "EMPRESA") {
-              Stack class("su-role-ic") { Icon "lucide:building-2" }
+              Stack class("su-role-ic") { Icon "material-symbols:apartment" }
               Span "{tx("Empresa")}" class("su-role-name")
             }
             Link "" -> "/unirse" class("su-role") {
-              Stack class("su-role-ic") { Icon "lucide:heart" }
+              Stack class("su-role-ic") { Icon "material-symbols:favorite-outline" }
               Span "{tx("Dueño")}" class("su-role-name")
             }
           }
@@ -132,14 +132,14 @@ Page class("su") {
         Stack class("su-step") {
           Stack class("su-fields") {
             Stack class("gfield") {
-              Stack class("gfield-ic") { Icon "lucide:user" }
+              Stack class("gfield-ic") { Icon "material-symbols:person-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Tu nombre")}" class("gfield-label")
                 SearchField bind(nombre) "{tx("Ana Rondón")}" class("gfield-input") aria(label: tx("Tu nombre"))
               }
             }
             Stack class("gfield") class("gfield-err" when telefono.length > 0 and not phoneOk) {
-              Stack class("gfield-ic") { Icon "lucide:phone" }
+              Stack class("gfield-ic") { Icon "material-symbols:call-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Tu teléfono")}" class("gfield-label")
                 SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: tx("Tu teléfono"))
@@ -149,7 +149,7 @@ Page class("su") {
               }
             }
             Stack class("gfield") class("gfield-err" when email.length > 0 and not emailOk) {
-              Stack class("gfield-ic") { Icon "lucide:mail" }
+              Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Tu correo")}" class("gfield-label")
                 SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Tu correo"))
@@ -159,7 +159,7 @@ Page class("su") {
               }
             }
             Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
-              Stack class("gfield-ic") { Icon "lucide:lock" }
+              Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Contraseña")}" class("gfield-label")
                 Password bind(pw) "••••••••" class("gfield-input") aria(label: tx("Contraseña"))
@@ -169,7 +169,7 @@ Page class("su") {
               }
             }
             Stack class("gfield") {
-              Stack class("gfield-ic") { Icon "lucide:store" }
+              Stack class("gfield-ic") { Icon "material-symbols:storefront-outline" }
               Stack class("gfield-body") {
                 Text "{tx("Nombre del negocio (opcional)")}" class("gfield-label")
                 SearchField bind(negocio) "{tx("DevDogs Poblado")}" class("gfield-input") aria(label: tx("Nombre del negocio (opcional)"))
@@ -180,7 +180,7 @@ Page class("su") {
           Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
           Mantener()
           Stack class("su-nav") {
-            Button -> back class("su-back") aria(label: tx("Atrás")) { Icon "lucide:arrow-left" }
+            Button -> back class("su-back") aria(label: tx("Atrás")) { Icon "material-symbols:arrow-back" }
             Button -> finish class("su-cta") disabled when not validStep { Span "{tx("Crear mi cuenta")}" }
           }
         }

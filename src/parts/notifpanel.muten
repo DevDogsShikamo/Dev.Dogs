@@ -7,25 +7,25 @@ part NotifPanel(onIr: action) {
     Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
       Stack class("dd-cat-formhead") {
         Title "{tx("Notificaciones")}" h3
-        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
+        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
       }
       Lectura(lista: "avisos")
       when (lecturas.leidas contains "avisos") and notif.notifs.length == 0 {
-        Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "{tx("Sin notificaciones por ahora.")}" }
+        Stack class("dd-ph") { Stack class("dd-pi") { Icon "material-symbols:notifications-outline" }  Text "{tx("Sin notificaciones por ahora.")}" }
       }
       Stack class("dd-cat-list") {
         each notif.notifs as n {
           Button -> $onIr(n.id, n.leida, n.destino) class("dd-notif") class("dd-notif-nueva" when not n.leida) {
             Stack class("dd-notif-ic") {
               match n.tipo {
-                reserva      -> Icon "lucide:calendar-plus"
-                compra       -> Icon "lucide:shopping-bag"
-                cancelacion  -> Icon "lucide:calendar-x"
-                resena       -> Icon "lucide:star"
-                perro_nuevo  -> Icon "lucide:dog"
-                foto_reporte -> Icon "lucide:image-off"
-                reprogramacion -> Icon "lucide:calendar-sync"
-                whatsapp -> Icon "lucide:message-circle"
+                reserva      -> Icon "material-symbols:calendar-add-on-outline"
+                compra       -> Icon "material-symbols:local-mall-outline"
+                cancelacion  -> Icon "material-symbols:event-busy-outline"
+                resena       -> Icon "material-symbols:star-outline"
+                perro_nuevo  -> Icon "material-symbols:sound-detection-dog-barking-outline"
+                foto_reporte -> Icon "material-symbols:hide-image-outline"
+                reprogramacion -> Icon "material-symbols:event-repeat-outline"
+                whatsapp -> Icon "material-symbols:chat-outline"
               }
             }
             Stack class("dd-cat-info") {

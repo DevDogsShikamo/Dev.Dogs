@@ -104,7 +104,7 @@ Page class("glogin") {
     Stack class("gbar") {
       Button -> abrir class("gbar-cta") disabled when sinTexto {
         Span "{tx("Leer y aceptar")}"
-        Icon "lucide:arrow-right"
+        Icon "material-symbols:arrow-forward"
       }
     }
 

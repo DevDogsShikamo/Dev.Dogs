@@ -2,14 +2,14 @@
 part IconoServicio(tipo: text) {
   Stack class("dd-suelto") {
     match $tipo {
-      bano           -> Icon "lucide:bath"
-      guarderia      -> Icon "lucide:house"
-      corte          -> Icon "lucide:scissors"
-      adiestramiento -> Icon "lucide:graduation-cap"
-      veterinaria    -> Icon "lucide:stethoscope"
-      comida         -> Icon "lucide:bone"
-      accesorio      -> Icon "lucide:package"
-      paseo          -> Icon "lucide:paw-print"
+      bano           -> Icon "material-symbols:bathtub-outline"
+      guarderia      -> Icon "material-symbols:home-outline"
+      corte          -> Icon "material-symbols:content-cut"
+      adiestramiento -> Icon "material-symbols:school-outline"
+      veterinaria    -> Icon "material-symbols:stethoscope-outline"
+      comida         -> Icon "material-symbols:pet-supplies-outline"
+      accesorio      -> Icon "material-symbols:package-2-outline"
+      paseo          -> Icon "material-symbols:steps"
     }
   }
 }

@@ -8,6 +8,6 @@ part SalidaFila(g: Grupo, ver: text, onAbrir: action) {
     }
     when $g.tarde and $g.estado == "programado" { Span "{tx("Sin iniciar")}" class("dd-est e-falta") }
     when not $g.tarde or $g.estado != "programado" { Span "{estadoLabel($g.estado)}" class("dd-est e-{$g.estado}") }
-    Icon "lucide:chevron-right" class("chev")
+    Icon "material-symbols:chevron-right" class("chev")
   }
 }

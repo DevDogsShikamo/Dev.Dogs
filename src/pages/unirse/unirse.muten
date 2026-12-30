@@ -67,7 +67,7 @@ Page class("glogin") {
       Stack class("gdiv") { Span "{tx("Únete con tu código")}" }
 
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:user" }
+        Stack class("gfield-ic") { Icon "material-symbols:person-outline" }
         Stack class("gfield-body") {
           Text "{tx("Tu nombre")}" class("gfield-label")
           SearchField bind(nombre) "{tx("Ana Rondón")}" class("gfield-input") aria(label: tx("Tu nombre"))
@@ -75,7 +75,7 @@ Page class("glogin") {
       }
 
       Stack class("gfield") class("gfield-err" when email.length > 0 and not emailOk) {
-        Stack class("gfield-ic") { Icon "lucide:mail" }
+        Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
         Stack class("gfield-body") {
           Text "{tx("Correo")}" class("gfield-label")
           SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Correo"))
@@ -86,7 +86,7 @@ Page class("glogin") {
       }
 
       Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
-        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
           Text "{tx("Contraseña")}" class("gfield-label")
           Password bind(pw) "••••••••" class("gfield-input") aria(label: tx("Contraseña"))
@@ -97,7 +97,7 @@ Page class("glogin") {
       }
 
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:ticket" }
+        Stack class("gfield-ic") { Icon "material-symbols:confirmation-number-outline" }
         Stack class("gfield-body") {
           Text "{tx("Código de invitación")}" class("gfield-label")
           SearchField bind(codigo) "{tx("XXXXXXX-XXXXXXX")}" class("gfield-input") aria(label: tx("Código de invitación"))
@@ -123,7 +123,7 @@ Page class("glogin") {
     Stack class("gbar") {
       Button -> submit class("gbar-cta") disabled when not valido {
         Span "{tx("Unirme")}"
-        Icon "lucide:arrow-right"
+        Icon "material-symbols:arrow-forward"
       }
     }
 

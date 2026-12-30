@@ -40,7 +40,7 @@ Page class("lp2") {
         Stack class("dc-photo") {}
 
         Stack class("dc-sticker dc-k1") {
-          Stack class("dc-chip-ic") { Icon "lucide:check" }
+          Stack class("dc-chip-ic") { Icon "material-symbols:check" }
           Stack class("dc-chip-body") {
             Span "{tx("Rocky entregado")}" class("dc-chip-t")
             Span "{tx("16:42 · El Poblado")}" class("dc-chip-s")
@@ -48,7 +48,7 @@ Page class("lp2") {
         }
 
         Stack class("dc-sticker dc-k2") {
-          Stack class("dc-chip-ic") { Icon "lucide:map-pin" }
+          Stack class("dc-chip-ic") { Icon "material-symbols:location-on-outline" }
           Stack class("dc-chip-body") {
             Span "{tx("3 perros en paseo")}" class("dc-chip-t")
             Span "{tx("Grupo mañana")}" class("dc-chip-s")
@@ -64,7 +64,7 @@ Page class("lp2") {
         }
 
         Stack class("dc-sticker dc-k4 dc-tag") {
-          Icon "lucide:repeat"
+          Icon "material-symbols:repeat"
           Span "{tx("Recurrentes")}"
         }
       }
@@ -74,7 +74,7 @@ Page class("lp2") {
       Link "" -> "/signup" class("dc-medal") aria(label: tx("Empezar gratis")) {
         Image "/dc-medal.svg" alt("") class("dc-medal-ring")
         Stack class("dc-medal-mid") {
-          Stack class("dc-medal-btn") { Icon "lucide:arrow-right" }
+          Stack class("dc-medal-btn") { Icon "material-symbols:arrow-forward" }
         }
       }
     }
@@ -85,7 +85,7 @@ Page class("lp2") {
     Stack class("sv-wave-t") {}
     Stack class("sv-wave") {}
     Stack class("sv-head") {
-      Stack class("sv-eye") { Icon "lucide:plus"  Span "{tx("Para tu negocio")}" }
+      Stack class("sv-eye") { Icon "material-symbols:add"  Span "{tx("Para tu negocio")}" }
       Stack class("sv-h") {
         Span "{tx("¿Qué ofrece")} "
         Span "{tx("tu negocio")}" class("sv-acc")
@@ -104,7 +104,7 @@ Page class("lp2") {
           Image "/Boarding.svg" alt("") class("sv-ic")
           Span "{tx("Guardería")}" class("sv-ct")
           Text "{tx("Registra los días de guardería de cada perro y deja su cobro listo al finalizar.")}" class("sv-cd")
-          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "lucide:arrow-up-right" }
+          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "material-symbols:arrow-outward" }
         }
       }
 
@@ -116,7 +116,7 @@ Page class("lp2") {
           Image "/Walking.svg" alt("") class("sv-ic")
           Span "{tx("Paseos caninos")}" class("sv-ct")
           Text "{tx("Arma los grupos de cada día. El paseador marca la recogida y la entrega, y sube fotos para el dueño.")}" class("sv-cd")
-          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "lucide:arrow-up-right" }
+          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "material-symbols:arrow-outward" }
         }
       }
 
@@ -128,13 +128,13 @@ Page class("lp2") {
           Image "/Daycare.svg" alt("") class("sv-ic")
           Span "{tx("Adiestramiento")}" class("sv-ct")
           Text "{tx("Agenda las sesiones de cada perro y lleva su historial y su comportamiento en su ficha.")}" class("sv-cd")
-          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "lucide:arrow-up-right" }
+          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "material-symbols:arrow-outward" }
         }
       }
     }
 
     Stack class("sv-proof") {
-      Stack class("sv-proof-eye") { Icon "lucide:plus"  Span "{tx("Todo en un solo lugar")}" }
+      Stack class("sv-proof-eye") { Icon "material-symbols:add"  Span "{tx("Todo en un solo lugar")}" }
       Stack class("sv-proof-h") {
         Span "{tx("Paseos, guardería,")}" class("sv-proof-l")
         Span "{tx("baño y adiestramiento.")}" class("sv-proof-l")
@@ -218,8 +218,8 @@ Page class("lp2") {
 
       Stack class("pq-img") {
         Stack class("pq-blob") {}
-        Stack class("pq-deco pq-deco1") { Icon "lucide:paw-print" }
-        Stack class("pq-deco pq-deco2") { Icon "lucide:heart" }
+        Stack class("pq-deco pq-deco1") { Icon "material-symbols:pet-supplies-outline" }
+        Stack class("pq-deco pq-deco2") { Icon "material-symbols:favorite-outline" }
       }
 
       Stack class("pq-copy") {
@@ -235,21 +235,21 @@ Page class("lp2") {
 
         Stack class("pq-items") {
           Stack class("pq-item") {
-            Stack class("pq-ic") { Icon "lucide:camera" }
+            Stack class("pq-ic") { Icon "material-symbols:photo-camera-outline" }
             Stack class("pq-txt") {
               Span "{tx("Todo registrado")}" class("pq-it")
               Text "{tx("El paseador marca la recogida y la entrega y sube fotos del paseo. El dueño ve el estado y las fotos de su perro.")}" class("pq-id")
             }
           }
           Stack class("pq-item") {
-            Stack class("pq-ic") { Icon "lucide:calendar-check" }
+            Stack class("pq-ic") { Icon "material-symbols:event-available-outline" }
             Stack class("pq-txt") {
               Span "{tx("Agenda automática")}" class("pq-it")
               Text "{tx("Abres la app y ya está: qué perros salen hoy, a qué hora y en qué grupo. Sin armar nada a mano.")}" class("pq-id")
             }
           }
           Stack class("pq-item") {
-            Stack class("pq-ic") { Icon "lucide:wallet" }
+            Stack class("pq-ic") { Icon "material-symbols:account-balance-wallet-outline" }
             Stack class("pq-txt") {
               Span "{tx("Cuentas claras")}" class("pq-it")
               Text "{tx("Cobros por servicio, estado de cuenta por perro y cierre de mes. Sin planillas ni WhatsApp.")}" class("pq-id")
@@ -267,7 +267,7 @@ Page class("lp2") {
       Stack class("rv-wave-t") {}
       Stack class("rv-head") {
         Stack class("rv-headl") {
-          Stack class("rv-eye") { Icon "lucide:heart-handshake"  Span "{tx("Lo que dicen los clientes")}" }
+          Stack class("rv-eye") { Icon "material-symbols:handshake-outline"  Span "{tx("Lo que dicen los clientes")}" }
           Stack class("rv-h") {
             Span "{tx("%1 de 5", rvPromedio)} "
             Span "{tx("· %1 reseñas", rvTotal)}" class("rv-acc")
@@ -279,11 +279,11 @@ Page class("lp2") {
         each rvItems as r {
           Article class("rv-card") {
             Stack class("rv-stars") aria(label: r.rating + " de 5 estrellas") {
-              Icon "lucide:star"
-              Icon "lucide:star" class("rv-off" when r.rating < 2)
-              Icon "lucide:star" class("rv-off" when r.rating < 3)
-              Icon "lucide:star" class("rv-off" when r.rating < 4)
-              Icon "lucide:star" class("rv-off" when r.rating < 5)
+              Icon "material-symbols:star"
+              Icon "material-symbols:star" class("rv-off" when r.rating < 2)
+              Icon "material-symbols:star" class("rv-off" when r.rating < 3)
+              Icon "material-symbols:star" class("rv-off" when r.rating < 4)
+              Icon "material-symbols:star" class("rv-off" when r.rating < 5)
               Span "{r.rating}/5" class("rv-score")
             }
             Text "{r.texto}" class("rv-body")
@@ -310,7 +310,7 @@ Page class("lp2") {
 
     Stack class("bs-bar") {
       Stack class("bs-field") {
-        Icon "lucide:user-plus" class("bs-fic")
+        Icon "material-symbols:person-add-outline" class("bs-fic")
         Stack class("bs-ftx") {
           Span "{tx("Paso 1")}" class("bs-flabel")
           Span "{tx("Crea tu cuenta")}" class("bs-fval")
@@ -318,7 +318,7 @@ Page class("lp2") {
       }
       Stack class("bs-div") {}
       Stack class("bs-field") {
-        Icon "lucide:list-checks" class("bs-fic")
+        Icon "material-symbols:checklist" class("bs-fic")
         Stack class("bs-ftx") {
           Span "{tx("Paso 2")}" class("bs-flabel")
           Span "{tx("Arma tu catálogo")}" class("bs-fval")
@@ -326,14 +326,14 @@ Page class("lp2") {
       }
       Stack class("bs-div") {}
       Stack class("bs-field") {
-        Icon "lucide:send" class("bs-fic")
+        Icon "material-symbols:send-outline" class("bs-fic")
         Stack class("bs-ftx") {
           Span "{tx("Paso 3")}" class("bs-flabel")
           Span "{tx("Invita a tus clientes")}" class("bs-fval")
         }
       }
       Link "" -> "/signup" class("bs-btn") {
-        Icon "lucide:arrow-right"
+        Icon "material-symbols:arrow-forward"
         Span "{tx("Empezar")}"
       }
     }

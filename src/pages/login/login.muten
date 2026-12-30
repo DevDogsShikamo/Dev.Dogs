@@ -58,21 +58,21 @@ Page class("glogin") {
 #       Stack class("gdiv") { Span "o con tu correo" }
 
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:mail" }
+        Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
         Stack class("gfield-body") {
           Text "{tx("Correo")}" class("gfield-label")
           SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Correo")) on(enter: submit, input: auth.quitarError)
         }
-        when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: tx("Borrar correo")) { Icon "lucide:x" } }
+        when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: tx("Borrar correo")) { Icon "material-symbols:close" } }
       }
 
       Stack class("gfield") {
-        Stack class("gfield-ic") { Icon "lucide:lock" }
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
           Text "{tx("Contraseña")}" class("gfield-label")
           Password bind(pw) "••••••••" class("gfield-input") aria(label: tx("Contraseña")) on(enter: submit, input: auth.quitarError)
         }
-        when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: tx("Borrar contraseña")) { Icon "lucide:x" } }
+        when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: tx("Borrar contraseña")) { Icon "material-symbols:close" } }
       }
 
       when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
@@ -96,7 +96,7 @@ Page class("glogin") {
       Button -> submit class("gbar-cta") disabled when auth.entrando or email.length < 3 or pw.length < 1 {
         when auth.entrando { Span "{tx("Entrando…")}" }
         when not auth.entrando { Span "{tx("Entrar")}" }
-        when not auth.entrando { Icon "lucide:arrow-right" }
+        when not auth.entrando { Icon "material-symbols:arrow-forward" }
       }
     }
 

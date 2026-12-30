@@ -2,7 +2,7 @@
 part IslaByte(texto: text, onFijar: action) {
   Stack class("dd-isla-fila") {
     Custom ByteIsla
-    when islaPuede() { Button -> $onFijar class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "{$texto}" } }
+    when islaPuede() { Button -> $onFijar class("dd-isla-fijar") { Icon "material-symbols:picture-in-picture-alt-outline"  Span "{$texto}" } }
     when barra.programa {
       Stack class("dd-gsvc") aria(role: "group", label: "Byte") {
         Button "{tx("Byte a la vista")}" -> barra.ponerByte("vista") class("dd-gchip") class("on" when barra.byte == "vista")

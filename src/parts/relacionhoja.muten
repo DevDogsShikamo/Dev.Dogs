@@ -8,14 +8,14 @@ part RelacionHoja() {
           each catalogo.perros as p where p.id == ficha.perro { Title "{tx("Relación")} · {p.nombre}" h3 }
           Text "{tx("Marca según cómo se comportan EN EL PASEO (contigo), no en casa.")}"
         }
-        Button -> ficha.relCerrar class("dd-cal-sheet-x") aria(label: tx("Cancelar")) { Icon "lucide:x" }
+        Button -> ficha.relCerrar class("dd-cal-sheet-x") aria(label: tx("Cancelar")) { Icon "material-symbols:close" }
       }
       Stack class("dd-gform") {
         Span "{tx("Nivel")}" class("dd-hor-lbl")
         Stack class("dd-gsvc") {
-          Button -> ficha.relPickNivel("cuidado") class("dd-gchip dd-nivel-cuidado") class("on" when ficha.relNivel == "cuidado") aria(pressed: ficha.relNivel == "cuidado") { Icon "lucide:eye"  Span "{tx("Con cuidado")}" }
-          Button -> ficha.relPickNivel("tolera") class("dd-gchip dd-nivel-tolera") class("on" when ficha.relNivel == "tolera") aria(pressed: ficha.relNivel == "tolera") { Icon "lucide:handshake"  Span "{tx("Se toleran en paseo")}" }
-          Button -> ficha.relPickNivel("no_tolera") class("dd-gchip dd-nivel-no_tolera") class("on" when ficha.relNivel == "no_tolera") aria(pressed: ficha.relNivel == "no_tolera") { Icon "lucide:ban"  Span "{tx("No se pueden ni ver")}" }
+          Button -> ficha.relPickNivel("cuidado") class("dd-gchip dd-nivel-cuidado") class("on" when ficha.relNivel == "cuidado") aria(pressed: ficha.relNivel == "cuidado") { Icon "material-symbols:visibility-outline"  Span "{tx("Con cuidado")}" }
+          Button -> ficha.relPickNivel("tolera") class("dd-gchip dd-nivel-tolera") class("on" when ficha.relNivel == "tolera") aria(pressed: ficha.relNivel == "tolera") { Icon "material-symbols:handshake-outline"  Span "{tx("Se toleran en paseo")}" }
+          Button -> ficha.relPickNivel("no_tolera") class("dd-gchip dd-nivel-no_tolera") class("on" when ficha.relNivel == "no_tolera") aria(pressed: ficha.relNivel == "no_tolera") { Icon "material-symbols:block-outline"  Span "{tx("No se pueden ni ver")}" }
         }
         Span "{tx("Motivo (opcional)")}" class("dd-hor-lbl")
         Stack class("dd-gsvc") {
