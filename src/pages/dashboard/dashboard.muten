@@ -122,6 +122,8 @@ get invValido = invEmail.length > 4
 # El Inicio y Grupos salen del esqueleto con los paseos de hoy leídos o, sin red, con la agenda guardada (el único dato que el paseador conserva offline) si es la de hoy.
 get inicioListo = (lecturas.leidas contains "hoy") or grupos.dia == todayISO()
 get inicioFallo = not inicioListo and (lecturas.fallidas contains "hoy")
+get hechos = grupos.grupos.count where estado == "finalizado"
+get avance = grupos.total == 0 ? 0 : round(100 * hechos / grupos.total)
 get paradasHoy = grupos.paradas where fecha == todayISO()
 action invCrear mutates invEmail { invitarCrear("cliente", invEmail)  invEmail.set("") }
 action invPedir(id: text) mutates conf, confId { conf.set("inv")  confId.set(id) }
@@ -297,7 +299,8 @@ action quitarPerro mutates conf { grupoQuitarPerro(confMiembro.at(0).grupoId, co
 # A booking without a group (bath, daycare...) nobody runs yet: the independent walker takes it.
 action tomar(id: text) { grupos.sinAsignarDel(id)  prestacionTomar(id) }
 
-Stack class("dd-app") {
+# dd-pas: the menu, the bar and the notice as published; dd-ini: the home (docs/sdd/TASK-049.md).
+Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
 
   # ---------- BOOTSTRAP DE DATOS (montado UNA vez; hidrata los stores) ----------
   # Reemplaza los bridges por-sección: navegar ya no vuelve a pedir. Se recarga
@@ -324,9 +327,11 @@ Stack class("dd-app") {
   Custom Historial inputs(seccion: @section) on(ir: go)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
+  when section == "dashboard" { Button -> i18n.toggle class("dd-langtoggle") aria(label: "Cambiar idioma / Switch language") { Icon "lucide:languages"  Span "{upper(i18n.lang)}" } }
+
   # ---------- SIDEBAR (escritorio) ----------
   Sidebar class("dd-side") {
-    Stack class("dd-brand") { Stack class("dd-logo") { Image "/icon-192.png" alt("") }  Span "DevDogs" class("dd-brandname") }
+    Stack class("dd-brand") { Span "D" class("dd-logo")  Span "DevDogs" class("dd-brandname") }
     Span "{i18n.d.nav.menu}" class("dd-navlbl")
     Button -> go("dashboard") class("dd-lnk") class("dd-on" when section == "dashboard") { Icon "lucide:home"         Span "{i18n.d.nav.inicio}" }
     Button -> go("agenda")    class("dd-lnk") class("dd-on" when section == "agenda")    { Icon "lucide:calendar"     Span "{i18n.d.nav.agenda}" }
@@ -476,89 +481,88 @@ Stack class("dd-app") {
       # ==== DASHBOARD ====
       when section == "dashboard" and inicioListo {
         Stack class("dd-sec") {
-          Stack class("dd-top") {
-            Stack class("dd-greet") {
-              Span "{initial(auth.userName)}" class("dd-ga")
-              Stack { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
-            }
+          Stack class("dd-cifras") {
+            Cifra(n: grupos.total, nombre: "{plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}", ir: "grupos", onIr: go) { Icon "fluent-emoji-flat:paw-prints" }
+            Cifra(n: grupos.perrosHoy.length, nombre: "{plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}", ir: "perros", onIr: go) { Icon "fluent-emoji-flat:dog-face" }
             when auth.isOwner {
-              Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
-                Icon "lucide:bell"
+              Button -> notif.abrir class("dd-cifra dd-campana") aria(label: "Notificaciones") {
+                Icon "fluent-emoji-flat:bell"
                 when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
               }
             }
           }
-          IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
-          # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
-          when auth.isOwner and (lecturas.leidas contains "identidad") and not identidad.hay {
-            Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {
-              Stack class("dd-saldo-ic") { Icon "lucide:building-2" }
-              Stack class("dd-saldo-info") { Span "Completa los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-saldo-l") }
-              Icon "lucide:chevron-right" class("chev")
-            }
-          }
+          Stack class("dd-inicio") {
+            IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
+            Stack class("dd-inicio-main") {
+              # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
+              when auth.isOwner and (lecturas.leidas contains "identidad") and not identidad.hay {
+                Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {
+                  Stack class("dd-saldo-ic") { Icon "fluent-emoji-flat:office-building" }
+                  Stack class("dd-saldo-info") { Span "Completa los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-saldo-l") }
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
 
-          Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{i18n.d.dash.tenes} {grupos.total} {plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}"
-            Span "{i18n.d.dash.h1b}"
-          }
+              when grupos.nConflictos > 0 {
+                Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
+                  Icon "fluent-emoji-flat:warning"
+                  Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
 
-          when grupos.nConflictos > 0 {
-            Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
-              Icon "lucide:alert-triangle"
-              Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
-              Icon "lucide:chevron-right" class("chev")
-            }
-          }
+              Stack class("dd-lema") {
+                Stack class("dd-lema-t") {
+                  Stack class("dd-saludo") { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
+                  Stack class("dd-h1") aria(role: "heading", level: "1") {
+                    Span "{i18n.d.dash.tenes} {grupos.total} {plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}"
+                    Span "{i18n.d.dash.h1b}"
+                  }
+                }
+                when paradasHoy.length > 0 {
+                  Button -> mapaAbrir class("dd-mapa-ver") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" }
+                }
+                when grupos.total > 0 { Avance(pct: avance, texto: "{hechos} {i18n.d.dash.de} {grupos.total} {i18n.d.dash.hechos}") }
+              }
 
-          Stack class("dd-dogs-total") {
-            Stack class("dd-dt-head") {
-              Span "{grupos.perrosHoy.length} {plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}" class("dd-dt-label")
-              Button -> go("grupos") class("dd-dt-add") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
-            }
-            Stack class("dd-dt-row") {
-              each grupos.perrosHoy.take(6) as p, i {
-                Stack class("dd-dogav") {
-                  Span "{initial(p.nombre)}"
-                  when i == 5 and grupos.perrosHoy.length > 6 {
-                    Button "+{grupos.perrosHoy.length - 6}" -> go("grupos") class("dd-dogbadge")
+              when (lecturas.fallidas contains "paradas") and paradasHoy.length == 0 { Text "No pudimos cargar los puntos de recogida de hoy." class("dd-rel-hint") aria(role: "alert") }
+              when grupos.total == 0 {
+                Stack class("dd-next-empty") { Icon "fluent-emoji-flat:hot-beverage"  Span "{i18n.d.dash.sinHoy}" }
+              }
+              # One row for each outing of the day; not a path of round stops (the owner, 2026-12-29).
+              when grupos.total > 0 {
+                Stack class("dd-salidas") {
+                  each grupos.grupos as g {
+                    Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-salida") aria(label: g.prox ? "Abrir modo paseo" : "Ver el grupo de las " + g.desde) {
+                      Span "{g.desde}" class("dd-salida-h")
+                      Stack class("dd-saldo-info") {
+                        Span "{g.titulo}" class("nm")
+                        Span "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)}" class("meta")
+                      }
+                      when g.estado == "en_curso" { Span "{i18n.d.dash.enCurso}" class("dd-salida-e sale") }
+                      when g.prox and g.estado == "programado" { Span "{i18n.d.dash.empezar}" class("dd-salida-e") }
+                      when g.estado == "finalizado" { Icon "lucide:check" class("dd-salida-ok") }
+                      Icon "lucide:chevron-right" class("chev")
+                    }
                   }
                 }
               }
-              when grupos.perrosHoy.length == 0 { Span "{i18n.d.dash.sinHoy}" class("dd-dt-empty") }
             }
-          }
 
-          when paradasHoy.length > 0 {
-            Button -> mapaAbrir class("dd-mapa-ver") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" }
-          }
-
-          when (lecturas.fallidas contains "paradas") and paradasHoy.length == 0 { Text "No pudimos cargar los puntos de recogida de hoy." class("dd-rel-hint") aria(role: "alert") }
-
-          Stack class("dd-next") {
-            Span "{i18n.d.dash.proximo}" class("dd-nextlbl")
-            when grupos.total == 0 {
-              Stack class("dd-next-empty") { Icon "lucide:coffee"  Span "{i18n.d.dash.sinHoy}" }
-            }
-            each grupos.grupos as g where g.prox {
-              Stack class("dd-stack") {
-                Stack class("dd-deck dd-deck3") {}
-                Stack class("dd-deck dd-deck2") {}
-                Stack class("dd-card") {
-                  Stack class("dd-c-head") {
-                    Stack {
-                      Title "{g.titulo}" h3
-                      Text "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)} · {g.desde} – {g.hasta}" class("dd-c-sub")
+            Stack class("dd-inicio-lado") {
+              Stack class("dd-dogs-total") {
+                Stack class("dd-dt-head") {
+                  Span "{grupos.perrosHoy.length} {plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}" class("dd-dt-label")
+                  Button -> go("grupos") class("dd-dt-add") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
+                }
+                Stack class("dd-dt-row") {
+                  each grupos.perrosHoy.take(6) as p, i {
+                    Stack class("dd-dogav") {
+                      Span "{initial(p.nombre)}"
+                      when i == 5 and grupos.perrosHoy.length > 6 {
+                        Button "+{grupos.perrosHoy.length - 6}" -> go("grupos") class("dd-dogbadge")
+                      }
                     }
-                    Stack class("dd-c-stk") {
-                      when g.count >= 1 { Span "🐕" }
-                      when g.count >= 2 { Span "🐩" }
-                      when g.count >= 3 { Span "🦮" }
-                    }
-                  }
-                  Stack class("dd-c-foot") {
-                    Stack class("dd-c-illus") { Span "🐾" }
-                    Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-c-go") aria(label: "Abrir modo paseo") { Icon "lucide:arrow-right" }
                   }
                 }
               }

@@ -27,3 +27,6 @@ Estas imágenes las escribe `npm run ui:aceptar` y las compara `npm run test:ui`
 | Entrar | ![Entrar en el teléfono](telefono/login.png) | ![Entrar en el computador](escritorio/login.png) |
 | Registro | ![Registro en el teléfono](telefono/signup.png) | ![Registro en el computador](escritorio/signup.png) |
 | Unirse con código | ![Unirse con código en el teléfono](telefono/unirse.png) | ![Unirse con código en el computador](escritorio/unirse.png) |
+
+`inicio/` es aparte: el Inicio del paseador tal como lo aprobó el dueño en el sitio publicado, sin los iconos del menú. Lo compara `tests/ui/inicio.test.mjs` y `npm run ui:aceptar` no lo cambia
+([TASK-049](../sdd/TASK-049.md)).

@@ -120,7 +120,7 @@ async function pantalla(t, hora, lee, tienda = true) {
   pon('customElements', { get: () => true })
   const isla = await import(`../../src/lib/isla.js?${t.name}`) // its own state in each test
   const clases = new Set()
-  const el = { isConnected: true, classList: { add: (c) => clases.add(c), toggle: (c, si) => (si ? clases.add(c) : clases.delete(c)) }, set innerHTML(_) { this.children = [{}, { textContent: '' }, { textContent: '' }] }, querySelector(c) { return this.children[c === '.dd-isla-texto' ? 1 : 2] } }
+  const el = { isConnected: true, children: [{}, { textContent: '' }, { textContent: '' }], closest: () => null, classList: { add: (c) => clases.add(c), toggle: (c, si) => (si ? clases.add(c) : clases.delete(c)) }, set innerHTML(_) { this.children = [{}, { textContent: '' }, { textContent: '' }] }, querySelector(c) { return this.children[c === '.dd-isla-texto' ? 1 : 2] } }
   const p = { isla, lee, lecturas: 0, dichas: [], linea: () => plano(el.children[1].textContent), voz: () => el.children[2].textContent, aviso: () => clases.has('dd-isla-aviso'), duerme: (hasta) => { ahora = hasta } }
   p.pasan = (ms) => {
     for (const fin = ahora + ms; ;) {

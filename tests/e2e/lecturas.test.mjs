@@ -134,14 +134,14 @@ test('L6: without connection the walker opens the stored day only when it is tod
     // The day read is stored with its date.
     await page.waitForFunction((d) => localStorage.getItem('muten:grupos:dia') === JSON.stringify(d), day(0), { timeout: 30_000 })
     await sinLeer(page, TODO)
-    await page.locator('.dd-top').waitFor({ timeout: 30_000 })
+    await page.locator('.dd-cifras').waitFor({ timeout: 30_000 })
     await page.waitForTimeout(9000)
     assert.equal(await avisos(page).count(), 0, 'the home of today stays open')
     await page.evaluate((d) => localStorage.setItem('muten:grupos:dia', JSON.stringify(d)), day(-1))
     await page.reload()
     await cargado(page)
     await avisos(page).first().waitFor({ timeout: 30_000 })
-    assert.equal(await page.locator('.dd-top').count(), 0, 'the day of yesterday is shown as today')
+    assert.equal(await page.locator('.dd-cifras').count(), 0, 'the day of yesterday is shown as today')
   } finally { await page.close() }
 })
 

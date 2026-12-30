@@ -23,6 +23,8 @@ theme {
     portal "#ece9f4"  dim "#67627a"  line "#e5e0ef"  lilac "#8f83ef"  lilacsoft "#ecebfb"
     # buttons: the main action and its lower edge; the edge of a white one; removing; charged
     accion "#6f5fe6"  accioncanto "#5546c4"  canto "#cdc6de"  peligrocanto "#86180f"  bien "#1f7a4d"  biencanto "#145236"  biensoft "#dcf3e5"  sol "#ffc629"
+    # the walker's home, as the owner approved it (docs/sdd/TASK-049.md): secondary text, edge of a white button, what is under the pointer
+    inidim "#6f6a7c"  inicanto "#d6cfe6"  campo "#f6f4fb"
     # portals: colour of an outing (with lilac) and of an action that removes
     yellow "#d99a2b"  green "#2f9e5f"  blue "#3b6ef6"  red "#e0485a"  redsoft "#fdecec"
     # portals: levels, always as a pair (text on its soft ground)

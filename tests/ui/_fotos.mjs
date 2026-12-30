@@ -6,6 +6,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const MUTEN = join(ROOT, 'node_modules/@muten/core/dist/bin/muten.js')
@@ -23,6 +24,16 @@ const ENTRADA = {
 // The catalogue as tall as it is: on the computer a portal scrolls inside its frame and a tall piece would be cut.
 const ENTERO = '.frame{height:auto!important} .dd-lienzo,.muten-outlet,.muten-outlet>.dd-app{flex:none!important} .dd-app>.dd-content{overflow:visible!important}'
 const QUIETO = '#boot{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
+
+const PUNTOS = 0.0005 // share of the points that may differ: text drawing, never a colour, a size or a missing piece
+// Why two pictures are not the same ('' when they are).
+export async function difieren(a, b) {
+  const [x, y] = await Promise.all([a, b].map((png) => sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })))
+  if (x.info.width !== y.info.width || x.info.height !== y.info.height) return `${x.info.width}x${x.info.height} → ${y.info.width}x${y.info.height}`
+  let distintos = 0
+  for (let i = 0; i < x.data.length; i += 4) if (Math.max(Math.abs(x.data[i] - y.data[i]), Math.abs(x.data[i + 1] - y.data[i + 1]), Math.abs(x.data[i + 2] - y.data[i + 2])) > 24) distintos++
+  return distintos > (x.data.length / 4) * PUNTOS ? `${distintos} points` : ''
+}
 
 export async function abrir() {
   const child = spawn(process.execPath, [MUTEN, 'dev', ROOT], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -68,7 +79,7 @@ export async function abrir() {
       }
       for (const [ruta, preparar] of Object.entries(ENTRADA)) {
         await page.goto(`${url}/${ruta}`)
-        await page.locator('main, .glogin, .frame > *').first().waitFor()
+        await page.locator('.muten-outlet > *').first().waitFor()
         await quieta(page)
         await preparar(page)
         await mirar()

@@ -144,20 +144,23 @@ function poner(el, texto) { if (el.textContent !== texto) el.textContent = texto
 
 function montar(el) {
   el.classList.add("dd-isla");
-  el.innerHTML = '<byte-buddy mode="isla" toggle="off" quieto></byte-buddy><p class="dd-isla-texto"></p><p role="status" class="dd-isla-voz"></p>';
   if (!customElements.get("byte-buddy") && !document.querySelector(`script[src="${BYTE}"]`)) {
     const s = document.createElement("script");
     s.src = BYTE;
     document.head.append(s);
   }
-  pagina = el;
   if (!leidoEn) pedidoEn = Date.now(); // the first read of the page is on its way
   if (!reloj) {
     reloj = setInterval(tic, 10000);
     document.addEventListener("visibilitychange", tic);
     window.addEventListener("lang:changed", tic);
   }
-  setTimeout(tic); // el is placed in the page after mount
+  setTimeout(() => { // el is placed in the page after mount
+    // The walker's home has his round face beside what he says (docs/sdd/TASK-049.md); the others, the island.
+    el.innerHTML = `<byte-buddy ${el.closest(".dd-ini") ? "sin-fondo" : 'mode="isla" toggle="off"'} quieto></byte-buddy><p class="dd-isla-texto"></p><p role="status" class="dd-isla-voz"></p>`;
+    pagina = el;
+    tic();
+  });
 }
 if (typeof window !== "undefined") globalThis.__ddIsla = montar; // ByteIsla.js cannot import
 

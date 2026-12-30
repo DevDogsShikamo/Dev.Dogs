@@ -125,7 +125,7 @@ export async function entrar(ui, tamano, quien, { cambia, app = false, movimient
     if (u.pathname.startsWith('/auth/v1/')) return da(user)
     const nombre = u.pathname.replace(/^\/rest\/v1\/(rpc\/)?/, '')
     if (u.pathname.includes('/rpc/')) {
-      const respuestas = rpc(yo, yo.negocio_id)
+      const respuestas = { ...rpc(yo, yo.negocio_id), ...tablas.rpc }
       if (!(nombre in respuestas)) { escrituras.push({ rpc: nombre, datos: q.postDataJSON() }); return da(null) }
       return da(typeof respuestas[nombre] === 'function' ? respuestas[nombre](q.postDataJSON()) : respuestas[nombre])
     }
