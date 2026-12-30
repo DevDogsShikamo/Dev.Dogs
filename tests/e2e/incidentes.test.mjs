@@ -57,7 +57,7 @@ async function loginAs(actor) {
 test('the walker reports an injury from modo paseo; the walk photo is retained and copied to r/', opts, async () => {
   const page = await loginAs('WALKER_CO')
   await page.getByRole('button', { name: 'Abrir modo paseo' }).first().click()
-  await page.getByRole('button', { name: 'Incidente', exact: true }).click()
+  await page.getByRole('button', { name: /^Incidente de / }).click()
   const form = page.getByRole('group', { name: 'Reportar incidente' })
   assert.ok(await form.getByRole('button', { name: 'Reportar', exact: true }).isDisabled(), 'locked until type and text are given')
   await form.getByRole('button', { name: 'Lesión', exact: true }).click()

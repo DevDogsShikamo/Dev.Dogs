@@ -4,7 +4,7 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir } from './_fotos.mjs'
-import { ANCHOS, HOY, defectos, entrar, ir, refrescar } from './_portales.mjs'
+import { ANCHOS, HOY, defectos, entrar, ir, llamado, refrescar } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -13,7 +13,7 @@ after(() => ui?.cerrar())
 const id = (tabla, n) => `${String(tabla).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
 const dia = (n) => new Date(Date.parse(`${HOY}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
 const en = async (tamano, quien, seccion, cambia) => { const page = await entrar(ui, tamano, quien, { cambia }); if (seccion !== 'Inicio') await ir(page, seccion); return page }
-const boton = (donde, name) => donde.getByRole('button', { name, exact: true })
+const boton = (donde, name) => donde.getByRole('button', { name: llamado(name) })
 const pulsa = (donde, name) => boton(donde, name).first().click()
 const hay = async (donde, name) => await boton(donde, name).count() > 0
 const hoja = (page) => page.getByRole('dialog').last()
@@ -81,11 +81,11 @@ test('Inicio, Z-1: the bell, the figures and the legal data to fill open where t
     assert.equal(await seccion(page), va)
     await ir(page, 'Inicio')
   }
-  await pulsa(page, 'Completar los datos legales')
+  await pulsa(page, /^Completa los datos legales/)
   assert.equal(await seccion(page), 'Perfil')
   await bien(page)
   const oficina = await en('escritorio', 'oficina', 'Inicio', (t) => { t.negocio_identidad = [] })
-  assert.deepEqual([await oficina.locator('.dd-cifra').count(), await hay(oficina, 'Completar los datos legales'), await hay(oficina, 'Notificaciones')], [2, false, true])
+  assert.deepEqual([await oficina.locator('.dd-cifra').count(), await hay(oficina, /^Completa los datos legales/), await hay(oficina, 'Notificaciones')], [2, false, true])
   await bien(oficina)
 })
 
@@ -283,7 +283,7 @@ test('Salidas, Z-1: everything of an outing, for the owner and the office, and A
     await pulsa(d, 'Asignar paseador a Salida Chicó')
     await pulsa(hoja(page), 'Sin asignar')
     assert.deepEqual(await guardado(page), [{ rpc: 'grupo_asignar', datos: { p_grupo: id(4, 1), p_cuidador: null } }])
-    await pulsa(d, 'Editar salida')
+    await pulsa(d, /^Editar /)
     await hoja(page).getByPlaceholder('Salida Chapinero').fill('Salida Virrey')
     await pulsa(hoja(page), 'Guardar salida')
     const [edita] = await guardado(page)
@@ -305,9 +305,9 @@ test('Salidas, Z-1: everything of an outing, for the owner and the office, and A
     assert.deepEqual(await guardado(page), [{ rpc: 'propuesta_crear', datos: { p_tipo: 'salida', p_perro: id(3, 0), p_grupo: id(4, 1), p_dias: null } }])
     await pulsa(d, 'Eliminar salida'); await pulsa(d, 'Sí, eliminar')
     assert.deepEqual((await guardado(page)).map((e) => [e.rpc, e.datos.p_grupo]), [['grupo_eliminar', id(4, 1)]])
-    assert.equal(await hay(page, 'Agregar'), quien === 'empresa')
+    assert.equal(await hay(page, 'Agregar salida'), quien === 'empresa')
     if (quien === 'empresa') {
-      await pulsa(page, 'Agregar')
+      await pulsa(page, 'Agregar salida')
       await hoja(page).getByPlaceholder('Salida Chapinero').fill('Salida nueva')
       await pulsa(hoja(page), 'Guardar salida')
       const [nueva] = await guardado(page)
@@ -341,7 +341,7 @@ test('Salidas, Z-2 to Z-4: a question asked about one is not asked about the nex
 test('Salidas, Z-6: nothing wrong at any width, with an outing of 12 and its sheets', async () => {
   const page = await en('escritorio', 'empresa', 'Salidas', grande)
   const abre = (nombre) => async (p) => { await p.locator('.dd-lista .dd-fila').first().click(); if (nombre) await detalle(p).getByRole('button', { name: nombre }).first().click() }
-  await mide(page, { detalle: abre(), Editar: abre('Editar salida'), dias: abre('Cambiar días'), quitar: abre('Quitar'), eliminar: abre('Eliminar salida'), agregar: abre('Agregar perro') })
+  await mide(page, { detalle: abre(), Editar: abre(/^Editar /), dias: abre('Cambiar días'), quitar: abre('Quitar'), eliminar: abre('Eliminar salida'), agregar: abre('Agregar perro') })
   await bien(page)
 })
 
@@ -450,7 +450,7 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
   const page = await en('escritorio', 'empresa', 'Perros'), d = detalle(page)
   await fila(page, 'Toby').click()
   assert.match(await d.innerText(), /Schnauzer · Pequeño[^]*Reactivo[^]*Salida Usaquén[^]*Isabel Cano[^]*Con cuidado/i)
-  await pulsa(d, 'Editar perro')
+  await pulsa(d, /^Editar (?!relación)/)
   const v = hoja(page)
   assert.deepEqual(await v.locator('.dd-cal-seg button').allInnerTexts(), ['Datos', 'Foto', 'Recogida', 'Dueños'])
   await v.locator('form input').first().fill('Tobías')
@@ -469,9 +469,9 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
   await page.keyboard.press('Escape')
   await pulsa(d, 'Quitar relación'); await pulsa(d, 'Sí, quitar')
   assert.deepEqual([(await guardado(page)).map((e) => e.datos), page.pedidos.filter((p) => p.startsWith('PATCH')).slice(-2).map((p) => p.match(/eq\.([\w-]+)/)[1])], [[{ incompatibles: [] }, { incompatibles: [] }], [id(3, 5), id(3, 4)]])
-  await pulsa(d, 'Ver ficha de Max')
+  await d.locator('.dd-rel-open', { hasText: 'Max' }).click()
   assert.equal(await titulo(page), 'Max')
-  await pulsa(d, 'Editar perro')
+  await pulsa(d, /^Editar (?!relación)/)
   await pulsa(hoja(page), 'Dueños')
   await pulsa(hoja(page).getByRole('group', { name: 'Dueño principal' }), 'Ana Torres')
   assert.match(JSON.stringify(await guardado(page)), new RegExp(`${id(3, 4)}.*${id(2, 20)}|${id(2, 20)}.*${id(3, 4)}`))
@@ -479,7 +479,7 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
   await pulsa(d, 'Eliminar perro')
   await fila(page, 'Luna').click()
   assert.equal(await hay(d, 'Sí, eliminar'), false, 'the question was about another')
-  await pulsa(page, 'Agregar')
+  await pulsa(page, 'Agregar perro')
   assert.deepEqual([await hoja(page).locator('.dd-cal-seg').count(), await hoja(page).locator('form input').first().inputValue()], [0, ''])
   await hoja(page).locator('form input').first().fill('Pipa')
   await pulsa(hoja(page), 'Guardar perro')
@@ -492,8 +492,8 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
 test('Perros, Z-1: the office keeps the photo and the pickup point, and nothing else', async () => {
   const page = await en('escritorio', 'oficina', 'Perros'), d = detalle(page)
   await fila(page, 'Rocky').click()
-  assert.deepEqual([await hay(page, 'Agregar'), await hay(d, 'Eliminar perro'), await hay(d, 'Agregar relación'), await d.getByText('Dueños').count(), await d.getByText('Ana Torres').count()], [false, false, false, 0, 0])
-  await pulsa(d, 'Editar perro')
+  assert.deepEqual([await hay(page, 'Agregar perro'), await hay(d, 'Eliminar perro'), await hay(d, 'Agregar relación'), await d.getByText('Dueños').count(), await d.getByText('Ana Torres').count()], [false, false, false, 0, 0])
+  await pulsa(d, /^Editar (?!relación)/)
   const v = hoja(page)
   assert.deepEqual([await v.locator('.dd-cal-seg button').allInnerTexts(), await v.locator('form').count(), await v.getByText('Cambiar foto').isVisible()], [['Foto', 'Recogida'], 0, true])
   await pulsa(v, 'Quitar foto')
@@ -507,7 +507,7 @@ test('Perros, Z-1: the office keeps the photo and the pickup point, and nothing 
   await pulsa(v, 'Guardar')
   assert.match(JSON.stringify(await guardado(page)), new RegExp(`${id(3, 0)}.*Torre 4|Torre 4.*${id(3, 0)}`))
   await page.keyboard.press('Escape')
-  await pulsa(d, 'Editar perro')
+  await pulsa(d, /^Editar (?!relación)/)
   assert.equal(await boton(hoja(page), 'Foto').getAttribute('aria-pressed'), 'true', 'it opens on its first part')
   await bien(page)
 })
@@ -534,10 +534,10 @@ test('Perros, Z-3, Z-5 and Z-9: the search, the one that leaves and what did not
 test('Perros, Z-6: nothing wrong at any width, with 300 dogs and its windows', async () => {
   const page = await en('escritorio', 'empresa', 'Perros', (t) => { grande(t); t.perros = t.perros.slice(0, 12).concat(t.perros.slice(-60)) })
   const abre = (nombre, parte) => async (p) => { await fila(p, 'Toby').click(); if (nombre) await detalle(p).getByRole('button', { name: nombre }).first().click(); if (parte) await pulsa(hoja(p), parte) }
-  await mide(page, { detalle: abre(), eliminar: abre('Eliminar perro'), relacion: abre('Agregar relación'), datos: abre('Editar perro'), foto: abre('Editar perro', 'Foto') })
+  await mide(page, { detalle: abre(), eliminar: abre('Eliminar perro'), relacion: abre('Agregar relación'), datos: abre(/^Editar (?!relación)/), foto: abre(/^Editar (?!relación)/, 'Foto') })
   await bien(page)
   const otra = await en('escritorio', 'empresa', 'Perros', (t) => { grande(t); t.perros = t.perros.slice(0, 17) })
-  await mide(otra, { largo: async (p) => fila(p, LARGO).click(), recogida: abre('Editar perro', 'Recogida'), duenos: abre('Editar perro', 'Dueños') })
+  await mide(otra, { largo: async (p) => fila(p, LARGO).click(), recogida: abre(/^Editar (?!relación)/, 'Recogida'), duenos: abre(/^Editar (?!relación)/, 'Dueños') })
   await bien(otra)
 })
 
@@ -547,13 +547,13 @@ test('Servicios, Z-1: add, edit, remove, and the areas where the business works'
   assert.match(await fila(page, 'Baño y cepillado').innerText(), /Baño · 90 min\s+\$\s?45[.,]000/)
   await fila(page, 'Paseo grupal').click()
   assert.equal(await d.locator('.dd-det-sec .dd-fila').count(), 5, 'the outings with this service')
-  await pulsa(d, 'Editar servicio')
+  await pulsa(d, /^Editar /)
   await hoja(page).locator('form input').first().fill('Paseo en grupo')
   await pulsa(hoja(page), 'Guardar servicio')
   const edita = await guardado(page)
   assert.match(JSON.stringify(edita), /Paseo en grupo/)
   assert.ok(page.pedidos.some((p) => /^(PATCH|POST)/.test(p) && p.includes('servicio')))
-  await pulsa(page, 'Agregar')
+  await pulsa(page, 'Agregar servicio')
   assert.equal(await hoja(page).locator('form input').first().inputValue(), '')
   await hoja(page).locator('form input').first().fill('Corte de uñas')
   await pulsa(hoja(page), 'Guardar servicio')
@@ -568,7 +568,7 @@ test('Servicios, Z-1: add, edit, remove, and the areas where the business works'
   await page.getByLabel('Nueva zona').fill('Cedritos norte')
   await pulsa(page, 'Agregar zona')
   assert.match(JSON.stringify(await guardado(page)), /Cedritos norte/)
-  await page.locator('.dd-zn-chip').filter({ hasText: 'Chicó' }).getByRole('button', { name: 'Quitar zona' }).click()
+  await page.locator('.dd-zn-chip').getByRole('button', { name: 'Quitar la zona Chicó' }).click()
   await pulsa(page, 'Sí, quitar')
   assert.match(JSON.stringify(await guardado(page)), /Chicó|zona/)
   await bien(page)
@@ -635,7 +635,7 @@ test('Servicios, Reseñas and Incidentes, Z-6: nothing wrong at any width', asyn
     Object.assign(t.resenas[0], { texto: LARGO + ' ' + MALO }); Object.assign(t.incidentes[0], { descripcion: LARGO + ' ' + MALO })
   })
   const abre = (nombre) => async (p) => { await p.locator('.dd-lista .dd-fila').first().click(); if (nombre) await pulsa(detalle(p), nombre) }
-  await mide(page, { largo: (p) => fila(p, LARGO).click(), eliminar: abre('Eliminar servicio'), editar: abre('Editar servicio'), zona: (p) => pulsa(p, 'Quitar zona') })
+  await mide(page, { largo: (p) => fila(p, LARGO).click(), eliminar: abre('Eliminar servicio'), editar: abre(/^Editar /), zona: (p) => pulsa(p, /^Quitar la zona/) })
   await ir(page, 'Reseñas')
   await mide(page, { rechazar: async (p) => { await fila(p, 'Ana Torres').click(); await pulsa(detalle(p), 'Rechazar') } })
   await ir(page, 'Incidentes')
@@ -802,7 +802,7 @@ const HOJAS = {
   Paseadores: { salario: deFila(/^Editar salario/), invitar: suelta('Invitar') },
   Clientes: { invitar: suelta('Invitar') },
   Salidas: {
-    agregar: suelta('Agregar'), editar: deFila('Editar salida'), asignar: deFila(/^Asignar paseador/), ruta: deFila(/^Ver la ruta/), perro: deFila('Agregar perro'), dias: deFila('Cambiar días'),
+    agregar: suelta('Agregar salida'), editar: deFila(/^Editar /), asignar: deFila(/^Asignar paseador/), ruta: deFila(/^Ver la ruta/), perro: deFila('Agregar perro'), dias: deFila('Cambiar días'),
     mover: async (p) => { await deFila('Cambiar días')(p); await pulsa(hoja(p), 'Mover a otra salida') },
   },
   Agenda: { reprogramar: deFila('Reprogramar', 'Tarde Cedritos'), asignar: deFila('Asignar', 'Tarde Cedritos'), proponer: suelta('Proponer servicio') },
@@ -837,7 +837,7 @@ test('Ventanas, V-3: the foot says what was chosen, and what is saved is that', 
   const falta = async (texto, accion) => assert.deepEqual([(await pie()).includes(texto), await boton(h, accion).isDisabled()], [true, true], `${await pie()} / ${accion}`)
   const elegido = async (nombre) => assert.equal(await boton(h, nombre).getAttribute('aria-pressed'), 'true', nombre)
 
-  await pulsa(page, 'Agregar')
+  await pulsa(page, 'Agregar salida')
   await falta('Escribe el nombre', 'Guardar salida')
   await h.getByPlaceholder('Salida Chapinero').fill('Salida nueva')
   await pulsa(h, 'Chicó'); await pulsa(h, 'Verde')

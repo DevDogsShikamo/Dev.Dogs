@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
 import { iniciar, startApp } from './_app.mjs'
-import { diaCorto } from '../../src/lib/isla.js'
+import { diaCorto, diaLargo } from '../../src/lib/isla.js'
 
 const A = ids.negocios.A
 const u = ids.users
@@ -86,7 +86,7 @@ const problems = (page) => page.evaluate(() => {
 test('client: the walks and the dogs read in full, with their buttons below', async () => {
   const page = await loginAs('CLIENT')
   await page.locator('.dd-lema h1').waitFor({ timeout: 30_000 })
-  await page.locator('.dd-semana').getByRole('button', { name: new RegExp(`^${diaCorto(day(1))}:`) }).click()
+  await page.locator('.dd-semana').getByRole('button', { name: new RegExp(`^${diaLargo(day(1))}:`) }).click()
   await page.locator('.dd-fila').filter({ hasText: '08:00 · Rex' }).first().waitFor({ timeout: 30_000 })
   assert.deepEqual(await problems(page), [], 'Inicio')
   for (const [section, row, action] of [['Mis perros', 'Rex', 'Editar'], ['Reservar', '23:59', 'Reservar'], ['Agenda', '08:00 · Rex', 'Reprogramar']]) {
@@ -199,7 +199,7 @@ test('business: large amounts of money stay inside their boxes in the reports', 
 test('independent walker: the service and dog forms name their button', async () => {
   const page = await loginAs('WALKER_IND')
   await go(page, 'Perros')
-  await go(page, 'Agregar')
+  await go(page, 'Agregar perro')
   await page.getByRole('button', { name: 'Guardar perro', exact: true }).waitFor({ timeout: 10_000 })
   await page.getByRole('button', { name: 'Cerrar', exact: true }).filter({ visible: true }).first().click()
   await go(page, 'Perfil')

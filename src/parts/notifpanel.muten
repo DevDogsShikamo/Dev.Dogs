@@ -4,7 +4,7 @@
 part NotifPanel(onIr: action) {
   Stack class("dd-cal-scrim") {
     Stack class("dd-cal-scrimbg") on(click: notif.cerrar)
-    Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+    Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Notificaciones")) {
       Stack class("dd-cat-formhead") {
         Title "{tx("Notificaciones")}" h3
         Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }

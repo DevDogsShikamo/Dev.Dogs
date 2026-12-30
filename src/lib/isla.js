@@ -21,12 +21,16 @@ export const fechaCo = (ms) => new Date(ms - 300 * MIN).toISOString().slice(0, 1
 const cerca = (fecha, ahora) => [tx("hoy"), tx("mañana")][[0, 1440].findIndex((m) => fecha === fechaCo(ahora + m * MIN))];
 const dia = (fecha, forma) => escrita(new Date(fecha + "T12:00:00-05:00"), { timeZone: "America/Bogota", day: "numeric", ...forma });
 
+const anio = (fecha, ahora) => (fecha.slice(0, 4) < fechaCo(ahora).slice(0, 4) ? "numeric" : undefined); // only a past year is said
+
 // The day of an outing in a short label: "Hoy", "Mañana", "Lun 4 ene"; with its year when it is of a past year.
 export function diaCorto(fecha, ahora = Date.now()) {
   if (!fecha) return "";
-  const year = fecha.slice(0, 4) < fechaCo(ahora).slice(0, 4) ? "numeric" : undefined;
-  return mayuscula(cerca(fecha, ahora) || dia(fecha, { weekday: "short", month: "short", year }).replace(/ de /g, " "));
+  return mayuscula(cerca(fecha, ahora) || dia(fecha, { weekday: "short", month: "short", year: anio(fecha, ahora) }).replace(/ de /g, " "));
 }
+
+// The same day for whoever hears it (docs/sdd/TASK-051.md): "Lunes 4 de enero".
+export const diaLargo = (fecha, ahora = Date.now()) => (fecha ? mayuscula(dia(fecha, { weekday: "long", month: "long", year: anio(fecha, ahora) })) : "");
 
 // A name is typed by a user: cut, so that the countdown never leaves the island.
 function corto(nombre) {

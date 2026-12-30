@@ -90,6 +90,8 @@ function mount(el, inputs, on) {
     var card = document.createElement("div");
     card.className = "dd-org-gcard dd-org-c-" + (g.color || "purple");
     card.dataset.grupo = g.id;
+    card.setAttribute("role", "group");
+    card.setAttribute("aria-label", (g.nombre + " " + g.hora).trim());
     var head = document.createElement("div");
     head.className = "dd-org-ghead";
     head.dataset.grupo = g.id;
@@ -100,9 +102,8 @@ function mount(el, inputs, on) {
     drop.className = g.id ? "dd-org-drop" : "dd-org-pool";
     drop.dataset.grupo = g.id;
     (g.perros || []).forEach(function (p) {
-      var chip = document.createElement("button");
+      var chip = document.createElement("div"); // not a button: pressing it does nothing (without a mouse, dogs are moved in "Mis grupos")
       chip.className = "dd-org-chip";
-      chip.type = "button";
       chip.dataset.perro = p.id;
       chip.dataset.grupo = g.id;
       chip.innerHTML = (p.foto ? '<img src="' + esc(p.foto) + '" alt="" draggable="false">' : '<span class="e" aria-hidden="true">' + esc(p.nombre.slice(0, 1)) + '</span>') +

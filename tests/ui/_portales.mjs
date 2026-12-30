@@ -7,6 +7,8 @@ import { join } from 'node:path'
 import { abrir, TAMANOS } from './_fotos.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+// A button by its name, with or without whose it is after it: 'Incidente' finds "Incidente de Thor" (docs/sdd/TASK-051.md, R-3).
+export const llamado = (name) => (typeof name === 'string' ? new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(,| (de |a )?(?=[A-ZÁÉÍÓÚÑ])|$)`) : name)
 export const HOY = '2026-09-15' // a Tuesday
 const AHORA = `${HOY}T10:20:00-05:00`
 const BASE = 'http://base.invalid', FOTOS = 'http://fotos.invalid'

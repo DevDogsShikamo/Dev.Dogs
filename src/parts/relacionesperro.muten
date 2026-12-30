@@ -11,7 +11,7 @@ part RelacionesPerro(p: PerroCat, onVer: action) {
           when r.deId == $p.id {
             Stack class("dd-cli-paseo") {
               Stack class("dd-rel-item") {
-                Button -> $onVer(r.aId) class("dd-rel-open") aria(label: tx("Ver ficha de %1", r.aNombre)) {
+                Button -> $onVer(r.aId) class("dd-rel-open") {
                   Cara(nombre: r.aNombre, foto: r.aFoto)
                   Stack class("nm-wrap") {
                     Stack class("topline") {
@@ -35,8 +35,8 @@ part RelacionesPerro(p: PerroCat, onVer: action) {
                 }
                 when auth.isOwner {
                   Stack class("acts") {
-                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: tx("Editar relación")) { Icon "material-symbols:edit-outline" }
-                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: tx("Quitar relación")) { Icon "material-symbols:delete-outline" }
+                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: tx("Editar relación") + ", " + r.aNombre) { Icon "material-symbols:edit-outline" }
+                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: tx("Quitar relación") + ", " + r.aNombre) { Icon "material-symbols:delete-outline" }
                   }
                 }
               }

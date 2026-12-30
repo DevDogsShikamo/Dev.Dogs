@@ -19,7 +19,7 @@ part Documento(tipo: text, numero: text, invalido: bool, autoriza: bool, onAutor
       }
     }
     Stack class("gconsent") {
-      Button -> $onAutorizar class("gconsent-line") class("gconsent-ok" when $autoriza) aria(label: tx("Autorizo el uso de mi documento para verificar mi identidad")) {
+      Button -> $onAutorizar class("gconsent-line") class("gconsent-ok" when $autoriza) aria(role: "checkbox", checked: $autoriza) {
         when $autoriza { Icon "material-symbols:check-box-outline" }
         when not $autoriza { Icon "material-symbols:check-box-outline-blank" }
         Span "{tx("Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento.")}"

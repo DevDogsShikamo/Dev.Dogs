@@ -3,6 +3,7 @@
 // un updater, no cleanup).
 function mount(el, inputs, on) {
   el.className = "dd-toast-host";
+  el.setAttribute("role", "status"); // a screen reader says each notice
   var timer = 0;
   function show(e) {
     var msg = (e && e.detail) || "";

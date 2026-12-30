@@ -155,7 +155,9 @@ async function montar(host: HTMLElement, puntos: Punto[], estado: Estado, soloVe
     minZoom: 5,
     maxZoom: 18,
     attributionControl: { compact: false },
+    locale: { "Map.Title": tx("Mapa"), "NavigationControl.ZoomIn": tx("Acercar"), "NavigationControl.ZoomOut": tx("Alejar"), "Popup.Close": tx("Cerrar") },
   });
+  host.querySelector(".maplibregl-ctrl-attrib")?.setAttribute("aria-label", tx("Fuentes del mapa"));
   map.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
 
   let marcas: { remove: () => void }[] = [];
@@ -169,7 +171,9 @@ async function montar(host: HTMLElement, puntos: Punto[], estado: Estado, soloVe
       const card = el("div", "dd-mapa-pop");
       card.appendChild(el("strong", "", p.nombre));
       if (p.nota) card.appendChild(el("span", "", p.nota));
-      return new ml.Marker({ element: el("div", "dd-mapa-pin", p.nombre), anchor: "bottom" })
+      const pin = el("div", "dd-mapa-pin", p.nombre);
+      pin.setAttribute("aria-label", tx("Recogida de %1", p.nombre));
+      return new ml.Marker({ element: pin, anchor: "bottom" })
         .setLngLat([p.lng, p.lat]).setPopup(new ml.Popup({ offset: 28 }).setDOMContent(card)).addTo(map);
     });
     const b = bboxDe(ps, 0.3);

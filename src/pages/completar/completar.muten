@@ -132,7 +132,7 @@ Page class("glogin") {
       Documento(tipo: docTipo, numero: docNumero, invalido: docMal, autoriza: autorizaDoc, onAutorizar: toggleDoc)
       Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
 
-      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
 
       Stack class("gsignup") {
         Button "{tx("Cerrar sesión")}" -> auth.logout class("glink t-sm")

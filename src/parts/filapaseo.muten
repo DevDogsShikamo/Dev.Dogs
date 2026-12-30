@@ -1,7 +1,7 @@
 # A walk (or any booking) in a list of the client: whose it is, when, what and its state. It opens it. The slot is the
 # face of its dog: the page looks it up, a part cannot filter a list by what it is given.
 part FilaPaseo(p: PaseoMio, titulo: text, detalle: text, abierto: text, onAbrir: action) {
-  Button -> $onAbrir($p.id) class("dd-fila") class("on" when $p.id == $abierto) class("apagada" when $p.estado == "cancelado") aria(current: $p.id == $abierto) {
+  Button -> $onAbrir($p.id) class("dd-fila") class("on" when $p.id == $abierto) class("apagada" when $p.estado == "cancelado") aria(current: $p.id == $abierto, label: diaLargo($p.fecha) + ", " + ($p.hora == "" ? "" : $p.hora + ", ") + $p.servicio + ", " + $p.perro + ", " + estadoLabel($p.estado)) {
     slot
     Stack class("dd-fila-txt") { Span "{$titulo}" class("nm")  Span "{$detalle}" class("meta") }
     Span "{estadoLabel($p.estado)}" class("dd-est e-{$p.estado}")

@@ -1,7 +1,7 @@
 # DevDogs — design tokens. Muten emits each entry as a :root CSS var used by src/styles.css.
 theme {
   space   { xs "4px"  sm "8px"  md "16px"  lg "24px"  xl "40px" }
-  font    { xs "12px"  sm "13px"  md "15px"  lg "20px"  xl "30px"  x2 "40px" }
+  font    { xs "0.75rem"  sm "0.8125rem"  md "0.9375rem"  lg "1.25rem"  xl "1.875rem"  x2 "2.5rem" }
   weight  { medium "500"  semibold "600"  bold "700"  black "800" }
   radius  { sm "10px"  md "16px"  lg "22px"  pill "999px" }
   leading { tight "1.15"  normal "1.5" }

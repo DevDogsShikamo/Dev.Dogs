@@ -209,7 +209,7 @@ Page class("pv") {
         when pwNueva2.length > 0 and pwNueva != pwNueva2 { Text "{tx("No coincide")}" class("gfield-hint") }
       }
       Button "{tx("Cambiar contraseña")}" -> cambiarClave class("md-btn") disabled when not claveOk
-      when accion == "clave" and cuentaError != "" { Text "{cuentaError}" class("gerror") }
+      when accion == "clave" and cuentaError != "" { Text "{cuentaError}" class("gerror") aria(role: "alert") }
       when accion == "clave" and cuentaAviso != "" { Text "{cuentaAviso}" class("gok") }
 
       Text "{tx("Para cambiar el correo con el que entras, te enviaremos un enlace de confirmación. Hasta que lo confirmes sigues entrando con el actual.")}" class("pv-meta")
@@ -221,7 +221,7 @@ Page class("pv") {
         }
       }
       Button "{tx("Cambiar correo")}" -> cambiarCorreo class("md-btn") disabled when not correoOk
-      when accion == "correo" and cuentaError != "" { Text "{cuentaError}" class("gerror") }
+      when accion == "correo" and cuentaError != "" { Text "{cuentaError}" class("gerror") aria(role: "alert") }
       when accion == "correo" and cuentaAviso != "" { Text "{cuentaAviso}" class("gok") }
     }
 

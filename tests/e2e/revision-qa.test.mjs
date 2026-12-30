@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
 import { iniciar, startApp } from './_app.mjs'
-import { diaCorto } from '../../src/lib/isla.js'
+import { diaCorto, diaLargo } from '../../src/lib/isla.js'
 
 const PORTAL = { OWNER: 'empresa', WALKER_CO: 'app', WALKER_IND: 'app', CLIENT: 'cliente' }
 const { A } = ids.negocios
@@ -148,7 +148,7 @@ test('QA-5: upcoming walks are in time order and a finished walk is not upcoming
   ])
   const page = await loginAs('CLIENT')
   const items = page.locator('.dd-fila').filter({ hasText: 'QA perro orden' }), EN_ORDEN = ['08:00 · QA perro orden', '15:30 · QA perro orden']
-  await page.locator('.dd-semana').getByRole('button', { name: new RegExp(`^${diaCorto(day(1))}:`) }).click({ timeout: 30_000 })
+  await page.locator('.dd-semana').getByRole('button', { name: new RegExp(`^${diaLargo(day(1))}:`) }).click({ timeout: 30_000 })
   assert.ok(await until(async () => (await items.count()) >= 2), 'the walks of tomorrow did not load')
   assert.deepEqual(await items.locator('.nm').allTextContents(), EN_ORDEN, 'Inicio')
   await go(page, 'Agenda')
@@ -186,7 +186,7 @@ test('QA-7: the company owner adds a zone, uses it in a new outing and removes i
   await page.getByRole('button', { name: 'Agregar zona' }).click()
   await page.getByText(zona, { exact: true }).waitFor({ timeout: 15_000 })
   await go(page, 'Salidas')
-  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await page.getByRole('button', { name: 'Agregar salida', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: zona, exact: true }).waitFor({ timeout: 10_000 })
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
   await go(page, 'Servicios')

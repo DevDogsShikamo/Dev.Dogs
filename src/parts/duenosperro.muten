@@ -47,7 +47,7 @@ part DuenosPerro() {
     each empresa.clientes as c where (empresa.duenos.count where perroId == empresa.duenosPerro and id == c.id) == 0 {
       Stack class("dd-cat-item") {
         Stack class("dd-cat-info") { Span "{c.nombre}" class("nm") }
-        Stack class("acts") { Button -> empresa.coAgregar(c.id) class("dd-cat-icon") aria(label: tx("Agregar co-dueño")) { Icon "material-symbols:person-add-outline" } }
+        Stack class("acts") { Button -> empresa.coAgregar(c.id) class("dd-cat-icon") aria(label: tx("Agregar a %1 como co-dueño", c.nombre)) { Icon "material-symbols:person-add-outline" } }
       }
     }
   }
