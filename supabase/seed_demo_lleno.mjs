@@ -21,7 +21,7 @@ const ok = ({ error, data }, what) => {
 const uuid = (kind, n) => `dede00${kind}-0000-4000-8000-${String(n).padStart(12, '0')}` // from 101 on: seed_demo.mjs has the first ones
 const dia = (n) => new Date(Date.now() - 5 * 36e5 + n * 864e5).toISOString().slice(0, 10) // Bogotá day
 const NORTE = uuid('02', 1), FREE = uuid('02', 4), LAURA = uuid('01', 1), SANTIAGO = uuid('01', 4), VALENTINA = uuid('01', 5), CAMILO = uuid('01', 9)
-const DESDE = '2026-12-01', HASTA = '2027-03-31'
+const DESDE = '2026-12-01', HASTA = '2027-03-31', CIERRE = '2027-01-01' // the holiday of the business: nothing can be booked that day
 
 // ---- People ----
 const slug = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]+/g, '.')
@@ -120,7 +120,7 @@ async function catalogo() {
   const paseo = { [NORTE]: uuid('05', 1), [FREE]: uuid('05', 4) }
   ok(await db.from('grupos').upsert(salidas.filter((s) => s[2]).map(([id, negocio_id, nombre, zona, hora, color, cuidador_id]) => ({ id, negocio_id, nombre, zona, hora, color, cuidador_id, servicio_id: paseo[negocio_id], duracion_min: 60, activo: true })), { ignoreDuplicates: true }), 'grupos')
   ok(await db.from('grupo_membresias').upsert(membresias, { onConflict: 'grupo_id,perro_id', ignoreDuplicates: true }), 'grupo_membresias')
-  ok(await db.from('prestaciones').upsert(sueltas, { ignoreDuplicates: true }), 'prestaciones')
+  ok(await db.from('prestaciones').upsert(sueltas.filter((s) => s.negocio_id !== NORTE || s.fecha !== CIERRE), { ignoreDuplicates: true }), 'prestaciones')
   ok(await db.from('resenas').upsert(resenas, { onConflict: 'negocio_id,autor_id', ignoreDuplicates: true }), 'resenas')
   ok(await db.from('incidentes').upsert(incidentes, { ignoreDuplicates: true }), 'incidentes')
   ok(await db.from('propuestas').upsert([
@@ -189,8 +189,8 @@ begin
                                  ('${CAMILO}', '${perro('Tango')}', '${servicio('Plan mensual').id}', null, 'vecina.palermo@example.com', 'cliente')) v(quien, perro, plan, cierre, correo, rol) loop
     perform set_config('request.jwt.claims', json_build_object('sub', r.quien, 'role', 'authenticated')::text, true), set_config('request.jwt.claim.sub', r.quien, true);
     if not exists (select 1 from public.suscripciones where perro_id = r.perro and estado = 'activa') then perform public.plan_mensual_activar(r.perro, r.plan); end if;
-    if r.cierre is not null and not exists (select 1 from public.negocios n, jsonb_array_elements(n.cierres) c where n.id = '${NORTE}' and c->>'desde' = '2027-01-01') and v_ahora::date <= date '2027-01-01' then
-      perform public.negocio_cierre_agregar('2027-01-01', '2027-01-01', r.cierre);
+    if r.cierre is not null and not exists (select 1 from public.negocios n, jsonb_array_elements(n.cierres) c where n.id = '${NORTE}' and c->>'desde' = '${CIERRE}') and v_ahora::date <= date '${CIERRE}' then
+      perform public.negocio_cierre_agregar('${CIERRE}', '${CIERRE}', r.cierre);
     end if;
     if not exists (select 1 from public.invitaciones where email = r.correo and estado = 'pendiente' and expires_at > now()) then
       insert into public.invitaciones (negocio_id, rol, email, invitado_por, codigo_hash)
