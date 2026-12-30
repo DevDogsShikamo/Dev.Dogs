@@ -117,16 +117,20 @@ test('V-7: it opens from its centre in less than 0.3 s, and still for who asked 
   for (const movimiento of [true, false]) {
     const page = await entrar(ui, 'escritorio', 'empresa', { movimiento })
     await ir(page, 'Salidas')
-    const centros = await page.evaluate(async () => {
+    const { centros, dura } = await page.evaluate(async () => {
       await Promise.all(document.getAnimations().map((a) => a.finished))
-      const cuadro = () => new Promise(requestAnimationFrame), lista = []
+      const cuadro = () => new Promise(requestAnimationFrame), lista = [], hoja = () => document.querySelector('.dd-cal-sheet'), anima = () => hoja()?.getAnimations() ?? []
       ;[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Agregar perro' && b.offsetParent).click()
-      for (const fin = performance.now() + 300; performance.now() < fin; await cuadro()) {
-        const r = document.querySelector('.dd-cal-sheet')?.getBoundingClientRect()
+      let dura = 0
+      for (const fin = performance.now() + 300; performance.now() < fin || anima().some((a) => a.playState === 'running'); await cuadro()) { // a busy computer paints late
+        dura = Math.max(dura, ...anima().map((a) => a.effect.getComputedTiming().endTime))
+        const r = hoja()?.getBoundingClientRect()
         if (r) lista.push([r.x + r.width / 2, r.y + r.height / 2, r.width])
       }
-      return lista
+      const r = hoja().getBoundingClientRect()
+      return { centros: [...lista, [r.x + r.width / 2, r.y + r.height / 2, r.width]], dura }
     })
+    assert.ok(movimiento ? dura > 0 && dura < 300 : dura === 0, `${dura} ms`)
     assert.ok(centros.length > 3, `${centros.length} pictures`)
     for (const eje of [0, 1]) { const l = centros.map((c) => c[eje]); assert.ok(Math.max(...l) - Math.min(...l) < 1, `axis ${eje}: ${l}`) }
     const anchos = centros.map((c) => c[2])
