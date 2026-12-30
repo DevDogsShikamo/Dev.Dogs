@@ -74,7 +74,7 @@ test('L7: when the connection returns, what had failed is read again by itself',
     await page.context().setOffline(true)
     await page.unroute(TODO)
     await page.context().setOffline(false)
-    await page.locator('.dd-cat-item').first().waitFor({ timeout: 30_000 }) // the dogs of the business
+    await page.locator('.dd-lista .dd-fila').first().waitFor({ timeout: 30_000 }) // the dogs of the business
     assert.equal(await avisos(page).count(), 0)
   } finally { await page.close() }
 })
@@ -83,7 +83,7 @@ test('L2: a list on screen whose refresh fails keeps its rows', async () => {
   const page = await loginAs('OWNER', '/empresa')
   try {
     await ir(page, 'Perros')
-    const filas = page.locator('.dd-cat-item')
+    const filas = page.locator('.dd-lista .dd-fila')
     await filas.first().waitFor({ timeout: 30_000 })
     const antes = await filas.count()
     await page.route(TODO, (r) => r.abort())

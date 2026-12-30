@@ -67,7 +67,8 @@ test('the owner adds a dog to an outing from Salidas and its walker sees it in t
 
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
-  await page.locator('.dd-cat-item', { hasText: 'Salida Agenda E2E' }).getByRole('button', { name: 'Agregar perro', exact: true }).click()
+  await page.locator('.dd-lista .dd-fila', { hasText: 'Salida Agenda E2E' }).click()
+  await page.locator('.dd-detalle').getByRole('button', { name: 'Agregar perro', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Perro Agenda E2E', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Sáb' }).uncheck()
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click()
@@ -94,7 +95,8 @@ test('the owner assigns a client\'s bath booking from the Agenda and the assigne
 
   const page = await loginAs('OWNER')
   await go(page, 'Agenda')
-  await page.locator('.dd-agrp-item', { hasText: 'Perro Bano E2E' }).getByRole('button', { name: 'Asignar', exact: true }).click()
+  await page.locator('.dd-lista .dd-fila', { hasText: 'Perro Bano E2E' }).click()
+  await page.locator('.dd-detalle').getByRole('button', { name: 'Asignar', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Walker Co', exact: true }).click()
   assert.ok(await until(async () => (await admin().from('prestaciones').select('cuidador_id').eq('id', booking).single()).data.cuidador_id === u.WALKER_CO),
     'the booking was not assigned')

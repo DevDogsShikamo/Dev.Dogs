@@ -139,24 +139,46 @@ test('client: the dog form speaks Spanish and still saves the stored codes', asy
   await page.close()
 })
 
-test('business: each dog of an outing fits in its chip and the buttons go below', async () => {
+test('business: each dog of an outing reads beside its buttons', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
-  const card = page.locator('.dd-cat-item', { hasText: SALIDA })
-  await card.locator('.dd-mbr-chip').first().waitFor({ timeout: 30_000 })
+  await page.locator('.dd-lista .dd-fila', { hasText: SALIDA }).click()
+  const perros = page.locator('.dd-detalle .dd-cat-item')
+  await perros.first().waitFor({ timeout: 30_000 })
   assert.deepEqual(await problems(page), [])
-  for (const h of await page.locator('.dd-mbr-chip').evaluateAll((els) => els.map((e) => e.offsetHeight))) assert.ok(h < 48, `a chip is ${h}px high`)
+  for (const [ancho, tapado] of await perros.evaluateAll((els) => els.map((e) => {
+    const t = e.querySelector('.dd-fila-txt').getBoundingClientRect()
+    return [t.width, [...e.querySelectorAll('button')].some((b) => { const r = b.getBoundingClientRect(); return r.left < t.right && t.left < r.right && r.top < t.bottom && t.top < r.bottom })]
+  }))) assert.ok(ancho >= 104 && !tapado, `the name has ${ancho}px, covered: ${tapado}`)
   await page.close()
 })
+
+// Opens the first outing of the week that can still be moved.
+async function abrirMovible(page) {
+  const mover = page.locator('.dd-detalle').getByRole('button', { name: 'Reprogramar', exact: true })
+  for (const dia of await page.locator('.dd-dia').all()) {
+    await dia.click()
+    for (const fila of await page.locator('.dd-lista .dd-filas .dd-fila').all()) {
+      await fila.click()
+      if (await mover.count()) return mover
+      await page.getByRole('button', { name: 'Volver a la lista' }).click()
+    }
+  }
+  assert.fail('no outing of the week can be moved')
+}
 
 test('business: the agenda and the days, move and reschedule sheets fit in the phone', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Agenda')
-  await page.getByRole('button', { name: 'Reprogramar', exact: true }).first().click()
+  await page.locator('.dd-lista .dd-dia').first().waitFor({ timeout: 30_000 })
+  assert.deepEqual(await problems(page), [], 'Agenda')
+  await (await abrirMovible(page)).click()
   await page.getByRole('dialog', { name: 'Reprogramar salida' }).waitFor()
   assert.deepEqual(await problems(page), [], 'Reprogramar')
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click()
+  await page.getByRole('button', { name: 'Volver a la lista' }).click()
   await go(page, 'Salidas')
+  await page.locator('.dd-lista .dd-fila', { hasText: SALIDA }).click()
   await page.getByRole('button', { name: 'Cambiar días' }).first().click()
   await page.getByRole('button', { name: 'Mover a otra salida', exact: true }).click()
   await page.getByRole('dialog', { name: 'Mover a otra salida' }).waitFor()

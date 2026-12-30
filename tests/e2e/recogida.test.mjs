@@ -94,7 +94,9 @@ test('the owner saves the pickup point from its location; the business sees it a
 
   const owner = await loginAs('OWNER')
   await go(owner, 'Perros')
-  await owner.locator('.dd-cat-item', { hasText: DOG }).getByRole('button', { name: 'Editar perro' }).click()
+  await owner.locator('.dd-lista .dd-fila', { hasText: DOG }).click()
+  await owner.locator('.dd-detalle').getByRole('button', { name: 'Editar perro' }).click()
+  await owner.getByRole('dialog').getByRole('button', { name: 'Recogida', exact: true }).click()
   const osheet = owner.locator('.dd-cal-sheet .dd-recogida')
   await osheet.getByText('Nota: Portería torre 2').waitFor({ timeout: 30_000 })
   await osheet.getByRole('button', { name: 'Quitar', exact: true }).click()

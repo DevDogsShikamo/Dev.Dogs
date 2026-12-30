@@ -85,8 +85,8 @@ test('a client leaves a review, the owner approves it and the landing shows the 
 
   const owner = await login('OWNER', 'empresa')
   await navTo(owner, 'Reseñas')
-  await owner.getByText(TEXT).waitFor({ timeout: 30_000 })
-  await owner.getByRole('button', { name: 'Aprobar' }).click()
+  await owner.locator('.dd-lista .dd-fila', { hasText: TEXT }).click({ timeout: 30_000 })
+  await owner.locator('.dd-detalle').getByRole('button', { name: 'Aprobar' }).click()
   for (let i = 0; i < 30 && (await admin().from('resenas').select('estado').eq('autor_id', u.CLIENT).single()).data.estado !== 'aprobada'; i++) await owner.waitForTimeout(500)
   const { data: approved } = await admin().from('resenas').select('estado,moderated_by').eq('autor_id', u.CLIENT).single()
   assert.deepEqual(approved, { estado: 'aprobada', moderated_by: u.OWNER })
