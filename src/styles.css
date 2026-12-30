@@ -2080,6 +2080,10 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cli-skel{height:9rem;border-radius:1.2rem;margin-bottom:var(--dd-gap-sm)}
 .dd-app .dd-cli-sigue{display:flex;flex-direction:row;align-items:center;gap:1.1rem;min-width:0}
 .dd-app .dd-cli-sigue .dd-caras{flex:none}
+/* Several dogs together: smaller faces, and the text goes under them where it does not fit beside. */
+.dd-app .dd-cli-sigue:has(.dd-cara ~ .dd-cara){flex-wrap:wrap;gap:0.75rem 1.1rem}
+.dd-app .dd-cli-sigue:has(.dd-cara ~ .dd-cara) .dd-lema-t{flex:1 1 13rem}
+.dd-app .dd-cli-sigue .dd-caras:has(.dd-cara ~ .dd-cara) .dd-cara{--t:3.25rem}
 .dd-app .dd-cli-quien{display:block;font-size:0.95rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
 .dd-app .dd-inicio .dd-saldo{margin:0}
 @media (max-width:26rem){ .dd-app .dd-inicio .dd-lema > .dd-cat-add{order:1} }

@@ -606,7 +606,7 @@ describe('client: what may not go wrong', { concurrency: 3 }, () => {
     const page = await en('telefono', 'Inicio', { cambia: (t) => {
       const uno = t.perro_duenos[0], paseo = paseos(t, 'Rocky', (p) => p.fecha === MANANA)[0]
       t.perro_duenos = Array.from({ length: 10 }, (_, i) => { const id = uno.perro_id.slice(0, -3) + (500 + i), perros = { ...uno.perros, id, nombre: [largo, malo][i] ?? `Perro ${i}`, raza: i ? 'Criollo' : largo, tips: i ? null : largo, foto_at: null }; t.perros.push(perros); return { ...uno, id, perro_id: id, perros } })
-      t.prestaciones = Array.from({ length: 300 }, (_, i) => { const d = t.perro_duenos[i % 10].perros; return { ...paseo, id: paseo.id.slice(0, -4) + (5000 + i), perro_id: d.id, perros: d, fecha: new Date(Date.parse(`${HOY}T12:00:00Z`) + Math.floor(i / 10) * 864e5).toISOString().slice(0, 10), detalle: { hora: i % 10 < 5 ? '17:00' : '18:30' }, servicios: { nombre: i % 3 ? 'Paseo grupal' : largo } } })
+      t.prestaciones = Array.from({ length: 300 }, (_, i) => { const d = t.perro_duenos[i % 10].perros; return { ...paseo, id: paseo.id.slice(0, -4) + (5000 + i), perro_id: d.id, perros: d, estado: i < 10 ? 'en_curso' : 'programado', fecha: new Date(Date.parse(`${HOY}T12:00:00Z`) + Math.floor(i / 10) * 864e5).toISOString().slice(0, 10), detalle: { hora: i % 10 < 5 ? '17:00' : '18:30' }, servicios: { nombre: i % 3 ? 'Paseo grupal' : largo } } })
       t.servicios.forEach((s) => { s.nombre = largo })
       t.grupos.forEach((g) => { g.zona = largo })
       t.resenas.forEach((r) => { r.texto = largo })
@@ -618,6 +618,8 @@ describe('client: what may not go wrong', { concurrency: 3 }, () => {
       for (const s of ['Inicio', 'Mis perros', 'Reservar', 'Tienda', 'Agenda', 'Perfil']) {
         await ir(page, s)
         for (const d of await defectos(page)) mal.push(`${width}, ${s}: ${d}`)
+        // Ten dogs out together: the hour is not squeezed by their faces.
+        if (s === 'Inicio') assert.ok(await page.lema.locator('h1').evaluate((h) => { const r = document.createRange(); r.selectNodeContents(h); return r.getClientRects().length === 1 }), `${width}: the hour in several lines`)
         if (!['Inicio', 'Perfil'].includes(s)) {
           await page.filas.first().click()
           for (const d of await defectos(page)) mal.push(`${width}, ${s}, detail: ${d}`)
