@@ -6,7 +6,11 @@
 function mount(el, inputs, on) {
   el.style.display = "none";
   var supa = globalThis.__supa;
-  var last = inputs.nonce;
+  var last = inputs.nonce, entrando = false;
+  if (inputs.mode === "login") { // one request at a time, however many times Enter is pressed
+    var fallo = on.failed;
+    on = Object.assign({}, on, { failed: function (m) { entrando = false; fallo(m); } });
+  }
 
   function mapRol(r) {
     return r === "EMPRESA" ? "empresa" : "paseador";
@@ -17,6 +21,9 @@ function mount(el, inputs, on) {
   function pendingPolicy() {
     return supa.rpc("consentimiento_pendiente");
   }
+
+  // The start screen again (public/boot.js) until the page this opens has its data.
+  function abrir(s) { if (globalThis.__ddCarga) globalThis.__ddCarga(); on.session(s); }
 
   // Load profile + negocio, then push the full session into the store ONLY once the role is known:
   // a logged-in state with an empty rol matches no portal guard, so the guard chain in app.muten
@@ -34,7 +41,7 @@ function mount(el, inputs, on) {
       // sinPerfil closes every portal guard and the chain ends there, so no empty-rol state can cycle.
       // A profile without a business (removed from it, or it left: miembro_dar_de_baja / miembro_salir) lands there
       // too, with baja set: it can join a business again with a new invitation or open its own.
-      if (!rol || !nid) return on.session({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol, identidad: "", identidadGracia: "" });
+      if (!rol || !nid) return abrir({ loggedIn: true, userId: user.id, userName: name, rol: "", negocioId: "", isOwner: false, politica: "", sinPerfil: true, aceptacion: "", negocioNombre: "", baja: !!rol, identidad: "", identidadGracia: "" });
       // A current policy version the user has not accepted only shows the notice bar (acceptance covers later
       // changes); a pending role notice or business terms (aceptacion_pendiente) closes the portal guards and the
       // chain ends at /aceptar-condiciones. An unverified document (mi_verificacion, outside the grace period) closes
@@ -51,8 +58,8 @@ function mount(el, inputs, on) {
           var n = (ng && ng.data) || {};
           s.isOwner = n.owner_id === user.id;
           s.negocioNombre = n.nombre || s.negocioNombre;
-          on.session(s);
-        }).catch(function () { on.session(s); });
+          abrir(s);
+        }).catch(function () { abrir(s); });
       }).catch(function () { on.failed("No pudimos verificar la política de datos. Intenta de nuevo."); });
     }).catch(function () { on.failed("No pudimos cargar tu perfil. Intenta de nuevo."); });
   }
@@ -128,6 +135,7 @@ function mount(el, inputs, on) {
   function authMsg(e, fallback) {
     var c = (e && e.code) || "", m = (e && e.message) || "";
     if ((e && e.status === 429) || /rate.?limit/i.test(c + " " + m)) return "Hiciste demasiadas solicitudes. Espera unos minutos e intenta de nuevo.";
+    if (e && e.name === "AuthRetryableFetchError") return "No pudimos conectar. Revisa tu conexión e intenta de nuevo.";
     if (c === "invalid_credentials" || /invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
     if (c === "same_password") return "La nueva contraseña debe ser distinta de la actual.";
     if (c === "weak_password") return "La contraseña es muy débil: usa al menos 6 caracteres, una mayúscula y un número.";
@@ -216,6 +224,9 @@ function mount(el, inputs, on) {
     }
     var email = (inp.email || "").trim().toLowerCase();
     if (inp.mode === "login") {
+      if (entrando) return;
+      entrando = true;
+      on.enviando(true);
       supa.auth.signInWithPassword({ email: email, password: inp.pw })
         .then(function (res) {
           // Only the right password gets this answer: nobody can make DevDogs mail a stranger from here.
@@ -223,9 +234,9 @@ function mount(el, inputs, on) {
             on.failed("");
             return confirmarCorreo(email, "Falta confirmar tu correo. Te enviamos un código a " + email + ".", false, reportSession);
           }
-          if (res.error) return on.failed(authMsg(res.error, res.error.message));
+          if (res.error) return on.failed(authMsg(res.error, "No pudimos iniciar tu sesión. Intenta de nuevo."));
           reportSession(res.data.user);
-        });
+        }).catch(function () { on.failed("No pudimos iniciar tu sesión. Intenta de nuevo."); });
       return;
     }
     // signup y join crean la cuenta primero; difieren en qué hacen después.

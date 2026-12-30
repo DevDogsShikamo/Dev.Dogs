@@ -14,7 +14,7 @@ export const DIFERENCIAS = fileURLToPath(new URL('./_diferencias/', import.meta.
 export const TAMANOS = { telefono: { width: 390, height: 844 }, escritorio: { width: 1280, height: 800 } }
 // Entry pages, each left in the state that shows its pieces: a role chosen, a field with its error.
 const ENTRADA = {
-  login: async () => {},
+  login: (page) => page.evaluate(() => document.activeElement.blur()), // ready to type on a computer (TASK-044)
   signup: (page) => page.getByRole('button', { name: 'Paseador' }).click(),
   unirse: (page) => page.getByLabel('Correo').fill('correo'),
 }

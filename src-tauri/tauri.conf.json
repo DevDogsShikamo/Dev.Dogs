@@ -7,7 +7,7 @@
   "app": {
     "macOSPrivateApi": true,
     "windows": [
-      { "label": "main", "create": false, "title": "DevDogs Pruebas", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 560, "useHttpsScheme": true }
+      { "label": "main", "create": false, "title": "DevDogs Pruebas", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 560, "backgroundColor": "#121212", "useHttpsScheme": true }
     ],
     "security": { "csp": null, "capabilities": [] }
   },

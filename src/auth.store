@@ -35,6 +35,8 @@ state {
   # Name of the business (the role notice names it, the client portal shows who provides the service).
   negocioNombre = "" : text persist
   authError = ""    : text
+  # The sign-in is on its way (SupaAuthForm), until its answer.
+  entrando  = false : bool
   mantenerCambio = false : bool
   # The session is stored already, though the page could not go on (a refused invitation): the box would decide nothing now.
   mantenerHecho = false : bool
@@ -78,7 +80,8 @@ get debeAceptar = loggedIn and not sinPerfil and politicaPendiente != ""
 # Un aviso o unos términos del negocio sin aceptar: solo se abre /aceptar-condiciones.
 get debeCondiciones = loggedIn and not sinPerfil and aceptacionPendiente != ""
 
-action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, identidad, identidadGracia, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError {
+action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId, isOwner, politicaPendiente, identidad, identidadGracia, sinPerfil, baja, aceptacionPendiente, negocioNombre, authError, entrando {
+  entrando.set(false)
   loggedIn.set(s.loggedIn)
   userId.set(s.userId)
   userName.set(s.userName)
@@ -95,7 +98,9 @@ action setSession(s: Session) mutates loggedIn, userId, userName, rol, negocioId
   authError.set("")
 }
 
-action setError(msg: text) mutates authError, mantenerHecho { authError.set(msg)  mantenerHecho.set(currentUid() != "") }
+action setError(msg: text) mutates authError, mantenerHecho, entrando { authError.set(msg)  mantenerHecho.set(currentUid() != "")  entrando.set(false) }
+action empezar mutates authError, entrando { authError.set("")  entrando.set(true) }
+action quitarError mutates authError { authError.set("") }
 # Live re-check (SupaAuthForm "watch" in the portals): a current policy version this open session has not
 # accepted shows the policy notice bar in the shell, on the same page and without logging out.
 action setPolitica(v: text) mutates politicaPendiente { politicaPendiente.set(v) }

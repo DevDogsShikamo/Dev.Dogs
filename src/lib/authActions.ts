@@ -6,6 +6,7 @@ import { leida, pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js
 import { perrosDe } from "./relaciones.js";
 import { islaOlvida } from "./isla.js";
 import { guardado, temporal } from "./sesion.js";
+import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
 // the computer's address), and by the test site, whose page is marked at build (`npm run build:pruebas`,

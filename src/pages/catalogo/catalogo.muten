@@ -46,6 +46,7 @@ action guardar(m: MuestraPerro) mutates muestra { muestra.set(m) }
 action nada() mutates elegido { elegido.set("uno") }
 
 Page class("dd-app") {
+  Saltar()
   Sidebar class("dd-side") {
     Stack class("dd-brand") { Span "D" class("dd-logo")  Span "DevDogs" class("dd-brandname") }
     Span "Catálogo" class("dd-navlbl")
@@ -324,6 +325,23 @@ Page class("dd-app") {
               Stack class("dd-paseo-fotos-head") { Span "Fotos del paseo" class("dd-hor-lbl") }
               Stack class("dd-paseo-fotos-grid") { Stack class("dd-paseo-foto") { Image "/icon-512.png" alt("Ejemplo de foto") } }
               Button "Finalizar paseo" -> nada class("dd-cat-add dd-hor-save")
+            }
+          }
+        }
+
+        # ---- Ctrl+K (parts/saltar.muten) ----
+        Stack id("ui-saltar") class("ui-pieza") {
+          Title "Ir a una sección" h2
+          Text "Con Ctrl K, en cualquier pantalla con menú." class("dd-rel-hint")
+          Stack class("dd-cal-scrim ui-quieta") {
+            Stack class("dd-cal-scrimbg")
+            Stack class("dd-cal-sheet") {
+              Stack class("dd-cat-formhead") { Title "¿A dónde quieres ir?" h3  Button -> nada class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" } }
+              Stack class("dd-pf-list") {
+                SearchField bind(texto) "Escribe una sección" class("dd-in") aria(label: "Sección")
+                Button -> nada class("dd-pf-opt") { Span "Inicio" }
+                Button -> nada class("dd-pf-opt") { Span "Agenda" }
+              }
             }
           }
         }

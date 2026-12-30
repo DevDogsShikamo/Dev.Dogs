@@ -1,5 +1,5 @@
 screen login
-use ajustarCampos from "~/lib/campos.ts"
+use ajustarCampos, enfocar, conRaton from "~/lib/campos.ts"
 # OAuth sign-in (Google/Apple/Microsoft) is commented out until the providers are enabled.
 # use entrarCon from "~/lib/authActions.ts"
 
@@ -11,11 +11,18 @@ state {
 
 action clearEmail mutates email { email.set("") }
 action clearPw    mutates pw    { pw.set("") }
-action submit     mutates nonce { nonce.set(nonce + 1) }
+# The button and Enter in either field: to the one that is missing, or in.
+action submit     mutates nonce {
+  if email.length < 3 { enfocar("Correo", true) } else {
+    if pw.length < 1 { enfocar("Contraseña", true) } else { nonce.set(nonce + 1) }
+  }
+}
 # action social(p: text) { entrarCon(p) }
 
 # Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
 effect { ajustarCampos(0, false) }
+effect { enfocar("Correo", conRaton()) }
+effect { enfocar("Contraseña", auth.authError.length > 0) }
 
 Page class("glogin") {
 
@@ -53,7 +60,7 @@ Page class("glogin") {
         Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
           Text "Correo" class("gfield-label")
-          SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo")
+          SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo") on(enter: submit, input: auth.quitarError)
         }
         when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: "Borrar correo") { Icon "lucide:x" } }
       }
@@ -62,14 +69,14 @@ Page class("glogin") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
           Text "Contraseña" class("gfield-label")
-          Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
+          Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña") on(enter: submit, input: auth.quitarError)
         }
         when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: "Borrar contraseña") { Icon "lucide:x" } }
       }
 
-      Mantener()
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
 
-      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+      Mantener()
 
       Stack class("gsignup") { Link "¿Olvidaste tu contraseña?" -> "/nueva-clave" class("glink t-sm") }
 
@@ -85,13 +92,14 @@ Page class("glogin") {
     }
 
     Stack class("gbar") {
-      Button -> submit class("gbar-cta") disabled when email.length < 3 or pw.length < 1 {
-        Span "Entrar"
-        Icon "lucide:arrow-right"
+      Button -> submit class("gbar-cta") disabled when auth.entrando or email.length < 3 or pw.length < 1 {
+        when auth.entrando { Span "Entrando…" }
+        when not auth.entrando { Span "Entrar" }
+        when not auth.entrando { Icon "lucide:arrow-right" }
       }
     }
 
-    Custom SupaAuthForm inputs(mode: "login", email: @email, pw: @pw, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
+    Custom SupaAuthForm inputs(mode: "login", email: @email, pw: @pw, nonce: @nonce) on(enviando: auth.empezar, failed: auth.setError, session: auth.setSession)
     Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   }
 }

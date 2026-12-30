@@ -17,8 +17,8 @@ What is public about Discord (its help pages refuse automated reading; the progr
 | | |
 |---|---|
 | Icon | The mark in white on a disc of the brand's turquoise (`primary` of `theme.muten`), its corners transparent: the Windows program (taskbar, clock, installer), the Mac's and the installed web. Where the system cuts the shape itself (Android, iPhone) the turquoise fills it all. At 48 px and less the strokes are thicker, or they are lost in the taskbar; from 64 px on the mark is untouched |
-| Loading screen | The one there is. It lasts until the page is drawn with its data, not a fixed second: never less than that second, never more than 8 s (the page already says what it could not read). In the apps, one line under the name with something useful to know. It is there again after signing in, until the portal is ready |
-| If the app does not start | After 8 s with nothing drawn: "No pudimos abrir DevDogs. Revisa tu conexión." and "Reintentar", instead of an empty window |
+| Loading screen | The one there is. It lasts until the page is drawn with its data, not a fixed second: never less than that second, never more than 6 s (the page already says what it could not read). In the apps, one line under the name with something useful to know. It is there again after signing in, until the portal is ready |
+| If the app does not start | After 6 s with nothing drawn: "Está tardando más de lo normal. Revisa tu conexión." and "Reintentar", instead of an empty window. If it was only slow, it goes on by itself |
 | Sign-in | On a computer the cursor is in the first field (a phone would open its keyboard over the page). Enter signs in from both fields. While it answers the button says "Entrando…" and cannot be pressed again. The error is read aloud, the cursor goes back to the password, and it goes away on typing. Without connection it says so in Spanish, not the browser's words |
 | Escape | Closes what is on top, as its X or the dark around it would. In a field with something written, the first Escape only leaves the field, so nothing is lost by accident. What is seen only once (a new invitation code) does not close with it |
 | Ctrl+K (Cmd+K) | "¿A dónde quieres ir?", ready to type: the sections of the menu of that role, filtered without accents, ↑ ↓ and Enter. Escape closes it and the cursor returns where it was |
@@ -27,9 +27,11 @@ What is public about Discord (its help pages refuse automated reading; the progr
 
 ## 3. How
 - `scripts/iconos.mjs` draws every icon from `public/devdogs-mark.png`; run by hand when the mark changes, its files are committed. `scripts/android.mjs` uses the same drawing.
-- The loading screen: `index.html` (its 8 s are the CSS animation, which works without any script) and `public/boot.js`, which ends it before.
-- The keys: one Custom, `Teclado`, in the three portals and the catalogue, which acts on the buttons that are there: it knows no section and no role, so it cannot open what the menu does not show.
-  The box of Ctrl+K is a part of the shell, like the dialog of the mailed code.
+- The loading screen: `index.html` (without boot.js, its own CSS takes it away after 8 s) and `public/boot.js`, which ends it before.
+- The program: its window was white for 0.4 s, then black, then turquoise. The black is the empty page the browser inside draws in dark mode before ours; nothing of ours takes it away
+  (`WEBVIEW2_DEFAULT_BACKGROUND_COLOR`, hiding the page until it loads: tried). So the window starts in that same tone (`backgroundColor` in `tauri.conf.json`) and changes once, to the start screen.
+- The keys: `src/lib/teclado.js`, loaded on every page, presses the buttons that are on screen: it knows no section and no role, so it cannot open what the menu does not show.
+  The box of Ctrl+K is `parts/saltar.muten`, one line in each page with a menu.
 
 ## 4. Attack tests
 - DC-1 Icon: the corners of the disc are transparent, its edge is turquoise, the mark is white and whole inside it; the full one has no transparent point and its mark is inside the circle Android and the browsers keep.
