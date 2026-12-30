@@ -2055,37 +2055,6 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-bloque{display:flex;flex-direction:column;gap:0.75rem;min-width:0}
 .dd-app .dd-bloque > h2{margin:0;font-size:1.15rem;font-weight:800}
 
-/* ---- The path of the day: a round button per outing, from the first to the last. ---- */
-.dd-app .dd-camino{display:flex;flex-direction:column;align-items:center;padding:0.9rem 0 0.4rem}
-.dd-app .dd-nodo{--x:0rem;--giro:0deg;position:relative;left:var(--x);display:flex;flex-direction:column;align-items:center;width:11rem;text-align:center}
-.dd-app .dd-nodo:nth-child(8n+2){--x:-2.6rem;--giro:22deg}
-.dd-app .dd-nodo:nth-child(8n+3){--x:-3.9rem;--giro:14deg}
-.dd-app .dd-nodo:nth-child(8n+4){--x:-2.6rem;--giro:-14deg}
-.dd-app .dd-nodo:nth-child(8n+5){--x:0rem;--giro:-22deg}
-.dd-app .dd-nodo:nth-child(8n+6){--x:2.6rem;--giro:-22deg}
-.dd-app .dd-nodo:nth-child(8n+7){--x:3.9rem;--giro:-14deg}
-.dd-app .dd-nodo:nth-child(8n+8){--x:2.6rem;--giro:14deg}
-.dd-app .dd-nodo:nth-child(8n+9){--giro:22deg}
-.dd-app .dd-nodo:not(:first-child)::before{content:"";flex:none;width:2.4rem;height:2.9rem;margin:0.7rem 0 0.8rem;transform:rotate(var(--giro));background:var(--color-canto);
-  -webkit-mask:var(--huellas) center/contain no-repeat;mask:var(--huellas) center/contain no-repeat;
-  --huellas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cg id='h'%3E%3Cellipse cx='11' cy='37' rx='6' ry='5'/%3E%3Cellipse cx='3.6' cy='30' rx='2.3' ry='3.1'/%3E%3Cellipse cx='8.4' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='13.8' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='18.4' cy='30' rx='2.3' ry='3.1'/%3E%3C/g%3E%3Cg transform='translate(18 -22)'%3E%3Cellipse cx='11' cy='37' rx='6' ry='5'/%3E%3Cellipse cx='3.6' cy='30' rx='2.3' ry='3.1'/%3E%3Cellipse cx='8.4' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='13.8' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='18.4' cy='30' rx='2.3' ry='3.1'/%3E%3C/g%3E%3C/svg%3E")}
-.dd-app .dd-nodo-b{--cara:var(--color-line);--canto:var(--color-canto);--letra:var(--dim);position:relative;display:flex;align-items:center;justify-content:center;width:4.75rem;height:4.25rem;margin-bottom:1rem;border-radius:50%;background:var(--cara);color:var(--letra);box-shadow:0 0.45rem 0 0 var(--canto);touch-action:manipulation;transition:transform .08s,box-shadow .08s}
-.dd-app .dd-nodo-b:active{transform:translateY(0.45rem);box-shadow:0 0 0 0 var(--canto)}
-.dd-app .dd-nodo-b svg{width:2.1rem;height:2.1rem}
-.dd-app .dd-nodo-b svg:not(.hecho) *{fill:currentColor}
-.dd-app .dd-nodo-b .hecho *{stroke-width:4}
-.dd-app .dd-nodo:has(.dd-nodo-globo) .dd-nodo-b{--cara:var(--color-accion);--canto:var(--color-accioncanto);--letra:var(--color-surface);margin:0.8rem 0 1.6rem}
-.dd-app .dd-nodo:has(.dd-nodo-globo) .dd-nodo-b::after{content:"";position:absolute;inset:-0.8rem -0.8rem -1.25rem;border:0.4rem solid var(--line);border-radius:50%;pointer-events:none}
-.dd-app .dd-nodo.dd-nodo-en_curso .dd-nodo-b{--cara:var(--color-sol);--canto:var(--color-solcanto);--letra:var(--color-solletra)}
-.dd-app .dd-nodo-finalizado .dd-nodo-b{--cara:var(--color-green);--canto:var(--color-biencanto);--letra:var(--color-surface)}
-.dd-app .dd-nodo-globo{position:relative;z-index:1;margin-bottom:0.75rem;padding:0.5rem 0.9rem;border:0.125rem solid var(--line);border-radius:0.8rem;background:var(--panel);color:var(--color-accioncanto);font-weight:800}
-.dd-app .dd-nodo-globo::after{content:"";position:absolute;left:50%;bottom:-0.5rem;width:0.8rem;height:0.8rem;margin-left:-0.4rem;border:solid var(--line);border-width:0 0.125rem 0.125rem 0;background:var(--panel);transform:rotate(45deg)}
-.dd-app .dd-nodo-h{font-size:1.05rem;font-weight:800}
-.dd-app .dd-nodo-t{font-weight:800;overflow-wrap:anywhere}
-.dd-app .dd-nodo-d{font-size:0.88rem;font-weight:600;color:var(--dim);overflow-wrap:anywhere}
-/* The one whose detail is open, on the computer. */
-@media (min-width:64rem){ .dd-app .dd-nodo.on{padding:0.75rem 0.5rem;border-radius:1.2rem;background:var(--purple-soft)} .dd-app .dd-nodo.on::before{display:none} }
-
 /* ---- Seven days to touch. ---- */
 .dd-app .dd-semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(0.25rem,1vw,0.6rem)}
 .dd-app .dd-dia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.15rem;min-width:0;min-height:4.5rem;padding:0.4rem 0.1rem;border-radius:1rem;border:0.125rem solid var(--line);background:var(--panel)}

@@ -19,7 +19,7 @@ const cierre = (capa) => capa.querySelector(".dd-cal-scrimbg, .pm-x, .dd-cal-she
 let fila = null, paso = false, callado = false; // paso: the detail left a step in the history; callado: this Back is ours
 
 function tocar(e) {
-  const tocada = e.target.closest?.(".dd-fila, .dd-nodo-b");
+  const tocada = e.target.closest?.(".dd-fila");
   requestAnimationFrame(() => {
     const x = detalle()?.querySelector(".dd-det-x");
     if (x && tocada) {
