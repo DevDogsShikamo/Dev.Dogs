@@ -5,6 +5,7 @@
 import { mesLabel, resolveSesion, supa, telefono, toast } from "./authActions";
 import { pageAll } from "./localData.js";
 import { estadoLabel } from "./estados.js";
+import { tx } from "./t.js";
 
 type Fila = { fecha: string; servicio: string; estado: string; precio: number; cobrable: boolean; cobrado: boolean };
 
@@ -25,18 +26,18 @@ function bajar(nombre: string, mime: string, contenido: BlobPart): void {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   } catch {
-    toast("No se pudo descargar");
+    toast(tx("No se pudo descargar"));
   }
 }
 
 // A monthly charge (detalle.mensualidad = "YYYY-MM") reads "Mensualidad Paseo · Octubre 2026".
 export function servicioLabel(servicio: string, detalle: unknown): string {
   const mes = (detalle as { mensualidad?: string } | null)?.mensualidad;
-  return mes ? "Mensualidad " + servicio + " · " + mesLabel(mes) : servicio;
+  return mes ? tx("Mensualidad %1 · %2", servicio, mesLabel(mes)) : servicio;
 }
 
 // A failed read downloads nothing: the file would say TOTAL 0.
-function sinLeer(): void { toast("No se pudo descargar. Revisa tu conexión e inténtalo de nuevo"); }
+function sinLeer(): void { toast(tx("No se pudo descargar. Revisa tu conexión e inténtalo de nuevo")); }
 
 // Trae todas las prestaciones del perro (RLS: el dueño ve las de su perro), past the 1000-row cap.
 function traerFilas(perroId: string): Promise<Fila[]> {
@@ -65,12 +66,12 @@ function traerFilas(perroId: string): Promise<Fila[]> {
     });
 }
 
-const CABECERA = ["Fecha", "Servicio", "Estado", "Precio", "Cobrado"];
+const CABECERA = [tx("Fecha"), tx("Servicio"), tx("Estado"), tx("Precio"), tx("Cobrado")];
 // No es una factura electrónica DIAN: la leyenda va en cada archivo exportado.
-const LEYENDA = "Este documento no es una factura electrónica.";
+const LEYENDA = tx("Este documento no es una factura electrónica.");
 
 function valores(f: Fila): (string | number)[] {
-  return [f.fecha, f.servicio, estadoLabel(f.estado), f.cobrable ? f.precio : 0, f.cobrado ? "Sí" : "No"];
+  return [f.fecha, f.servicio, estadoLabel(f.estado), f.cobrable ? f.precio : 0, f.cobrado ? tx("Sí") : tx("No")];
 }
 
 // Total = solo paseos realizados (finalizados) y cobrables — es lo que se cobra.
@@ -95,7 +96,7 @@ export function descargarEstadoCuentaCSV(perroId: string, perroNombre: string): 
     lineas.push(csvEscape(LEYENDA));
     // BOM para que Excel lea bien los acentos.
     bajar("estado-de-cuenta-" + slug(perroNombre) + ".csv", "text/csv;charset=utf-8", "﻿" + lineas.join("\r\n"));
-    toast("Estado de cuenta CSV descargado");
+    toast(tx("Estado de cuenta CSV descargado"));
   }).catch(sinLeer);
 }
 
@@ -106,7 +107,7 @@ export function descargarEstadoCuentaExcel(perroId: string, perroNombre: string)
     import("xlsx")
       .then((XLSX) => {
         const aoa: (string | number)[][] = [
-          ["Estado de cuenta — " + (perroNombre || "Perro")],
+          [tx("Estado de cuenta — %1", perroNombre || tx("Perro"))],
           [LEYENDA],
           [],
           CABECERA,
@@ -116,16 +117,16 @@ export function descargarEstadoCuentaExcel(perroId: string, perroNombre: string)
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Estado de cuenta");
+        XLSX.utils.book_append_sheet(wb, ws, tx("Estado de cuenta"));
         const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
         bajar(
           "estado-de-cuenta-" + slug(perroNombre) + ".xlsx",
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           out,
         );
-        toast("Estado de cuenta Excel descargado");
+        toast(tx("Estado de cuenta Excel descargado"));
       })
-      .catch(() => toast("No se pudo generar el Excel"));
+      .catch(() => toast(tx("No se pudo generar el Excel")));
   }).catch(sinLeer);
 }
 
@@ -134,7 +135,7 @@ export function descargarEstadoCuentaExcel(perroId: string, perroNombre: string)
 // included. RLS on `cobros` gives them only to the owner and the finance office.
 // Every row of the month (pageAll, past the 1000-row cap).
 type FilaMes = { fecha: string; perro: string; cliente: string; servicio: string; monto: number; pagado: boolean };
-const CABECERA_MES = ["Fecha", "Perro", "Cliente", "Servicio", "Monto", "Estado"];
+const CABECERA_MES = [tx("Fecha"), tx("Perro"), tx("Cliente"), tx("Servicio"), tx("Monto"), tx("Estado")];
 
 function traerMes(mes: string): Promise<FilaMes[]> {
   const [y, m] = mes.split("-").map(Number);
@@ -166,7 +167,7 @@ function traerMes(mes: string): Promise<FilaMes[]> {
 }
 
 function valoresMes(f: FilaMes): (string | number)[] {
-  return [f.fecha, f.perro, f.cliente, f.servicio, f.monto, f.pagado ? "Pagado" : "Pendiente"];
+  return [f.fecha, f.perro, f.cliente, f.servicio, f.monto, f.pagado ? tx("Pagado") : tx("Pendiente")];
 }
 const totalMes = (filas: FilaMes[]) => filas.reduce((acc, f) => acc + f.monto, 0);
 // The picked month, or the current one (device clock, like the Reportes bridge) before the months are listed.
@@ -186,7 +187,7 @@ export function exportarMesCSV(m: string): void {
     lineas.push("");
     lineas.push(csvEscape(LEYENDA));
     bajar("cobros-" + mes + ".csv", "text/csv;charset=utf-8", "﻿" + lineas.join("\r\n"));
-    toast("Cobros del mes descargados (CSV)");
+    toast(tx("Cobros del mes descargados (CSV)"));
   }).catch(sinLeer);
 }
 
@@ -196,7 +197,7 @@ export function exportarMesExcel(m: string): void {
     import("xlsx")
       .then((XLSX) => {
         const aoa: (string | number)[][] = [
-          ["Cobros de " + mesLabel(mes)],
+          [tx("Cobros de %1", mesLabel(mes))],
           [LEYENDA],
           [],
           CABECERA_MES,
@@ -205,20 +206,20 @@ export function exportarMesExcel(m: string): void {
           ["TOTAL", "", "", "", totalMes(filas), ""],
         ];
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), "Cobros");
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), tx("Cobros"));
         bajar("cobros-" + mes + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           XLSX.write(wb, { bookType: "xlsx", type: "array" }));
-        toast("Cobros del mes descargados (Excel)");
+        toast(tx("Cobros del mes descargados (Excel)"));
       })
-      .catch(() => toast("No se pudo generar el Excel"));
+      .catch(() => toast(tx("No se pudo generar el Excel")));
   }).catch(sinLeer);
 }
 
 // "Descargar mis datos": the JSON mis_datos_exportar() returns (only the caller's own personal data).
 export function misDatosDescargar(): void {
   supa.rpc("mis_datos_exportar").then((res: { data?: unknown; error?: unknown }) => {
-    if (res.error) { toast("No se pudieron descargar tus datos"); return; }
+    if (res.error) { toast(tx("No se pudieron descargar tus datos")); return; }
     bajar("mis-datos-devdogs.json", "application/json;charset=utf-8", JSON.stringify(res.data, null, 2));
-    toast("Tus datos se descargaron");
+    toast(tx("Tus datos se descargaron"));
   });
 }

@@ -1,5 +1,6 @@
 screen privacidad
 
+use tx from "~/lib/t.js"
 use politicaVersion, irAlAncla, versionVisible from "~/lib/politica.js"
 
 meta {
@@ -15,7 +16,7 @@ effect { irAlAncla() }
 
 Page class("pv") {
   Stack class("pv-wrap") {
-    Link "← Volver a DevDogs" -> "/" class("glink t-sm")
+    Link "{tx("← Volver a DevDogs")}" -> "/" class("glink t-sm")
 
     PoliticaTexto(version: version)
   }

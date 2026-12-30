@@ -12,7 +12,7 @@ test('no certificate', () => {
 
 test('valid until issue date + 6 calendar months, inclusive', () => {
   assert.equal(venceCertificado('2026-05-10'), '2026-11-10')
-  assert.equal(estadoCertificado('2026-05-10', '2026-10-20'), 'Certificado de salud vigente hasta 10/11/2026')
+  assert.equal(estadoCertificado('2026-05-10', '2026-10-20'), 'Certificado de salud vigente hasta 10 nov 2026')
   assert.equal(certificadoVigente('2026-05-10', '2026-11-10'), true)
   assert.equal(certificadoVigente('2026-05-10', '2026-11-11'), false)
 })

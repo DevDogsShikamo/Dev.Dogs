@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import * as UTILES from '../../src/lib/t.js'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const text = (p) => readFileSync(join(ROOT, p), 'utf8')
@@ -56,7 +57,7 @@ function setup({ bitmap = { width: 4000, height: 3000 }, sizes = [900_000], puts
   const g = {
     __ddFotos: FOTOS,
     dispatchEvent: (e) => log.events.push(e.type),
-    __ddUtils: { toast: (m) => log.toasts.push(m) },
+    __ddUtils: { ...UTILES, toast: (m) => log.toasts.push(m) },
     __supa: {
       rpc: (name, args) => { log.rpc.push({ name, args }); return Promise.resolve(registrar) },
       auth: { getSession: () => Promise.resolve({ data: { session: { access_token: 'tok-1' } } }) },

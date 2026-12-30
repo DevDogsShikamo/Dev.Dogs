@@ -4,6 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { enClaro } from './_textos.mjs'
 import { fileURLToPath } from 'node:url'
 import { POLITICA_VERSION, versionVisible } from '../../src/lib/politica.js'
 
@@ -42,6 +43,6 @@ test('Mis datos: section 7 (anchor "derechos") offers the in-app channel, keeps 
   assert.match(page, /Section class\("pv-sec"\) id\("derechos"\) \{\s*Title "7\./)
   assert.match(section(7), /“Mis datos”/)
   assert.match(section(7), /\[COMPLETAR: correo de contacto\]/)
-  const landing = readFileSync(fileURLToPath(new URL('../../src/pages/landing/landing.muten', import.meta.url)), 'utf8')
+  const landing = enClaro(readFileSync(fileURLToPath(new URL('../../src/pages/landing/landing.muten', import.meta.url)), 'utf8'))
   assert.match(landing, /Link "Contacto" -> "\/privacidad#derechos"/)
 })

@@ -7,17 +7,17 @@ part PlanItem(pl: PlanMensual, cancelId: text, onPedir: action, onSi: action, on
       Stack class("dd-sv-ic") { Icon "lucide:calendar-check" }
       Stack class("dd-cat-info") {
         Stack class("nmline") { Span "{$pl.perro}" class("nm")  Span "{$pl.servicio}" class("cd") }
-        when $pl.activo { Span "{cop($pl.precio)} al mes · desde {lower(diaCorto($pl.desde))}" class("meta") }
-        when not $pl.activo { Span "{cop($pl.precio)} al mes · hasta {lower(diaCorto($pl.fin))}" class("meta") }
+        when $pl.activo { Span "{tx("%1 al mes · desde %2", cop($pl.precio), lower(diaCorto($pl.desde)))}" class("meta") }
+        when not $pl.activo { Span "{tx("%1 al mes · hasta %2", cop($pl.precio), lower(diaCorto($pl.fin)))}" class("meta") }
       }
-      when $pl.activo { Button "Cancelar plan" -> $onPedir($pl.id) class("dd-cat-add dd-alt dd-danger") }
+      when $pl.activo { Button "{tx("Cancelar plan")}" -> $onPedir($pl.id) class("dd-cat-add dd-alt dd-danger") }
     }
     when $cancelId == $pl.id {
-      Stack class("dd-cat-item") aria(role: "group", label: "Confirmar la cancelación del plan") {
-        Text "¿Cancelar el plan mensual de {$pl.perro}? El mes en curso ya está cobrado; desde el mes siguiente no se cobra." class("dd-cli-hint")
+      Stack class("dd-cat-item") aria(role: "group", label: tx("Confirmar la cancelación del plan")) {
+        Text "{tx("¿Cancelar el plan mensual de %1? El mes en curso ya está cobrado; desde el mes siguiente no se cobra.", $pl.perro)}" class("dd-cli-hint")
         Stack class("acts") {
-          Button "Sí, cancelar plan" -> $onSi class("dd-cat-add dd-danger")
-          Button "No" -> $onNo class("dd-cat-add dd-alt")
+          Button "{tx("Sí, cancelar plan")}" -> $onSi class("dd-cat-add dd-danger")
+          Button "{tx("No")}" -> $onNo class("dd-cat-add dd-alt")
         }
       }
     }

@@ -1,42 +1,31 @@
 // Byte's island: his face and one line about the next outing on the home (ByteIsla.js), and what the island of the desktop
 // program says (src-tauri/isla, docs/sdd/TASK-043.md). Rest = the next outing; notice = from 15 minutes before it until it starts.
+import { escrita, lang, mayuscula, tx } from "./t.js";
+
 const MIN = 60000;
 const BYTE = "/manual/byte-buddy-face.js";
 
 // Only these services are outings (a product or a plan's monthly charge is not). varios = different ones at the same time.
-const TXT = {
-  es: {
-    tipo: { paseo: "El paseo de", guarderia: "La guardería de", bano: "El baño de", corte: "El corte de garras de", adiestramiento: "El adiestramiento de", veterinaria: "La cita veterinaria de" },
-    varios: "La salida de", y: " y ", mas: "\u00a0más", // a number never ends a line
-    en: (min) => `en ${min}\u00a0min`,
-    cuando: (dia, hora) => `${dia} a las ${hora}`,
-    es: "es ", dias: ["hoy", "mañana"], el: "el ", local: "es-CO",
-    nada: "Todo tranquilo por ahora.", // true also with a booking that has no time, which the page does count
-  },
-  // Only the walker has it.
-  en: {
-    tipo: { paseo: "The walk with", guarderia: "Daycare for", bano: "The bath for", corte: "The nail trim for", adiestramiento: "Training with", veterinaria: "The vet visit for" },
-    varios: "The outing with", y: " and ", mas: "\u00a0more",
-    en: (min) => `in ${min}\u00a0min`,
-    cuando: (dia, hora) => `${dia} at ${hora}`,
-    es: "is ", dias: ["today", "tomorrow"], el: "on ", local: "en-US",
-    nada: "All quiet for now.",
-  },
+const TIPO = {
+  paseo: (q) => tx("El paseo de %1", q), guarderia: (q) => tx("La guardería de %1", q), bano: (q) => tx("El baño de %1", q),
+  corte: (q) => tx("El corte de garras de %1", q), adiestramiento: (q) => tx("El adiestramiento de %1", q), veterinaria: (q) => tx("La cita veterinaria de %1", q),
 };
+const varios = (q) => tx("La salida de %1", q); // different ones at the same time
+// What the island of the program says when it knows nothing: before the first read, signed out, or with the app closed.
+const nada = () => ({ nada: tx("Entra a DevDogs y te cuento qué hay hoy."), lang });
 
 // Outing times are Colombian local time (UTC-5 all year), whatever the time zone of the device.
 export const fechaCo = (ms) => new Date(ms - 300 * MIN).toISOString().slice(0, 10);
 
 // "hoy" or "mañana"; undefined for any other day.
-const cerca = (fecha, ahora, lang) => TXT[lang].dias[[0, 1440].findIndex((m) => fecha === fechaCo(ahora + m * MIN))];
-const escrita = (fecha, lang, forma) => new Intl.DateTimeFormat(TXT[lang].local, { timeZone: "America/Bogota", day: "numeric", ...forma }).format(new Date(fecha + "T12:00:00-05:00")).replace(/,|\./g, "");
-const mayuscula = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const cerca = (fecha, ahora) => [tx("hoy"), tx("mañana")][[0, 1440].findIndex((m) => fecha === fechaCo(ahora + m * MIN))];
+const dia = (fecha, forma) => escrita(new Date(fecha + "T12:00:00-05:00"), { timeZone: "America/Bogota", day: "numeric", ...forma });
 
 // The day of an outing in a short label: "Hoy", "Mañana", "Lun 4 ene"; with its year when it is of a past year.
-export function diaCorto(fecha, ahora = Date.now(), lang = "es") {
+export function diaCorto(fecha, ahora = Date.now()) {
   if (!fecha) return "";
   const year = fecha.slice(0, 4) < fechaCo(ahora).slice(0, 4) ? "numeric" : undefined;
-  return mayuscula(cerca(fecha, ahora, lang) || escrita(fecha, lang, { weekday: "short", month: "short", year }).replace(/ de /g, " "));
+  return mayuscula(cerca(fecha, ahora) || dia(fecha, { weekday: "short", month: "short", year }).replace(/ de /g, " "));
 }
 
 // A name is typed by a user: cut, so that the countdown never leaves the island.
@@ -48,26 +37,26 @@ function corto(nombre) {
 // What the island says at `ahora` (ms). filas = [{ fecha, hora, tipo, estado, perro, perroId, mensual }]. falta = minutes
 // to the start, clave = its instant (0 without outing), aviso = "" out of the last 15 minutes. titulo = whose outing, corto = when,
 // without naming anybody, cuenta = the same in the last 15 minutes; luego = the three outings after it.
-export function islaVista(filas, ahora, lang) {
-  const t = TXT[lang], porHora = new Map();
+export function islaVista(filas, ahora) {
+  const porHora = new Map();
   for (const f of filas) {
-    if (f.estado !== "programado" || f.mensual || !t.tipo[f.tipo]) continue;
+    if (f.estado !== "programado" || f.mensual || !TIPO[f.tipo]) continue;
     const i = Date.parse(`${f.fecha}T${f.hora}:00-05:00`); // NaN without a time
     if (i > ahora) porHora.set(i, [...(porHora.get(i) || []), f]);
   }
-  if (!porHora.size) return { reposo: t.nada, aviso: "", falta: Infinity, clave: 0, titulo: "", corto: "", cuenta: "", luego: [] };
+  if (!porHora.size) return { reposo: tx("Todo tranquilo por ahora."), aviso: "", falta: Infinity, clave: 0, titulo: "", corto: "", cuenta: "", luego: [] };
   const [[inicio, salen], ...resto] = [...porHora].sort((a, b) => a[0] - b[0]);
   const quienes = (fs) => {
     const perros = [...new Map(fs.map((f) => [f.perroId, corto(f.perro)])).values()];
-    return perros.length > 2 ? perros[0] + t.y + (perros.length - 1) + t.mas : perros.join(t.y);
+    return perros.length > 2 ? tx("%1 y %2\u00a0más", perros[0], perros.length - 1) : perros.length > 1 ? tx("%1 y %2", ...perros) : perros[0]; // a number never ends a line
   };
-  const cuando = (f) => `${diaCorto(f.fecha, ahora, lang)}\u00a0${f.hora}`;
+  const cuando = (f) => `${diaCorto(f.fecha, ahora)}\u00a0${f.hora}`;
   const uno = salen[0], falta = Math.ceil((inicio - ahora) / MIN), pronto = falta <= 15;
-  const titulo = `${salen.every((f) => f.tipo === uno.tipo) ? t.tipo[uno.tipo] : t.varios} ${quienes(salen)}`, sujeto = `${titulo} ${t.es}`;
-  const dia = cerca(uno.fecha, ahora, lang) || t.el + escrita(uno.fecha, lang, { weekday: "long", month: "long" });
+  const titulo = (salen.every((f) => f.tipo === uno.tipo) ? TIPO[uno.tipo] : varios)(quienes(salen)), en = tx("en %1\u00a0min", falta), cercano = cerca(uno.fecha, ahora);
   return {
-    reposo: sujeto + t.cuando(dia, uno.hora), aviso: pronto ? sujeto + t.en(falta) : "", falta, clave: inicio,
-    titulo, corto: cuando(uno), cuenta: pronto ? mayuscula(t.en(falta)) : "", luego: resto.slice(0, 3).map(([, fs]) => cuando(fs[0]) + " " + quienes(fs)),
+    reposo: cercano ? tx("%1 es %2 a las %3", titulo, cercano, uno.hora) : tx("%1 es el %2 a las %3", titulo, dia(uno.fecha, { weekday: "long", month: "long" }), uno.hora),
+    aviso: pronto ? tx("%1 es %2", titulo, en) : "", falta, clave: inicio,
+    titulo, corto: cuando(uno), cuenta: pronto ? mayuscula(en) : "", luego: resto.slice(0, 3).map(([, fs]) => cuando(fs[0]) + " " + quienes(fs)),
   };
 }
 
@@ -87,7 +76,7 @@ if (programa) programa.onmessage = tic;
 // Signing out: it names nobody from this moment, before the server answers. The page is loaded again right after.
 export function islaOlvida() {
   if (!programa) return;
-  programa.postMessage(null);
+  programa.postMessage(nada());
   programa.close();
   programa = null;
   filas = [];
@@ -107,13 +96,10 @@ export function islaPaseador(grupos, perros) { datos(salidasPaseador(grupos, per
 // "what the device had": the role goes first, and its first call counts as a read too.
 export function islaEmpresa(salidas) { rol = "empresa"; datos(salidas, "empresa"); }
 
-// The portals of the client and the business are only in Spanish, whatever a walker chose on the same device.
-const idioma = () => (rol === "paseador" && globalThis.__lang === "en" ? "en" : "es");
-
 function tic() {
   const casa = pagina && pagina.isConnected && !document.hidden ? pagina : null;
   if (!casa && !programa) return; // nobody is looking: no work and no reads
-  const ahora = Date.now(), v = islaVista(filas, ahora, idioma());
+  const ahora = Date.now(), v = islaVista(filas, ahora);
   // An outing may have been cancelled or moved since the last read. Read again a minute before its notice, every 5
   // minutes until it starts, and every half hour the rest of the time. Only the outings ("isla:refresh"): a full
   // "supa:refresh" costs more and would undo a schedule being edited.
@@ -126,8 +112,7 @@ function tic() {
   const aviso = espera ? "" : v.aviso;
   // "Nothing ahead" needs a read of today; until then, only the face.
   const texto = aviso || (v.clave || fechaCo(leidoEn) === fechaCo(ahora) ? v.reposo : "");
-  // Before the first read it stays quiet, and the island says to open the app.
-  if (programa && rol) programa.postMessage({ titulo: v.titulo || texto, cuando: v.corto, aviso: aviso && v.cuenta, luego: v.luego, lang: idioma() });
+  if (programa) programa.postMessage({ ...nada(), ...(rol && { titulo: v.titulo || texto, cuando: v.corto, aviso: aviso && v.cuenta, luego: v.luego }) });
   if (!casa) return;
   casa.classList.toggle("dd-isla-aviso", !!aviso);
   poner(casa.querySelector(".dd-isla-texto"), texto);
@@ -153,7 +138,6 @@ function montar(el) {
   if (!reloj) {
     reloj = setInterval(tic, 10000);
     document.addEventListener("visibilitychange", tic);
-    window.addEventListener("lang:changed", tic);
   }
   setTimeout(() => { // el is placed in the page after mount
     // The walker's home has his round face beside what he says (docs/sdd/TASK-049.md); the others, the island.

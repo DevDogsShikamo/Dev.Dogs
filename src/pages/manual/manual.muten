@@ -1,4 +1,5 @@
 screen manual
+use tx from "~/lib/t.js"
 
 meta {
   title "Manual de uso | DevDogs"
@@ -12,7 +13,7 @@ get rolManual = auth.isCliente ? "dueno" : (auth.isPaseador ? "paseador" : "")
 
 Page class("mn") {
   Header class("mn-top") {
-    Link "← Volver" -> "/app" class("glink t-sm")
+    Link "{tx("← Volver")}" -> "/app" class("glink t-sm")
   }
   Custom Manual inputs(rol: @rolManual)
 }

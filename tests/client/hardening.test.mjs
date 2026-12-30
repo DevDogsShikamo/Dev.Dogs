@@ -16,7 +16,6 @@ const ALLOWED = {
   'auth.store': ['loggedIn', 'userId', 'userName', 'rol', 'negocioId', 'isOwner', 'politicaPendiente', 'sinPerfil', 'aceptacionPendiente', 'negocioNombre', 'identidad', 'identidadGracia'], // routing guards (incl. the identity gate: a status word, never the document) + the business name
   'grupos.store': ['grupos', 'dia', 'fecha', 'perrosHoy', 'perrosPaseo', 'paradas'], // the walker day agenda + today's pickup points (M2 offline map)
   'calendario.store': ['view', 'ocultos'], // UI preferences; the day is never kept, or the agenda opens on an old week
-  'i18n.store': ['lang'],
 }
 // The one note allowed on the device: the pickup note of a stop of the walker's offline map (M2, max 120 chars, e.g.
 // the gate or the tower), which the assigned walker needs at the door without signal.

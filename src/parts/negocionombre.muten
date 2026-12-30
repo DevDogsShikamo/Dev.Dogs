@@ -1,20 +1,20 @@
 # Name of the business, changed only by its owner (company or independent walker, TASK-030 D4). State in empresa.store.
 part NegocioNombre() {
   Stack class("dd-pf-team") {
-    Title "Nombre del negocio" h2
-    Text "Tus clientes lo ven en su portal." class("dd-rel-hint")
+    Title "{tx("Nombre del negocio")}" h2
+    Text "{tx("Tus clientes lo ven en su portal.")}" class("dd-rel-hint")
     when not empresa.renForm {
       Stack class("dd-cat-item") {
         Stack class("dd-cat-info") { Span "{auth.negocioNombre}" class("nm") }
-        Button "Cambiar nombre" -> empresa.renAbrir(auth.negocioNombre) class("dd-cat-add dd-alt")
+        Button "{tx("Cambiar nombre")}" -> empresa.renAbrir(auth.negocioNombre) class("dd-cat-add dd-alt")
       }
     }
     when empresa.renForm {
       Stack class("dd-gform") {
-        SearchField bind(empresa.renNombre) "Nombre del negocio"
+        SearchField bind(empresa.renNombre) "{tx("Nombre del negocio")}" aria(label: tx("Nombre del negocio"))
         Stack class("acts") {
-          Button "Guardar nombre" -> empresa.renGuardar class("dd-cat-add") disabled when empresa.renNombre.length == 0 or empresa.renNombre.length > 100
-          Button "Cancelar" -> empresa.renCerrar class("dd-cat-add dd-alt")
+          Button "{tx("Guardar nombre")}" -> empresa.renGuardar class("dd-cat-add") disabled when empresa.renNombre.length == 0 or empresa.renNombre.length > 100
+          Button "{tx("Cancelar")}" -> empresa.renCerrar class("dd-cat-add dd-alt")
         }
       }
     }

@@ -6,21 +6,21 @@
 part AvisoRol(negocio: text, version: text) {
   Stack class("pv-doc") {
 
-    Title "Quién presta el servicio a tu perro" h1 class("pv-h1")
-    Text "Versión del aviso: {versionVisible($version)}" class("pv-meta")
+    Title "{tx("Quién presta el servicio a tu perro")}" h1 class("pv-h1")
+    Text "{tx("Versión del aviso: %1", versionVisible($version))}" class("pv-meta")
 
     Section class("pv-sec") {
-      Text "DevDogs es la herramienta que usa {$negocio} para organizar su servicio. DevDogs no recoge, transporta, pasea, cuida ni responde por tu perro. Quien presta el servicio, recibe a tu perro y responde por él es {$negocio}."
+      Text "{tx("DevDogs es la herramienta que usa %1 para organizar su servicio. DevDogs no recoge, transporta, pasea, cuida ni responde por tu perro. Quien presta el servicio, recibe a tu perro y responde por él es %2.", $negocio, $negocio)}"
     }
 
     Section class("pv-sec") {
-      Title "Qué significa en la práctica" h2
+      Title "{tx("Qué significa en la práctica")}" h2
       List {
-        Text "Los reclamos sobre el servicio, las cancelaciones, los precios, los incidentes y los pagos se tratan con {$negocio}."
-        Text "Los datos legales de {$negocio} (nombre o razón social, documento, dirección, teléfono y correo) están en Quién te presta el servicio, en el Perfil de tu portal."
-        Text "DevDogs responde por su software y por la seguridad de los datos que almacena."
+        Text "{tx("Los reclamos sobre el servicio, las cancelaciones, los precios, los incidentes y los pagos se tratan con %1.", $negocio)}"
+        Text "{tx("Los datos legales de %1 (nombre o razón social, documento, dirección, teléfono y correo) están en Quién te presta el servicio, en el Perfil de tu portal.", $negocio)}"
+        Text "{tx("DevDogs responde por su software y por la seguridad de los datos que almacena.")}"
       }
-      Text "Este aviso no limita los derechos que la Ley 1480 de 2011 te reconoce como consumidor."
+      Text "{tx("Este aviso no limita los derechos que la Ley 1480 de 2011 te reconoce como consumidor.")}"
     }
   }
 }

@@ -2,19 +2,20 @@
 // actions (copiar códigos/links) and a page effect (prefill /unirse from the URL).
 // Feedback reuses the same "toast" window event that Toast.js listens for.
 import { toast, web } from "./authActions";
+import { tx } from "./t.js";
 
 function write(text: string): void {
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
-        () => toast("Copiado ✓"),
-        () => toast("No se pudo copiar"),
+        () => toast(tx("Copiado ✓")),
+        () => toast(tx("No se pudo copiar")),
       );
     } else {
-      toast("No se pudo copiar");
+      toast(tx("No se pudo copiar"));
     }
   } catch {
-    toast("No se pudo copiar");
+    toast(tx("No se pudo copiar"));
   }
 }
 

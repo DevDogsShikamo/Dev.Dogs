@@ -3,7 +3,7 @@
 part Lectura(lista: text) {
   Stack class("dd-lectura") {
     when not (lecturas.leidas contains $lista) and not (lecturas.fallidas contains $lista) {
-      Stack class("skel-col") aria(role: "status", label: "Cargando") {
+      Stack class("skel-col") aria(role: "status", label: tx("Cargando")) {
         Stack class("skel-b skel-line")
         Stack class("skel-b skel-line")
       }

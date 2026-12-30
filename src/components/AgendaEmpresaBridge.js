@@ -4,6 +4,7 @@
 // (on.lema) and what has nobody (on.sinAsignar). Monta 1 vez; recarga en "supa:refresh" and when the page moves the week
 // (the updater returned by mount).
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   // Date helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
@@ -11,13 +12,11 @@ function mount(el, inputs, on) {
   // Whole lists past the 1000-row cap (a busy week of a big business); orders end in id.
   var todas = U.pageAll;
 
-  var DIASC = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-  var MESC = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   var semana = inputs.semana || 0, vista = null, deHoy = null, reloj = 0;
-  function corto(d) { return d.getDate() + " " + MESC[d.getMonth()]; }
+  function corto(d) { return U.corta(d, { day: "numeric", month: "short" }); }
   function minutos(h) { return (parseInt(h, 10) || 0) * 60 + (parseInt(h.slice(3, 5), 10) || 0); }
   function hhmm(m) { return U.pad(Math.floor(m / 60) % 24) + ":" + U.pad(m % 60); }
-  function plural(n, uno, varios) { return n + " " + (n === 1 ? uno : varios); }
+  function perrosDe(n) { return n + " " + (n === 1 ? tx("perro") : tx("perros")); }
   // Estado agregado de la salida: en_curso > programado > finalizado (lo relevante arriba). Cancelled bookings
   // (the client cancelled them) do not count; a group with only cancelled bookings shows as cancelado.
   function rollup(estados) {
@@ -44,12 +43,12 @@ function mount(el, inputs, on) {
         g = grupos[k] = {
           id: id, presId: r.id, fecha: r.fecha || "", grupoId: gid, hora: hora, fin: hhmm(ini + dur), horaNum: Math.floor(ini / 60), minNum: ini % 60, ini: ini, dur: dur,
           compra: compra, servicio: svc.nombre || tipo, nombre: (r.grupos && r.grupos.nombre) || svc.nombre || tipo,
-          cuidadorId: cid, cuidador: cid ? (nombres[cid] || "Paseador") : "", dogs: 0, cancelados: 0, estados: [], recibido: "", entrega: "",
+          cuidadorId: cid, cuidador: cid ? (nombres[cid] || tx("Paseador")) : "", dogs: 0, cancelados: 0, estados: [], recibido: "", entrega: "",
         };
         orden.push(g);
       }
       var p = r.perros || {};
-      perros.push({ id: r.id, salida: g.id, perroId: p.id || "", nombre: p.nombre || "Perro", foto: U.perroFoto(p.id, p.foto_at), estado: r.estado || "programado" });
+      perros.push({ id: r.id, salida: g.id, perroId: p.id || "", nombre: p.nombre || tx("Perro"), foto: U.perroFoto(p.id, p.foto_at), estado: r.estado || "programado" });
       if (r.estado === "cancelado") { g.cancelados += 1; return; }
       g.dogs += 1;
       // Pickup and drop-off times marked in modo paseo (paseo_marcar): the first of the outing.
@@ -59,7 +58,7 @@ function mount(el, inputs, on) {
     });
     orden.forEach(function (g) {
       var suyos = perros.filter(function (p) { return p.salida === g.id; });
-      g.quienes = suyos.length === 1 ? suyos[0].nombre : g.dogs ? plural(g.dogs, "perro", "perros") : plural(g.cancelados, "perro", "perros");
+      g.quienes = suyos.length === 1 ? suyos[0].nombre : perrosDe(g.dogs || g.cancelados);
       g.estado = rollup(g.estados);
       delete g.estados;
     });
@@ -81,7 +80,7 @@ function mount(el, inputs, on) {
     for (var h = desde; h < hasta; h++) horas.push({ id: String(h), h: U.pad(h % 24) + ":00" });
     var bloques = lista.map(function (s) {
       var f = filas[s.cuidadorId];
-      if (!f) { f = filas[s.cuidadorId] = { id: s.cuidadorId || "nadie", nombre: s.cuidador || "Sin paseador", libre: [] }; orden.push(f); }
+      if (!f) { f = filas[s.cuidadorId] = { id: s.cuidadorId || "nadie", nombre: s.cuidador || tx("Sin paseador"), libre: [] }; orden.push(f); }
       var x = (s.ini - desde * 60) / largo, w = s.dur / largo, c = f.libre.findIndex(function (fin) { return fin <= x + 0.0001; });
       if (c < 0) c = f.libre.length;
       f.libre[c] = x + Math.max(w, ANCHO);
@@ -101,16 +100,16 @@ function mount(el, inputs, on) {
     if (t) on.ahora((100 * (m - t.desde)) / t.largo);
     var curso = deHoy.lista.filter(function (s) { return s.estado === "en_curso"; }), sigue = deHoy.lista.find(function (s) { return s.estado === "programado"; });
     var uno = curso.length ? curso[0] : sigue;
-    if (!uno) return on.lema("Hoy en el negocio", deHoy.lista.length ? "Terminó el trabajo de hoy" : "Hoy no hay salidas", "");
+    if (!uno) return on.lema(tx("Hoy en el negocio"), deHoy.lista.length ? tx("Terminó el trabajo de hoy") : tx("Hoy no hay salidas"), "");
     if (curso.length > 1) {
       var quienes = curso.map(function (s) { return s.cuidador; }).filter(function (n, i, l) { return n && l.indexOf(n) === i; });
       var resto = quienes.splice(3).length;
-      if (resto) quienes.push(resto + " más");
-      return on.lema("En curso ahora", curso.length + (curso.every(function (s) { return s.grupoId; }) ? " salidas" : " servicios"),
-        [quienes.join(", ").replace(/, ([^,]*)$/, " y $1"), plural(curso.reduce(function (n, s) { return n + s.dogs; }, 0), "perro", "perros")].filter(Boolean).join(" · "));
+      if (resto) quienes.push(tx("%1 más", resto));
+      return on.lema(tx("En curso ahora"), curso.length + " " + (curso.every(function (s) { return s.grupoId; }) ? tx("salidas") : tx("servicios")),
+        [U.lista(quienes), perrosDe(curso.reduce(function (n, s) { return n + s.dogs; }, 0))].filter(Boolean).join(" · "));
     }
-    on.lema(curso.length ? "En curso ahora" : uno.ini < m - 10 ? "Debía empezar a las " + uno.hora : "Sigue a las " + uno.hora, uno.nombre,
-      (uno.cuidador || "Sin paseador") + " · " + plural(uno.dogs, "perro", "perros"));
+    on.lema(curso.length ? tx("En curso ahora") : uno.ini < m - 10 ? tx("Debía empezar a las %1", uno.hora) : tx("Sigue a las %1", uno.hora), uno.nombre,
+      (uno.cuidador || tx("Sin paseador")) + " · " + perrosDe(uno.dogs));
   }
 
   function load() {
@@ -121,14 +120,14 @@ function mount(el, inputs, on) {
       if (!neg) return;
       var t0 = addDays(new Date(), 7 * semana), sem = semana; var start = iso(t0), end = iso(addDays(t0, 6)), hoy = U.today();
       var dias = [];
-      for (var i = 0; i < 7; i++) { var d = addDays(t0, i); dias.push({ id: iso(d), sem: DIASC[d.getDay()], num: d.getDate(), hoy: iso(d) === hoy, count: 0 }); }
+      for (var i = 0; i < 7; i++) { var d = addDays(t0, i); dias.push({ id: iso(d), sem: U.escrita(d, { weekday: "short" }), num: d.getDate(), hoy: iso(d) === hoy, count: 0 }); }
       if (sem !== vista) { vista = sem; on.lectura("agenda", ""); on.agendaDias(dias); }   // another week is not known until it answers
       on.rango(corto(t0) + " – " + corto(addDays(t0, 6)));
 
       // Nombres de paseadores del negocio.
       var nombres = {};
       todas(function () { return supa.from("profiles").select("id,nombre").eq("negocio_id", neg).eq("rol", "paseador").order("id"); }).then(function (pr) {
-        if (!(pr && pr.error)) (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || "Paseador"; });
+        if (!(pr && pr.error)) (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || tx("Paseador"); });
 
         todas(function () {
           return supa.from("prestaciones")
@@ -169,8 +168,8 @@ function mount(el, inputs, on) {
         if (!U.leida(on, "sinAsignar", res)) return;
         var por = {}, lista = [];
         (res.data || []).forEach(function (r) {
-          var gid = r.grupo_id || "", perro = (r.perros && r.perros.nombre) || "Perro", v = por[gid];
-          if (gid && v) { if (v.fecha === r.fecha) { v.n += 1; v.perro = v.n + " perros"; } return; }
+          var gid = r.grupo_id || "", perro = (r.perros && r.perros.nombre) || tx("Perro"), v = por[gid];
+          if (gid && v) { if (v.fecha === r.fecha) { v.n += 1; v.perro = perrosDe(v.n); } return; }
           v = { id: gid || r.id, grupoId: gid, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", nombre: (r.grupos && r.grupos.nombre) || (r.servicios && r.servicios.nombre) || r.tipo || "", perro: perro, n: 1 };
           if (gid) por[gid] = v;
           lista.push(v);

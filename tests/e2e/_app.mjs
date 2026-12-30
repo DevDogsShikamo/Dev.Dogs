@@ -73,7 +73,7 @@ export async function startApp({ bundle = false } = {}) {
     // runs under the real policy; there the production Supabase and photo Worker origins in the meta are
     // swapped for the staging ones (the only edit), because the app talks to staging through __DD_CFG.
     async newPage({ csp = false } = {}) {
-      const context = await browser.newContext({ bypassCSP: !csp })
+      const context = await browser.newContext({ bypassCSP: !csp, locale: 'es-CO' })
       await context.addInitScript(({ url, key, fotos }) => { window.__DD_CFG = { url, key, fotos } }, { url: cfg.url, key: cfg.publishableKey, fotos: cfg.fotosUrl })
       // The step-up dialog asks Supabase to email a code (POST /auth/v1/otp): no real mail from tests; confirmByCode
       // types a code the admin API issues instead.

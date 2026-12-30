@@ -6,12 +6,12 @@ part NotifPanel(onIr: action) {
     Stack class("dd-cal-scrimbg") on(click: notif.cerrar)
     Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
       Stack class("dd-cat-formhead") {
-        Title "Notificaciones" h3
-        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+        Title "{tx("Notificaciones")}" h3
+        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
       }
       Lectura(lista: "avisos")
       when (lecturas.leidas contains "avisos") and notif.notifs.length == 0 {
-        Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin notificaciones por ahora." }
+        Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "{tx("Sin notificaciones por ahora.")}" }
       }
       Stack class("dd-cat-list") {
         each notif.notifs as n {
@@ -36,11 +36,11 @@ part NotifPanel(onIr: action) {
           }
         }
       }
-      when notif.mas { Button "Ver más" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
+      when notif.mas { Button "{tx("Ver más")}" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
       when notif.sinLeer > 0 {
         Stack class("dd-hoja-pie") {
-          Stack class("dd-hoja-res") { Span "{notif.sinLeer} sin leer" class("nm") }
-          Button "Marcar todas como leídas" -> notif.todas class("dd-cat-add dd-alt")
+          Stack class("dd-hoja-res") { Span "{tx("%1 sin leer", notif.sinLeer)}" class("nm") }
+          Button "{tx("Marcar todas como leídas")}" -> notif.todas class("dd-cat-add dd-alt")
         }
       }
     }

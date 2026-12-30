@@ -6,6 +6,7 @@
 // Dog profile photo: inputs(perro: @id) instead of tags. No registration: PUT /p/{perro} (the Worker asks
 // perro_foto_autorizar), then "supa:refresh" so the bridges read the new perros.foto_at.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.className = "dd-fotoup";
 
   var MAX_EDGE = 1600;       // lado mayor, px
@@ -31,7 +32,7 @@ function mount(el, inputs, on) {
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function paint() {
     btn.disabled = busy;
-    btn.textContent = busy ? "Subiendo…" : pending ? "Reintentar subida" : perro ? "Cambiar foto" : "Agregar foto";
+    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("Reintentar subida") : perro ? tx("Cambiar foto") : tx("Agregar foto");
   }
   function setBusy(v) { busy = v; paint(); }
 
@@ -52,10 +53,10 @@ function mount(el, inputs, on) {
     return globalThis.__supa.rpc("foto_registrar", { p_prestaciones: tags }).then(function (res) {
       if (res && res.error) {
         var m = String(res.error.message || "");
-        throw /demasiadas_fotos/.test(m) ? "Este paseo ya tiene 10 fotos"
-          : /fuera_de_ventana/.test(m) ? "Solo se pueden subir fotos de hoy o ayer"
-          : /estado_invalido/.test(m) ? "Inicia el paseo para subir fotos"
-          : "No se pudo registrar la foto";
+        throw /demasiadas_fotos/.test(m) ? tx("Este paseo ya tiene 10 fotos")
+          : /fuera_de_ventana/.test(m) ? tx("Solo se pueden subir fotos de hoy o ayer")
+          : /estado_invalido/.test(m) ? tx("Inicia el paseo para subir fotos")
+          : tx("No se pudo registrar la foto");
       }
       return res.data;
     });
@@ -77,19 +78,19 @@ function mount(el, inputs, on) {
       setBusy(false);
       if (status === 201) {
         pending = null; paint();
-        if (p.perro) { toast("Foto del perro actualizada"); globalThis.dispatchEvent(new CustomEvent("supa:refresh")); }
+        if (p.perro) { toast(tx("Foto del perro actualizada")); globalThis.dispatchEvent(new CustomEvent("supa:refresh")); }
         if (on.uploaded) on.uploaded({ url: p.preview, pres: p.pres });
         return;
       }
       // 401, 5xx y sin red se reintentan con el mismo id; el resto no mejora con los mismos bytes.
       var retry = status === 0 || status === 401 || status >= 500;
       pending = retry ? p : null; paint();
-      toast(status === 0 ? "Sin conexión. Toca Reintentar subida"
-        : status === 401 ? "Tu sesión venció. Vuelve a entrar y toca Reintentar subida"
-        : status === 413 ? "La foto es demasiado grande"
-        : status === 415 || status === 422 ? "La foto no es válida"
-        : status === 403 || status === 404 ? "No tienes permiso para subir esta foto"
-        : "No se pudo subir la foto. Toca Reintentar subida");
+      toast(status === 0 ? tx("Sin conexión. Toca Reintentar subida")
+        : status === 401 ? tx("Tu sesión venció. Vuelve a entrar y toca Reintentar subida")
+        : status === 413 ? tx("La foto es demasiado grande")
+        : status === 415 || status === 422 ? tx("La foto no es válida")
+        : status === 403 || status === 404 ? tx("No tienes permiso para subir esta foto")
+        : tx("No se pudo subir la foto. Toca Reintentar subida"));
     });
   }
 
@@ -106,15 +107,15 @@ function mount(el, inputs, on) {
     if (!file) return;
     var dog = perro, marcados = para || tags; // the ones on screen may change while the picture is prepared
     para = null;
-    if (!dog && !marcados.length) { toast("Marca al menos un perro en la foto"); return; }
+    if (!dog && !marcados.length) { toast(tx("Marca al menos un perro en la foto")); return; }
     setBusy(true);
     encode(file)
       .then(function (blob) {
-        if (!blob) throw "No se pudo preparar la foto";
+        if (!blob) throw tx("No se pudo preparar la foto");
         return (dog ? Promise.resolve(dog) : registrar(marcados)).then(function (id) { return { id: id, perro: !!dog, pres: marcados[0], blob: blob, preview: URL.createObjectURL(blob) }; });
       })
       .then(function (p) { setBusy(false); return send(p); })
-      .catch(function (e) { setBusy(false); toast(typeof e === "string" ? e : "No se pudo preparar la foto"); });
+      .catch(function (e) { setBusy(false); toast(typeof e === "string" ? e : tx("No se pudo preparar la foto")); });
   });
 
   return function (next) { tags = ids(next); perro = (next && next.perro) || ""; paint(); };

@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { islaVista, salidasPaseador, diaCorto } from '../../src/lib/isla.js'
+import { enIdioma } from './_idioma.mjs'
 
 process.env.TZ = 'Asia/Tokyo' // the times are Colombian whatever the device says
 const en = (dia, hora) => Date.parse(`${dia}T${hora.length === 5 ? hora + ':00' : hora}-05:00`)
@@ -9,9 +10,10 @@ const HOY = '2026-12-26', AHORA = en(HOY, '09:00')
 let n = 0
 const fila = (o) => ({ fecha: HOY, hora: '15:00', tipo: 'paseo', estado: 'programado', perro: 'Max', perroId: `p${++n}`, mensual: false, ...o })
 const plano = (s) => s.replaceAll('\u00a0', ' ') // the text joins a number to its word ("12 min") so a line never ends in between
-const vista = (...a) => { const v = islaVista(...a); return { aviso: plano(v.aviso), dice: plano(v.aviso || v.reposo) } }
-const dice = (filas, ahora = AHORA) => vista(filas, ahora, 'es').dice
-const aviso = (filas, ahora) => vista(filas, ahora, 'es').aviso
+const ingles = await enIdioma('en', 'src/lib/isla.js')
+const vista = (filas, ahora, lang = 'es') => { const v = (lang === 'en' ? ingles.islaVista : islaVista)(filas, ahora); return { aviso: plano(v.aviso), dice: plano(v.aviso || v.reposo) } }
+const dice = (filas, ahora = AHORA) => vista(filas, ahora).dice
+const aviso = (filas, ahora) => vista(filas, ahora).aviso
 const NADA = 'Todo tranquilo por ahora.'
 
 test('rest: the next outing with its day, whatever the order of the rows', () => {
@@ -68,7 +70,7 @@ test('BP-1: the pill says when and never whom; the card also has the three outin
   const filas = [fila({ perro: 'Rex' }), fila({ hora: '16:00', perro: 'Luna' }), fila({ hora: '16:00', perro: 'Toby' }), fila({ hora: '17:00', perro: '<b>x</b>', tipo: 'bano' }),
     fila({ fecha: '2026-12-27', hora: '08:00', perro: 'Kira' }), fila({ fecha: '2027-01-04', hora: '08:00', perro: 'Noha' })]
   const titulos = []
-  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego, titulo } = islaVista(filas, en(dia, hora), lang); titulos.push(titulo); return [plano(corto + cuenta), luego.map(plano)] }
+  const v = (dia, hora, lang = 'es') => { const { corto, cuenta, luego, titulo } = (lang === 'en' ? ingles.islaVista : islaVista)(filas, en(dia, hora)); titulos.push(titulo); return [plano(corto + cuenta), luego.map(plano)] }
   assert.deepEqual(v(HOY, '09:00'), ['Hoy 15:00', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
   assert.deepEqual(v(HOY, '14:48'), ['Hoy 15:00En 12 min', ['Hoy 16:00 Luna y Toby', 'Hoy 17:00 <b>x</b>', 'Mañana 08:00 Kira']])
   assert.deepEqual(v(HOY, '17:00'), ['Mañana 08:00', ['Lun 4 ene 08:00 Noha']])

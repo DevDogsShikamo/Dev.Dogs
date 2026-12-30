@@ -1,6 +1,7 @@
 # The base of every UI (docs/sdd/TASK-034.md): each shared piece with its real style, the same page on the web, on Android
 # and on the computer. Sample data only; no request leaves this page. A new shared piece is added here first.
 screen catalogo
+use tx from "~/lib/t.js"
 
 use cop from "~/lib/money.ts"
 use diaCorto from "~/lib/isla.js"

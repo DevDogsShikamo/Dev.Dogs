@@ -6,31 +6,15 @@
 // grouping per-dog rows into time-window blocks positioned on the hour grid.
 // Re-reads on every "cal:nav" and on "supa:refresh".
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
-  var L10N = {
-    es: {
-      MES: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
-      MESC: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
-      DIAS: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
-      DIASC: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-    },
-    en: {
-      MES: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-      MESC: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-      DIAS: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      DIASC: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    }
-  };
-  function LX() { return L10N[globalThis.__lang === "en" ? "en" : "es"]; }
-  var MES, MESC, DIAS, DIASC;
-  function setL() { var x = LX(); MES = x.MES; MESC = x.MESC; DIAS = x.DIAS; DIASC = x.DIASC; }
-  setL();
   var HBASE = 6, HFIN = 20; // the hours drawn: calendario.horas has the same ones
   var RH = 3;               // rem per hour row (styles.css .dd-cal-times)
 
   // Date/color helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
+  var MES = U.MESES, DIAS = U.DIAS, DIASC = U.DIASC, corta = U.corta;
   var pad = U.pad, iso = U.iso, today = U.today, addDays = U.addDays, colorFor = U.colorFor;
   function parse(s) { if (!s) return new Date(); var a = s.split("-"); return new Date(+a[0], +a[1] - 1, +a[2], 12, 0, 0); }
   function wdIdx(d) { return (d.getDay() + 6) % 7; }            // Monday-first 0..6
@@ -43,7 +27,7 @@ function mount(el, inputs, on) {
     return { dia: di, n: String(d.getDate()), wd: nombres[wdIdx(d)], hoy: di === today(), sel: di === sel };
   }
 
-  function diaLabel(fecha) { var d = parse(fecha); return DIASC[wdIdx(d)] + " " + d.getDate() + " " + MESC[d.getMonth()]; }
+  function diaLabel(fecha) { return corta(parse(fecha), { weekday: "short", day: "numeric", month: "short" }); }
 
   function buildMini(A, sel, view) {
     var first = new Date(A.getFullYear(), A.getMonth(), 1, 12);
@@ -98,7 +82,7 @@ function mount(el, inputs, on) {
       var dur = d.duracion || svc.duracion_min || 60;
       if (dur > g.dur) g.dur = dur;
       g.dogs.push({
-        id: r.id, nombre: p.nombre || "Perro", conducta: p.conducta || "", obs: p.tips || "",
+        id: r.id, nombre: p.nombre || tx("Perro"), conducta: p.conducta || "", obs: p.tips || "",
         raza: p.raza || "", tamano: p.tamano || "", foto: globalThis.__ddUtils.perroFoto(p.id, p.foto_at),
         estado: r.estado || "programado"
       });
@@ -206,7 +190,6 @@ function mount(el, inputs, on) {
 
   var visto = "", turno = 0, cuentas = null;   // the range drawn, the last load asked for, the walks per day of the month
   function load() {
-    setL();                                   // idioma actual para nombres de mes/día
     var anchor = nav.anchor || today();
     var view = nav.view || "semana";
     var sel = nav.sel || anchor;
@@ -224,9 +207,9 @@ function mount(el, inputs, on) {
     }
 
     var label;
-    if (view === "dia") label = DIAS[wdIdx(A)] + " " + A.getDate() + " " + MESC[A.getMonth()] + " " + A.getFullYear();
+    if (view === "dia") label = corta(A, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
     else if (view === "mes") label = MES[A.getMonth()] + " " + A.getFullYear();
-    else { var mm2 = mondayOf(A), ee2 = addDays(mm2, 6); var otroAno = ee2.getFullYear() !== mm2.getFullYear(), otroMes = ee2.getMonth() !== mm2.getMonth(); label = mm2.getDate() + (otroMes ? " " + MESC[mm2.getMonth()] : "") + (otroAno ? " " + mm2.getFullYear() : "") + "–" + ee2.getDate() + " " + MESC[ee2.getMonth()] + " " + ee2.getFullYear(); }
+    else label = U.rango(mondayOf(A), addDays(mondayOf(A), 6));
 
     on.label(label);
     on.mesLabel(MES[A.getMonth()] + " " + A.getFullYear());
@@ -294,5 +277,4 @@ function mount(el, inputs, on) {
   load();
   window.addEventListener("cal:nav", onNav);
   window.addEventListener("supa:refresh", load);
-  window.addEventListener("lang:changed", load);
 }

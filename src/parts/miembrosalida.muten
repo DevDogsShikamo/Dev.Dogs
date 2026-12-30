@@ -4,19 +4,19 @@ part MiembroSalida() {
   when miembro.grupo != "" {
     Stack class("dd-cal-scrim") {
       Stack class("dd-cal-scrimbg") on(click: miembro.cerrar)
-      Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Perro y días de paseo") {
+      Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Perro y días de paseo")) {
         Stack class("dd-cat-formhead") {
           Stack {
-            when miembro.editar { Title "Días de paseo · {miembro.nombre}" h3 }
-            when not miembro.editar { Title "Agregar perro · {miembro.nombre}" h3 }
-            Text "Sus paseos se programan solos los días que elijas."
+            when miembro.editar { Title "{tx("Días de paseo · %1", miembro.nombre)}" h3 }
+            when not miembro.editar { Title "{tx("Agregar perro · %1", miembro.nombre)}" h3 }
+            Text "{tx("Sus paseos se programan solos los días que elijas.")}"
           }
-          Button -> miembro.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+          Button -> miembro.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
         }
         Stack class("dd-gform") {
           when not miembro.editar {
             Stack class("dd-gform") {
-              Span "Perro" class("dd-hor-lbl")
+              Span "{tx("Perro")}" class("dd-hor-lbl")
               Stack class("dd-gsvc") {
                 each catalogo.perros as p {
                   when (miembro.miembros.count where grupoId == miembro.grupo and perroId == p.id) == 0 {
@@ -26,30 +26,30 @@ part MiembroSalida() {
               }
             }
           }
-          Span "Días" class("dd-hor-lbl")
+          Span "{tx("Días")}" class("dd-hor-lbl")
           Stack class("dd-siete") {
-            Checkbox bind(miembro.d1) "Lun"
-            Checkbox bind(miembro.d2) "Mar"
-            Checkbox bind(miembro.d3) "Mié"
-            Checkbox bind(miembro.d4) "Jue"
-            Checkbox bind(miembro.d5) "Vie"
-            Checkbox bind(miembro.d6) "Sáb"
-            Checkbox bind(miembro.d7) "Dom"
+            Checkbox bind(miembro.d1) "{tx("Lun")}"
+            Checkbox bind(miembro.d2) "{tx("Mar")}"
+            Checkbox bind(miembro.d3) "{tx("Mié")}"
+            Checkbox bind(miembro.d4) "{tx("Jue")}"
+            Checkbox bind(miembro.d5) "{tx("Vie")}"
+            Checkbox bind(miembro.d6) "{tx("Sáb")}"
+            Checkbox bind(miembro.d7) "{tx("Dom")}"
           }
           Stack class("dd-atajos") {
-            Button "Todos los días" -> miembro.todos class("dd-gchip")
-            Button "Lunes a viernes" -> miembro.semana class("dd-gchip")
+            Button "{tx("Todos los días")}" -> miembro.todos class("dd-gchip")
+            Button "{tx("Lunes a viernes")}" -> miembro.semana class("dd-gchip")
             slot
           }
         }
         Stack class("dd-hoja-pie") {
           Stack class("dd-hoja-res") aria(live: "polite") {
-            when miembro.perro == "" { Span "Elige un perro" }
+            when miembro.perro == "" { Span "{tx("Elige un perro")}" }
             each catalogo.perros as p where p.id == miembro.perro { Span "{p.nombre}" class("nm") }
             when miembro.perro != "" and miembro.diasLbl != "" { Span "{miembro.diasLbl}" class("meta") }
-            when miembro.perro != "" and miembro.diasLbl == "" { Span "Elige al menos un día" class("meta") }
+            when miembro.perro != "" and miembro.diasLbl == "" { Span "{tx("Elige al menos un día")}" class("meta") }
           }
-          Button "Guardar" -> miembro.guardar class("dd-cat-add dd-hor-save") disabled when miembro.perro == "" or miembro.diasLbl == ""
+          Button "{tx("Guardar")}" -> miembro.guardar class("dd-cat-add dd-hor-save") disabled when miembro.perro == "" or miembro.diasLbl == ""
         }
       }
     }

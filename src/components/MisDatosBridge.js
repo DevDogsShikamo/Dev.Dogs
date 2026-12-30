@@ -4,7 +4,7 @@
 function mount(el, inputs, on) {
   el.style.display = "none";
   function dia(v) {
-    return v ? new Date(v).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" }) : "";
+    return v ? new Date(v).toLocaleDateString(globalThis.__ddUtils.local, { day: "numeric", month: "short", year: "numeric", timeZone: "America/Bogota" }) : "";
   }
   on.lectura("misdatos", ""); on.lectura("pendientes", "");   // kept in the page: not known each time it opens
   function load() {

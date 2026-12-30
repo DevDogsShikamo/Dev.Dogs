@@ -4,6 +4,7 @@
 # the consent modal (Consentimiento), so what is read before accepting is exactly what is published.
 part DocumentosLegales(version: text) {
   Stack class("pl-docs") {
+    Custom EnEspanol
     # ---- Summary ----------------------------------------------------------------------------------
     Section id("resumen") class("pv-sec pl-sum") {
       Title "Resumen en un minuto" h2

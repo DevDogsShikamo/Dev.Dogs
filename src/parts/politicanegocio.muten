@@ -3,10 +3,10 @@
 # cannot take a list). Shown by the /aceptar-condiciones gate (tipo politica_negocio) and the client Perfil.
 part PoliticaNegocio(negocio: text, version: text, fecha: text) {
   Stack class("pv-doc") {
-    Title "Políticas de {$negocio}" h1 class("pv-h1")
-    Text "Versión {$version}, publicada el {$fecha}" class("pv-meta")
-    Text "Estas políticas las fija {$negocio}; DevDogs no las revisa ni las avala." class("pv-meta")
+    Title "{tx("Políticas de %1", $negocio)}" h1 class("pv-h1")
+    Text "{tx("Versión %1, publicada el %2", $version, $fecha)}" class("pv-meta")
+    Text "{tx("Estas políticas las fija %1; DevDogs no las revisa ni las avala.", $negocio)}" class("pv-meta")
     slot
-    Text "Estas políticas no limitan los derechos que la Ley 1480 de 2011 te reconoce como consumidor." class("pv-meta")
+    Text "{tx("Estas políticas no limitan los derechos que la Ley 1480 de 2011 te reconoce como consumidor.")}" class("pv-meta")
   }
 }

@@ -64,6 +64,7 @@ test('BA-4: signed out there is no tray', async () => {
 test('BA-5, BA-6: the buttons of the window are over the start screen and over a dialog, and each says its order and nothing else', async () => {
   const page = await programa('escritorio', () => {
     window.dichos = []
+    performance.now = () => 0 // the start screen stays until it is taken away
     new MutationObserver(() => { if (window.dichos.at(-1) !== document.title) window.dichos.push(document.title) }).observe(document, { childList: true, subtree: true, characterData: true })
   })
   await entrar(page, '/catalogo')

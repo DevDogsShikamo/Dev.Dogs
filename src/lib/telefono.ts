@@ -8,6 +8,7 @@ import { pageAll } from "./localData.js";
 import { avisosDe } from "./avisos.js";
 import { fechaCo } from "./isla.js";
 import { temporal } from "./sesion.js";
+import { tx } from "./t.js";
 import { cuadrosDe } from "./widget.js";
 
 // ---- Downloads: a WebView ignores <a download>, so the phone's own "share or save" sheet opens with the file ----
@@ -20,7 +21,7 @@ export function compartir(nombre: string, archivo: Blob): void {
   lector.onload = () => {
     Filesystem.writeFile({ path: CARPETA + "/" + nombre, data: String(lector.result).split(",")[1], directory: Directory.Cache, recursive: true })
       .then((f) => Share.share({ files: [f.uri] }).catch(() => {})) // closing the sheet is not a failure
-      .catch(() => toast("No se pudo guardar el archivo"));
+      .catch(() => toast(tx("No se pudo guardar el archivo")));
   };
   lector.readAsDataURL(archivo);
 }
@@ -29,7 +30,7 @@ export function compartir(nombre: string, archivo: Blob): void {
 const Byte = registerPlugin<{ poner(o: { datos: string }): Promise<void>; fijar(): Promise<void> }>("Byte");
 // "Mantener a la vista" (isla.js).
 (globalThis as Record<string, unknown>).__ddByteFijar = () =>
-  Byte.fijar().catch(() => toast("Mantén presionada la pantalla de inicio, toca Widgets y elige DevDogs"));
+  Byte.fijar().catch(() => toast(tx("Mantén presionada la pantalla de inicio, toca Widgets y elige DevDogs")));
 
 // ---- Notices and widget with the app closed: the phone does them itself, no server ------------------------------
 type Fila = { fecha: string; estado: string; tipo: string; detalle: { hora?: string; mensualidad?: string } | null; perros: { id: string; nombre: string; en_celo: boolean; enfermedad_contagiosa: boolean } | null };
@@ -58,12 +59,11 @@ async function programar(): Promise<void> {
   }
   const salidas = filas.map((f) => ({
     fecha: f.fecha, estado: f.estado, tipo: f.tipo, hora: f.detalle?.hora, mensual: !!f.detalle?.mensualidad,
-    perro: f.perros?.nombre || "Perro", perroId: f.perros?.id,
+    perro: f.perros?.nombre || tx("Perro"), perroId: f.perros?.id,
   }));
-  const lang = rol === "paseador" && (globalThis as { __lang?: string }).__lang === "en" ? "en" : "es";
-  const avisos = rol === "empresa" ? [] : avisosDe(salidas, ahora, lang); // the walker and the client are told, not the office
+  const avisos = rol === "empresa" ? [] : avisosDe(salidas, ahora); // the walker and the client are told, not the office
   if (currentUid() !== uid) return; // signed out while it read
-  await Byte.poner({ datos: rol ? JSON.stringify({ cuadros: cuadrosDe(salidas, ahora, lang, dias) }) : "" });
+  await Byte.poner({ datos: rol ? JSON.stringify({ cuadros: cuadrosDe(salidas, ahora, dias) }) : "" });
 
   await quitar(puestos.filter((p) => !avisos.some((a) => a.id === p.id)));
   if (!avisos.length) return;
@@ -83,5 +83,4 @@ function pronto(): void {
 }
 supa.auth.onAuthStateChange(pronto); // fires on start too
 window.addEventListener("supa:refresh", pronto);
-window.addEventListener("lang:changed", pronto);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pronto(); });

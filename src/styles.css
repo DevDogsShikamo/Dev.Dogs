@@ -2102,6 +2102,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-emp-top .dd-greet{min-width:0;flex:1 1 0}
 .dd-app .dd-emp-hoy{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap);align-items:start;margin-bottom:var(--dd-gap)}
 @media (max-width:63.99rem){ .dd-app .dd-emp-top .dd-cifras{order:3;flex:1 0 100%} }
+@media (max-width:22rem){ .dd-app .dd-emp-top .dd-cifra svg{display:none} }
 @media (min-width:64rem){ .dd-app .dd-emp-hoy{grid-template-columns:minmax(0,1fr) clamp(19rem,34%,26rem)} }
 .dd-app .dd-lema h1{color:inherit}
 .dd-app .dd-emp-sin{display:flex;flex-direction:column;gap:0.6rem}
@@ -2509,6 +2510,15 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 @media (min-width:900px){ .programa :is(.glogin-photo,.glogin-form){ min-height:var(--bajo); } }
 .programa .dd-side{ max-height:var(--bajo); }
 .programa .dd-app .dd-cal-sheet.dd-mapa-sheet{ height:var(--bajo); }
+
+/* "Idioma y letra" (docs/sdd/TASK-050.md): its window is of the shell; its button, in the corner of the pages without a menu. */
+.dd-app.dd-ajustes{display:contents}
+.dd-ajustes .dd-rel-hint{margin:0.6rem 0 1.5rem}
+.pv-otro{padding:0.9rem 1.1rem;border-radius:0.9rem;background:var(--color-lilacsoft);color:var(--color-ink);font-weight:700}
+.frame{position:relative}
+.dd-esquina{position:absolute;right:1rem;top:max(1rem,env(safe-area-inset-top));z-index:25;display:flex;flex-direction:row;align-items:center;gap:0.4rem;min-height:2.75rem;padding:0 0.9rem;border:0.0625rem solid var(--color-line);border-radius:0.9rem;background:var(--color-surface);color:var(--color-ink);font:700 0.85rem/1 "Plus Jakarta Sans",system-ui,sans-serif;cursor:pointer}
+.dd-esquina svg{width:1.1rem;height:1.1rem;fill:none;stroke:currentColor;stroke-width:2}
+.frame:has(.dd-side) .dd-esquina{display:none}
 
 /* ===================== INICIO DEL PASEADOR (docs/sdd/TASK-049.md) =====================
    The home, the menu and the notice of the walker as the owner approved them on the published site. tests/ui/inicio.test.mjs compares them point

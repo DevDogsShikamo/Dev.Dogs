@@ -200,6 +200,14 @@ export const SECCIONES = {
   independiente: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario', 'Perfil/Invitar', 'Perfil/Datos legales', 'Perfil/Políticas', 'Perfil/Incidentes', 'Perfil/Planes', 'Perfil/Reportes', 'Perfil/Reseñas'],
   cliente: ['Inicio', 'Mis perros', 'Reservar', 'Tienda', 'Agenda', 'Perfil'],
 }
+export const lista = (page) => page.locator('.dd-app .dd-sec:not(.skel-col)').first().waitFor({ timeout: 20_000 })
+// The app in another language ('en', 'pt', 'fr', 'es'), as if the person had chosen it.
+export async function hablar(ui, page, idioma) {
+  await page.evaluate((id) => window.__ddLocal.setItem('dd_idioma', id), idioma)
+  await page.reload()
+  await lista(page)
+  await ui.quieta(page)
+}
 // By the menu of the computer, which is in the page (hidden) on the phone too; 'Perfil/X' = the option X of Perfil.
 export async function ir(page, seccion) {
   const [s, opcion] = seccion.split('/')

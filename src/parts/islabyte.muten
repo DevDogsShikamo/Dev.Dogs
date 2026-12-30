@@ -5,8 +5,8 @@ part IslaByte(texto: text, onFijar: action) {
     when islaPuede() { Button -> $onFijar class("dd-isla-fijar") { Icon "lucide:picture-in-picture-2"  Span "{$texto}" } }
     when barra.programa {
       Stack class("dd-gsvc") aria(role: "group", label: "Byte") {
-        Button "{i18n.d.byte.vista}" -> barra.ponerByte("vista") class("dd-gchip") class("on" when barra.byte == "vista")
-        Button "{i18n.d.byte.no}" -> barra.ponerByte("no") class("dd-gchip") class("on" when barra.byte == "no")
+        Button "{tx("Byte a la vista")}" -> barra.ponerByte("vista") class("dd-gchip") class("on" when barra.byte == "vista")
+        Button "{tx("No mostrar a Byte")}" -> barra.ponerByte("no") class("dd-gchip") class("on" when barra.byte == "no")
       }
     }
   }

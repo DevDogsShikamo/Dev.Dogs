@@ -63,7 +63,7 @@ async function hasta(condicion, que) {
 async function abrir(script, tel, ruta = '/login') {
   const r = spawnSync(`npm run ${script}`, { cwd: ROOT, encoding: 'utf8', shell: true })
   assert.equal(r.status, 0, r.stdout + r.stderr)
-  const context = await browser.newContext({ serviceWorkers: 'block' })
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'es-CO' })
   const hosts = new Set()
   const csp = []
   context.on('request', (q) => { if (/^https?:/.test(q.url())) hosts.add(new URL(q.url()).host) })

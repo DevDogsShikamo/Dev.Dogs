@@ -5,6 +5,7 @@
 // Inputs: inputs(perro: @pedit). Events: on.cargado({perro, lat, lng, nota, limpiar}), on.ubicado({lat, lng, precision}) with
 // lat/lng as text with 5 decimals and precision in metres, on.fallo() when no location could be read.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   var perro = (inputs && inputs.perro) || "", leido = false;
 
@@ -28,14 +29,14 @@ function mount(el, inputs, on) {
   }
 
   function ubicar() {
-    if (!navigator.geolocation) { on.fallo(); toast("Este dispositivo no permite leer la ubicación"); return; }
+    if (!navigator.geolocation) { on.fallo(); toast(tx("Este dispositivo no permite leer la ubicación")); return; }
     navigator.geolocation.getCurrentPosition(function (pos) {
       on.ubicado({ lat: pos.coords.latitude.toFixed(5), lng: pos.coords.longitude.toFixed(5), precision: Math.round(pos.coords.accuracy) });
     }, function (e) {
       on.fallo();
-      toast(e.code === 1 ? "Permite el acceso a la ubicación en tu navegador para usar este botón"
-        : e.code === 3 ? "La ubicación tardó demasiado. Intenta de nuevo"
-        : "No se pudo leer la ubicación. Intenta de nuevo");
+      toast(e.code === 1 ? tx("Permite el acceso a la ubicación en tu navegador para usar este botón")
+        : e.code === 3 ? tx("La ubicación tardó demasiado. Intenta de nuevo")
+        : tx("No se pudo leer la ubicación. Intenta de nuevo"));
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 

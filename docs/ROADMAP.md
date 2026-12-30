@@ -39,11 +39,14 @@
 | TASK-047 | The portals: list and detail, what comes next, one face for each dog | IN PROGRESS | TASK-034, TASK-035, TASK-036, TASK-042 | HIGH |
 | TASK-048 | The windows that open on top: wide, in order, one clear action | IN PROGRESS | TASK-034, TASK-035, TASK-047 | HIGH |
 | TASK-049 | The walker's home, exactly the published one, with line icons in the menu | TESTING | TASK-042, TASK-047 | HIGH |
+| TASK-050 | The whole app in the language of the person: Spanish, English, Portuguese and French | TESTING | TASK-047, TASK-048 | HIGH |
+| TASK-051 | Everything can be read by a screen reader | IN PROGRESS | TASK-050 | HIGH |
+| TASK-052 | For older people: bigger letters, words with the icons, help in each section, read aloud | IN PROGRESS | TASK-050 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-049, in progress. Only TASK-001, 002, 005, 030, 031,
-032 to 043 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
+All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-052, in progress. Only TASK-001, 002, 005, 030, 031,
+032 to 052 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 
 - **TASK-003** — a sign-up with a real confirmation email: the tests type a real code but no mail goes out.
