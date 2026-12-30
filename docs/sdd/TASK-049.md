@@ -6,8 +6,11 @@ menu, manten los mismos espaciados, letras y manten el icono actual de cafe de '
 This is an exception to [TASK-042](TASK-042.md) (the look before the redesign) for one screen: the walker's home is the redesigned one of `main` at `a7fb6ba`.
 
 ## 1. What it is
-The home, the side menu, the bar at the bottom of the phone and the notice bar of the walker's portal: same letters (Nunito), sizes, spaces, colours and drawn icons (paw prints, dog, bell, cup of coffee, building). The menu has line icons in the room of
+The home, the side menu, the bar at the bottom of the phone and the notice bar of the walker's portal: same letters (Nunito), sizes, spaces, colours and drawn icons (cup of coffee, building, warning). The menu has line icons in the room of
 the drawn ones, so nothing beside them moves. It keeps that look in every section of the walker's portal: a menu does not change when its sections do. The other sections and the other two portals stay as they are.
+
+The same day, seeing it, the owner asked for the icons of the bar at the top (groups, dogs, notices) to be changed too, with the bell "a la derecha": they are the menu's own icons for
+Groups and Dogs, in the room of the drawn ones, and a line bell beside the language button (at the right edge on the phone), with a count that does not cover it.
 
 ## 2. What is not copied, and why
 | On the published site | Here | Reason |
@@ -22,8 +25,9 @@ the drawn ones, so nothing beside them moves. It keeps that look in every sectio
 ## 4. Acceptance
 | | |
 |---|---|
-| I-1 | The home is the same as the pictures of `docs/ui/inicio/`, taken from `main`, on the phone and at 900, 1280 and 1900 points, with and without outings, without the menu's icons and what section 2 names |
+| I-1 | The home is the same as the pictures of `docs/ui/inicio/`, taken from `main`, on the phone and at 900, 1280 and 1900 points, with and without outings, without the icons that changed, the bell and what section 2 names |
 | I-2 | Every outing of the day is a row with its state that opens its walk; no path; no button to keep Byte in view on the web |
 | I-3 | At every width of `ANCHOS`, in both languages, with very long names: nothing sideways, nothing cut, nothing small for a finger |
+| I-4 | The bar at the top has the menu's icons; the bell is within 2rem of the language button, or of the edge on the phone; its count covers less than a third of it |
 
 Tests: `tests/ui/inicio.test.mjs`. Its pictures are not renewed by `npm run ui:aceptar`: only the owner changes this screen.

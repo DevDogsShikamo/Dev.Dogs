@@ -482,11 +482,11 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
       when section == "dashboard" and inicioListo {
         Stack class("dd-sec") {
           Stack class("dd-cifras") {
-            Cifra(n: grupos.total, nombre: "{plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}", ir: "grupos", onIr: go) { Icon "fluent-emoji-flat:paw-prints" }
-            Cifra(n: grupos.perrosHoy.length, nombre: "{plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}", ir: "perros", onIr: go) { Icon "fluent-emoji-flat:dog-face" }
+            Cifra(n: grupos.total, nombre: "{plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}", ir: "grupos", onIr: go) { Icon "lucide:layout-grid" }
+            Cifra(n: grupos.perrosHoy.length, nombre: "{plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}", ir: "perros", onIr: go) { Icon "lucide:dog" }
             when auth.isOwner {
               Button -> notif.abrir class("dd-cifra dd-campana") aria(label: "Notificaciones") {
-                Icon "fluent-emoji-flat:bell"
+                Icon "lucide:bell"
                 when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
               }
             }

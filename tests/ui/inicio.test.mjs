@@ -17,8 +17,8 @@ const sin = (t) => { t.prestaciones = []; t.grupos = []; t.negocio_identidad = [
 const ANCHO = { 900: { width: 900, height: 700 }, 1900: { width: 1900, height: 850 } }
 // On the published site the notice covered the language button and pushed the name at the foot of the menu out of the window: not so here.
 const TAPADO = '.dd-langtoggle,.dd-foot{visibility:hidden!important}'
-// Not compared: the icons of the menu (the ones asked for), the button the web no longer has and the outings, which are rows now.
-const FUERA = '.dd-side .dd-lnk svg,.dd-tabbar svg{visibility:hidden!important} .dd-isla-fijar,.dd-camino,.dd-salidas{display:none!important} .dd-inicio-lado{position:static!important}'
+// Not compared: the icons the owner changed (the menu's and those of the bar at the top, with the bell at the right), the button the web no longer has and the outings, which are rows now.
+const FUERA = '.dd-side .dd-lnk svg,.dd-tabbar svg,.dd-cifra svg,.dd-cifras .dd-bell,.dd-campana{visibility:hidden!important} .dd-isla-fijar,.dd-camino,.dd-salidas{display:none!important} .dd-inicio-lado{position:static!important}'
 
 test('I-1: the home and the menu are the published ones', { timeout: 120_000 }, async () => {
   const mal = []
@@ -57,6 +57,25 @@ test('I-2: every outing is a row that opens its walk, and nothing is drawn as a 
   await page.getByRole('button', { name: 'Ver el grupo de las 16:00' }).click()
   await page.getByRole('button', { name: 'Iniciar paseo' }).waitFor()
   assert.deepEqual(page.errores, [])
+})
+
+test('I-4: the icons of the bar at the top are the menu\'s, and the bell is at the right, not under its count', { timeout: 60_000 }, async () => {
+  for (const tam of ['telefono', 'escritorio', 900, 1900]) {
+    const page = await entrar(ui, ANCHO[tam] ?? tam, 'independiente')
+    const v = await page.evaluate(() => {
+      const caja = (c) => { const e = document.querySelector(c); return e?.checkVisibility() ? e.getBoundingClientRect().toJSON() : null }
+      const trazo = (c) => document.querySelector(c + ' svg').innerHTML
+      return { iguales: [...document.querySelectorAll('.dd-cifra:not(.dd-campana)')].map((e, i) => e.querySelector('svg').innerHTML === trazo(['.dd-side .dd-lnk:nth-of-type(3)', '.dd-side .dd-lnk:nth-of-type(4)'][i])),
+        campana: caja('.dd-campana'), dibujo: caja('.dd-campana svg'), cuenta: caja('.dd-campana .dd-bell-badge'), idioma: caja('.dd-langtoggle'), ultima: caja('.dd-cifra:nth-of-type(2)'), rem: parseFloat(getComputedStyle(document.documentElement).fontSize), ancho: innerWidth }
+    })
+    assert.deepEqual(v.iguales, [true, true], String(tam))
+    const hueco = (v.idioma ? v.idioma.left : v.ancho) - v.campana.right
+    assert.ok(hueco >= 0 && hueco <= 2 * v.rem, `${tam}: the bell is ${hueco} points from its place`)
+    assert.ok(v.campana.left > v.ultima.right, `${tam}: the bell is over the numbers`)
+    const tapa = Math.max(0, v.dibujo.right - v.cuenta.left) * Math.max(0, v.cuenta.bottom - v.dibujo.top)
+    assert.ok(tapa < v.dibujo.width * v.dibujo.height * 0.35, `${tam}: its count covers the bell`)
+    await page.context().close()
+  }
 })
 
 test('I-3: nothing sideways, cut or small for a finger at any width, in both languages', { timeout: 90_000 }, async () => {
