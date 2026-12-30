@@ -1614,6 +1614,9 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-inv-new{display:flex;flex-direction:column;gap:0.6rem}
 .dd-app .dd-inv-newcode{font-family:ui-monospace,Consolas,monospace;font-size:1.4rem;font-weight:800;letter-spacing:0.08em;color:var(--purple);user-select:all}
 .dd-app .dd-inv-acts{display:flex;flex-direction:row;align-items:center;gap:0.25rem;flex:0 0 auto}
+.dd-app .dd-inv-new{overflow-wrap:anywhere}
+.dd-app .dd-inv-new .dd-inv-acts{flex-wrap:wrap;gap:0.75rem}
+.dd-app .dd-inv-new .dd-inv-acts .dd-cat-add{flex:1 1 9rem;overflow-wrap:normal}
 
 /* ===================== EMPRESA — reportes / charts ===================== */
 .dd-app .dd-rep-kpi{flex:1 1 8rem}
@@ -1781,7 +1784,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-mapa-ver-paseo{align-self:flex-start;margin-bottom:0.9rem}
 .dd-app .dd-mapa-ver{align-self:flex-start;margin-top:0.8rem;padding:0.55rem 0.9rem;font-size:0.88rem}
 .dd-app .dd-mapa-ver svg,.dd-app .dd-mapa-ver-paseo svg{width:1rem;height:1rem}
-.dd-mapa-pin{background:var(--purple,#6d4aff);color:#fff;font:700 0.75rem/1 system-ui,sans-serif;padding:0.35rem 0.5rem;border-radius:0.6rem;box-shadow:0 0.2rem 0.5rem rgba(18,16,28,.35);white-space:nowrap;cursor:pointer}
+.dd-mapa-pin{background:var(--color-accion);color:#fff;font:700 0.75rem/1 system-ui,sans-serif;padding:0.35rem 0.5rem;border-radius:0.6rem;box-shadow:0 0.2rem 0.5rem rgba(18,16,28,.35);white-space:nowrap;cursor:pointer}
 .dd-mapa-yo{width:1rem;height:1rem;border-radius:50%;background:#1a73e8;border:0.18rem solid #fff;box-shadow:0 0 0 0.3rem rgba(26,115,232,.25)}
 .dd-mapa-pop{display:flex;flex-direction:column;gap:0.2rem;font:0.82rem/1.3 system-ui,sans-serif;color:#1d1b26}
 
@@ -2238,7 +2241,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-atajos{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.75rem;margin-top:0.9rem}
 /* Foot: what has been chosen, and the action. */
 .dd-app .dd-hoja-pie{position:sticky;bottom:calc(var(--aire) * -1);z-index:3;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:0.75rem 1rem;margin:1.5rem calc(var(--aire) * -1) calc(var(--aire) * -1);padding:0.9rem var(--aire) 1.15rem;border-top:0.0625rem solid var(--line);background:var(--panel)}
-.dd-app .dd-hoja-res{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:0.1rem;font-size:0.95rem;color:var(--dim)}
+.dd-app .dd-hoja-res{flex:1 1 100%;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:0.1rem;font-size:0.95rem;color:var(--dim)}
 .dd-app .dd-hoja-res .nm{font-weight:800;color:var(--ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}
 .dd-app .dd-cal-sheet :is(.dd-hor-save,form button){min-height:3.25rem;font-size:1rem;margin:0}
 .dd-app .dd-hoja-pie .dd-cat-add{flex:1 1 auto;min-height:3.25rem;padding-inline:1rem}
