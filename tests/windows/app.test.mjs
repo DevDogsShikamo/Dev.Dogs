@@ -52,7 +52,7 @@ const mira = (que) => isla.evaluate((q) => document.querySelector('byte-buddy').
 // "…-siw" is how the single-instance plugin hears the second start: empty, nobody sees it.
 const ventanas = (orden = [], cuales = (v) => v.titulo && !v.titulo.endsWith('-siw')) => JSON.parse(execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', VENTANAS, String(proceso.pid), ...orden], { encoding: 'utf8' }) || '[]').filter(cuales)
 const byte = () => ventanas().find((v) => v.titulo === 'Byte')
-const como = (v = byte()) => (!v ? 'no' : v.alto < 20 ? 'minimizado' : v.alto < 200 ? 'cerrado' : 'abierto') // its window, at 100 % or 125 %: 10, 64 or 366 high
+const como = (v = byte()) => (!v ? 'no' : v.alto < 200 ? 'cerrado' : 'abierto') // its window, at 100 % or 125 %: 64 or 366 high
 const sinFranja = () => { ventanas(['-Activa', byte().titulo]); const { borde } = byte(); assert.ok(borde < 25, 'Windows draws a title bar behind Byte: ' + borde) } // IS-8
 const app = () => ventanas().find((v) => v.titulo === 'DevDogs Pruebas')
 const centro = (v) => v.x + v.ancho / 2
@@ -92,23 +92,22 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await elige('vista')
     await conIsla()
     const menu = async (baja = 0) => { await isla.evaluate(() => { document.querySelector('byte-buddy').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true })) }); return ventanas(['-Menu', String(baja)], (v) => v) }
-    const dice = (cual) => [['Abrir DevDogs', false], ['Byte a la vista', cual === 0], ['Byte minimizado', cual === 1], ['No mostrar a Byte', cual === 2], ['Salir', false]].map(([texto, marcado]) => ({ texto, marcado }))
-    assert.deepEqual(await menu(), dice(0))
+    const vista = [['Abrir DevDogs', false], ['Byte a la vista', true], ['No mostrar a Byte', false], ['Salir', false]].map(([texto, marcado]) => ({ texto, marcado }))
+    assert.deepEqual(await menu(), vista)
     await espera(500)
     assert.equal(como(), 'cerrado')
-    await menu(3) // Byte minimizado
-    await hasta(() => como() === 'minimizado', 'the menu minimises him')
-    assert.equal(await page.evaluate(() => localStorage.getItem('dd_byte')), 'minimizado', 'and the app knows')
-    assert.deepEqual(await menu(), dice(1))
-    await elige('no')
+    await menu(3) // No mostrar a Byte
     await hasta(() => como() === 'no', 'he goes')
+    assert.equal(await page.evaluate(() => localStorage.getItem('dd_byte')), 'no', 'and the app knows')
     await hasta(() => page.context().pages().length === 1, 'nothing of him is left working')
-    await elige('vista', 'no', 'minimizado', 'no')
+    await elige('vista', 'no', 'vista', 'no')
     await espera(1500)
     assert.equal(como(), 'no')
-    await elige('no', 'minimizado', 'vista')
+    await elige('no', 'vista', 'no', 'vista')
     await conIsla()
     assert.equal(como(), 'cerrado')
+    assert.deepEqual(await menu(), vista)
+    await espera(500)
   })
 
   await t.test('BY-6: the program tells Byte where the mouse is, and says nothing when it is still', async (este) => {
@@ -164,30 +163,6 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     for (const t of ['Byte fuera', 'byte abierta', 'Byte app ya']) { await isla.evaluate((t) => { document.title = t }, t); await espera(300) }
     assert.equal(ventanas().filter((v) => v.alto === cerrada.alto).length, 1)
     await isla.evaluate(() => { document.title = 'Byte' })
-  })
-
-  await t.test('BY-4: minimised, only his edge is of the island; the pointer brings him down and a click opens him', async () => {
-    const abajo = byte()
-    await page.evaluate(() => globalThis.__ddByte('minimizado'))
-    const arriba = () => hasta(() => { const v = byte(); return como(v) === 'minimizado' && v }, 'he goes up')
-    const v = await arriba()
-    assert.ok(v.y === 0 && v.ancho === abajo.ancho && Math.abs(v.alto / abajo.alto - 10 / 64) < 0.03, JSON.stringify([v, abajo]))
-    sinFranja()
-    await mira('pointerenter')
-    await hasta(() => como() === 'cerrado', 'he comes down')
-    await espera(700)
-    assert.equal(como(), 'cerrado', 'and does not open')
-    await mira('pointerleave')
-    await arriba()
-    await isla.evaluate(() => document.querySelector('byte-buddy').click())
-    await hasta(() => como() === 'abierto', 'a click opens him')
-    await espera(600)
-    await isla.locator('byte-buddy .x').click()
-    await arriba()
-    sinFranja()
-    await page.evaluate(() => globalThis.__ddByte('vista'))
-    await hasta(() => como() === 'cerrado', 'in view again')
-    await espera(500)
   })
 
   await t.test("IS-6: it grows from the middle and never jumps, neither the card nor Byte's eyes", async () => {

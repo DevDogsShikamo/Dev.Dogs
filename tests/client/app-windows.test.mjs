@@ -25,24 +25,24 @@ test('WN-2: a page can ask nothing of Windows: no commands, no permissions, no g
 test('IS-4: Byte\'s island is told by its title, only its own window is listened to, and it can neither leave its page nor call anybody', () => {
   const rust = read('src-tauri/src/main.rs').replaceAll('\r', '')
   const oye = (f) => [...rust.match(new RegExp(`fn ${f}\\([\\s\\S]*?match titulo \\{([\\s\\S]*?)\\n    \\}\\n`))[1].matchAll(/^ {8}(\S.*?) =>/gm)].map((m) => m[1])
-  assert.deepEqual(oye('obedecer'), ['"Byte"', '"Byte abierta"', '"Byte minimizada"', '"Byte app"', '"Byte menu"', '_'])
+  assert.deepEqual(oye('obedecer'), ['"Byte"', '"Byte abierta"', '"Byte app"', '"Byte menu"', '_'])
   // BA-6, BY-3: and the window of the app, by the three buttons of its bar and the choice of Byte, never while it shows the page of another (Didit).
-  assert.deepEqual(oye('ordenar'), ['"DevDogs: minimizar"', '"DevDogs: agrandar" if principal.is_maximized()?', '"DevDogs: agrandar"', '"DevDogs: cerrar"', '"DevDogs: byte vista" | "DevDogs: byte minimizado" | "DevDogs: byte no"', '_'])
+  assert.deepEqual(oye('ordenar'), ['"DevDogs: minimizar"', '"DevDogs: agrandar" if principal.is_maximized()?', '"DevDogs: agrandar"', '"DevDogs: cerrar"', '"DevDogs: byte vista" | "DevDogs: byte no"', '_'])
   assert.match(rust, /fn ordenar\([^{]*\{\s*if !es_nuestra\(&principal\.url\(\)\?\) \{\s*return Ok\(\(\)\);/)
   assert.equal(rust.match(/on_document_title_changed/g).length, 2)
   assert.match(rust, /on_navigation\(\|url\| es_nuestra\(url\) && url\.path\(\) == "\/isla\.html"\)/)
   assert.match(read('src-tauri/isla/isla.html'), /content="default-src 'none'; (?!.*connect-src)/)
   const css = read('src-tauri/isla/isla.css')
   // The pill is 210/270 of the component, and the card 330 high; around them, the air of isla.css.
-  for (const [rem, px] of [['[mode=isla]{width:10.6rem;', '164.0, 64.0'], ['[mode=isla-abierta]{width:47.5rem}', '824.0, 366.0'], ['.tapada{translate:-50% -2.5rem}', '164.0, 10.0']]) assert.ok(css.includes(rem) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
+  for (const [rem, px] of [['[mode=isla]{width:10.6rem}', '164.0, 64.0'], ['[mode=isla-abierta]{width:47.5rem}', '824.0, 366.0']]) assert.ok(css.includes(rem) && rust.includes(`LogicalSize::new(${px})`), 'the page and the program disagree on the size')
 })
 
 test('BY-1: the program does not open the island by itself, and the choice is not deleted on sign-out', () => {
   const rust = read('src-tauri/src/main.rs')
   assert.equal(rust.match(/crear_isla\(/g).length, 2, 'made in one place, when the choice arrives')
   assert.match(rust, /Some\(_\) if isla\.is_none\(\) => crear_isla\(app\)/)
-  const clave = read('src/lib/barra.js').match(/setItem\("(\w+)", como\)/)[1]
-  assert.ok(read('src-tauri/isla/isla.js').includes(`localStorage.getItem("${clave}")`) && read('src-tauri/isla/isla.js').includes(`e.key === "${clave}"`))
+  const barra = read('src/lib/barra.js'), clave = barra.match(/setItem\("(\w+)", como\)/)[1]
+  assert.ok(barra.includes(`getItem("${clave}") === "vista" ? "vista" : "no"`), 'anything else kept there, like the "minimizado" of the first day, is not to show him')
   const quedan = new Map([[clave, 'vista'], ['muten:x', '1'], ['dd:y', '1']])
   purgeKeys({ get length() { return quedan.size }, key: (i) => [...quedan.keys()][i], removeItem: (k) => quedan.delete(k) })
   assert.deepEqual([...quedan.keys()], [clave])

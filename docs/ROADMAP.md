@@ -35,7 +35,7 @@
 | TASK-043 | Byte's pill in the program for Windows and Mac, which works like Troko's; the web has none | TESTING | TASK-037, TASK-041 | HIGH |
 | TASK-044 | The app behaves like Discord's: icon, loading, sign-in and keyboard; the look stays | TESTING | TASK-040, TASK-042, TASK-043 | HIGH |
 | TASK-045 | The bar at the top of the program, like Discord's: back, forward, notices, help and the buttons of the window | TESTING | TASK-037, TASK-042, TASK-044 | HIGH |
-| TASK-046 | Byte on the computer is a choice (in view, minimised or not at all), and he looks at the mouse | TESTING | TASK-043, TASK-045 | HIGH |
+| TASK-046 | Byte on the computer is a choice (in view or not at all), and he looks at the mouse | TESTING | TASK-043, TASK-045 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 

@@ -6,7 +6,7 @@ state {
   despues = false : bool
   portal  = false : bool
   entera  = false : bool
-  # Byte's island on this computer: vista, minimizado or no (IslaByte, docs/sdd/TASK-046.md).
+  # Byte's island on this computer: vista or no (IslaByte, docs/sdd/TASK-046.md).
   byte    = "no" : text
 }
 

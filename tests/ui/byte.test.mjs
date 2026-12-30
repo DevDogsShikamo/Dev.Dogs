@@ -1,4 +1,4 @@
-// Byte's island on the computer (docs/sdd/TASK-046.md): minimised at the top edge, and looking at the mouse. Its page is the one of the program
+// Byte's island on the computer (docs/sdd/TASK-046.md), looking at the mouse. Its page is the one of the program
 // (src-tauri/isla), served here beside the component. What the program does with it is in tests/windows/.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -10,19 +10,16 @@ before(async () => { app = await abrir() }, { timeout: 60_000 })
 after(() => app?.cerrar())
 
 const espera = (page, ms) => page.waitForTimeout(ms)
-async function isla(byte = '', { reducida = false } = {}) {
+async function isla({ reducida = false } = {}) {
   const page = await app.pagina('escritorio')
   await page.emulateMedia({ reducedMotion: reducida ? 'reduce' : 'no-preference' })
   await page.context().route(/\/isla\.(html|js|css)$/, (r) => r.fulfill({ path: new URL('../../src-tauri/isla' + new URL(r.request().url()).pathname, import.meta.url).pathname.slice(process.platform === 'win32' ? 1 : 0) }))
   await page.setViewportSize({ width: 824, height: 366 })
-  await page.addInitScript((b) => { if (b) localStorage.setItem('dd_byte', b) }, byte)
   await page.goto(app.url + '/isla.html')
   await page.waitForFunction(() => document.querySelector('byte-buddy[mode=isla]:not([style*=opacity])')) // rehearsed
   return page
 }
 const ojo = (page) => page.evaluate(() => { const { x, y, width, height } = document.querySelector('byte-buddy').shadowRoot.querySelector('#eyeLb').getBoundingClientRect(); return { x: x + width / 2, y: y + height / 2 } }) // its middle: a blink does not move it
-const caja = (page) => page.locator('byte-buddy').evaluate((b) => { const { top, bottom } = b.shadowRoot.querySelector('.surface').getBoundingClientRect(); return { top, bottom } })
-const pasa = (page, que) => page.evaluate((q) => document.querySelector('byte-buddy').dispatchEvent(new PointerEvent(q, { screenX: Math.random() * 1000 })), que)
 const titulo = (page, t) => page.waitForFunction((t) => document.title === t, t, { timeout: 5_000 })
 
 test('BY-6: closed, his eyes go to the side of the mouse wherever it is, smoothly, and end still', async () => {
@@ -74,62 +71,10 @@ test('BY-6: opened and folded while he looks to one side, his eyes do not jump',
 })
 
 test('BY-6: with reduced motion he does not follow the mouse', async () => {
-  const page = await isla('', { reducida: true })
+  const page = await isla({ reducida: true })
   const antes = await ojo(page)
   await page.evaluate(() => globalThis.mira(1400, 900))
   await espera(page, 1000)
   assert.deepEqual(await ojo(page), antes)
-  await page.context().close()
-})
-
-test('BY-4: minimised, only his lower edge is seen; the pointer brings him down, a click opens him, and he goes up again', async () => {
-  const page = await isla('minimizado')
-  const arriba = async () => { await titulo(page, 'Byte minimizada'); const c = await caja(page); assert.ok(c.bottom > 5 && c.bottom <= 9, JSON.stringify(c)) }
-  const abajo = async () => { await titulo(page, 'Byte'); await espera(page, 500); assert.ok(Math.abs((await caja(page)).top - 4) < 1, JSON.stringify(await caja(page))) }
-  await arriba()
-  await pasa(page, 'pointerenter')
-  await abajo()
-  await espera(page, 500)
-  assert.equal(await page.title(), 'Byte', 'the pointer does not open him')
-  await pasa(page, 'pointerleave')
-  await arriba()
-  await page.locator('byte-buddy').focus()
-  await page.keyboard.press('Enter') // clicked where only the edge is seen
-  await titulo(page, 'Byte abierta')
-  await espera(page, 700)
-  await pasa(page, 'pointerleave')
-  await espera(page, 600)
-  assert.equal(await page.title(), 'Byte abierta', 'opened by hand, he stays')
-  await page.keyboard.press('Escape')
-  await arriba()
-  await page.context().close()
-})
-
-test('BY-2, BY-5: he hears the choice at once; minimised, a notice brings him down until the pointer passes or the outing starts', async () => {
-  const page = await isla()
-  const otra = await page.context().newPage() // it speaks as the app does
-  await otra.goto(app.url + '/isla.html')
-  await otra.evaluate(() => localStorage.setItem('dd_byte', 'minimizado'))
-  await titulo(page, 'Byte minimizada')
-  const dice = (aviso) => otra.evaluate((aviso) => new BroadcastChannel('byte').postMessage({ titulo: 'El paseo de Nala', cuando: 'Hoy 15:00', aviso, luego: [], lang: 'es' }), aviso)
-  await dice('En 15 min')
-  await titulo(page, 'Byte')
-  await dice('En 14 min')
-  await espera(page, 600)
-  assert.equal(await page.title(), 'Byte', 'he stays')
-  await pasa(page, 'pointerenter')
-  await pasa(page, 'pointerleave')
-  await titulo(page, 'Byte minimizada')
-  await dice('En 13 min')
-  await espera(page, 500)
-  assert.equal(await page.title(), 'Byte minimizada', 'seen once, he does not insist')
-  await dice('')
-  await dice('En 15 min')
-  await titulo(page, 'Byte')
-  await espera(page, 500)
-  await dice('')
-  await titulo(page, 'Byte minimizada')
-  await otra.evaluate(() => localStorage.setItem('dd_byte', 'vista'))
-  await titulo(page, 'Byte')
   await page.context().close()
 })

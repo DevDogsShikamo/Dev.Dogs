@@ -401,8 +401,7 @@ Page class("dd-app") {
             Stack class("dd-isla") { Text "Nala sale a las 8:00" }
             Stack class("dd-gsvc") aria(role: "group", label: "Ejemplo de Byte en el computador") {
               Button "Byte a la vista" -> elegir("uno") class("dd-gchip") class("on" when elegido == "uno")
-              Button "Byte minimizado" -> elegir("dos") class("dd-gchip") class("on" when elegido == "dos")
-              Button "No mostrar a Byte" -> elegir("tres") class("dd-gchip") class("on" when elegido == "tres")
+              Button "No mostrar a Byte" -> elegir("dos") class("dd-gchip") class("on" when elegido == "dos")
             }
           }
           Stack class("dd-isla dd-isla-aviso") { Text "Faltan 15 minutos: Nala, Ruffo y Konnor" }

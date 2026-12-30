@@ -24,10 +24,10 @@ export function ventana(orden) {
   setTimeout(() => { if (document.title === dicho) document.title = antes; }, 100);
 }
 
-// Byte's island: "vista", "minimizado" or "no", which is how it starts. It is of the computer and not of the session: kept in the real
+// Byte's island: "vista" or "no", which is how it starts. It is of the computer and not of the session: kept in the real
 // storage also when the session is of one tab (public/boot.js), under a name that signing out does not delete.
 const cajon = () => window.__ddLocal || localStorage;
-export const byteComo = () => cajon().getItem("dd_byte") || "no";
+export const byteComo = () => cajon().getItem("dd_byte") === "vista" ? "vista" : "no";
 export function elegirByte(como) {
   cajon().setItem("dd_byte", como);
   decirByte();

@@ -183,22 +183,22 @@ test('IS-5: a browser offers no window for Byte', async () => {
   await page.context().close()
 })
 
-const nombres = ['Byte a la vista', 'Byte minimizado', 'No mostrar a Byte']
+const nombres = ['Byte a la vista', 'No mostrar a Byte']
 for (const actor of ['OFFICE', 'CLIENT', 'WALKER_CO']) {
   test(`BY-1, BY-2: ${actor} has no Byte on the computer until it is chosen; it is told to the program, and stays after signing out`, async () => {
     const page = await loginAs(actor, { programa: true })
     await page.evaluate(() => { globalThis.__ordenes = []; new MutationObserver(() => { if (/byte/.test(document.title)) __ordenes.push(document.title) }).observe(document.querySelector('title'), { childList: true, characterData: true, subtree: true }) })
     const opcion = (n) => page.getByRole('group', { name: 'Byte' }).getByRole('button', { name: nombres[n], exact: true })
-    const elegida = async (n) => { for (const k of [0, 1, 2]) await page.waitForFunction(([t, si]) => [...document.querySelectorAll('.dd-isla-fila .dd-gchip')].find((b) => b.textContent === t)?.classList.contains('on') === si, [nombres[k], k === n]) }
+    const elegida = async (n) => { for (const k of [0, 1]) await page.waitForFunction(([t, si]) => [...document.querySelectorAll('.dd-isla-fila .dd-gchip')].find((b) => b.textContent === t)?.classList.contains('on') === si, [nombres[k], k === n]) }
     const pasa = () => page.clock.runFor(400) // the clock of the browser is the one of the test
-    await elegida(2)
+    await elegida(1)
     await opcion(0).click()
     await pasa()
     await elegida(0)
-    for (const n of [2, 0, 1]) await opcion(n).click() // three in a row
+    for (const n of [1, 0, 1]) await opcion(n).click() // three in a row
     await pasa()
     await elegida(1)
-    assert.equal(await page.evaluate(() => __ordenes.at(-1)), 'DevDogs: byte minimizado')
+    assert.equal(await page.evaluate(() => __ordenes.at(-1)), 'DevDogs: byte no')
     assert.doesNotMatch(await page.title(), /DevDogs: /)
     await page.evaluate(() => globalThis.__ddByte('vista')) // the menu of the program
     await pasa()

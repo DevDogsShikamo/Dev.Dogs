@@ -11,7 +11,6 @@ use tauri::{App, AppHandle, LogicalSize, Manager, PhysicalPosition, Url, Webview
 
 const CERRADA: LogicalSize<f64> = LogicalSize::new(164.0, 64.0); // src-tauri/isla/isla.css: the island and the air for its glow
 const ABIERTA: LogicalSize<f64> = LogicalSize::new(824.0, 366.0);
-const MINIMA: LogicalSize<f64> = LogicalSize::new(164.0, 10.0); // his lower edge
 
 fn es_nuestra(url: &Url) -> bool {
     matches!((url.scheme(), url.host_str()), ("https", Some("tauri.localhost")) | ("tauri", Some("localhost"))) // Windows, Mac
@@ -46,7 +45,7 @@ fn ordenar(principal: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
         "DevDogs: agrandar" if principal.is_maximized()? => principal.unmaximize(),
         "DevDogs: agrandar" => principal.maximize(),
         "DevDogs: cerrar" => principal.close(),
-        "DevDogs: byte vista" | "DevDogs: byte minimizado" | "DevDogs: byte no" => {
+        "DevDogs: byte vista" | "DevDogs: byte no" => {
             let _ = principal.state::<Sender<String>>().send(titulo.replace("DevDogs: byte ", ""));
             Ok(())
         }
@@ -60,7 +59,6 @@ fn obedecer(isla: &WebviewWindow, titulo: &str) -> tauri::Result<()> {
     match titulo {
         "Byte" => medir(isla, CERRADA),
         "Byte abierta" => medir(isla, ABIERTA),
-        "Byte minimizada" => medir(isla, MINIMA),
         "Byte app" => {
             mostrar(isla.app_handle());
             Ok(())
@@ -225,7 +223,7 @@ fn mirar(isla: &WebviewWindow, antes: &mut PhysicalPosition<f64>) -> tauri::Resu
     isla.eval(format!("globalThis.mira?.({:.0},{:.0})", (raton.x - f64::from(sitio.x)) / escala, (raton.y - f64::from(sitio.y)) / escala))
 }
 
-// The three choices of the menu, as in the app: the one there is, ticked.
+// The two choices of the menu, as in the app: the one there is, ticked.
 fn marcar(app: &AppHandle, como: &str) -> tauri::Result<()> {
     for opcion in app.state::<Menu<Wry>>().items()?.iter().filter_map(|o| o.as_check_menuitem()) {
         opcion.set_checked(opcion.id().as_ref() == como)?;
@@ -237,9 +235,9 @@ fn marcar(app: &AppHandle, como: &str) -> tauri::Result<()> {
 fn crear_icono(app: &App) -> tauri::Result<()> {
     let abrir = MenuItem::with_id(app, "abrir", "Abrir DevDogs", true, None::<&str>)?;
     let opcion = |como, texto| CheckMenuItem::with_id(app, como, texto, true, como == "no", None::<&str>);
-    let (vista, minimizado, no) = (opcion("vista", "Byte a la vista")?, opcion("minimizado", "Byte minimizado")?, opcion("no", "No mostrar a Byte")?);
+    let (vista, no) = (opcion("vista", "Byte a la vista")?, opcion("no", "No mostrar a Byte")?);
     let salir = MenuItem::with_id(app, "salir", "Salir", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&abrir, &vista, &minimizado, &no, &salir])?;
+    let menu = Menu::with_items(app, &[&abrir, &vista, &no, &salir])?;
     app.manage(menu.clone()); // the right button on Byte opens it too
     let mut icono = TrayIconBuilder::new().tooltip("DevDogs Pruebas").menu(&menu).show_menu_on_left_click(false);
     if let Some(dibujo) = app.default_window_icon() {

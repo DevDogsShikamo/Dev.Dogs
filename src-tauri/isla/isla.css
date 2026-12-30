@@ -2,8 +2,7 @@
    list it shows. The program leaves around it 1 rem of air closed and 2 open, for its glow. */
 body{margin:0;height:100vh;overflow:hidden;background:none;user-select:none}
 byte-buddy{position:absolute;top:0.25rem;left:50%;translate:-50%}
-byte-buddy[mode=isla]{width:10.6rem;transition:translate 0.4s}
-byte-buddy.tapada{translate:-50% -2.5rem}
+byte-buddy[mode=isla]{width:10.6rem}
 byte-buddy[mode=isla-abierta]{width:47.5rem}
 byte-buddy[mode=isla][aviso]{filter:drop-shadow(0 0 0.4rem #2a8ff0)}
 /* Without this the card measures 76 px more than the component. How it opens is in isla.js. */

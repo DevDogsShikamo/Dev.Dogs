@@ -27,7 +27,7 @@ open; it is there from the start.
 | Open | Byte's `isla-abierta` at its size, 760 x 330: his eyes and "Abrir app"; what is next and when, "En 12 min" in a notice, the arrow that folds it, and up to three outings after it. Where the component draws the route of a walk there is none: DevDogs keeps no routes yet, and the one the component brings is an example |
 | How it opens | Smoothly, growing from the middle to its size in 0.4 s: Byte's eyes go to their place and the rest of his face fades; it folds the same way back. With reduced motion, at once |
 | Signed out, or nothing heard from the app | "Entra a DevDogs y te cuento qué hay hoy." |
-| Closing the app's window | The window hides and the island stays. An icon by the clock has "Abrir DevDogs", the three choices of TASK-046 and "Salir" |
+| Closing the app's window | The window hides and the island stays. An icon by the clock has "Abrir DevDogs", the choice of TASK-046 and "Salir" |
 
 ## 3. How
 - The island is a page of its own (`src-tauri/isla/`), copied into `dist/` only for the program (`scripts/isla.mjs`). The program opens it; no page opens a window.

@@ -6,7 +6,6 @@ part IslaByte(texto: text, onFijar: action) {
     when barra.programa {
       Stack class("dd-gsvc") aria(role: "group", label: "Byte") {
         Button "{i18n.d.byte.vista}" -> barra.ponerByte("vista") class("dd-gchip") class("on" when barra.byte == "vista")
-        Button "{i18n.d.byte.minimizado}" -> barra.ponerByte("minimizado") class("dd-gchip") class("on" when barra.byte == "minimizado")
         Button "{i18n.d.byte.no}" -> barra.ponerByte("no") class("dd-gchip") class("on" when barra.byte == "no")
       }
     }
