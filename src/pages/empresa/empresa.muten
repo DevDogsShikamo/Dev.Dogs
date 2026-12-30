@@ -130,6 +130,8 @@ state {
   rango    = "" : text
   # Inicio: how many rows of what nobody has are drawn.
   sinVer   = 4 : number
+  # Reportes: how many rows of what is still to charge are drawn.
+  pendVer  = 8 : number
   # Paseadores, Clientes and Perros: what is typed in the search over their list.
   busca    = "" : text
 }
@@ -205,6 +207,11 @@ get confInv = conf == "inv" ? confId : ""
 # Logout: limpia el cache del negocio (dispositivo compartido) y cierra sesión.
 # The month ReportesBridge reads (a Custom input takes a page name, not a store path).
 get repMes = reportes.repMes
+# The months go from the newest to the oldest: the place of the picked one is how many are newer.
+get mesI = reportes.meses.count where mes > repMes
+action mesAntes { reportes.mesSet(reportes.meses.at(mesI + 1).mes) }
+action mesDespues { reportes.mesSet(reportes.meses.at(mesI - 1).mes) }
+action pendTodos mutates pendVer { pendVer.set(empresa.nPendientes) }
 action salir { ficha.cerrar()  propuestas.limpiar()  notif.limpiar()  reportes.limpiar()  catalogo.limpiar()  servicios.limpiar()  empresa.limpiar()  miembro.limpiar()  incidentes.limpiar()  planes.limpiar()  auth.logout() }
 # ---- Incidents: the owner and office report on any dog of the business, without a walk ----
 get incError = incPerro == "" ? "Elige el perro." : (incTipo == "" ? "Elige el tipo de incidente." : (incTexto.length < 10 ? "Describe lo que pasó con al menos 10 caracteres." : (incTexto.length > 2000 ? "Máximo 2000 caracteres." : "")))
@@ -1127,37 +1134,127 @@ Stack class("dd-app") {
         }
       }
 
-      # ==== REPORTES / COBROS ====
+      # ==== REPORTES / COBROS: a month, what it made and what is still to charge ====
       when section == "reportes" {
         Stack class("dd-sec") {
-          Stack class("dd-cat-head") { Title "Reportes" h2 }
-          # The picked month: finished chargeable services, monthly charges included.
-          ReportesMes(onCobrar: cobrar)
-          # Monthly plans: a fixed monthly charge per dog (mensualidades_generar, on the 1st of each month).
-          Stack class("dd-cat-head") {
-            Span "Planes mensuales" class("dd-emp-lbl")
-            Button -> planes.abrir class("dd-cat-add") { Icon "lucide:plus"  Span "Activar plan mensual" }
-          }
-          Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-cli-hint")
-          PlanesMensuales()
-
-          when reportes.estado == "listo" {
-            Stack class("dd-suelto") {
-              Span "Por paseador (30d)" class("dd-emp-lbl")
-              Stack class("dd-cat-list") {
-                each empresa.porPaseador as pp {
-                  Stack class("dd-cat-item") {
-                    Stack class("av") { Span "{initial(pp.nombre)}" }
-                    Stack class("dd-cat-info") {
-                      Stack class("nmline") { Span "{pp.nombre}" class("nm") }
-                      Span "{pp.paseos} {plural(pp.paseos, "paseo", "paseos")}" class("meta")
-                    }
-                    Span "{cop(pp.monto)}" class("dd-rep-monto")
-                  }
+          Stack class("dd-cat-head dd-emp-cab") {
+            Title "Reportes" h2
+            Stack class("dd-emp-repcab") {
+              Stack class("dd-cal-nav") aria(role: "group", label: "Mes del reporte") {
+                Button -> mesAntes class("dd-cal-navbtn") aria(label: "Mes anterior") disabled when mesI + 1 >= reportes.meses.length { Icon "lucide:chevron-left" }
+                Span "{reportes.meses.at(mesI).label}" class("dd-cal-month") aria(live: "polite")
+                Button -> mesDespues class("dd-cal-navbtn") aria(label: "Mes siguiente") disabled when mesI == 0 { Icon "lucide:chevron-right" }
+              }
+              when reportes.estado == "listo" {
+                Stack class("dd-fac-actions") aria(role: "group", label: "Exportar mes") {
+                  Button -> reportes.mesCSV class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
+                  Button -> reportes.mesXLS class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
                 }
               }
             }
           }
+          when reportes.estado == "" {
+            Stack class("skel-col") aria(role: "status", label: "Cargando el reporte") {
+              Stack class("skel-row") { Stack class("skel-b skel-kpi")  Stack class("skel-b skel-kpi")  Stack class("skel-b skel-kpi") }
+              Stack class("skel-b skel-heading-sm")
+              Stack class("skel-b skel-line")
+            }
+          }
+          when reportes.estado == "fallo" {
+            Stack class("dd-ph") aria(role: "alert") {
+              Stack class("dd-pi") { Icon "lucide:wifi-off" }
+              Title "No pudimos cargar el reporte" h2
+              Text "Revisa tu conexión. No mostramos las cifras hasta poder leerlas todas."
+              Button "Reintentar" -> reportes.reintentar class("dd-cat-add")
+            }
+          }
+          when reportes.estado == "listo" {
+            Stack class("dd-emp-kpis") {
+              Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:wallet"        Span "{cop(reportes.mesRealizado)}" class("v")  Span "Realizado en el mes" class("l") }
+              Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:circle-check"  Span "{cop(reportes.mesCobrado)}" class("v")    Span "Cobrado" class("l") }
+              Stack class("dd-emp-kpi dd-rep-kpi") { Icon "lucide:clock"         Span "{cop(reportes.mesPendiente)}" class("v")  Span "Pendiente" class("l") }
+            }
+          }
+          Stack class("dd-emp-rep") {
+            when reportes.estado == "listo" {
+              Stack class("dd-inicio-main") {
+                Stack class("dd-bloque") {
+                  Title "Pendientes de cobro · {cop(empresa.pendienteTotal)}" h2
+                  when empresa.nPendientes == 0 { Text "Todo al día — nada por cobrar." class("dd-cli-empty") }
+                  Stack class("dd-cat-list") {
+                    each empresa.pendientes.take(pendVer) as pe {
+                      Stack class("dd-cat-item") {
+                        Stack class("dd-fila-txt") {
+                          Span "{pe.perro}" class("nm")
+                          Span "{diaCorto(pe.fecha)} · {pe.servicio}" class("meta")
+                        }
+                        Span "{cop(pe.monto)}" class("dd-emp-monto")
+                        Button "Cobrado" -> cobrar(pe.id) class("dd-cat-add dd-cobrar-btn")
+                      }
+                    }
+                  }
+                  when empresa.nPendientes > pendVer { Button "Ver los {empresa.nPendientes}" -> pendTodos class("dd-gchip") }
+                }
+                Stack class("dd-bloque") {
+                  Title "Por servicio" h2
+                  when reportes.mesServ.length == 0 { Text "Sin servicios realizados en este mes." class("dd-cli-empty") }
+                  Stack class("dd-cat-list") {
+                    each reportes.mesServ as ms {
+                      Stack class("dd-cat-item") {
+                        Stack class("dd-fila-txt") {
+                          Span "{ms.servicio}" class("nm")
+                          Span "Cobrado {cop(ms.cobrado)} · pendiente {cop(ms.pendiente)}" class("meta")
+                        }
+                        Span "{cop(ms.realizado)}" class("dd-emp-monto")
+                      }
+                    }
+                  }
+                }
+              }
+            }
+            Stack class("dd-inicio-lado") {
+              when reportes.estado == "listo" {
+                Stack class("dd-rep-card") { Chart @empresa.ingresosDia "Ingresos por día (7d)" kind(bar) x(dia) y(monto) }
+              }
+              # Monthly plans: a fixed monthly charge per dog (mensualidades_generar, on the 1st of each month).
+              Stack class("dd-bloque") {
+                Stack class("dd-emp-cab") {
+                  Title "Planes mensuales" h2
+                  Button -> planes.abrir class("dd-cat-add dd-alt") { Icon "lucide:plus"  Span "Activar plan mensual" }
+                }
+                Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-cli-hint")
+                PlanesMensuales()
+              }
+              when reportes.estado == "listo" {
+                Stack class("dd-bloque") {
+                  Title "Por paseador (30d)" h2
+                  when empresa.porPaseador.length == 0 { Text "Aún no hay paseos cobrables en los últimos 30 días." class("dd-cli-empty") }
+                  Stack class("dd-cat-list") {
+                    each empresa.porPaseador as pp {
+                      Stack class("dd-cat-item") {
+                        Span "{initial(pp.nombre)}" class("dd-per") aria(hidden: true)
+                        Stack class("dd-fila-txt") {
+                          Span "{pp.nombre}" class("nm")
+                          Span "{pp.paseos} {plural(pp.paseos, "paseo", "paseos")}" class("meta")
+                        }
+                        Span "{cop(pp.monto)}" class("dd-emp-monto")
+                      }
+                    }
+                  }
+                }
+              }
+              # Muten draws no ring for a single slice (its arc starts where it ends): one service is said in words.
+              when reportes.estado == "listo" {
+                Stack class("dd-rep-card") {
+                  when empresa.topServicios.length > 1 { Chart @empresa.topServicios "Top servicios (30d)" kind(donut) x(servicio) y(monto) }
+                  when empresa.topServicios.length < 2 { Text "Top servicios (30d)" class("mu-chart-title") }
+                  when empresa.topServicios.length == 1 { Text "{empresa.topServicios.at(0).servicio}: {cop(empresa.topServicios.at(0).monto)}" class("dd-cli-hint") }
+                  when empresa.topServicios.length == 0 { Text "Aún no hay servicios cobrables en los últimos 30 días." class("dd-cli-hint") }
+                }
+              }
+            }
+          }
+          when reportes.estado == "listo" { Text "Este documento no es una factura electrónica." class("dd-cli-hint") }
         }
       }
 

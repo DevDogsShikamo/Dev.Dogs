@@ -640,4 +640,74 @@ test('Servicios, Reseñas and Incidentes, Z-6: nothing wrong at any width', asyn
   await mide(page, { detalle: abre(), reportar: (p) => pulsa(p, 'Reportar') })
   await bien(page)
 })
+
+
+// ---------------------------------------------------------------------------------------------------- Reportes
+const mesDe = (page) => page.getByRole('group', { name: 'Mes del reporte' })
+
+test('Reportes, Z-1: another month, its files and what is still to charge', async () => {
+  const page = await en('escritorio', 'empresa', 'Reportes')
+  assert.equal(await mesDe(page).locator('.dd-cal-month').innerText(), 'Septiembre 2026')
+  assert.equal(await boton(page, 'Mes siguiente').isDisabled(), true)
+  page.pedidos.splice(0)
+  await pulsa(page, 'Mes anterior')
+  await page.waitForTimeout(400)
+  assert.equal(await mesDe(page).locator('.dd-cal-month').innerText(), 'Agosto 2026')
+  assert.ok(page.pedidos.some((p) => /cobros\?.*gte\.2026-08-01.*lte\.2026-08-31/.test(p)), 'August was not read')
+  for (const [nombre, archivo] of [['CSV', 'cobros-2026-08.csv'], ['Excel', 'cobros-2026-08.xlsx']]) {
+    const baja = page.waitForEvent('download')
+    await pulsa(page.getByRole('group', { name: 'Exportar mes' }), nombre)
+    assert.equal((await baja).suggestedFilename(), archivo)
+  }
+  for (let i = 0; i < 10; i++) await pulsa(page, 'Mes anterior')
+  assert.deepEqual([await mesDe(page).locator('.dd-cal-month').innerText(), await boton(page, 'Mes anterior').isDisabled()], ['Octubre 2025', true])
+  const deben = page.locator('.dd-bloque').filter({ hasText: 'Pendientes de cobro' }).locator('.dd-cat-item')
+  assert.equal(await deben.count(), 8)
+  await page.getByRole('button', { name: /^Ver los \d+$/ }).click()
+  assert.equal(await deben.count(), 59)
+  const primero = await deben.first().innerText()
+  await pulsa(deben.first(), 'Cobrado')
+  const [uno, ...mas] = await guardado(page)
+  assert.deepEqual([uno.rpc, page.tablas.prestaciones.find((p) => p.id === uno.datos.p_prestacion).perros.nombre, mas.length], ['cobro_marcar', primero.split(' · ')[0], 0])
+  await bien(page)
+})
+
+test('Reportes, Z-1: a monthly plan is activated and cancelled, and each walker has what it made', async () => {
+  const page = await en('escritorio', 'empresa', 'Reportes', (t) => { t.servicios[1].modelo_cobro = 'mensual' })
+  await pulsa(page, 'Activar plan mensual')
+  await pulsa(hoja(page), 'Kira')
+  await hoja(page).getByRole('button', { name: /^Baño/ }).click()
+  await pulsa(hoja(page), 'Activar plan')
+  const kira = page.tablas.perros.find((p) => p.nombre === 'Kira').id
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, Object.values(e.datos)]), [['plan_mensual_activar', [kira, id(5, 2)]]])
+  await pulsa(page, 'Cancelar plan')
+  await page.getByRole('button', { name: /^Sí/ }).click()
+  assert.deepEqual((await guardado(page)).map((e) => [e.rpc, Object.values(e.datos)]), [['plan_mensual_cancelar', [id(10, 1)]]])
+  assert.match(await page.locator('.dd-bloque').filter({ hasText: 'Por paseador (30d)' }).innerText(), /Santiago Ríos\s+151 paseos\s+\$\s?3\.020\.000/)
+  await bien(page)
+  const oficina = await en('escritorio', 'oficina', 'Inicio')
+  assert.equal(await oficina.getByRole('button', { name: 'Reportes' }).count(), 0)
+  await bien(oficina)
+})
+
+test('Reportes, Z-5 and Z-9: a month without money, and one that did not arrive', async () => {
+  const page = await en('escritorio', 'empresa', 'Reportes', (t) => { t.cobros = []; t.suscripciones = [] })
+  assert.match(await page.locator('.dd-sec').innerText(), /Todo al día — nada por cobrar\.[^]*Sin servicios realizados en este mes\.[^]*Ningún perro tiene un plan mensual\.[^]*Aún no hay paseos cobrables/)
+  await bien(page)
+  const roto = await en('escritorio', 'empresa', 'Reportes', (t) => { t.cobros = t.suscripciones = undefined })
+  assert.equal(await roto.getByText('No pudimos cargar el reporte').isVisible(), true)
+  assert.doesNotMatch(await roto.locator('.dd-sec').innerText(), /\$|Todo al día|Ningún perro|Sin servicios/)
+  assert.deepEqual([await hay(roto, 'CSV'), await hay(roto, 'Mes anterior')], [false, true])
+  await roto.context().close()
+})
+
+test('Reportes, Z-6: nothing wrong at any width', async () => {
+  const page = await en('escritorio', 'empresa', 'Reportes', (t) => {
+    grande(t); t.servicios[1].modelo_cobro = 'mensual'; t.servicios[1].nombre = LARGO
+    Object.assign(t.suscripciones[0].perros, { nombre: LARGO })
+    for (const [i, nombre] of [LARGO, MALO].entries()) t.cobros.filter((c) => !c.cobrado).at(i).prestaciones.perros = { nombre }
+  })
+  await mide(page, { cancelar: (p) => pulsa(p, 'Cancelar plan'), activar: (p) => pulsa(p, 'Activar plan mensual') })
+  await bien(page)
+})
 })

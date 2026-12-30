@@ -2116,6 +2116,17 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-emp-zonas .dd-zn-add{flex-wrap:wrap;margin:0}
 .dd-app .dd-emp-zonas .dd-zn-add input{flex-basis:12rem;background:var(--panel)}
 
+/* Reportes: the month and its files in the head; what is to charge beside the plans when there is room. */
+.dd-app .dd-emp-repcab{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem 1.25rem}
+.dd-app .dd-emp-repcab .dd-cal-month{min-width:7.5rem;text-align:center}
+.dd-app .dd-emp-repcab .dd-cal-navbtn:disabled{opacity:.4;cursor:default}
+.dd-app .dd-emp-repcab .dd-fac-exp{padding:0.5rem 0.9rem}
+.dd-app .dd-emp-kpis:has(> .dd-rep-kpi){display:flex;flex-flow:row wrap}
+.dd-app .dd-emp-rep .dd-fila-txt > *{white-space:normal;overflow-wrap:anywhere}
+.dd-app .dd-emp-rep{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap);align-items:start;margin-bottom:1rem}
+.dd-app .dd-emp-rep .dd-rep-card{max-width:none;margin:0}
+@media (min-width:75rem){ .dd-app .dd-emp-rep:has(> .dd-inicio-main){grid-template-columns:repeat(2,minmax(0,1fr))} }
+
 /* Inicio: who it is, the figures and the bell in one line when they fit; the card and what has nobody side by side. */
 .dd-app .dd-emp-top{flex-wrap:wrap}
 .dd-app .dd-emp-top .dd-greet{min-width:0;flex:1 1 0}
