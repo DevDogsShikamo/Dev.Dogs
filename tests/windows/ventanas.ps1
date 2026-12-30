@@ -3,8 +3,22 @@
 # how different (0-255) its left edge is from what is beside it, all the way down: an old title bar drawn behind Byte is a rectangle there, and an icon of the program behind is not. -Cierra <title> closes one first, like its X; -Minimiza <title> minimises it;
 # -Activa <title> tells it that it got the keyboard and lost it, as a real click on it and then on another program do.
 # -Menu instead: the menu it has open, [{ texto, marcado }], left by pressing <n> times the arrow and Enter, or Escape with 0. -Raton instead: where
-# the pointer is during a second, [{ x, y }]; if nobody moves it, it is moved one point and back.
-param([uint32]$Id, [string]$Cierra, [string]$Minimiza, [string]$Activa, [int]$Menu = -1, [switch]$Raton)
+# the pointer is during a second, [{ x, y }]; if nobody moves it, it is moved one point and back. -Nombres <title> instead: what the screen reader of
+# Windows finds in that window, [{ tipo, texto }].
+param([uint32]$Id, [string]$Cierra, [string]$Minimiza, [string]$Activa, [int]$Menu = -1, [switch]$Raton, [string]$Nombres)
+function Leer-Nombres {
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $e = [Windows.Automation.AutomationElement]; $todos = [Windows.Automation.Condition]::TrueCondition
+  $suya = New-Object Windows.Automation.AndCondition (New-Object Windows.Automation.PropertyCondition $e::ProcessIdProperty, ([int]$Id)), (New-Object Windows.Automation.PropertyCondition $e::NameProperty, $Nombres)
+  # The page gives its names once somebody asks for them, a moment later.
+  for ($n = 0; $n -lt 20; $n++) {
+    $ventana = $e::RootElement.FindFirst('Children', $suya)
+    $hay = @(if ($ventana) { $ventana.FindAll('Descendants', $todos) | ForEach-Object { @{ tipo = $_.Current.ControlType.ProgrammaticName -replace 'ControlType\.'; texto = $_.Current.Name } } })
+    if ($hay | Where-Object { $_.tipo -eq 'Edit' }) { break }
+    Start-Sleep -Milliseconds 500
+  }
+  $hay
+}
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
 public class Ventanas {
@@ -81,6 +95,6 @@ public class Ventanas {
   }
 }
 "@
-$sale = if ($Menu -ge 0) { @([Ventanas]::Menu($Id, $Menu)) } elseif ($Raton) { @([Ventanas]::Raton()) } else { @([Ventanas]::De($Id, $Cierra, $Minimiza, $Activa)) }
+$sale = if ($Nombres) { @(Leer-Nombres) } elseif ($Menu -ge 0) { @([Ventanas]::Menu($Id, $Menu)) } elseif ($Raton) { @([Ventanas]::Raton()) } else { @([Ventanas]::De($Id, $Cierra, $Minimiza, $Activa)) }
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 if ($sale) { ConvertTo-Json -Compress -InputObject @($sale) } else { "[]" }

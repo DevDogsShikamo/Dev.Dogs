@@ -18,6 +18,8 @@ dates in the language of the browser: a person in Spanish read English too.
 | Data | What people write (names, notes, services, addresses) is never translated, also when it is equal to a text of the app |
 | Notices of the database | Written in Spanish by the server; the app translates the ones it knows by their form and leaves the names as they are |
 | Forms of Muten | The button of a `Form` and the empty choice of a `Select` take only a written word: `src/lib/campos.ts` puts the translation |
+| The menu by the clock | The page gives the program its words with the choice of Byte, in the title (`src/lib/barra.js`): the program has no dictionary |
+| Android's widget | What it says comes from the app; the two texts it has by itself are in `nativo/android/res/values-*`, in the language of the phone |
 | Dates and money | In the form of the language; always Colombian pesos and the time of Colombia |
 
 ## 3. What stays in Spanish, and why

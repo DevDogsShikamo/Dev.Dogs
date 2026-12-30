@@ -60,12 +60,15 @@ const dice = () => isla.locator('byte-buddy').getAttribute('titulo')
 const pastilla = () => isla.locator('byte-buddy[mode=isla]')
 const flecha = async () => { if (await pastilla().count()) await pastilla().click(); await isla.locator('byte-buddy .abrir').click() }
 
+const menu = async (baja = 0) => { await isla.evaluate(() => { document.querySelector('byte-buddy').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true })) }); return ventanas(['-Menu', String(baja)], (v) => v) }
+
 test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false : `there is no ${EXE}` }, async (t) => {
   let page = await abrir()
 
   await t.test('WN-1: opens in the login, marked as a test, and calls nobody but staging', async () => {
     const otros = []
     page.on('request', (r) => { const { protocol, host } = new URL(r.url()); if (protocol.startsWith('http') && host !== 'tauri.localhost') otros.push(host) })
+    await page.evaluate(() => (window.__ddLocal || localStorage).setItem('dd_idioma', 'es')) // else, the language of this Windows
     await page.reload()
     await page.waitForURL('https://tauri.localhost/login')
     await page.getByPlaceholder('tu@correo.com').waitFor()
@@ -74,6 +77,11 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     assert.equal(await page.evaluate(() => navigator.serviceWorker.getRegistrations().then((r) => r.length)), 0)
     assert.deepEqual(otros.filter((h) => h !== 'ruutxrqocwphzufenzti.supabase.co'), [])
     assert.deepEqual(ventanas().map((v) => v.titulo), ['DevDogs Pruebas'], 'BY-1: no island by itself')
+  })
+
+  await t.test('R-11: what the page says to a screen reader gets to Windows', async () => {
+    const hay = ventanas(['-Nombres', 'DevDogs Pruebas'], (v) => v.texto).map((v) => `${v.tipo}: ${v.texto}`)
+    for (const n of ['Edit: Correo', 'Edit: Contraseña', 'Button: Entrar', 'Button: Minimizar', 'Button: Cerrar ventana', 'Hyperlink: Saltar al contenido']) assert.ok(hay.includes(n), `${n} is not in ${JSON.stringify(hay)}`)
   })
 
   await t.test('WN-2: foreign code in the page cannot call Windows', async () => {
@@ -91,7 +99,6 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     const elige = (...como) => page.evaluate((como) => { for (const c of como) globalThis.__ddByte(c) }, como)
     await elige('vista')
     await conIsla()
-    const menu = async (baja = 0) => { await isla.evaluate(() => { document.querySelector('byte-buddy').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, composed: true })) }); return ventanas(['-Menu', String(baja)], (v) => v) }
     const vista = [['Abrir DevDogs', false], ['Byte a la vista', true], ['No mostrar a Byte', false], ['Salir', false]].map(([texto, marcado]) => ({ texto, marcado }))
     assert.deepEqual(await menu(), vista)
     await espera(500)
@@ -107,6 +114,19 @@ test('the program', { skip: process.env.DEVDOGS_EXE || existsSync(EXE) ? false :
     await conIsla()
     assert.equal(como(), 'cerrado')
     assert.deepEqual(await menu(), vista)
+    await espera(500)
+  })
+
+  await t.test('L-3: the menu speaks the language of the app', async () => {
+    const habla = async (id, primera) => {
+      await page.evaluate((id) => (window.__ddLocal || localStorage).setItem('dd_idioma', id), id)
+      await page.reload()
+      await hasta(async () => { const [una] = await menu(); await espera(300); return una?.texto === primera }, primera)
+    }
+    await habla('fr', 'Ouvrir DevDogs')
+    assert.deepEqual((await menu()).map((o) => o.texto), ['Ouvrir DevDogs', 'Byte à l’écran', 'Ne pas afficher Byte', 'Quitter'])
+    await espera(300)
+    await habla('es', 'Abrir DevDogs')
     await espera(500)
   })
 
