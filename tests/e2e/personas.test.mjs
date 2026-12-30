@@ -62,8 +62,10 @@ const visible = (page, name) => page.getByRole('button', { name }).filter({ visi
 test('the owner picks the principal owner of a business dog; that client buys for it in the Tienda', async () => {
   const owner = await loginAs('OWNER')
   await go(owner, 'Perros')
-  await owner.locator('.dd-cat-item', { hasText: PERRO }).getByRole('button', { name: 'Editar perro' }).click()
+  await owner.locator('.dd-lista .dd-fila', { hasText: PERRO }).click()
+  await owner.locator('.dd-detalle').getByRole('button', { name: 'Editar perro' }).click()
   const dialog = owner.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Dueños', exact: true }).click()
   assert.ok(await shown(dialog.getByText('Este perro aún no tiene dueño principal', { exact: false })), 'no principal yet')
   await dialog.getByRole('group', { name: 'Dueño principal' }).getByRole('button', { name: 'Client3', exact: true }).click()
   await confirmByCode(owner, credentials('OWNER').email) // changing the principal owner asks for a code
@@ -95,7 +97,8 @@ test('the owner removes a walker: next time the walker lands on /completar-regis
 
     const owner = await loginAs('OWNER')
     await go(owner, 'Paseadores')
-    await owner.locator('.dd-cat-item', { hasText: 'Temp F2 walker' }).getByRole('button', { name: 'Dar de baja' }).click()
+    await owner.locator('.dd-lista .dd-fila', { hasText: 'Temp F2 walker' }).click()
+    await owner.locator('.dd-detalle').getByRole('button', { name: 'Dar de baja' }).click()
     await owner.getByRole('group', { name: 'Confirmar la baja' }).getByRole('button', { name: 'Sí, dar de baja' }).click()
     await confirmByCode(owner, credentials('OWNER').email) // removing a person asks for a code
     const gone = async () => (await db.from('profiles').select('negocio_id').eq('id', walker.id).single()).data.negocio_id === null

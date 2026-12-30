@@ -53,7 +53,7 @@ test('the company owner adds days without service in the Agenda and removes them
     await box.getByRole('button', { name: 'Agregar días sin servicio' }).click()
     assert.ok(await until(async () => (await cierres(A)).length === 1), 'the closure was stored')
     assert.deepEqual((await cierres(A)).map((c) => [c.desde, c.hasta, c.nota]), [[day(60), day(61), 'Inventario']])
-    await box.getByText(`${diaCorto(day(60))} → ${diaCorto(day(61))}`).waitFor()
+    await box.getByText(`${diaCorto(day(60))} a ${diaCorto(day(61))}`).waitFor()
     await box.getByRole('button', { name: 'Quitar días sin servicio' }).click()
     await page.getByRole('button', { name: 'Sí, quitar' }).click()
     assert.ok(await until(async () => (await cierres(A)).length === 0), 'the closure was removed')

@@ -63,15 +63,21 @@ async function until(fn, what, ms = 20_000) {
 }
 const horas = async (fecha) => [...new Set((await admin().from('prestaciones').select('detalle').eq('grupo_id', g1).eq('fecha', fecha).eq('estado', 'programado')).data.map((p) => p.detalle.hora))]
 // The outing of G1 tomorrow, in the agenda.
-const salida = (page) => page.locator('.dd-agrp', { has: page.getByText('Mañana', { exact: true }) }).locator('.dd-agrp-item', { hasText: 'Walker Co ·' })
+const detalle = (page) => page.locator('.dd-detalle')
+const fila = (page, nombre) => page.locator('.dd-lista .dd-fila').filter({ has: page.getByText(nombre, { exact: true }) })
+async function salida(page) {
+  await page.locator('.dd-dia').nth(1).click()
+  await fila(page, 'G1').filter({ hasText: 'Walker Co ·' }).click()
+  return detalle(page)
+}
 const dialogo = (page, name) => page.getByRole('dialog', { name })
 
 test('P1: the owner sees the route of an outing, without giving a location and without a trace on the device', { timeout: 180_000 }, async () => {
   const page = await login('OWNER')
   await go(page, 'Agenda')
-  await salida(page).getByRole('button', { name: 'Ver ruta' }).click()
+  await (await salida(page)).getByRole('button', { name: 'Ver ruta' }).click()
   const mapa = page.locator('.dd-mapa-sheet')
-  await mapa.getByRole('heading', { name: 'Ruta · Paseo 08:00' }).waitFor()
+  await mapa.getByRole('heading', { name: 'Ruta · G1 08:00' }).waitFor()
   await mapa.locator('.dd-mapa-parada', { hasText: 'Rex' }).getByText('Portería verde').waitFor({ timeout: 30_000 })
   await mapa.locator('.dd-mapa-parada', { hasText: 'Toby' }).getByText('Sin punto de recogida').waitFor()
   assert.equal(await mapa.locator('.dd-mapa-parada').count(), 2, 'a cancelled dog is no stop')
@@ -84,6 +90,7 @@ test('P1: the owner sees the route of an outing, without giving a location and w
 
   // From Salidas: today's. p1 (Rex, 08:00) is today's walk of G1.
   await go(page, 'Salidas')
+  await fila(page, 'G1').click()
   await page.getByRole('button', { name: 'Ver la ruta de hoy de G1' }).click()
   await mapa.getByRole('heading', { name: 'Ruta de hoy · G1' }).waitFor()
   await mapa.locator('.dd-mapa-parada', { hasText: 'Rex' }).waitFor({ timeout: 30_000 })
@@ -91,10 +98,12 @@ test('P1: the owner sees the route of an outing, without giving a location and w
   await mapa.getByRole('button', { name: 'Cerrar mapa' }).click()
 
   // An outing nobody goes in, and a read that fails: the sheet says which one it is.
+  await fila(page, 'G2').click()
   await page.getByRole('button', { name: 'Ver la ruta de hoy de G2' }).click()
   await mapa.getByText('Ningún perro sale ese día en esta salida.').waitFor({ timeout: 30_000 })
   await mapa.getByRole('button', { name: 'Cerrar mapa' }).click()
   await page.route('**/rest/v1/rpc/recogida_de', (r) => r.abort())
+  await fila(page, 'G1').click()
   await page.getByRole('button', { name: 'Ver la ruta de hoy de G1' }).click()
   await mapa.getByText('No se pudo cargar la ruta.').waitFor({ timeout: 30_000 })
   assert.equal(await mapa.locator('.dd-mapa-parada').count(), 0, 'a stop without its point after a failed read')
@@ -104,9 +113,9 @@ test('P1: the owner sees the route of an outing, without giving a location and w
 test('P2 and P3: Reprogramar one day (office), for good (owner); "Siempre" is not offered with another day', { timeout: 240_000 }, async () => {
   const office = await login('OFFICE')
   await go(office, 'Agenda')
-  await salida(office).getByRole('button', { name: 'Reprogramar' }).click()
+  await (await salida(office)).getByRole('button', { name: 'Reprogramar' }).click()
   let d = dialogo(office, 'Reprogramar salida')
-  await d.getByRole('heading', { name: 'Reprogramar Paseo · Mañana' }).waitFor()
+  await d.getByRole('heading', { name: 'Reprogramar G1 · Mañana' }).waitFor()
   await d.getByLabel('Día', { exact: true }).fill(day(2))
   await d.getByText('Cambia de día solo esta salida').waitFor()
   assert.equal(await d.getByRole('button', { name: 'Siempre a esa hora' }).count(), 0)
@@ -120,7 +129,7 @@ test('P2 and P3: Reprogramar one day (office), for good (owner); "Siempre" is no
 
   const owner = await login('OWNER')
   await go(owner, 'Agenda')
-  await salida(owner).getByRole('button', { name: 'Reprogramar' }).click()
+  await (await salida(owner)).getByRole('button', { name: 'Reprogramar' }).click()
   d = dialogo(owner, 'Reprogramar salida')
   await d.getByLabel('Hora', { exact: true }).fill('7')
   await d.getByLabel('Minuto', { exact: true }).fill('0')
@@ -134,8 +143,8 @@ test('P2 and P3: Reprogramar one day (office), for good (owner); "Siempre" is no
 test('P3 and P4: the office proposes moving a dog and nothing moves before the client answers; it edits no relation', { timeout: 180_000 }, async () => {
   const page = await login('OFFICE')
   await go(page, 'Salidas')
-  const ficha = page.locator('.dd-cat-item', { hasText: 'G1' })
-  await ficha.locator('.dd-mbr-chip', { hasText: 'Rex' }).getByRole('button', { name: 'Cambiar días' }).click()
+  await fila(page, 'G1').click()
+  await detalle(page).locator('.dd-cat-item', { hasText: 'Rex' }).getByRole('button', { name: 'Cambiar días' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Mover a otra salida' }).click()
   const d = dialogo(page, 'Mover a otra salida')
   await d.getByRole('heading', { name: 'Mover a Rex' }).waitFor()
@@ -148,12 +157,14 @@ test('P3 and P4: the office proposes moving a dog and nothing moves before the c
   assert.equal((await admin().from('prestaciones').select('id').eq('perro_id', d1).eq('grupo_id', g2)).data.length, 0, 'moved before the answer')
 
   await go(page, 'Perros')
+  await fila(page, 'Rex').click()
+  const editar = detalle(page).getByRole('button', { name: 'Editar perro' })
+  await editar.waitFor()
   assert.equal(await page.getByRole('button', { name: 'Eliminar perro' }).count(), 0, 'the office removes dogs')
-  await page.getByRole('button', { name: 'Ver ficha de Rex' }).click()
-  const hoja = page.locator('.dd-perro-sheet')
-  await hoja.waitFor()
-  assert.equal(await hoja.locator('.dd-rel-add').count(), 0, 'the office edits relations')
-  await hoja.locator('.dd-perro-edit').click()
+  assert.equal(await page.getByRole('button', { name: /^(Agregar|Editar|Quitar) relación/ }).count(), 0, 'the office edits relations')
+  await editar.click()
+  assert.deepEqual(await page.getByRole('group', { name: 'Partes del perro' }).getByRole('button').allInnerTexts(), ['Foto', 'Recogida'])
+  await page.getByRole('dialog').getByRole('button', { name: 'Recogida', exact: true }).click()
   await page.getByText('Punto de recogida').first().waitFor()
   await page.getByText('Los datos de Rex los cambia el dueño del negocio.').waitFor()
   assert.equal(await page.getByRole('button', { name: 'Guardar perro' }).count(), 0, 'the office edits the data of a dog')
@@ -168,12 +179,13 @@ test('P5: the owner says how a dog gets on with another one; both dogs show it, 
   const relaciones = async (id) => (await admin().from('perros').select('incompatibles').eq('id', id).single()).data.incompatibles
   const page = await login('OWNER')
   await go(page, 'Perros')
-  await page.getByRole('button', { name: 'Ver ficha de Rex' }).click()
-  const hoja = page.locator('.dd-perro-sheet')
-  await hoja.locator('.dd-rel-add').click()
-  await hoja.locator('.dd-rel-editor').getByRole('button', { name: 'Toby', exact: true }).click()
-  await hoja.locator('.dd-rel-editor .dd-nivel-no_tolera').click()
-  await hoja.locator('.dd-rel-editor .dd-hor-save').click()
+  await fila(page, 'Rex').click()
+  const hoja = detalle(page)
+  await hoja.getByRole('button', { name: 'Agregar relación' }).click()
+  const relacion = dialogo(page, 'Relación con otro perro')
+  await relacion.getByRole('button', { name: 'Toby', exact: true }).click()
+  await relacion.locator('.dd-nivel-no_tolera').click()
+  await relacion.getByRole('button', { name: 'Guardar relación' }).click()
   await until(async () => (await relaciones(d1))[0]?.id === d3 && (await relaciones(d3))[0]?.id === d1, 'the relation in both dogs')
   await hoja.getByRole('button', { name: 'Ver ficha de Toby' }).click()
   await hoja.getByRole('button', { name: 'Ver ficha de Rex' }).waitFor()

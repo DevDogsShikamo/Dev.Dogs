@@ -92,7 +92,7 @@ test('the owner exports the month: CSV and Excel with the monthly charge and the
   const owner = await loginAs('OWNER')
   await go(owner, 'Reportes')
   // The reports load after the permission check: the current month is picked by default.
-  assert.ok(await shown(owner.getByRole('group', { name: 'Mes del reporte' }).locator('.dd-gchip.on', { hasText: MES })), 'current month picked')
+  assert.ok(await shown(owner.getByRole('group', { name: 'Mes del reporte' }).locator('.dd-cal-month', { hasText: MES })), 'current month picked')
   const exportar = owner.getByRole('group', { name: 'Exportar mes' })
   const [csv] = await Promise.all([owner.waitForEvent('download'), exportar.getByRole('button', { name: 'CSV' }).click()])
   assert.match(csv.suggestedFilename(), /^cobros-\d{4}-\d{2}\.csv$/)

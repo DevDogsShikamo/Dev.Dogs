@@ -111,11 +111,15 @@ test('RV-7b: the day of a company walker carries no price and no client contact'
 })
 
 test('the owner still sees everything: salaries, client phones, prices and reports', async () => {
-  const page = await loginAs('OWNER', 'empresa', 'Paseadores')
+  assert.equal((await admin().from('nomina').upsert({ user_id: ids.users.WALKER_CO, negocio_id: ids.negocios.A, salario_fijo: 1500000 })).error, null)
+  const page = await loginAs('OWNER', 'empresa', 'Paseadores').finally(() => admin().from('nomina').update({ salario_fijo: 0 }).eq('user_id', ids.users.WALKER_CO))
+  const abre = (nombre) => page.locator('.dd-lista .dd-fila').filter({ has: page.getByText(nombre, { exact: true }) }).click()
   await go(page, 'Paseadores')
-  assert.ok(await shown(page.getByText('/mes')), 'salaries')
+  await abre('Walker Co')
+  assert.ok(await shown(page.locator('.dd-detalle').getByText(/1\.500\.000 al mes/)), 'salaries')
   assert.ok(await shown(page.getByText(PHONE.WALKER_CO)), 'walker phone')
   await go(page, 'Clientes')
+  await abre('Client')
   assert.ok(await shown(page.getByText(PHONE.CLIENT)), 'client phone')
   await go(page, 'Servicios')
   assert.ok(await shown(page.getByText('20.000')), 'service price')

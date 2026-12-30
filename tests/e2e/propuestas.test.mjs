@@ -44,8 +44,8 @@ test('the company proposes a service and the client approves it; the walk exists
   const owner = await loginAs('OWNER')
   try {
     await owner.getByRole('button', { name: 'Agenda', exact: true }).filter({ visible: true }).first().click()
-    const box = owner.getByRole('group', { name: 'Programar para un cliente' })
-    await box.getByRole('button', { name: 'Proponer servicio' }).click()
+    await owner.getByRole('button', { name: 'Proponer servicio' }).click()
+    const box = owner.getByRole('dialog', { name: 'Programar para un cliente' })
     await box.getByRole('button', { name: 'Rex', exact: true }).click()
     await box.getByRole('button', { name: 'Bano', exact: true }).click()
     await box.locator('input[type=date]').fill(FECHA)

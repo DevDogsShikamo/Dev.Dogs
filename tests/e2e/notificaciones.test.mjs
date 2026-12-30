@@ -52,7 +52,7 @@ test('a client books, the owner sees the badge, opens the sheet, taps it, lands 
   const item = sheet.getByRole('button').filter({ hasText: `Rex · Bano · ${fecha}` })
   assert.match(await item.innerText(), /Nueva reserva/)
   await item.click()
-  await owner.getByRole('heading', { name: 'Agenda de la semana' }).waitFor({ timeout: 30_000 })
+  await owner.getByRole('heading', { name: 'Agenda', exact: true }).waitFor({ timeout: 30_000 })
 
   for (let i = 0; i < 30 && (await admin().from('notificacion_leidas').select('user_id').eq('user_id', ids.users.OWNER)).data.length === 0; i++) await owner.waitForTimeout(500)
   const { data: leidas } = await admin().from('notificacion_leidas').select('notificaciones(ref_id)').eq('user_id', ids.users.OWNER)
