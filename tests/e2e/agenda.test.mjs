@@ -47,11 +47,11 @@ async function dog(nombre) {
   made.perros.push(data.id)
   return data.id
 }
-// The walker's day: open the walk of 23:59 (Grupos timeline) and read its dogs.
+// The walker's day: open the walk of 23:59 (Grupos) and read its dogs.
 async function walkerSees(actor, hora, nombre) {
   const page = await loginAs(actor)
   await go(page, 'Grupos')
-  await page.locator('.dd-gr-block', { hasText: hora }).first().click()
+  await page.locator('.dd-lista .dd-fila', { hasText: hora }).first().click()
   const ok = await page.getByText(nombre, { exact: true }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false)
   await page.close()
   return ok
@@ -111,7 +111,7 @@ test('the walker marks "No salió" with its reason, from the walk itself', async
   })
   const page = await loginAs('WALKER_CO2')
   await go(page, 'Grupos')
-  await page.locator('.dd-gr-block', { hasText: '23:57' }).first().click()
+  await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).first().click()
   const fila = page.locator('.dd-paseo-dog', { hasText: 'Perro Falta E2E' })
   await fila.getByRole('button', { name: 'No salió', exact: true }).click()
   await fila.getByRole('button', { name: 'No estaba', exact: true }).click()

@@ -90,9 +90,10 @@ test('the walker portal greets the signed-in walker, with no placeholder name an
 test('the walker sees the pickup and drop-off times of a finished walk', async () => {
   const page = await loginAs('WALKER_CO')
   await go(page, 'Grupos')
-  const block = page.locator('.dd-gr-block', { hasText: '23:57' })
-  assert.ok(await shown(block.getByText('Recibido 10:05')), 'pickup time')
-  assert.ok(await shown(block.getByText('Entregado 11:10')), 'drop-off time')
+  await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).first().click()
+  const outing = page.getByRole('region', { name: 'Modo paseo' })
+  assert.ok(await shown(outing.getByText('Recibido 10:05')), 'pickup time')
+  assert.ok(await shown(outing.getByText('Entregado 11:10')), 'drop-off time')
   await page.close()
 })
 
