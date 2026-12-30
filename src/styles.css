@@ -1515,7 +1515,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-gform input:focus{outline:2px solid var(--purple);outline-offset:1px;border-color:transparent}
 .dd-app .dd-gform textarea{width:100%;min-height:6rem;padding:0.65rem 0.8rem;border-radius:0.7rem;border:0.0625rem solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:0.92rem;resize:vertical}
 .dd-app .dd-gform input[type=checkbox]{width:auto;margin-right:0.4rem}
-.dd-app .dd-gform label:has(> input[type=checkbox]){display:inline-flex;align-items:center;min-height:2.5rem}
+.dd-app :is(.dd-gform,.dd-cat-item) label:has(> input[type=checkbox]){display:inline-flex;align-items:center;gap:0.4rem;min-height:2.5rem}
 /* reseña del cliente: selector de 1 a 5 estrellas */
 .dd-app .dd-rs{display:flex;flex-direction:column;gap:0.6rem;margin-bottom:var(--dd-gap);max-width:34rem}
 .dd-app .dd-rs-stars{display:flex;flex-direction:row;gap:0.3rem}
@@ -1758,7 +1758,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .pv-pre{ white-space:pre-line; }
 .dd-app .dd-pol-aviso{ font-size:0.78rem; line-height:1.45; color:var(--ink); margin:0.6rem 0; padding:0.6rem 0.75rem; border-radius:0.7rem; border:0.0625rem solid #b45309; background:rgba(180,83,9,.08); }
 .dd-app .dd-pol-sec{ display:flex; flex-direction:column; gap:0.3rem; flex-shrink:0; }
-.dd-app .dd-pol-req{ align-self:flex-start; font-size:0.68rem; font-weight:800; color:#b45309; text-transform:uppercase; letter-spacing:.04em; }
+.dd-app .dd-pol-req{ align-self:flex-start; font-size:0.68rem; font-weight:800; color:var(--color-cuidado); text-transform:uppercase; letter-spacing:.04em; }
 .dd-app .dd-gform textarea.dd-pol-txt{ min-height:8rem; }
 .dd-app .dd-pol-sheet .pv-doc{ display:flex; flex-direction:column; gap:12px; }
 .dd-app .dd-pol-sheet .pv-doc *{ flex-shrink:0; }
