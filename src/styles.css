@@ -2537,8 +2537,10 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-ayuda-ir svg{width:1.3rem;height:1.3rem;flex:none}
 .dd-app .dd-ayuda-ir:hover{color:var(--ink);background:var(--bg)}
 .dd-app .dd-content > .dd-ayuda-ir{margin:0 auto calc(5.5rem + env(safe-area-inset-bottom))}
-.dd-side > .dd-ayuda-ir{margin-top:auto}
-.dd-side > .dd-ayuda-ir + .dd-foot{margin-top:0}
+.dd-app > .dd-side > .dd-ayuda-ir{margin-top:auto;flex:none;justify-content:flex-start;gap:0.7rem;padding-left:0.875rem}
+.dd-pas > .dd-side > .dd-ayuda-ir{gap:1.4rem;padding-inline:1.25rem 0.25rem}
+.dd-side > .dd-ayuda-ir + .dd-foot{margin-top:0;flex:none}
+@media (max-height:52rem){ .dd-side:has(.dd-lnk:nth-of-type(10)){gap:0.125rem} } /* the ten places of a business and the help, without scrolling */
 @media (max-width:63.99rem){ .dd-content:has(> .dd-ayuda-ir) > .dd-screen{padding-bottom:var(--dd-gap)} } /* the room for the bar goes under it */
 @media (min-width:64rem){ .dd-app .dd-content > .dd-ayuda-ir{display:none} }
 .dd-ayuda-l{list-style:none;margin:0;gap:0.9rem;font-size:1.05rem;line-height:1.5}
