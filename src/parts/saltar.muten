@@ -5,15 +5,15 @@ part Saltar() {
     when saltar.abierto {
       Stack class("dd-cal-scrim") {
         Stack class("dd-cal-scrimbg") on(click: saltar.cerrar)
-        Stack class("dd-cal-sheet corta dd-saltar") aria(role: "dialog", modal: true, label: "¿A dónde quieres ir?") {
+        Stack class("dd-cal-sheet corta dd-saltar") aria(role: "dialog", modal: true, label: tx("¿A dónde quieres ir?")) {
           Stack class("dd-cat-formhead") {
-            Title "¿A dónde quieres ir?" h3
-            Button -> saltar.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            Title "{tx("¿A dónde quieres ir?")}" h3
+            Button -> saltar.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "lucide:x" }
           }
           Stack class("dd-pf-list") {
-            SearchField bind(saltar.q) "Escribe una sección" class("dd-in") aria(label: "Sección")
+            SearchField bind(saltar.q) "{tx("Escribe una sección")}" class("dd-in") aria(label: tx("Sección"))
             each saltar.visibles as s { Button -> saltar.ir(s.id) class("dd-pf-opt") { Span "{s.nombre}" } }
-            when saltar.visibles.length < 1 { Text "No hay ninguna sección con ese nombre." class("dd-rel-hint") }
+            when saltar.visibles.length < 1 { Text "{tx("No hay ninguna sección con ese nombre.")}" class("dd-rel-hint") }
           }
         }
       }

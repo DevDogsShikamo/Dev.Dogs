@@ -25,7 +25,7 @@ function mount(el, inputs, on) {
     return tx("ahora");
   }
   function fila(r) {
-    return { id: r.id, tipo: r.tipo, label: TIPOS[r.tipo] || tx("Aviso"), resumen: globalThis.__ddUtils.aviso(r.resumen || ""), cuando: hace(r.created_at), leida: !!r.leida, destino: DESTINO[r.tipo] || "dashboard" };
+    return { id: r.id, tipo: r.tipo, label: TIPOS[r.tipo] || tx("Aviso"), resumen: globalThis.__ddUtils.avisoServidor(r.resumen || ""), cuando: hace(r.created_at), leida: !!r.leida, destino: DESTINO[r.tipo] || "dashboard" };
   }
   function supa() { return globalThis.__supa; }
   // Only for the signed-in user, while the portal is on screen and the tab visible.

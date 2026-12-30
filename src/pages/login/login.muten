@@ -1,4 +1,5 @@
 screen login
+use tx from "~/lib/t.js"
 use ajustarCampos, enfocar, conRaton from "~/lib/campos.ts"
 # OAuth sign-in (Google/Apple/Microsoft) is commented out until the providers are enabled.
 # use entrarCon from "~/lib/authActions.ts"
@@ -13,16 +14,16 @@ action clearEmail mutates email { email.set("") }
 action clearPw    mutates pw    { pw.set("") }
 # The button and Enter in either field: to the one that is missing, or in.
 action submit     mutates nonce {
-  if email.length < 3 { enfocar("Correo", true) } else {
-    if pw.length < 1 { enfocar("Contraseña", true) } else { nonce.set(nonce + 1) }
+  if email.length < 3 { enfocar(tx("Correo"), true) } else {
+    if pw.length < 1 { enfocar(tx("Contraseña"), true) } else { nonce.set(nonce + 1) }
   }
 }
 # action social(p: text) { entrarCon(p) }
 
 # Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
 effect { ajustarCampos(0, false) }
-effect { enfocar("Correo", conRaton()) }
-effect { enfocar("Contraseña", auth.authError.length > 0) }
+effect { enfocar(tx("Correo"), conRaton()) }
+effect { enfocar(tx("Contraseña"), auth.authError.length > 0) }
 
 Page class("glogin") {
 
@@ -31,8 +32,8 @@ Page class("glogin") {
       Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
     }
     Stack class("glogin-photo-in") {
-      Title "El lugar donde los verdaderos amigos tienen cola y bigotes." h1 class("glogin-h")
-      Text "Ellos no piden mucho: un paseo, una caricia y que alguien organice el día por ellos. Entra y haz que cada salida cuente." class("glogin-sub")
+      Title "{tx("El lugar donde los verdaderos amigos tienen cola y bigotes.")}" h1 class("glogin-h")
+      Text "{tx("Ellos no piden mucho: un paseo, una caricia y que alguien organice el día por ellos. Entra y haz que cada salida cuente.")}" class("glogin-sub")
     }
   }
 
@@ -59,42 +60,42 @@ Page class("glogin") {
       Stack class("gfield") {
         Stack class("gfield-ic") { Icon "lucide:mail" }
         Stack class("gfield-body") {
-          Text "Correo" class("gfield-label")
-          SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo") on(enter: submit, input: auth.quitarError)
+          Text "{tx("Correo")}" class("gfield-label")
+          SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Correo")) on(enter: submit, input: auth.quitarError)
         }
-        when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: "Borrar correo") { Icon "lucide:x" } }
+        when email.length > 0 { Button -> clearEmail class("gfield-x") aria(label: tx("Borrar correo")) { Icon "lucide:x" } }
       }
 
       Stack class("gfield") {
         Stack class("gfield-ic") { Icon "lucide:lock" }
         Stack class("gfield-body") {
-          Text "Contraseña" class("gfield-label")
-          Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña") on(enter: submit, input: auth.quitarError)
+          Text "{tx("Contraseña")}" class("gfield-label")
+          Password bind(pw) "••••••••" class("gfield-input") aria(label: tx("Contraseña")) on(enter: submit, input: auth.quitarError)
         }
-        when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: "Borrar contraseña") { Icon "lucide:x" } }
+        when pw.length > 0 { Button -> clearPw class("gfield-x") aria(label: tx("Borrar contraseña")) { Icon "lucide:x" } }
       }
 
       when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
 
       Mantener()
 
-      Stack class("gsignup") { Link "¿Olvidaste tu contraseña?" -> "/nueva-clave" class("glink t-sm") }
+      Stack class("gsignup") { Link "{tx("¿Olvidaste tu contraseña?")}" -> "/nueva-clave" class("glink t-sm") }
 
       Stack class("gsignup") {
-        Text "¿No tienes cuenta?" class("muted t-sm")
-        Link "Regístrate" -> "/signup" class("glink t-sm")
+        Text "{tx("¿No tienes cuenta?")}" class("muted t-sm")
+        Link "{tx("Regístrate")}" -> "/signup" class("glink t-sm")
       }
       Stack class("gsignup") {
-        Text "¿Te invitaron?" class("muted t-sm")
-        Link "Usa tu código" -> "/unirse" class("glink t-sm")
+        Text "{tx("¿Te invitaron?")}" class("muted t-sm")
+        Link "{tx("Usa tu código")}" -> "/unirse" class("glink t-sm")
       }
-      when auth.enPruebas { Stack class("gsignup") { Link "Catálogo de la interfaz" -> "/catalogo" class("glink t-sm") } }
+      when auth.enPruebas { Stack class("gsignup") { Link "{tx("Catálogo de la interfaz")}" -> "/catalogo" class("glink t-sm") } }
     }
 
     Stack class("gbar") {
       Button -> submit class("gbar-cta") disabled when auth.entrando or email.length < 3 or pw.length < 1 {
-        when auth.entrando { Span "Entrando…" }
-        when not auth.entrando { Span "Entrar" }
+        when auth.entrando { Span "{tx("Entrando…")}" }
+        when not auth.entrando { Span "{tx("Entrar")}" }
         when not auth.entrando { Icon "lucide:arrow-right" }
       }
     }

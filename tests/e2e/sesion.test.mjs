@@ -139,7 +139,7 @@ test('S1, S8: once the session is stored the box is gone, whatever failed after;
 // ---- The published web ----
 const WEB = 'https://sitio.prueba'
 async function publicada() {
-  const context = await browser.newContext({ serviceWorkers: 'block' }), estado = { caido: false, pedidos: [] }
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'es-CO' }), estado = { caido: false, pedidos: [] }
   await context.route(WEB + '/**', async (route) => {
     const q = route.request(), { pathname } = new URL(q.url())
     if (pathname === '/sesion') {

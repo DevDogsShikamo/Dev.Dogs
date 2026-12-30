@@ -6,6 +6,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import * as local from '../../src/lib/localData.js'
 import { perrosDe } from '../../src/lib/relaciones.js'
+import * as UTILES from '../../src/lib/t.js'
+import { avisoServidor } from '../../src/lib/avisoServidor.js'
 
 const text = (p) => readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8')
 const settle = () => new Promise((r) => setTimeout(r, 25))
@@ -61,8 +63,8 @@ function montar(pagina, loader, { inputs = {}, filas = {} } = {}) {
     __supa: { from: (t) => consulta(t, false), rpc: (n) => consulta(n, true), auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }), getSession: async () => ({ data: { session: null } }) } },
     __ddSesion: async () => ({ uid: 'u1', negocioId: 'A' }), __ddUid: () => 'u1',
     __ddUtils: {
-      ...local, pad, iso, today: () => HOY, addDays: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), colorFor: () => 'purple',
-      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, lista: (l) => l.join(', '), estadoGrupo: () => 'programado', perrosDe: (f) => perrosDe(f, () => ''), toast() {},
+      ...UTILES, avisoServidor, ...local, pad, iso, today: () => HOY, addDays: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), colorFor: () => 'purple',
+      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, estadoGrupo: () => 'programado', perrosDe: (f) => perrosDe(f, () => ''), toast() {},
     },
   }
   const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, addEventListener() {}, set innerHTML(_) {} })
@@ -274,7 +276,7 @@ function cargar(archivo, supa, extra = {}) {
   const js = transformSync(text(archivo).replace(/^import type .*$/gm, ''), { loader: 'ts', format: 'cjs' }).code
   const mods = {
     './authActions': { supa, toast: (m) => avisos.push(m), resolveSesion: async () => ({ uid: 'u1', negocioId: 'A' }), signOut() {}, mesLabel: (m) => m },
-    './localData.js': local, './outbox': { onSynced() {}, rpcOrQueue() {} }, './estados.js': { estadoLabel: (e) => e }, ...extra,
+    './localData.js': local, './t.js': UTILES, './outbox': { onSynced() {}, rpcOrQueue() {} }, './estados.js': { estadoLabel: (e) => e }, ...extra,
   }
   const module = { exports: {} }
   new Function('module', 'exports', 'require', 'window', 'CustomEvent', 'document', 'URL', js)(module, module.exports, (n) => mods[n] ?? {}, g.window, g.CustomEvent, extra.document, extra.URL)

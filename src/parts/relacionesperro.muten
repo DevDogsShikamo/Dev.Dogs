@@ -2,8 +2,8 @@
 # dog; only the owner of the business writes. State in ficha.store; the window that writes one is RelacionHoja.
 part RelacionesPerro(p: PerroCat, onVer: action) {
   Stack class("dd-det-sec") {
-    Title "{i18n.d.pr.relaciones}" h3
-    when $p.relN == 0 { Span "{i18n.d.pr.sinRel}" class("dd-perro-empty") }
+    Title "{tx("Cómo se lleva con otros perros")}" h3
+    when $p.relN == 0 { Span "{tx("Sin relaciones marcadas")}" class("dd-perro-empty") }
     when $p.relN > 0 {
       Stack class("dd-rel-list") {
         # A part cannot use its argument in the `where` of an each.
@@ -11,22 +11,22 @@ part RelacionesPerro(p: PerroCat, onVer: action) {
           when r.deId == $p.id {
             Stack class("dd-cli-paseo") {
               Stack class("dd-rel-item") {
-                Button -> $onVer(r.aId) class("dd-rel-open") aria(label: "Ver ficha de " + r.aNombre) {
+                Button -> $onVer(r.aId) class("dd-rel-open") aria(label: tx("Ver ficha de %1", r.aNombre)) {
                   Cara(nombre: r.aNombre, foto: r.aFoto)
                   Stack class("nm-wrap") {
                     Stack class("topline") {
                       Span "{r.aNombre}" class("nm")
                       match r.nivel {
-                        cuidado   -> Span "{i18n.d.rel.cuidado}" class("dd-rel-chip dd-rel-cuidado")
-                        tolera    -> Span "{i18n.d.rel.tolera}" class("dd-rel-chip dd-rel-tolera")
-                        no_tolera -> Span "{i18n.d.rel.no_tolera}" class("dd-rel-chip dd-rel-no_tolera")
+                        cuidado   -> Span "{tx("Con cuidado")}" class("dd-rel-chip dd-rel-cuidado")
+                        tolera    -> Span "{tx("Se toleran en paseo")}" class("dd-rel-chip dd-rel-tolera")
+                        no_tolera -> Span "{tx("No se pueden ni ver")}" class("dd-rel-chip dd-rel-no_tolera")
                       }
                       match r.motivo {
-                        agresion    -> Span "{i18n.d.mot.agresion}" class("dd-mot-chip")
-                        reactividad -> Span "{i18n.d.mot.reactividad}" class("dd-mot-chip")
-                        tamano      -> Span "{i18n.d.mot.tamano}" class("dd-mot-chip")
-                        celos       -> Span "{i18n.d.mot.celos}" class("dd-mot-chip")
-                        celo        -> Span "{i18n.d.mot.celo}" class("dd-mot-chip")
+                        agresion    -> Span "{tx("Agresión")}" class("dd-mot-chip")
+                        reactividad -> Span "{tx("Reactividad")}" class("dd-mot-chip")
+                        tamano      -> Span "{tx("Tamaño/energía")}" class("dd-mot-chip")
+                        celos       -> Span "{tx("Celos/recursos")}" class("dd-mot-chip")
+                        celo        -> Span "{tx("Celo")}" class("dd-mot-chip")
                       }
                     }
                     when r.nota { Span "{r.nota}" class("meta") }
@@ -35,19 +35,19 @@ part RelacionesPerro(p: PerroCat, onVer: action) {
                 }
                 when auth.isOwner {
                   Stack class("acts") {
-                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: "Editar relación / Edit") { Icon "lucide:pencil" }
-                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: "Quitar relación / Remove") { Icon "lucide:trash-2" }
+                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: tx("Editar relación")) { Icon "lucide:pencil" }
+                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: tx("Quitar relación")) { Icon "lucide:trash-2" }
                   }
                 }
               }
-              when ficha.perro == $p.id and ficha.relQuitar == r.aId { Confirmar(texto: "¿Quitar la relación con {r.aNombre}? Se quita en los dos perros.", si: "Sí, quitar", onSi: ficha.relBorrar, onNo: ficha.relNo) }
+              when ficha.perro == $p.id and ficha.relQuitar == r.aId { Confirmar(texto: "{tx("¿Quitar la relación con %1? Se quita en los dos perros.", r.aNombre)}", si: "{tx("Sí, quitar")}", onSi: ficha.relBorrar, onNo: ficha.relNo) }
             }
           }
         }
       }
     }
     when auth.isOwner and catalogo.total > 1 {
-      Button -> ficha.relNueva($p.id) class("dd-rel-add") { Icon "lucide:plus"  Span "{i18n.d.pr.agregarRel}" }
+      Button -> ficha.relNueva($p.id) class("dd-rel-add") { Icon "lucide:plus"  Span "{tx("Agregar relación")}" }
     }
   }
 }

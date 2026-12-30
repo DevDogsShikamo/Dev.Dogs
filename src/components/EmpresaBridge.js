@@ -134,7 +134,7 @@ function mount(el, inputs, on) {
           var QUE = { reserva: function (q) { return tx("Agendar %1", q); }, reprogramar: function (q) { return tx("Cambiar fecha de %1", q); }, salida: function (q) { return tx("Sumar a la salida %1", q); }, mover: function (q) { return tx("Cambiar de salida %1", q); } };
           function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString(globalThis.__ddUtils.local, { day: "2-digit", month: "2-digit" }) : ""; }
           on.propuestas((pr.data || []).map(function (x) {
-            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? QUE[x.tipo](x.servicio || tx("servicio")) : QUE[x.tipo](x.grupo || "").trim();
+            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] || String)(x.servicio || tx("servicio")) : (QUE[x.tipo] || String)(x.grupo || "").trim();
             return { id: x.id, texto: x.perro + " · " + que + (x.fecha ? " · " + f(x.fecha) : ""), estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
           }));
         });
@@ -167,7 +167,7 @@ function mount(el, inputs, on) {
         todas(function () { return supa.from("invitaciones").select("id,rol,email,estado,expires_at").eq("negocio_id", neg).eq("estado", "pendiente").gt("expires_at", new Date().toISOString()).order("created_at").order("id"); }).then(function (ir) {
           if (!U.leida(on, "invitaciones", ir)) return;
           on.invitaciones((ir.data || []).map(function (i) {
-            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString(globalThis.__ddUtils.local) };
+            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: globalThis.__ddUtils.fechaDe(i.expires_at) };
           }));
         });
       }

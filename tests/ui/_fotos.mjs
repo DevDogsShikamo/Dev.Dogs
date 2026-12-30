@@ -43,8 +43,11 @@ export async function abrir() {
     child.on('exit', (code) => reject(new Error(`muten dev exited with ${code}:\n${out}`)))
   })
   const browser = await chromium.launch()
+  // The server of another test file, when it starts, makes this one say "reload" in the middle of a test: nobody listens.
+  const contexto = browser.newContext.bind(browser)
+  browser.newContext = async (o) => { const c = await contexto(o); await c.route('**/_reload', (r) => r.fulfill({ status: 204 })); return c }
   const pagina = async (tamano, { app = false } = {}) => {
-    const context = await browser.newContext({ viewport: TAMANOS[tamano], reducedMotion: 'reduce', serviceWorkers: 'block', bypassCSP: true })
+    const context = await browser.newContext({ viewport: TAMANOS[tamano], reducedMotion: 'reduce', serviceWorkers: 'block', bypassCSP: true, locale: 'es-CO' })
     if (app) await context.addInitScript(() => { window.Capacitor = {} })
     await context.route((u) => u.origin !== url, (r) => r.abort())
     return context.newPage()

@@ -231,7 +231,7 @@ function mount(el, inputs, on) {
       }).then(function (res) {
           if (!U.leida(on, "invitaciones", res)) return;
           on.invitaciones((res.data || []).map(function (i) {
-            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString(U.local) };
+            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: U.fechaDe(i.expires_at) };
           }));
         });
     });

@@ -10,6 +10,7 @@ let antes = null;
 
 export const coinciden = (lista, q) => lista.filter((s) => plano(s.nombre).includes(plano(q)));
 export const irA = (id) => secciones()[id]?.click();
+export const seccionAbierta = () => secciones().findIndex((b) => b.matches(".dd-on")); // -1 = none
 export const volver = () => requestAnimationFrame(() => antes?.focus());
 
 // The detail of a list covers the page of a phone (docs/sdd/TASK-047.md): it takes the focus, and Escape and the phone's
@@ -118,7 +119,7 @@ function tecla(e) {
   const caja = e.target.closest(".dd-saltar");
   if (caja) return enLaCaja(e, caja, paso);
   if (!e.altKey || !paso || encima() || e.target.closest("input, textarea, select")) return;
-  const todas = secciones(), aqui = todas.findIndex((b) => b.matches(".dd-on")), otra = todas[aqui + paso];
+  const aqui = seccionAbierta(), otra = secciones()[aqui + paso];
   if (aqui < 0 || !otra) return;
   e.preventDefault();
   otra.click();

@@ -1,4 +1,5 @@
 screen aceptar
+use tx from "~/lib/t.js"
 use politicaVersion, alFinal, versionVisible from "~/lib/politica.js"
 
 # Policy review page (/aceptar-politica), opened by link only: since 20261126100001_politica_cambios.sql a pending
@@ -29,28 +30,28 @@ Page class("glogin") {
       Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
     }
     Stack class("glogin-photo-in") {
-      Title "Antes de continuar" h1 class("glogin-h")
-      Text "Revisa la versión vigente de nuestros Términos y Política de tratamiento de datos." class("glogin-sub")
+      Title "{tx("Antes de continuar")}" h1 class("glogin-h")
+      Text "{tx("Revisa la versión vigente de nuestros Términos y Política de tratamiento de datos.")}" class("glogin-sub")
     }
   }
 
   Stack class("glogin-form") {
     Stack class("gform-body") {
-      Title "Actualizamos nuestros Términos y Política de tratamiento de datos" h2 class("pv-h1")
-      Text "Para seguir usando DevDogs, lee la versión vigente y acéptala. Si no deseas aceptarla, puedes cerrar sesión." class("muted t-sm")
+      Title "{tx("Actualizamos nuestros Términos y Política de tratamiento de datos")}" h2 class("pv-h1")
+      Text "{tx("Para seguir usando DevDogs, lee la versión vigente y acéptala. Si no deseas aceptarla, puedes cerrar sesión.")}" class("muted t-sm")
 
       Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
 
       when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
 
       Stack class("gsignup") {
-        Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+        Button "{tx("Cerrar sesión")}" -> auth.logout class("glink t-sm")
       }
     }
 
     Stack class("gbar") {
       Button -> aceptar class("gbar-cta") disabled when not acepta {
-        Span "Aceptar y continuar"
+        Span "{tx("Aceptar y continuar")}"
         Icon "lucide:arrow-right"
       }
     }

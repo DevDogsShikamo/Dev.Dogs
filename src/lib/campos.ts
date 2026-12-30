@@ -32,6 +32,8 @@ export function ajustarCampos(dep: string | number | boolean, claveNueva: boolea
       if (campo[0]) el.type = campo[0];
       el.autocomplete = campo[1] as AutoFill;
     });
+    // A Select takes only a written word for its empty choice.
+    document.querySelectorAll<HTMLOptionElement>("select option[value='']").forEach((o) => { if (o.textContent === "Elige") o.textContent = tx("Elige"); });
   });
 }
 
@@ -46,18 +48,24 @@ export function enfocar(rotulo: string, si: boolean): void {
 }
 
 // Muten's `Form` names each field after the entity field (no accents), lists the enum codes as they are stored and
-// reports a missing value in English. This puts the words a person reads; what the form saves does not change.
+// reports a missing value in English; its button takes only a written word. This puts the words a person reads; what the form saves does not change.
 // `dep` is the state that opens the form.
 const ROTULOS: Record<string, string> = {
+  nombre: tx("Nombre"),
+  raza: tx("Raza"),
+  conducta: tx("Conducta"),
+  sociabilidad: tx("Sociabilidad"),
+  tipo: tx("Tipo"),
   tamano: tx("Tamaño"),
   celo: tx("En celo"),
   contagio: tx("Enfermedad contagiosa"),
   certificado: tx("Fecha del certificado de salud"),
   tips: tx("Notas"),
   duracion: tx("Duración (minutos)"),
-  precio: "Precio (COP)",
+  precio: tx("Precio (COP)"),
   modelo: tx("Cómo se cobra"),
 };
+const BOTONES: Record<string, string> = { "Guardar perro": tx("Guardar perro"), "Guardar servicio": tx("Guardar servicio") };
 const OPCIONES: Record<string, (codigo: string) => string> = {
   tamano: rasgoLabel,
   conducta: rasgoLabel,
@@ -69,6 +77,7 @@ const OPCIONES: Record<string, (codigo: string) => string> = {
 export function formularioLegible(dep: boolean): void {
   void dep;
   requestAnimationFrame(() => {
+    document.querySelectorAll(".mu-form button").forEach((b) => { b.textContent = BOTONES[b.textContent || ""] ?? b.textContent; });
     document.querySelectorAll(".mu-form .mu-field-group").forEach((grupo) => {
       const campo = grupo.querySelector<HTMLInputElement>(".mu-field, .mu-field-check");
       const rotulo = grupo.querySelector("label");

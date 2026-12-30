@@ -49,6 +49,15 @@ export function seLee(c) {
   return visible(s) || (c.partes.length > 1 && /(^|[\s(])[a-záéíóúñ]{2,}([\s:.,)]|$)/i.test(s) && !/^\S*[-_/]\S*$/.test(s)) || DIBUJA.test(c.antes) || (!!c.dentro && /[?:,(]\s*$/.test(c.antes) && !/\bcontains\s*\(?$/.test(c.antes))
 }
 
+// What stays in Spanish (TASK-050 §3), and the catalogue, which is for whoever builds the app.
+export const EN_ESPANOL = ['src/parts/documentoslegales.muten', 'src/parts/politicatexto.muten', 'src/parts/terminosnegocio.muten', 'src/lib/politicaNegocio.js', 'src/pages/catalogo/catalogo.muten']
+
+// A page as it is read in Spanish, for the tests that look for its words: "{tx("Quedan %1", n)}" → "Quedan {n}".
+export const enClaro = (src) => src.replace(/\btx\(("(?:[^"\\]|\\.)*")((?:, (?:[^()]|\((?:[^()]|\([^()]*\))*\))+)?)\)/g, (_, clave, datos) => {
+  const d = datos.slice(2).split(/, (?![^(]*\))/)
+  return clave.replace(/%(\d)/g, (_, n) => `{${d[n - 1]}}`)
+}).replace(/"\{("[^"]*")\}"/g, '$1').replace(/\{"([^"]*)"\}/g, '$1')
+
 // The parameters of each part that the part itself translates: Text "{tx($titulo)}".
 export function partes() {
   const m = new Map()
@@ -69,8 +78,8 @@ function argumento(src, desde, mapa) {
   }
 }
 
-// { claves: Map(clave -> file), sueltos: ["file:line  text"] }. fuera = the files that stay in Spanish.
-export function textos(fuera = []) {
+// { claves: Map(clave -> file), sueltos: ["file:line  text"] }. 
+export function textos(fuera = EN_ESPANOL) {
   const claves = new Map(), sueltos = [], mapa = partes()
   const suelto = (f, src, desde, s) => sueltos.push(`${f}:${src.slice(0, desde).split('\n').length}  ${s}`)
   for (const f of archivos(/\.(muten|store)$/)) {
@@ -78,13 +87,14 @@ export function textos(fuera = []) {
     for (const c of cadenas(src)) {
       const s = c.partes.filter((_, i) => i % 2 === 0).join('§')
       if (/\btx\(\s*$/.test(c.antes)) { claves.set(c.partes.join(''), f); continue }
+      if (/\b(submit|options)\([^)]*\)\s*$/.test(c.antes)) continue // the button of a Form, the empty choice of a Select: src/lib/campos.ts
       if (fuera.includes(f)) continue
       const arg = argumento(src, c.desde, mapa)
       if (arg?.traduce) { if (s) claves.set(s, f); continue }
       if (seLee(c)) suelto(f, src, c.desde, s)
     }
   }
-  for (const f of archivos(/\.(js|ts)$/)) {
+  for (const f of [...archivos(/\.(js|ts)$/), 'public/boot.js']) {
     if (fuera.includes(f)) { for (const m of leer(f).matchAll(/\btx\(("(?:[^"\\]|\\.)*")/g)) claves.set(JSON.parse(m[1]), f); continue }
     // Without comments and with double quotes.
     const { code } = transformSync(leer(f), { loader: f.endsWith('ts') ? 'ts' : 'js', legalComments: 'none', charset: 'utf8' })

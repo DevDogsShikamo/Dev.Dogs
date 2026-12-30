@@ -3,6 +3,7 @@
 # `politicas` row (see supabase/migrations/*_s7_consent.sql).
 part PoliticaTexto(version: text) {
   Stack class("pv-doc") {
+    Custom EnEspanol
 
     Title "Política de tratamiento de datos personales" h1 class("pv-h1")
     Text "Versión de la política: {versionVisible($version)}" class("pv-meta")

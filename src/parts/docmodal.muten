@@ -4,10 +4,10 @@
 # caller flips `leido` when alFinal("dd-politica-doc") holds. Used by Consentimiento and /aceptar-condiciones.
 part DocModal(titulo: text, aceptar: text, leido: bool, onCerrar: action, onLeer: action, onAceptar: action) {
   Stack class("pm-overlay") {
-    Stack class("pm-panel") aria(role: "dialog", modal: true, label: $titulo) on(pointermove: $onLeer, pointerdown: $onLeer, focusin: $onLeer) {
+    Stack class("pm-panel") aria(role: "dialog", modal: true, label: tx($titulo)) on(pointermove: $onLeer, pointerdown: $onLeer, focusin: $onLeer) {
       Stack class("pm-head") {
-        Span "{$titulo}" class("pm-title")
-        Button -> $onCerrar class("pm-x") aria(label: "Cerrar los documentos") { Icon "lucide:x" }
+        Span "{tx($titulo)}" class("pm-title")
+        Button -> $onCerrar class("pm-x") aria(label: tx("Cerrar los documentos")) { Icon "lucide:x" }
       }
       Stack id("dd-politica-doc") class("pm-body") on(scroll: $onLeer) {
         slot
@@ -16,7 +16,7 @@ part DocModal(titulo: text, aceptar: text, leido: bool, onCerrar: action, onLeer
         # `disabled when` does not take part params, so the locked and unlocked buttons are two branches.
         when not $leido {
           Stack class("pm-foot-in") {
-            Text "Desplázate hasta el final del documento para poder aceptar." class("pm-hint")
+            Text "{tx("Desplázate hasta el final del documento para poder aceptar.")}" class("pm-hint")
             Button "{$aceptar}" class("pm-ok") disabled
           }
         }

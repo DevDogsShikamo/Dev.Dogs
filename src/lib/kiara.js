@@ -1,7 +1,7 @@
 // Ley 2480 de 2025 (Ley Kiara) art. 9.3: the health certificate is valid six calendar months from its
 // issue date (perros.certificado_salud), inclusive of the last day, counted on the Bogotá calendar.
 // It only warns; the server never blocks a walk for it. `hoy` (YYYY-MM-DD) is injectable for tests.
-import { local, tx } from "./t.js";
+import { fechaDe, tx } from "./t.js";
 
 function hoyBogota() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date());
@@ -30,5 +30,5 @@ export function estadoCertificado(fecha, hoy) {
   const v = venceCertificado(fecha);
   if (!v) return tx("Sin certificado de salud");
   if ((hoy || hoyBogota()) > v) return tx("Certificado de salud vencido");
-  return tx("Certificado de salud vigente hasta %1", new Date(v + "T12:00:00").toLocaleDateString(local, { day: "2-digit", month: "2-digit", year: "numeric" }));
+  return tx("Certificado de salud vigente hasta %1", fechaDe(v + "T12:00:00-05:00"));
 }

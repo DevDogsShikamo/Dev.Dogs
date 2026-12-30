@@ -4,6 +4,7 @@
 # public.version_vigente(). Unknown facts are [COMPLETAR: ...] markers.
 part TerminosNegocio(version: text) {
   Stack class("pv-doc") {
+    Custom EnEspanol
 
     Title "Términos para negocios de DevDogs" h1 class("pv-h1")
     Text "Versión de estos términos: {versionVisible($version)}" class("pv-meta")

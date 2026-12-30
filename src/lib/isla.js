@@ -11,6 +11,8 @@ const TIPO = {
   corte: (q) => tx("El corte de garras de %1", q), adiestramiento: (q) => tx("El adiestramiento de %1", q), veterinaria: (q) => tx("La cita veterinaria de %1", q),
 };
 const varios = (q) => tx("La salida de %1", q); // different ones at the same time
+// What the island of the program says when it knows nothing: before the first read, signed out, or with the app closed.
+const nada = () => ({ nada: tx("Entra a DevDogs y te cuento qué hay hoy."), lang });
 
 // Outing times are Colombian local time (UTC-5 all year), whatever the time zone of the device.
 export const fechaCo = (ms) => new Date(ms - 300 * MIN).toISOString().slice(0, 10);
@@ -74,7 +76,7 @@ if (programa) programa.onmessage = tic;
 // Signing out: it names nobody from this moment, before the server answers. The page is loaded again right after.
 export function islaOlvida() {
   if (!programa) return;
-  programa.postMessage(null);
+  programa.postMessage(nada());
   programa.close();
   programa = null;
   filas = [];
@@ -110,8 +112,7 @@ function tic() {
   const aviso = espera ? "" : v.aviso;
   // "Nothing ahead" needs a read of today; until then, only the face.
   const texto = aviso || (v.clave || fechaCo(leidoEn) === fechaCo(ahora) ? v.reposo : "");
-  // Before the first read it stays quiet, and the island says to open the app.
-  if (programa && rol) programa.postMessage({ titulo: v.titulo || texto, cuando: v.corto, aviso: aviso && v.cuenta, luego: v.luego, lang });
+  if (programa) programa.postMessage({ ...nada(), ...(rol && { titulo: v.titulo || texto, cuando: v.corto, aviso: aviso && v.cuenta, luego: v.luego }) });
   if (!casa) return;
   casa.classList.toggle("dd-isla-aviso", !!aviso);
   poner(casa.querySelector(".dd-isla-texto"), texto);

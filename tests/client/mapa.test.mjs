@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import vm from 'node:vm'
 import { bboxDe, leerTile, prepararTiles, tileRange, tilesFor, TOPE_BYTES } from '../../src/lib/mapaTiles.js'
 import { OFFLINE_DBS, purgeDbs } from '../../src/lib/localData.js'
+import * as UTILES from '../../src/lib/t.js'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 
@@ -138,7 +139,7 @@ function sandbox() {
   }
   ctx.globalThis = ctx
   ctx.__supa = spy('__supa')
-  ctx.__ddUtils = { toast: () => {} }
+  ctx.__ddUtils = { ...UTILES, toast: () => {} }
   ctx.__ddMapa = { montar: async () => handle }
   vm.createContext(ctx)
   vm.runInContext(`${read('src/components/MapaPaseo.js')}\n;globalThis.__mount = mount`, ctx)

@@ -1,12 +1,12 @@
 // Byte's island in the program (docs/sdd/TASK-043.md and TASK-046.md): the component of Byte, closed or open. It knows nothing by itself: the app's
 // page (src/lib/isla.js) answers with what to write. The program is told things in the title of this window (src-tauri/src/main.rs).
-const NADA = { titulo: "Entra a DevDogs y te cuento qué hay hoy.", cuando: "", aviso: "", luego: [], lang: "es" };
+const NADA = { titulo: "Entra a DevDogs y te cuento qué hay hoy.", cuando: "", aviso: "", luego: [], lang: "es" }; // its words and language come from the app
 const isla = document.querySelector("byte-buddy"), voz = document.querySelector("[role=status]");
 const poner = (el, texto) => { if (el.textContent !== texto) el.textContent = texto; };
 
-// v = { titulo, cuando, aviso, luego, lang } or null when nothing is known.
+// v = { titulo, cuando, aviso, luego }; what is not there is what it says when nothing is known.
 function pinta(v) {
-  const { titulo, cuando, aviso, luego, lang } = v || NADA;
+  const { titulo, cuando, aviso, luego, lang } = { ...NADA, ...v };
   document.documentElement.lang = isla.lang = lang;
   isla.setAttribute("titulo", titulo);
   isla.setAttribute("detalle", cuando);
@@ -20,7 +20,7 @@ function pinta(v) {
 
 const canal = new BroadcastChannel("byte");
 let calladas = 0; // questions without an answer: after three, what it says may be of a session that is over
-canal.onmessage = (e) => { calladas = 0; pinta(e.data); };
+canal.onmessage = ({ data: { nada, lang, ...v } }) => { calladas = 0; NADA.titulo = nada; NADA.lang = lang; pinta(v); };
 function pregunta() {
   if (++calladas > 3) pinta(null);
   canal.postMessage("?");

@@ -209,7 +209,7 @@ function mount(el, inputs, on) {
     var label;
     if (view === "dia") label = corta(A, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
     else if (view === "mes") label = MES[A.getMonth()] + " " + A.getFullYear();
-    else { var mm2 = mondayOf(A), ee2 = addDays(mm2, 6); var otroAno = ee2.getFullYear() !== mm2.getFullYear(), otroMes = ee2.getMonth() !== mm2.getMonth(); label = (otroMes ? corta(mm2, { day: "numeric", month: "short", year: otroAno ? "numeric" : undefined }) : mm2.getDate()) + "–" + corta(ee2, { day: "numeric", month: "short", year: "numeric" }); }
+    else label = U.rango(mondayOf(A), addDays(mondayOf(A), 6));
 
     on.label(label);
     on.mesLabel(MES[A.getMonth()] + " " + A.getFullYear());

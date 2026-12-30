@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pageAll } from '../../src/lib/localData.js'
+import * as UTILES from '../../src/lib/t.js'
 
 const src = readFileSync(new URL('../../src/components/ReportesBridge.js', import.meta.url), 'utf8')
 const settle = () => new Promise((r) => setTimeout(r, 25))
@@ -28,7 +29,7 @@ function montar() {
     from: (t) => t === 'profiles' ? consulta(() => t, [{ id: 'w1', nombre: 'Walker' }])
       : consulta((c) => c.startsWith('prestacion_id') ? 'pendientes' : c.includes('cuidador_id') ? 'dias30' : 'mes', [cobro]),
   }
-  const g = { __supa: supa, __ddSesion: async () => ({ negocioId: 'A' }), __ddUtils: { pad, iso, addDays: (d, n) => new Date(d.getTime() + n * 864e5), today: () => HOY, pageAll, mesLabel: (m) => m } }
+  const g = { __supa: supa, __ddSesion: async () => ({ negocioId: 'A' }), __ddUtils: { ...UTILES, pad, iso, addDays: (d, n) => new Date(d.getTime() + n * 864e5), today: () => HOY, pageAll, mesLabel: (m) => m } }
   const win = { addEventListener: (_, f) => { win.refrescar = f } }
   const on = { estado: (e) => estados.push(e) }
   for (const k of ['meses', 'mesServicios', 'ingresosDia', 'topServicios', 'porPaseador', 'pendientes']) on[k] = (v) => { visto[k] = v }

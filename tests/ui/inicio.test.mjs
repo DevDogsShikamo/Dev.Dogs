@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APROBADAS, DIFERENCIAS, abrir, difieren } from './_fotos.mjs'
-import { ANCHOS, defectos, entrar } from './_portales.mjs'
+import { ANCHOS, defectos, entrar, hablar } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -78,18 +78,16 @@ test('I-4: the icons of the bar at the top are the menu\'s, and the bell is at t
   }
 })
 
-test('I-3: nothing sideways, cut or small for a finger at any width, in both languages', { timeout: 90_000 }, async () => {
+test('I-3: nothing sideways, cut or small for a finger at any width, in every language', { timeout: 120_000 }, async () => {
   const mal = []
   await Promise.all([tres, sin].map(async (cambia) => {
     const page = await entrar(ui, 'escritorio', 'independiente', { cambia })
-    await page.getByRole('button', { name: 'Cambiar idioma / Switch language' }).click()
-    await page.getByText('Good morning,').waitFor()
-    for (const lengua of ['en', 'es']) {
+    for (const lengua of ['es', 'en', 'pt', 'fr']) {
+      if (lengua !== 'es') await hablar(ui, page, lengua)
       for (const [width, height] of ANCHOS) {
         await page.setViewportSize({ width, height }); await page.waitForTimeout(60)
         for (const d of await defectos(page)) mal.push(`${lengua} ${width}: ${d}`)
       }
-      if (lengua === 'en') await page.getByRole('button', { name: 'Cambiar idioma / Switch language' }).click()
     }
     assert.deepEqual(page.errores, [])
   }))

@@ -11,7 +11,7 @@ function mount(el, inputs, on) {
   function fila(r) {
     var semana = Date.now() - 7 * 864e5;
     return {
-      id: r.id, fecha: new Date(r.created_at).toLocaleDateString(globalThis.__ddUtils.local), perro: (r.perros && r.perros.nombre) || tx("Perro"),
+      id: r.id, fecha: globalThis.__ddUtils.fechaDe(r.created_at), perro: (r.perros && r.perros.nombre) || tx("Perro"),
       tipo: TIPOS[r.tipo] || r.tipo, descripcion: r.descripcion || "",
       grave: r.tipo === "perdida" || r.tipo === "fallecimiento", reciente: Date.parse(r.created_at) >= semana
     };

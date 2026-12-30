@@ -1,4 +1,5 @@
 screen signup
+use tx from "~/lib/t.js"
 use ajustarCampos from "~/lib/campos.ts"
 
 use okPhone from "../../components/validate.js"
@@ -72,18 +73,18 @@ Page class("su") {
 
     when menuOpen {
       Stack class("su-menu") {
-        Link "Inicio" -> "/" class("su-menu-link")
-        Link "Iniciar sesión" -> "/login" class("su-menu-link")
-        Span "Registrarse" class("su-menu-link su-menu-active")
+        Link "{tx("Inicio")}" -> "/" class("su-menu-link")
+        Link "{tx("Iniciar sesión")}" -> "/login" class("su-menu-link")
+        Span "{tx("Registrarse")}" class("su-menu-link su-menu-active")
       }
     }
   }
 
   Stack class("su-content") {
     Stack class("su-left") {
-      Title "Pasea tu perro" h2 class("su-hero-h")
-      Title "Cuida tu manada" h2 class("su-hero-h su-hero-bold")
-      Text "Cuidado y paseo profesional para tu mascota." class("su-hero-sub")
+      Title "{tx("Pasea tu perro")}" h2 class("su-hero-h")
+      Title "{tx("Cuida tu manada")}" h2 class("su-hero-h su-hero-bold")
+      Text "{tx("Cuidado y paseo profesional para tu mascota.")}" class("su-hero-sub")
     }
 
     Stack class("su-right") {
@@ -92,15 +93,15 @@ Page class("su") {
           Stack class("su-roles") {
             Button -> pick("PASEADOR") class("su-role") class("su-role-on" when rol == "PASEADOR") {
               Stack class("su-role-ic") { Icon "lucide:footprints" }
-              Span "Paseador" class("su-role-name")
+              Span "{tx("Paseador")}" class("su-role-name")
             }
             Button -> pick("EMPRESA") class("su-role") class("su-role-on" when rol == "EMPRESA") {
               Stack class("su-role-ic") { Icon "lucide:building-2" }
-              Span "Empresa" class("su-role-name")
+              Span "{tx("Empresa")}" class("su-role-name")
             }
             Link "" -> "/unirse" class("su-role") {
               Stack class("su-role-ic") { Icon "lucide:heart" }
-              Span "Dueño" class("su-role-name")
+              Span "{tx("Dueño")}" class("su-role-name")
             }
           }
 #           Stack class("gsocial") {
@@ -119,10 +120,10 @@ Page class("su") {
 #           }
           Stack class("su-step-foot") {
             Stack class("gsignup") {
-              Text "¿Ya tienes cuenta?" class("muted t-sm")
-              Link "Inicia sesión" -> "/login" class("glink t-sm")
+              Text "{tx("¿Ya tienes cuenta?")}" class("muted t-sm")
+              Link "{tx("Inicia sesión")}" -> "/login" class("glink t-sm")
             }
-            Button -> next class("su-cta") disabled when not validStep { Span "Unirme hoy" }
+            Button -> next class("su-cta") disabled when not validStep { Span "{tx("Unirme hoy")}" }
           }
         }
       }
@@ -133,45 +134,45 @@ Page class("su") {
             Stack class("gfield") {
               Stack class("gfield-ic") { Icon "lucide:user" }
               Stack class("gfield-body") {
-                Text "Tu nombre" class("gfield-label")
-                SearchField bind(nombre) "Ana Rondón" class("gfield-input") aria(label: "Tu nombre")
+                Text "{tx("Tu nombre")}" class("gfield-label")
+                SearchField bind(nombre) "{tx("Ana Rondón")}" class("gfield-input") aria(label: tx("Tu nombre"))
               }
             }
             Stack class("gfield") class("gfield-err" when telefono.length > 0 and not phoneOk) {
               Stack class("gfield-ic") { Icon "lucide:phone" }
               Stack class("gfield-body") {
-                Text "Tu teléfono" class("gfield-label")
-                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Tu teléfono")
+                Text "{tx("Tu teléfono")}" class("gfield-label")
+                SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: tx("Tu teléfono"))
               }
               when telefono.length > 0 and not phoneOk {
-                Text "Nº inválido" class("gfield-hint")
+                Text "{tx("Nº inválido")}" class("gfield-hint")
               }
             }
             Stack class("gfield") class("gfield-err" when email.length > 0 and not emailOk) {
               Stack class("gfield-ic") { Icon "lucide:mail" }
               Stack class("gfield-body") {
-                Text "Tu correo" class("gfield-label")
-                SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Tu correo")
+                Text "{tx("Tu correo")}" class("gfield-label")
+                SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Tu correo"))
               }
               when email.length > 0 and not emailOk {
-                Text "Correo inválido" class("gfield-hint")
+                Text "{tx("Correo inválido")}" class("gfield-hint")
               }
             }
             Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
               Stack class("gfield-ic") { Icon "lucide:lock" }
               Stack class("gfield-body") {
-                Text "Contraseña" class("gfield-label")
-                Password bind(pw) "••••••••" class("gfield-input") aria(label: "Contraseña")
+                Text "{tx("Contraseña")}" class("gfield-label")
+                Password bind(pw) "••••••••" class("gfield-input") aria(label: tx("Contraseña"))
               }
               when pw.length > 0 and not pwOk {
-                Text "Usa mayúscula y número" class("gfield-hint")
+                Text "{tx("Usa mayúscula y número")}" class("gfield-hint")
               }
             }
             Stack class("gfield") {
               Stack class("gfield-ic") { Icon "lucide:store" }
               Stack class("gfield-body") {
-                Text "Nombre del negocio (opcional)" class("gfield-label")
-                SearchField bind(negocio) "DevDogs Poblado" class("gfield-input") aria(label: "Nombre del negocio (opcional)")
+                Text "{tx("Nombre del negocio (opcional)")}" class("gfield-label")
+                SearchField bind(negocio) "{tx("DevDogs Poblado")}" class("gfield-input") aria(label: tx("Nombre del negocio (opcional)"))
               }
             }
           }
@@ -179,8 +180,8 @@ Page class("su") {
           Consentimiento(aceptado: acepta, abierto: verPol, leido: leido, version: version, onAbrir: abrirPol, onCerrar: cerrarPol, onLeer: leerPol, onAceptar: aceptarPol)
           Mantener()
           Stack class("su-nav") {
-            Button -> back class("su-back") aria(label: "Atrás") { Icon "lucide:arrow-left" }
-            Button -> finish class("su-cta") disabled when not validStep { Span "Crear mi cuenta" }
+            Button -> back class("su-back") aria(label: tx("Atrás")) { Icon "lucide:arrow-left" }
+            Button -> finish class("su-cta") disabled when not validStep { Span "{tx("Crear mi cuenta")}" }
           }
         }
       }
@@ -191,7 +192,7 @@ Page class("su") {
 
   Stack class("su-bottom") {
     Stack class("su-bot-left") {
-      Span "Registro gratuito" class("su-bot-badge")
+      Span "{tx("Registro gratuito")}" class("su-bot-badge")
     }
   }
 

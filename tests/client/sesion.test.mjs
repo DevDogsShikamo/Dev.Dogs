@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import sitio from '../../sitio/sesion.js'
 import { guardado } from '../../src/lib/sesion.js'
+import * as UTILES from '../../src/lib/t.js'
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8')
 const WEB = 'https://devdogs.example', REAL = 'refresh-real-1', K = 'k_00000000-0000-4000-8000-000000000001', T = 't_00000000-0000-4000-8000-000000000002'
@@ -136,11 +137,10 @@ function pestana(t, local, session = memoria(), { cookie = false, porDefecto = f
 const sesion = (refresh_token = REAL, id = 'u') => JSON.stringify({ access_token: 'acceso', refresh_token, user: { id } })
 
 test('S1: unticked, everything goes to the tab and nothing to the device; a new tab knows nothing', async (t) => {
-  const local = memoria({ 'muten:i18n:lang': '"en"' }), p = pestana(t, local)
+  const local = memoria({ dd_idioma: 'es' }), p = pestana(t, local)
   await p.almacen.setItem(CLAVE, sesion())
   localStorage.setItem('muten:grupos:perrosHoy', '["Rex"]') // what Muten's persist and the queue do
-  assert.deepEqual([...local.m], [['muten:i18n:lang', '"en"']])
-  assert.equal(localStorage.getItem('muten:i18n:lang'), '"en"', 'the language goes along')
+  assert.deepEqual([...local.m], [['dd_idioma', 'es']])
   assert.equal(JSON.parse(await p.almacen.getItem(CLAVE)).user.id, 'u')
   const recargada = pestana(t, local, p.session)
   assert.ok(await recargada.almacen.getItem(CLAVE), 'S3: a reload keeps it')
@@ -168,22 +168,22 @@ test('a session renewed by a code or a new password stays where it was, whatever
 })
 
 test('S7: a tab that was at /login since before somebody else stayed: neither ends up with the data of the other', async (t) => {
-  const deA = { [CLAVE]: sesion(K, 'a'), 'muten:grupos:perrosHoy': '["Rex"]', 'dd:outbox': '[1]', 'muten:i18n:lang': '"es"' }
+  const deA = { [CLAVE]: sesion(K, 'a'), 'muten:grupos:perrosHoy': '["Rex"]', 'dd:outbox': '[1]', dd_idioma: 'es' }
   const p = pestana(t, memoria(deA), memoria(), { cookie: true })
   await p.almacen.setItem(CLAVE, sesion(REAL, 'b')) // unticked: only this tab
   assert.deepEqual(Object.fromEntries(p.local.m), deA)
-  assert.deepEqual([...p.session.m.keys()].sort(), ['dd_temporal', 'muten:i18n:lang', CLAVE].sort())
+  assert.deepEqual([...p.session.m.keys()].sort(), ['dd_temporal', CLAVE].sort())
   const q = pestana(t, memoria(deA), memoria(), { cookie: true })
   q.mantener(true)
   await q.almacen.setItem(CLAVE, sesion(REAL, 'b')) // ticked: the device is of the other person now
   await new Promise((r) => setTimeout(r))
-  assert.deepEqual([...q.local.m.keys()].sort(), ['dd_salida', CLAVE].sort())
+  assert.deepEqual([...q.local.m.keys()].sort(), ['dd_idioma', 'dd_salida', CLAVE].sort())
   assert.deepEqual(q.pedidos.map((o) => o.method), ['PUT', 'DELETE'])
   assert.deepEqual(JSON.parse(q.pedidos[1].body), { id: ID(K) })
 })
 
 test('the end of a session clears the tab and forgets the mark: the next one is decided again', async (t) => {
-  const p = pestana(t, memoria({ 'muten:i18n:lang': '"es"' }))
+  const p = pestana(t, memoria({ dd_idioma: 'es' }))
   await p.almacen.setItem(CLAVE, sesion())
   localStorage.setItem('muten:auth:userId', '"u"')
   await p.almacen.removeItem(CLAVE)
@@ -268,7 +268,7 @@ test('a code is called wrong only when the server says so: with the connection l
   const js = transformSync(read('src/lib/confirmar.ts'), { loader: 'ts', format: 'cjs' }).code, dicho = []
   let error
   const module = { exports: {} }, g = { window: { dispatchEvent: (e) => dicho.push(e.detail) }, CustomEvent: class { constructor(_, o) { this.detail = o?.detail } } }
-  new Function('module', 'exports', 'require', 'window', 'CustomEvent', 'requestAnimationFrame', js)(module, module.exports, () => ({ supa: { auth: { verifyOtp: async () => ({ data: {}, error }) } } }), g.window, g.CustomEvent, () => {})
+  new Function('module', 'exports', 'require', 'window', 'CustomEvent', 'requestAnimationFrame', js)(module, module.exports, () => ({ ...UTILES, supa: { auth: { verifyOtp: async () => ({ data: {}, error }) } } }), g.window, g.CustomEvent, () => {})
   module.exports.pedirCodigo({ correo: 'a@example.com', tipo: 'email', motivo: '', listo: () => assert.fail('it went on') }, true)
   for (const [e, texto] of [[{ status: 403, name: 'AuthApiError' }, /no es correcto o ya venció/], [{ status: 0, name: 'AuthError' }, /pide otro código/], [{ status: 0, name: 'AuthRetryableFetchError' }, /pide otro código/]]) {
     error = e

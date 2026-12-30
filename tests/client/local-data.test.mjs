@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import * as local from '../../src/lib/localData.js'
+import * as UTILES from '../../src/lib/t.js'
 const { classify, incidenteFallido, opsFor, pageAll, purgeKeys, shouldPurge } = local
 
 const base = { event: 'INITIAL_SESSION', session: null, online: true, hasToken: false, loggedIn: true }
@@ -77,7 +78,7 @@ function cola(inicial = []) {
   const supa = { rpc: (name, params) => new Promise((contesta) => llamadas.push({ name, params, contesta })), auth: { onAuthStateChange() {} } }
   const module = { exports: {} }
   new Function('module', 'exports', 'require', 'window', 'navigator', 'localStorage', 'CustomEvent', 'setTimeout', js)(module, module.exports,
-    (n) => (n === './authActions' ? { supa, currentUid: () => 'a', toast: (t) => avisos.push(t) } : local),
+    (n) => (n === './authActions' ? { supa, currentUid: () => 'a', toast: (t) => avisos.push(t) } : n === './t.js' ? UTILES : local),
     { dispatchEvent() {}, addEventListener() {} }, { onLine: true }, { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }, class {}, () => {})
   return { ...module.exports, avisos, llamadas, m, guardadas: () => JSON.parse(m.get('dd:outbox') || '[]').map((o) => o.params.n) }
 }

@@ -3,11 +3,12 @@
 // The publishable key is public by design; RLS on the DB is what protects data.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { leida, pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
+import { avisoServidor } from "./avisoServidor.js";
 import { perrosDe } from "./relaciones.js";
 import { diasTexto } from "./estados.js";
 import { islaOlvida } from "./isla.js";
 import { guardado, temporal } from "./sesion.js";
-import { corta, DIAS, DIASC, escrita, lista, local, MESES, tx } from "./t.js";
+import { corta, DIAS, DIASC, escrita, fechaDe, lista, local, MESES, rango, tx } from "./t.js";
 import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
@@ -350,4 +351,4 @@ function estadoGrupo(estados: string[]): string {
 }
 
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { tx, local, corta, escrita, lista, DIAS, DIASC, MESES, iso, today, pad, addDays, colorFor, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
+g.__ddUtils = { tx, avisoServidor, fechaDe, rango, local, corta, escrita, lista, DIAS, DIASC, MESES, iso, today, pad, addDays, colorFor, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
