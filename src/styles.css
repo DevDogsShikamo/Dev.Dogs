@@ -2131,6 +2131,63 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-tab-horas{display:grid;grid-template-columns:repeat(var(--horas),minmax(0,1fr));font-size:0.75rem;font-weight:700;color:var(--dim)}
 }
 
+/* ---- Negocio (TASK-047) ---- */
+/* A title or a date with what goes at its right. */
+.dd-app .dd-emp-cab{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.6rem 1rem;min-width:0}
+.dd-app .dd-emp-cab > h2{margin:0;font-size:1.15rem;font-weight:800}
+/* Lists in the first zone: what goes under the rows. */
+.dd-app .dd-lista > :is(.dd-emp-cab,.dd-semana){margin-bottom:1rem}
+.dd-app .dd-lista > .dd-det-sec{margin-top:var(--dd-gap)}
+.dd-app .dd-emp-hora{flex:none;width:3.1rem;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-accioncanto)}
+.dd-app .dd-fila.apagada .dd-emp-hora{color:var(--dim)}
+/* The state goes under the text when it does not fit beside it. */
+.dd-app .dd-fila:has(> .dd-emp-hora){flex-wrap:wrap}
+.dd-app .dd-fila:has(> .dd-emp-hora) > .dd-fila-txt{flex-basis:8rem}
+.dd-app .dd-fila:has(> .dd-emp-hora) > .chev{display:none}
+/* A day without outings: the drawing goes in the detail, and in the list where there is no detail. */
+@media (min-width:64rem){ .dd-app .dd-emp-tel{display:none} }
+.dd-app .dd-emp-perros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));gap:0.9rem 1rem}
+.dd-app .dd-emp-perro{display:flex;flex-direction:row;align-items:center;gap:0.75rem;min-width:0}
+.dd-app .dd-emp-perro .nm{flex:0 1 auto;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Inicio: who it is, the figures and the bell in one line when they fit; the card and what has nobody side by side. */
+.dd-app .dd-emp-top{flex-wrap:wrap}
+.dd-app .dd-emp-top .dd-greet{min-width:0;flex:1 1 0}
+.dd-app .dd-emp-hoy{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap);align-items:start;margin-bottom:var(--dd-gap)}
+@media (max-width:63.99rem){ .dd-app .dd-emp-top .dd-cifras{order:3;flex:1 0 100%} }
+@media (min-width:64rem){ .dd-app .dd-emp-hoy{grid-template-columns:minmax(0,1fr) clamp(19rem,34%,26rem)} }
+.dd-app .dd-lema h1{color:inherit}
+.dd-app .dd-emp-sin{display:flex;flex-direction:column;gap:0.6rem}
+.dd-app .dd-emp-sin .dd-cat-item{flex-wrap:nowrap}
+.dd-app .dd-emp-bien{display:flex;flex-direction:row;align-items:center;gap:0.6rem;color:var(--color-bien);font-weight:700}
+.dd-app .dd-emp-bien svg{width:1.25rem;height:1.25rem;flex:none}
+
+/* The board: --c the lane of a block, --carriles how many has its row, --ahora the hour it is. A block is never narrower than
+   what is needed to read it, so its lower edge says how long the outing takes. */
+.dd-app .dd-tab-sal{position:relative}
+.dd-app .dd-tab-sal .meta{display:flex;flex-direction:row;align-items:center;gap:0.3rem}
+.dd-app .dd-tab-sal .meta > span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dd-app .dd-tab-sal svg{width:0.9rem;height:0.9rem;flex:none}
+.dd-app .dd-tab-sal > .est{position:absolute;width:0.0625rem;height:0.0625rem;overflow:hidden;clip-path:inset(50%)}
+.dd-app .dd-tab-sal.e-cancelado{background:var(--bg);border-color:var(--color-canto)}
+.dd-app .dd-tab-fila.sin .dd-tab-quien{color:var(--color-peligro)}
+.dd-app .dd-tab-fila.sin .dd-tab-sal{background:var(--color-peligrosoft);border-color:var(--color-peligro)}
+.dd-app .dd-tramo-ley .e-no_asistio::before{background:var(--color-canto)}
+@media (max-width:63.99rem){ .dd-app .dd-tab-cab{display:none} .dd-app .dd-tab-cab + .dd-tab-fila{border-top:0} }
+@media (min-width:64rem){
+  .dd-app .dd-tab-fila{grid-template-columns:9.75rem minmax(0,1fr);padding:0.6rem 1rem}
+  .dd-app .dd-tab-cab{padding-block:0.7rem 0.5rem}
+  .dd-app .dd-tab-horas > span{overflow:hidden;white-space:nowrap}
+  .dd-app .dd-tab-pista{container-type:inline-size;min-height:calc(var(--carriles) * 3.4rem)}
+  .dd-app .ahora .dd-tab-pista::after{content:"";position:absolute;top:-0.6rem;bottom:-0.6rem;left:calc(var(--ahora) * 1%);width:0.125rem;background:var(--color-accion);pointer-events:none}
+  .dd-app .dd-tab-sal{position:absolute;top:calc(var(--c) * 3.4rem);bottom:auto;z-index:1;height:3.1rem;min-height:0;padding:0.2rem 0.5rem 0.35rem;overflow:hidden;width:max(calc(var(--w) * 1%),min(17%,9rem) - 0.25rem)}
+  .dd-app .dd-tab-sal::after{content:"";position:absolute;left:0;bottom:0;height:0.2rem;width:calc(var(--w) * 1cqw - 0.25rem);background:var(--purple)}
+  .dd-app .dd-tab-sal.e-en_curso::after{background:var(--color-yellow)}
+  .dd-app .dd-tab-sal.e-finalizado::after{background:var(--color-green)}
+  .dd-app .dd-tab-sal.e-cancelado::after{background:var(--color-canto)}
+  .dd-app .dd-tab-fila.sin .dd-tab-sal::after{background:var(--color-peligro)}
+}
+
 /* ===================== BOTONES (docs/sdd/TASK-035.md) =====================
    The one place for the look of a button: a flat face on a solid lower edge that sinks when pressed.
    --cara face, --linea outline, --canto lower edge, --letra text. White unless its rank says otherwise. */

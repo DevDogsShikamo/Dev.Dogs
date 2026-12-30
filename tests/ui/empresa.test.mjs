@@ -1,0 +1,270 @@
+// The portal of the business (docs/sdd/TASK-047.md), the owner and the office: every action of the annex is there and saves the
+// same as before, and what is on screen holds with 0, 1 and 40 walkers, 300 dogs and data that did not arrive.
+// By parts: `node --test --test-name-pattern="Inicio" tests/ui/empresa.test.mjs`.
+import { describe, test, before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { abrir } from './_fotos.mjs'
+import { ANCHOS, HOY, defectos, entrar, ir, refrescar } from './_portales.mjs'
+
+let ui
+before(async () => { ui = await abrir() }, { timeout: 60_000 })
+after(() => ui?.cerrar())
+
+const id = (tabla, n) => `${String(tabla).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
+const dia = (n) => new Date(Date.parse(`${HOY}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+const en = async (tamano, quien, seccion, cambia) => { const page = await entrar(ui, tamano, quien, { cambia }); if (seccion !== 'Inicio') await ir(page, seccion); return page }
+const boton = (donde, name) => donde.getByRole('button', { name, exact: true })
+const pulsa = (donde, name) => boton(donde, name).first().click()
+const hay = async (donde, name) => await boton(donde, name).count() > 0
+const hoja = (page) => page.getByRole('dialog').last()
+const detalle = (page) => page.locator('.dd-detalle')
+const fila = (page, texto) => page.locator('.dd-lista .dd-fila').filter({ hasText: texto }).first()
+const titulo = (page) => detalle(page).locator('h2').innerText()
+const seccion = (page) => page.locator('.dd-side .dd-lnk.dd-on').evaluate((b) => b.textContent.trim())
+// What was saved since the last time it was asked.
+const guardado = async (page) => { await page.waitForTimeout(300); return page.escrituras.splice(0) }
+const bien = async (page) => { assert.deepEqual(page.errores, []); await page.context().close() }
+
+// Forty walkers, 300 dogs, an outing of 12, names nobody expected and hours out of the usual.
+const LARGO = 'Maximiliano'.repeat(9), MALO = '<img src=x onerror="window.colado=1">'
+const grande = (t) => {
+  const [uno, perro, dueno, paseo] = [t.profiles.find((p) => p.nombre === 'Santiago Ríos'), t.perros[0], t.perro_duenos[0], t.prestaciones.find((p) => p.fecha === HOY && p.estado === 'programado')]
+  Object.assign(t.profiles.find((p) => p.nombre === 'Ana Torres'), { nombre: LARGO })
+  for (let i = 0; i < 37; i++) t.profiles.push({ ...uno, id: id(2, 100 + i), nombre: i === 0 ? LARGO : i === 1 ? MALO : `Paseador ${i}` })
+  for (let i = 0; i < 288; i++) {
+    const p = { ...perro, id: id(3, 100 + i), nombre: i === 0 ? LARGO : i === 1 ? MALO : `Perro ${i}`, raza: i ? 'Criollo' : LARGO, foto_at: null }
+    t.perros.push(p); t.perro_duenos.push({ ...dueno, id: id(8, 100 + i), perro_id: p.id, perros: p })
+  }
+  const otro = (n, hora, quien, dogs) => {
+    const g = { ...t.grupos[0], id: id(4, 100 + n), nombre: n ? `Salida ${n}` : LARGO, zona: n ? 'Chicó' : LARGO, hora, cuidador_id: quien, grupo_membresias: [] }
+    t.grupos.push(g)
+    for (let i = 0; i < dogs; i++) {
+      const p = t.perros.at(-1 - i - n * 12)
+      g.grupo_membresias.push({ ...t.grupos[0].grupo_membresias[0], perro_id: p.id, perros: { nombre: p.nombre } })
+      t.prestaciones.push({ ...paseo, id: id(6, 9000 + n * 20 + i), perro_id: p.id, perros: p, grupo_id: g.id, grupos: g, cuidador_id: quien, detalle: { ...paseo.detalle, hora } })
+    }
+  }
+  otro(0, '05:30', id(2, 100), 12); otro(1, '21:30', id(2, 101), 1); otro(2, '08:00', uno.id, 2)
+}
+// Nothing wrong at any width, on what is on screen and with each layer open (`capas`: name -> what opens it; Escape closes).
+async function mide(page, capas = {}) {
+  const mal = []
+  const anota = async (donde) => { for (const d of await defectos(page)) mal.push(`${donde}: ${d}`) }
+  for (const [width, height] of ANCHOS) {
+    await page.setViewportSize({ width, height })
+    await page.waitForTimeout(60)
+    await anota(`${width}x${height}`)
+    for (const [nombre, abre] of Object.entries(capas)) {
+      await abre(page)
+      await page.waitForTimeout(80)
+      await anota(`${width}x${height}, ${nombre}`)
+      for (let n = 0; n < 4 && await page.locator('.dd-cal-scrim, .dd-detalle.abierta .dd-det-x:visible').count(); n++) { await page.keyboard.press('Escape'); await page.waitForTimeout(60) }
+    }
+  }
+  assert.deepEqual([...new Set(mal)], [])
+  assert.equal(await page.evaluate(() => window.colado), undefined, 'a name ran as code')
+}
+
+describe('business portal', { concurrency: 3 }, () => {
+// ---------------------------------------------------------------------------------------------------- Inicio
+const nadie = (page) => page.getByRole('group', { name: 'Sin paseador' })
+const bloque = (page, texto) => page.locator('.dd-tab-sal').filter({ hasText: texto })
+
+test('Inicio, Z-1: the bell, the figures and the legal data to fill open where they did', async () => {
+  const page = await en('escritorio', 'empresa', 'Inicio', (t) => { t.negocio_identidad = [] })
+  await pulsa(page, 'Notificaciones')
+  assert.equal(await hoja(page).getByText('Carlos Medina reservó un baño para Kira').isVisible(), true)
+  await page.keyboard.press('Escape')
+  for (const [texto, va] of [['3 Paseadores', 'Paseadores'], ['8 Clientes', 'Clientes'], ['12 Perros', 'Perros']]) {
+    await page.locator('.dd-cifras').getByRole('button', { name: new RegExp(texto.replace(' ', '\\s*')) }).click()
+    assert.equal(await seccion(page), va)
+    await ir(page, 'Inicio')
+  }
+  await pulsa(page, 'Completar los datos legales')
+  assert.equal(await seccion(page), 'Perfil')
+  await bien(page)
+  const oficina = await en('escritorio', 'oficina', 'Inicio', (t) => { t.negocio_identidad = [] })
+  assert.deepEqual([await oficina.locator('.dd-cifra').count(), await hay(oficina, 'Completar los datos legales'), await hay(oficina, 'Notificaciones')], [2, false, true])
+  await bien(oficina)
+})
+
+test('Inicio, Z-1 and Z-12: what has nobody is there once, whatever week the agenda shows, and Asignar saves', async () => {
+  for (const quien of ['empresa', 'oficina']) {
+    const page = await en('escritorio', quien, 'Inicio')
+    const son = () => nadie(page).locator('.dd-cat-item .nm').allInnerTexts()
+    assert.deepEqual(await son(), ['Tarde Rosales', 'Baño y cepillado', 'Guardería de día'])
+    const tablero = await page.locator('.dd-tab-sal').allInnerTexts()
+    await ir(page, 'Agenda')
+    await pulsa(page, 'Semana siguiente'); await pulsa(page, 'Semana siguiente')
+    await page.waitForTimeout(400)
+    await ir(page, 'Inicio')
+    assert.deepEqual([await son(), await page.locator('.dd-tab-sal').allInnerTexts()], [['Tarde Rosales', 'Baño y cepillado', 'Guardería de día'], tablero])
+    assert.match(await page.locator('.dd-lema').innerText(), /En curso ahora\s+2 salidas[^]*4 de 16 paseos listos/)
+    // The server answers with what was saved: the outing and the booking are somebody's from then on.
+    const son1 = page.tablas.prestaciones.filter((p) => p.grupo_id === id(4, 4)), bano = page.tablas.prestaciones.find((p) => p.tipo === 'bano')
+    page.tablas.grupos[4].cuidador_id = id(2, 4); for (const p of son1) p.cuidador_id = id(2, 4)
+    await pulsa(page, 'Asignar paseador a Tarde Rosales')
+    await pulsa(hoja(page), 'Julián Peña')
+    assert.deepEqual(await guardado(page), [{ rpc: 'grupo_asignar', datos: { p_grupo: id(4, 4), p_cuidador: id(2, 4) } }])
+    assert.deepEqual(await son(), ['Baño y cepillado', 'Guardería de día'])
+    bano.cuidador_id = id(2, 3)
+    await pulsa(page, 'Asignar Baño y cepillado de Rocky')
+    await pulsa(hoja(page), 'Valentina Mora')
+    const [uno, ...mas] = await guardado(page)
+    assert.deepEqual([uno.rpc, uno.datos.p_cuidador, mas], ['prestacion_asignar', id(2, 3), []])
+    assert.deepEqual(await son(), ['Guardería de día'])
+    await bien(page)
+  }
+})
+
+test('Inicio: the board opens its outing in the agenda, and the phone comes back from it', async () => {
+  const page = await en('escritorio', 'empresa', 'Inicio')
+  await bloque(page, 'Tarde Cedritos').click()
+  assert.deepEqual([await seccion(page), await titulo(page)], ['Agenda', 'Tarde Cedritos'])
+  await bien(page)
+  const tel = await en('telefono', 'empresa', 'Inicio')
+  await bloque(tel, 'Tarde Cedritos').click()
+  await tel.waitForTimeout(150)
+  assert.equal(await detalle(tel).isVisible(), true)
+  await tel.goBack()
+  await tel.waitForTimeout(250)
+  assert.deepEqual([await detalle(tel).isVisible(), await seccion(tel)], [false, 'Agenda'])
+  await bien(tel)
+})
+
+test('Inicio, Z-5: two outings of a walker at the same hour, one before 6:00 and one at 21:30 are all in sight', async () => {
+  const page = await en('escritorio', 'empresa', 'Inicio', grande)
+  const cajas = await page.locator('.dd-tab-pista').evaluateAll((l) => l.map((p) => { const f = p.getBoundingClientRect(); return [...p.querySelectorAll('.dd-tab-sal')].map((b) => { const r = b.getBoundingClientRect(); return { x: r.left - f.left, y: r.top - f.top, w: r.width, h: r.height, sale: r.right > f.right + 1 || r.left < f.left - 1 || r.bottom > f.bottom + 1 } }) }))
+  const pisa = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+  assert.deepEqual(cajas.flatMap((l) => l.flatMap((a, i) => [...(a.sale ? [a] : []), ...l.slice(i + 1).filter((b) => pisa(a, b))])), [])
+  assert.deepEqual([await bloque(page, '05:30').count(), await bloque(page, '21:30').count(), await bloque(page, '08:00').count()], [1, 1, 2])
+  assert.match(await bloque(page, '05:30').innerText(), /12 perros/)
+  await bien(page)
+})
+
+test('Inicio: a day with nothing, a purchase and a business that starts', async () => {
+  const page = await en('escritorio', 'empresa', 'Inicio', (t) => { t.prestaciones = []; t.profiles = t.profiles.filter((p) => p.rol !== 'paseador'); t.grupos = [] })
+  assert.deepEqual([await page.locator('.dd-tablero').count(), await page.locator('.dd-lema h1').innerText(), await page.locator('.dd-avance').count(), await nadie(page).getByText('No falta asignar nada.').isVisible()], [0, 'Hoy no hay salidas', 0, true])
+  await bien(page)
+  // What is bought has a date too, and it is not a walk.
+  const compra = await en('escritorio', 'empresa', 'Inicio', (t) => { const c = t.servicios.find((s) => s.tipo === 'comida'); t.prestaciones.push({ ...t.prestaciones[0], id: id(6, 9999), fecha: HOY, estado: 'programado', tipo: 'comida', servicio_id: c.id, servicios: { nombre: c.nombre, duracion_min: 0 }, cuidador_id: null, grupo_id: null, grupos: null, detalle: {} }) })
+  assert.match(await compra.locator('.dd-lema').innerText(), /4 de 16 paseos listos/)
+  assert.deepEqual([await compra.locator('.dd-tab-sal').filter({ hasText: 'Concentrado' }).count(), await nadie(compra).getByText('Concentrado').count()], [0, 0])
+  await ir(compra, 'Agenda')
+  assert.equal(await fila(compra, 'Concentrado').count(), 1)
+  await bien(compra)
+})
+
+test('Inicio, Z-9: what could not be read is said, and nothing is drawn as if there were none', async () => {
+  const page = await entrar(ui, 'escritorio', 'empresa', {})
+  page.tablas.prestaciones = undefined
+  await page.reload()
+  await page.getByRole('button', { name: 'Reintentar' }).first().waitFor()
+  assert.deepEqual([await page.locator('.dd-tablero, .dd-nada, .dd-lema').count(), await page.getByText('No falta asignar nada.').count()], [0, 0])
+  await page.context().close()
+})
+
+test('Inicio, Z-6: nothing wrong at any width, with 40 walkers', async () => {
+  const page = await en('escritorio', 'empresa', 'Inicio', grande)
+  await mide(page, { Asignar: (p) => nadie(p).getByRole('button', { name: /^Asignar/ }).first().click() })
+  await bien(page)
+})
+
+// ---------------------------------------------------------------------------------------------------- Agenda
+test('Agenda, Z-1: Ver ruta, Reprogramar and Asignar of the outing on screen', async () => {
+  for (const quien of ['empresa', 'oficina']) {
+    const page = await en('escritorio', quien, 'Agenda')
+    assert.equal(await page.locator('.dd-dia.on').innerText().then((t) => t.split('\n')[1]), '15', 'today is chosen')
+    await fila(page, 'Tarde Cedritos').click()
+    await pulsa(detalle(page), 'Ver ruta')
+    assert.equal(await hoja(page).getByText('Ruta · Tarde Cedritos 15:00').isVisible(), true)
+    await page.keyboard.press('Escape')
+    await pulsa(detalle(page), 'Reprogramar')
+    await hoja(page).locator('input[type=date]').fill(dia(1))
+    await hoja(page).getByRole('button', { name: /^Guardar|^Reprogramar/ }).last().click()
+    assert.deepEqual(await guardado(page), [{ rpc: 'bloque_reprogramar', datos: { p_grupo: id(4, 3), p_fecha_old: HOY, p_fecha_new: dia(1), p_hora: '15:00', p_modo: 'hoy' } }])
+    await pulsa(detalle(page), 'Asignar')
+    await pulsa(hoja(page), 'Valentina Mora')
+    assert.deepEqual(await guardado(page), [{ rpc: 'grupo_asignar', datos: { p_grupo: id(4, 3), p_cuidador: id(2, 3) } }])
+    await page.locator('.dd-dia').nth(1).click()
+    await fila(page, 'Baño y cepillado').click()
+    assert.deepEqual([await hay(detalle(page), 'Ver ruta'), await hay(detalle(page), 'Reprogramar')], [false, false])
+    await pulsa(detalle(page), 'Asignar')
+    await pulsa(hoja(page), 'Julián Peña')
+    const [una] = await guardado(page)
+    assert.deepEqual([una.rpc, una.datos.p_cuidador], ['prestacion_asignar', id(2, 4)])
+    await bien(page)
+  }
+})
+
+test('Agenda, Z-1: the weeks, Proponer servicio and the days without service', async () => {
+  const page = await en('escritorio', 'empresa', 'Agenda')
+  await pulsa(page, 'Semana siguiente')
+  await page.waitForTimeout(400)
+  assert.match(await page.locator('.dd-cal-month').innerText(), /22 sep/)
+  await boton(page.locator('.dd-lista'), 'Hoy').click()
+  await page.waitForTimeout(400)
+  await pulsa(page, 'Semana anterior')
+  await page.waitForTimeout(400)
+  assert.match(await page.locator('.dd-cal-month').innerText(), /8 sep/)
+  assert.deepEqual([await hay(detalle(page), 'Reprogramar'), await hay(detalle(page), 'Asignar'), await hay(detalle(page), 'Ver ruta')], [false, false, true], 'a past day is not moved')
+  await pulsa(page, 'Proponer servicio')
+  const propone = hoja(page)
+  await pulsa(propone, 'Kira'); await pulsa(propone, 'Baño y cepillado'); await propone.getByLabel('Fecha').fill(dia(5))
+  await pulsa(propone, 'Enviar al cliente')
+  const [una] = await guardado(page)
+  assert.deepEqual([una.rpc, una.datos.p_perro, una.datos.p_servicio, una.datos.p_fecha], ['propuesta_crear', id(3, 2), id(5, 2), dia(5)])
+  const cierres = page.getByRole('group', { name: 'Días sin servicio' })
+  assert.equal(await boton(cierres, 'Agregar días sin servicio').isDisabled(), true)
+  await cierres.getByLabel('Desde').fill('2026-12-24'); await cierres.getByLabel('Hasta').fill('2026-12-25'); await cierres.getByLabel('Motivo').fill('Navidad')
+  await pulsa(cierres, 'Agregar días sin servicio')
+  const alta = await guardado(page)
+  assert.deepEqual([alta.length, JSON.stringify(alta[0].datos).match(/2026-12-2[45]|Navidad/g)], [1, ['2026-12-24', '2026-12-25', 'Navidad']])
+  await cierres.getByRole('button', { name: 'Quitar días sin servicio' }).first().click()
+  await pulsa(cierres, 'Sí, quitar')
+  assert.equal((await guardado(page)).length, 1)
+  await bien(page)
+  const oficina = await en('escritorio', 'oficina', 'Agenda')
+  assert.deepEqual([await oficina.getByText('Días sin servicio').count(), await hay(oficina, 'Proponer servicio')], [0, true])
+  await bien(oficina)
+})
+
+test('Agenda, Z-2 and Z-3: changing asks for nothing, and the open one leaves', async () => {
+  const page = await en('escritorio', 'empresa', 'Agenda')
+  assert.equal(await titulo(page), 'Salida Chapinero', 'the one that is out')
+  const antes = page.pedidos.length
+  await fila(page, 'Tarde Cedritos').click()
+  await page.locator('.dd-dia').nth(2).click()
+  await fila(page, 'Salida Usaquén').click()
+  assert.deepEqual([page.pedidos.slice(antes).filter((p) => !p.includes('foto')), await page.locator('.dd-lista .dd-fila[aria-current=true]').count()], [[], 1])
+  await pulsa(detalle(page), 'Reprogramar')
+  await page.keyboard.press('Escape')
+  page.tablas.prestaciones = page.tablas.prestaciones.filter((p) => p.grupo_id !== id(4, 0))
+  await refrescar(page)
+  assert.deepEqual([await fila(page, 'Salida Usaquén').count(), await titulo(page), await detalle(page).locator('.dd-det-cuerpo').count()], [0, 'Salida Chapinero', 1])
+  await bien(page)
+  const tel = await en('telefono', 'empresa', 'Agenda')
+  assert.equal(await hay(tel, 'Ver ruta'), false, 'the detail nobody opened is not there')
+  await fila(tel, 'Tarde Rosales').click()
+  tel.tablas.prestaciones = tel.tablas.prestaciones.filter((p) => p.grupo_id !== id(4, 4))
+  await refrescar(tel)
+  assert.equal(await detalle(tel).isVisible(), false)
+  await bien(tel)
+})
+
+test('Agenda, Z-9: a week that does not arrive has no detail and no empty drawing', async () => {
+  const page = await en('escritorio', 'empresa', 'Agenda')
+  page.tablas.prestaciones = undefined
+  await pulsa(page, 'Semana siguiente')
+  await page.waitForTimeout(500)
+  assert.deepEqual([await page.locator('.dd-lista .dd-fila').count(), await page.locator('.dd-nada').count(), await detalle(page).count(), await hay(page, 'Reintentar')], [0, 0, 0, true])
+  await page.context().close()
+})
+
+test('Agenda, Z-6: nothing wrong at any width, with an outing of 12 and its sheets', async () => {
+  const page = await en('escritorio', 'empresa', 'Agenda', grande)
+  const abre = (nombre) => async (p) => { await p.locator('.dd-lista .dd-fila').first().click(); if (nombre) await pulsa(detalle(p), nombre) }
+  await mide(page, { detalle: abre(), Reprogramar: abre('Reprogramar'), Asignar: abre('Asignar'), Proponer: (p) => pulsa(p, 'Proponer servicio') })
+  await bien(page)
+})
+})

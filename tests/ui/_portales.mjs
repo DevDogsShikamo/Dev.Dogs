@@ -45,7 +45,7 @@ const svcDe = (neg) => servicios.find((s) => s.negocio_id === NEG[neg].id)
 const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, neg = 1], i) => ({ id: id(4, i), negocio_id: NEG[neg].id, activo: true, nombre, zona, hora, duracion_min: 60, color, servicio_id: svcDe(neg).id, cuidador_id: quien ? id(2, quien) : null, servicios: { nombre: svcDe(neg).nombre, tipo: 'paseo' },
   grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { nombre: PERROS[p][0] } })) }))
 const prestaciones = []
-const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null,
+const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null, grupos: grupos.find((g) => g.id === grupo) ?? null,
   perros: perros[n], servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
 for (let d = -34; d <= 21; d++) GRUPOS.forEach(([, zona, hora, , quien, miembros, dias, neg = 1], g) => {
   if (!dias.includes(new Date(`${dia(d)}T12:00:00Z`).getUTCDay())) return

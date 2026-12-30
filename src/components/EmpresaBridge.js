@@ -21,9 +21,9 @@ function mount(el, inputs, on) {
     negocio().then(function (neg) {
       if (!neg) return;
 
-      // Paseos de HOY del negocio → métricas + conteo por paseador (a booking the client cancelled, or the monthly
-      // charge of a plan, does not count). The independent walker's page has its own walks of today and does not ask for them.
-      if (on.stats) todas(function () { return supa.from("prestaciones").select("cuidador_id,estado").eq("negocio_id", neg).eq("fecha", globalThis.__ddUtils.today()).neq("estado", "cancelado").is("detalle->>mensualidad", null).order("id"); }).then(function (res) {
+      // Paseos de HOY del negocio → métricas + conteo por paseador (a booking the client cancelled, the monthly
+      // charge of a plan, or a product of the shop, does not count). The independent walker's page has its own walks of today and does not ask for them.
+      if (on.stats) todas(function () { return supa.from("prestaciones").select("cuidador_id,estado").eq("negocio_id", neg).eq("fecha", globalThis.__ddUtils.today()).neq("estado", "cancelado").is("detalle->>mensualidad", null).not("tipo", "in", "(comida,accesorio)").order("id"); }).then(function (res) {
         if (!U.leida(on, "hoy", res)) { U.leida(on, "paseadores", res); return; }
         var rows = res.data || [];
         var prog = 0, curso = 0, fin = 0, porCuidador = {};
