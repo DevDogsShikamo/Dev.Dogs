@@ -1504,7 +1504,7 @@ Stack class("dd-app") {
                   }
                   Stack class("dd-perro-facts") {
                     Stack class("dd-perro-fact") { Span "{tx("Salud")}" class("k")  Span "{estadoCertificado(p.certificado)}" class("v") }
-                    when p.tips { Stack class("dd-perro-fact") { Span "{tx("Descripción")}" class("k")  Span "{p.tips}" class("v") } }
+                    when p.tips { Stack class("dd-perro-fact dd-cli-ancho") { Span "{tx("Descripción")}" class("k")  Span "{p.tips}" class("v") } }
                   }
                   Stack class("dd-det-sec") {
                     Title "{tx("Salidas")}" h3

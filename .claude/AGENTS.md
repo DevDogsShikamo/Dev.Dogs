@@ -39,7 +39,8 @@ Web, Android and the desktop app load the same `dist/`: change `src/`, never `an
 4. A function goes to every role the database allows, in both portals: share a part (with a `.store` for its state, never `grupos.store`: naming it makes the business portal store the walker's day; a part can also `bind($x)` a state of its page), and keep the table of
    `docs/sdd/TASK-036.md`. `{…}` is not filled inside `aria()` nor in the arguments of an action: `"Editar " + p.nombre`.
 5. The look is the one the owner had before 2026-12-28 and changes only when they ask, one step at a time (`docs/sdd/TASK-042.md`): propose nothing
-   on your own. Dates with `diaCorto`.
+   on your own. Dates with `diaCorto`. A size never depends on the text (TASK-055, `tests/ui/estatico.test.mjs`): fixed height, one line that ends in dots, the detail says it whole;
+   what asks for a decision, an indication or an amount is never cut.
 6. What could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only
    `when lecturas.leidas contains "…"` (TASK-039).
 7. For everybody (TASK-050 to 054): a text goes through `tx("…")` with its translations in every `public/idiomas/*.json` (the site serves them, the apps

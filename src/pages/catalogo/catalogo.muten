@@ -287,6 +287,7 @@ Page class("dd-app") {
                   Stack class("dd-perro-facts") {
                     Stack class("dd-perro-fact cap") { Span "Salud" class("k")  Span "Al día" class("v") }
                     Stack class("dd-perro-fact") { Span "Conducta" class("k")  Span "Tranquila" class("v") }
+                    Stack class("dd-perro-fact dd-cli-ancho") { Span "Indicaciones" class("k")  Span "Come después del paseo. Primero el portón y luego la correa." class("v") }
                   }
                 }
                 Stack class("dd-det-fin") { Button -> nada class("dd-cat-add dd-alt dd-danger") { Icon "material-symbols:delete-outline"  Span "Retirar" } }

@@ -797,10 +797,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
               Stack class("dd-cal-env") {
                 Title "{tx("Programar para un cliente")}" h3
                 each propuestas.enviadas as pe {
-                  Stack class("dd-cal-env-item") {
-                    Stack class("dd-fila-txt") { Span "{pe.texto}" class("nm")  Span "{diaCorto(pe.cuando)}" class("meta") }
-                    Span "{estadoLabel(pe.estado)}" class("dd-est e-cancelado")
-                  }
+                  Stack class("dd-fila-txt") { Span "{pe.texto}" class("nm")  Span "{diaCorto(pe.cuando)} · {pe.estado}" class("meta") }
                 }
               }
             }
@@ -860,7 +857,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
                 Stack class("dd-perro-facts") {
                   when calendario.pfRaza { Stack class("dd-perro-fact cap") { Span "{tx("Raza")}" class("k")  Span "{calendario.pfRaza}" class("v") } }
                   when calendario.pfTamano { Stack class("dd-perro-fact cap") { Span "{tx("Tamaño")}" class("k")  Span "{rasgoLabel(calendario.pfTamano)}" class("v") } }
-                  when calendario.pfObs { Stack class("dd-perro-fact") { Span "{tx("Notas")}" class("k")  Span "{calendario.pfObs}" class("v") } }
+                  when calendario.pfObs { Stack class("dd-perro-fact dd-cli-ancho") { Span "{tx("Notas")}" class("k")  Span "{calendario.pfObs}" class("v") } }
                   when calendario.pfRaza == "" and calendario.pfTamano == "" and calendario.pfObs == "" { Span "{tx("Sin datos adicionales")}" class("dd-perro-empty") }
                 }
               }
@@ -1698,7 +1695,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
                     when p.raza { Span "{p.raza} · {rasgoLabel(p.tamano)}" class("meta") }
                   }
                   when p.relN > 0 { Stack class("dd-rel-badge dd-relb-{p.relWorst}") { Icon "material-symbols:warning-outline"  Span "{p.relN}" } }
-                  when p.celo { Span "{tx("En celo")}" class("dd-est e-falta") }
+                  when p.celo and not p.contagio { Span "{tx("En celo")}" class("dd-est e-falta") }
                   when p.contagio { Span "{tx("Contagioso")}" class("dd-est e-falta") }
                   Icon "material-symbols:chevron-right" class("chev")
                 }

@@ -126,16 +126,6 @@ test('Z-8: the motion is short, only moves and fades, and stops for who asks for
   await page.context().close()
 })
 
-test('Z-10: a long text in a row goes on to a second line, and only from there on it ends in dots', async () => {
-  for (const tamano of ['escritorio', 'telefono']) {
-    const page = await enPerros(tamano)
-    const mira = (texto) => page.filas.first().evaluate((f, t) => [...f.querySelectorAll('.nm, .meta')].map((e) => { e.textContent = t; return [e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight))] }), texto)
-    for (const [entero] of await mira('Nina · Pasar a Salida Chapinero · 4/1')) assert.equal(entero, true, tamano)
-    for (const [entero, lineas] of await mira('Buen servicio, llegaron diez minutos tarde. '.repeat(8))) assert.deepEqual([entero, lineas], [false, 2], tamano)
-    await page.context().close()
-  }
-})
-
 test('Z-11: on the phone the bar of the new terms gives its width to the text, without the icon', async () => {
   const page = await enPerros('telefono', { cambia: (t) => { t.rpc = { consentimiento_pendiente: '2026-12-26-borrador' } } })
   const barra = page.locator('.dd-polbar'), texto = barra.locator('span:not(.mu-icon)')

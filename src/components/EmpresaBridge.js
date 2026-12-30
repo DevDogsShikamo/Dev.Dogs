@@ -135,7 +135,7 @@ function mount(el, inputs, on) {
           function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString(globalThis.__ddUtils.local, { day: "2-digit", month: "2-digit" }) : ""; }
           on.propuestas((pr.data || []).map(function (x) {
             var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] || String)(x.servicio || tx("servicio")) : (QUE[x.tipo] || String)(x.grupo || "").trim();
-            return { id: x.id, texto: x.perro + " · " + que + (x.fecha ? " · " + f(x.fecha) : ""), estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
+            return { id: x.id, texto: x.perro + (x.fecha ? " · " + f(x.fecha) : "") + " · " + que, estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
           }));
         });
       }

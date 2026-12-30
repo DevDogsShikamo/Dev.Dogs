@@ -995,6 +995,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 /* Byte's island (lib/isla.js): his face and one line, on the home. The notice turns it dark. */
 .dd-app .dd-isla-fila{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem;margin:0 0 var(--dd-gap)}
 .dd-app .dd-isla{display:flex;flex-direction:row;align-items:center;gap:0.2rem;min-width:0;max-width:100%;padding:0.6rem 1.4rem 0.6rem 0.2rem;border-radius:62rem;background:var(--panel);border:0.0625rem solid var(--line)}
+.dd-app .dd-isla-fila:not(.dd-ini *) > .dd-isla{width:min(100%,30rem);min-height:3.9rem}
 .dd-app .dd-isla byte-buddy{flex:none;width:clamp(6.5rem,30vw,8.5rem);aspect-ratio:27/7}
 .dd-app .dd-isla p{margin:0;min-width:0;overflow-wrap:anywhere;text-wrap:balance;font-size:0.95rem;font-weight:700;line-height:1.3}
 .dd-app .dd-isla .dd-isla-voz{position:absolute;width:0.0625rem;height:0.0625rem;overflow:hidden;clip-path:inset(50%)}
@@ -1056,7 +1057,7 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
 
 
 .dd-app .dd-cal-mini-head{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1rem;margin-bottom:0.7rem}
-.dd-app .dd-cal-mini-head span{font-size:0.9rem;font-weight:800}
+.dd-app .dd-cal-mini-head span{width:9rem;font-size:0.9rem;font-weight:800;text-align:center;white-space:nowrap}
 .dd-app .dd-cal-mininav{width:2.5rem;height:2.5rem;border-radius:0.5rem;display:flex;align-items:center;justify-content:center;color:var(--dim);background:var(--panel);border:0.0625rem solid var(--line)}
 .dd-app .dd-cal-mininav svg{width:0.9rem;height:0.9rem}
 .dd-app .dd-cal-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem 0;text-align:center}
@@ -1112,16 +1113,19 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
 .dd-app .dd-cal-ev > *{flex:none;max-width:100%}
 .dd-app .dd-cal-ev.is-past{opacity:.6}
 .dd-app .dd-cal-ev::before{content:"";position:absolute;left:0;top:0.45rem;bottom:0.45rem;width:0.2rem;border-radius:999px}
-.dd-app .dd-cal-et{font-size:0.8rem;font-weight:800;line-height:1.12;overflow-wrap:anywhere;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.dd-app :is(.dd-cal-etime,.dd-cal-eav){font-size:0.68rem;font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* One hour of the week holds the title and the hours; the dogs come in what is longer. */
+/* The block is as high as it lasts and each line has its place: a long name ends in dots, and a line that does not fit whole is not drawn (TASK-055). */
+.dd-app .dd-cal-et{font-size:0.8rem;font-weight:800;line-height:1.12}
+.dd-app :is(.dd-cal-etime,.dd-cal-eav){font-size:0.68rem;font-weight:700;line-height:1.25;color:var(--dim)}
+.dd-app :is(.dd-cal-et,.dd-cal-etime,.dd-cal-eav){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @container (max-height:3.3rem){ .dd-app .dd-cal-wk.v-semana .dd-cal-eav{display:none} }
-.dd-app .dd-cal-wk.v-semana .dd-cal-ev{padding-top:0.2rem;gap:0}
-.dd-app .dd-cal-wk.v-semana .dd-cal-etime{letter-spacing:-.025em}
+@container (max-height:2.15rem){ .dd-app .dd-cal-eav{display:none} }
+@container (max-height:1.7rem){ .dd-app .dd-cal-wk.v-semana .dd-cal-etime{display:none} }
+.dd-app .dd-cal-wk.v-semana .dd-cal-ev{padding:0.2rem 0 0 0.45rem;gap:0}
+.dd-app .dd-cal-wk.v-semana .dd-cal-etime{font-size:0.65rem;letter-spacing:-.025em}
 /* On the day there is room for all of it in two lines. */
-.dd-app .dd-cal-wk.v-dia .dd-cal-et{font-size:0.95rem}
+.dd-app .dd-cal-wk.v-dia .dd-cal-et{max-width:calc(100% - 7rem);font-size:0.95rem}
 .dd-app .dd-cal-wk.v-dia .dd-cal-eav{font-size:0.8rem}
-.dd-app .dd-cal-wk.v-dia .dd-cal-etime{position:absolute;right:0.6rem;top:0.45rem;font-size:0.8rem}
+.dd-app .dd-cal-wk.v-dia .dd-cal-etime{position:absolute;right:0.6rem;top:0.4rem;font-size:0.8rem}
 .dd-app .dd-cal-ev-purple{background:var(--purple-soft)}.dd-app .dd-cal-ev-purple::before{background:var(--purple)}
 .dd-app .dd-cal-ev-blue{background:#e9f0fe}.dd-app .dd-cal-ev-blue::before{background:var(--color-blue)}
 .dd-app .dd-cal-ev-green{background:#e7f6ec}.dd-app .dd-cal-ev-green::before{background:var(--color-green)}
@@ -1131,14 +1135,14 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
 .dd-app .dd-cal-ev-pink{background:#fbe6f1}.dd-app .dd-cal-ev-pink::before{background:#d6428f}
 
 /* Vista MES */
-.dd-app .dd-cal-mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.4rem}
+.dd-app .dd-cal-mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0.4rem}
 .dd-app .dd-cal-mgrid .wd{font-size:0.72rem;color:var(--dim);font-weight:700;text-align:center;padding:0.2rem 0}
-.dd-app .dd-cal-mcell{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:3.75rem;padding:0.4rem;border-radius:0.7rem;background:var(--panel);border:0.0625rem solid var(--line);color:var(--ink)}
+.dd-app .dd-cal-mcell{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;height:4rem;padding:0.4rem;border-radius:0.7rem;background:var(--panel);border:0.0625rem solid var(--line);color:var(--ink)}
 .dd-app .dd-cal-mcell .mnum{font-size:0.85rem;font-weight:700}
 .dd-app .dd-cal-mcell.mut{opacity:.4}
 .dd-app .dd-cal-mcell.hoy{border-color:var(--purple)}
 .dd-app .dd-cal-mcell.sel{background:var(--color-accion);color:#fff;border-color:var(--color-accion)}
-.dd-app .dd-cal-mcell .mcount{margin-top:auto;font-size:0.75rem;font-weight:800;color:var(--color-accioncanto);background:var(--purple-soft);border-radius:999px;padding:0.05rem 0.45rem}
+.dd-app .dd-cal-mcell .mcount{min-width:1.5rem;margin-top:auto;text-align:center;font-size:0.75rem;font-weight:800;color:var(--color-accioncanto);background:var(--purple-soft);border-radius:999px;padding:0.05rem 0.45rem}
 .dd-app .dd-cal-mcell.sel .mcount{color:#fff;background:rgba(30,20,60,.28)}
 
 /* Bloque tappable */
@@ -1154,7 +1158,7 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
 .dd-app .dd-perro-id .nm{font-weight:800;font-size:1.25rem;line-height:1.1}
 .dd-app .dd-perro-id .cd{align-self:flex-start;font-size:0.68rem;font-weight:800;color:var(--color-accioncanto);background:var(--purple-soft);border-radius:999px;padding:0.15rem 0.6rem}
 .dd-app .dd-perro-facts{display:flex;flex-direction:column;gap:0.55rem;margin-top:1.1rem}
-.dd-app .dd-perro-fact{display:flex;flex-direction:column;gap:0.15rem;background:var(--bg);border:0.0625rem solid var(--line);border-radius:0.85rem;padding:0.6rem 0.8rem}
+.dd-app .dd-perro-fact{display:flex;flex-direction:column;justify-content:center;gap:0.15rem;background:var(--bg);border:0.0625rem solid var(--line);border-radius:0.85rem;padding:0.6rem 0.8rem;min-height:4.95rem}
 .dd-app .dd-perro-fact .k{font-size:0.66rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--dim)}
 .dd-app .dd-perro-fact .v{font-size:0.9rem;font-weight:600;line-height:1.35}
 .dd-app .dd-perro-empty{font-size:0.82rem;color:var(--dim)}
@@ -1210,7 +1214,7 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
 .dd-app .dd-agrp > .dd-in,.dd-app .dd-agrp > .dd-cat-add{margin-top:0.6rem}
 .dd-app .dd-agrp-h{display:block;font-weight:800;font-size:0.95rem;margin:0 0 0.5rem;color:var(--ink,#2b2536)}
 .dd-app .dd-agrp-item{display:flex;flex-direction:row;align-items:center;gap:0.8rem;padding:0.7rem 0.9rem;border:0.0625rem solid var(--line,#e6e2ee);border-radius:0.8rem;margin-bottom:0.5rem;background:#fff}
-.dd-app .dd-agrp-hora{font-weight:800;font-size:0.9rem;min-width:3rem;color:var(--purple)}
+.dd-app .dd-agrp-hora{flex:none;font-weight:800;font-size:0.9rem;width:5rem;color:var(--purple)}
 .dd-app .dd-agrp-info{flex:1;display:flex;flex-direction:column;min-width:0}
 .dd-app .dd-agrp-info .nm{font-weight:700;font-size:0.92rem}
 .dd-app .dd-agrp-info .meta{font-size:0.8rem;color:#78717f}
@@ -1412,7 +1416,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-cat-item .dd-rs-txt{font-size:0.82rem;color:var(--ink);line-height:1.4}
 .dd-app .dd-grow{display:flex;flex-direction:row;gap:0.8rem}
 .dd-app .dd-gcol{display:flex;flex-direction:column;gap:0.3rem;flex:1 1 auto}
-.dd-app .dd-in, .dd-confirm .dd-in{width:100%;box-sizing:border-box;min-height:2.75rem;padding:0.6rem 0.8rem;border:0.0625rem solid var(--color-border);border-radius:0.75rem;background:var(--panel, #fff);color:inherit;font:inherit;font-size:1rem}
+.dd-app .dd-in, .dd-confirm .dd-in{width:100%;box-sizing:border-box;min-height:3rem;padding:0.6rem 0.8rem;border:0.0625rem solid var(--color-border);border-radius:0.75rem;background:var(--panel, #fff);color:inherit;font:inherit;font-size:1rem}
 .dd-app .dd-in:focus-visible{outline:0.125rem solid var(--color-violet);outline-offset:0.0625rem}
 .dd-app .dd-gcol:has(> .dd-in){min-width:0;flex-basis:0}
 .dd-app .dd-gsvc{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem}
@@ -1493,10 +1497,10 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-emp-est.e-fin{background:#3fae6d}
 
 /* ===================== EMPRESA — invitaciones pendientes ===================== */
-.dd-app .dd-inv-item{display:flex;flex-direction:row;align-items:center;gap:0.6rem;background:var(--purple-soft);border:0.0625rem dashed var(--purple);border-radius:0.9rem;padding:0.55rem 0.7rem;margin-bottom:0.5rem;max-width:40rem}
+.dd-app .dd-inv-item{display:flex;flex-direction:row;align-items:center;gap:0.6rem;background:var(--purple-soft);border:0.0625rem dashed var(--purple);border-radius:0.9rem;height:4.5rem;padding:0 0.7rem;margin-bottom:0.5rem;max-width:40rem}
 .dd-app .dd-inv-item .ic{width:1.1rem;height:1.1rem;color:var(--purple);flex:0 0 auto}
 .dd-app .dd-inv-info{display:flex;flex-direction:column;gap:0.1rem;flex:1 1 auto;min-width:0}
-.dd-app .dd-inv-info .em{font-size:0.85rem;font-weight:700;overflow-wrap:anywhere}
+.dd-app .dd-inv-info .em{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:0.85rem;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
 .dd-app .dd-inv-info .code{font-size:0.8rem;color:var(--color-accioncanto);font-weight:800;letter-spacing:0.06em}
 .dd-app .dd-inv-new{display:flex;flex-direction:column;gap:0.6rem}
 .dd-app .dd-inv-newcode{font-family:ui-monospace,Consolas,monospace;font-size:1.4rem;font-weight:800;letter-spacing:0.08em;color:var(--purple);user-select:all}
@@ -1794,11 +1798,11 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-zonas > * > *{flex-shrink:0}
 .dd-app .dd-detalle .dd-perro-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));margin-top:0}
 .dd-app .dd-filas{display:flex;flex-direction:column;gap:0.6rem}
-.dd-app .dd-fila{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.9rem;width:100%;min-height:4.25rem;padding:0.6rem 0.9rem;text-align:left;background:var(--panel);border:0.125rem solid var(--line);border-radius:1.1rem}
+.dd-app .dd-fila{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.9rem;width:100%;height:4.25rem;padding:0.6rem 0.9rem;text-align:left;background:var(--panel);border:0.125rem solid var(--line);border-radius:1.1rem}
 .dd-app .dd-fila:hover{border-color:var(--purple)}
 .dd-app .dd-fila-txt{display:flex;flex-direction:column;gap:0.1rem;flex:1 1 0;min-width:0}
-/* A long text goes on to a second line, between words; a word that does not fit ends in dots. */
-.dd-app .dd-fila-txt > *{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+/* The height is the same with any text (TASK-055): one line each, and the detail says it whole. */
+.dd-app .dd-fila-txt > *{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dd-app .dd-fila-txt .nm{font-weight:800;font-size:1rem;line-height:1.3}
 .dd-app .dd-fila-txt .meta{font-size:0.82rem;font-weight:600;line-height:1.35;color:var(--dim)}
 .dd-app .dd-fila-txt .meta::first-letter{text-transform:uppercase}
@@ -1809,6 +1813,8 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-ic svg{width:1.25rem;height:1.25rem}
 /* State: its words and its colour. */
 .dd-app .dd-est{flex:none;padding:0.2rem 0.6rem;border-radius:62rem;font-size:0.75rem;font-weight:800;line-height:1.35;white-space:nowrap;background:var(--purple-soft);color:var(--color-accioncanto)}
+.dd-app{--est:6.5rem} html:is([lang=de],[lang=fr],[lang=pt],[lang=ko]) .dd-app{--est:7.75rem}
+.dd-app .dd-fila > .dd-est{width:var(--est);overflow:hidden;text-align:center;text-overflow:ellipsis}
 .dd-app .dd-est.e-en_curso{background:var(--color-cuidadosoft);color:var(--color-cuidado)}
 .dd-app .dd-est.e-finalizado{background:var(--color-biensoft);color:var(--color-bien)}
 .dd-app .dd-est:is(.e-cancelado,.e-no_asistio){background:var(--bg);color:var(--dim)}
@@ -1965,7 +1971,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 /* Home: greeting, Byte and the bell in one line where they fit; on the phone Byte goes under them. */
 .dd-app .dd-cli-top{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.9rem 1.25rem;margin-bottom:var(--dd-gap)}
 .dd-app .dd-cli-top .dd-bell{margin-left:auto}
-.dd-app .dd-cli-top .dd-isla-fila{margin:0}
+.dd-app .dd-cli-top .dd-isla-fila{flex:0 1 30rem;margin:0}
 @media (max-width:63.99rem){ .dd-app .dd-cli-top .dd-isla-fila{order:1;flex:1 0 100%} }
 .dd-app .dd-cli-skel{height:9rem;border-radius:1.2rem;margin-bottom:var(--dd-gap-sm)}
 .dd-app .dd-cli-sigue{display:flex;flex-direction:row;align-items:center;gap:1.1rem;min-width:0}
@@ -1999,20 +2005,25 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-app .dd-cli-rato h3{margin:0;font-size:0.95rem;font-weight:800}
 .dd-app .dd-cli-rato:not(:first-child) h3{margin-top:0.75rem}
 /* A narrow row (a small phone, the list of a small computer): the name has its line, the state or the price goes on the other. */
-.dd-cli :is(.dd-filas,.dd-det-sec){container-type:inline-size}
+.dd-app :is(.dd-filas,.dd-det-sec){container-type:inline-size}
 @container (max-width:26rem){
   .dd-app .dd-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-content:center;gap:0.1rem 0}
   .dd-app .dd-fila > :first-child{grid-row:1/span 2;margin-right:0.9rem}
   .dd-app .dd-fila > .dd-fila-txt{display:contents}
   .dd-app .dd-fila .nm{grid-column:2/4}
-  .dd-app .dd-fila .meta{grid-column:2;white-space:normal}
-  .dd-app .dd-fila > :is(.dd-est,.dd-cli-precio){grid-area:2/3;justify-self:end;margin-left:0.6rem}
-  .dd-app .dd-fila > .dd-est ~ .dd-est{grid-row:3}
+  .dd-app .dd-fila .meta{grid-column:2}
+  .dd-app .dd-fila:not(:has(> .dd-est,.meta)) .nm{grid-row:1/span 2}
+  .dd-app .dd-fila:has(> .dd-rel-badge) .nm{grid-column:2}
+  .dd-app .dd-fila > .dd-rel-badge{grid-area:1/3;justify-self:end;margin-left:0.6rem}
+  .dd-app .dd-fila > :is(.dd-est,.dd-cli-precio,.dd-emp-monto,.dd-sv-price){grid-area:2/3;flex-direction:row;align-items:baseline;justify-self:end;margin-left:0.6rem}
   .dd-app .dd-fila > .chev{grid-area:1/4/span 2;margin-left:0.6rem}
-  .dd-app .dd-fila:has(> .dd-est ~ .dd-est) > :is(:first-child,.chev){grid-row:1/span 3}
+  /* In an outing the second line is the longest one (who walks it, its dogs): the state goes beside its name. */
+  .dd-app .dd-fila:has(> :is(.dd-emp-hora,.hora)) :is(.nm,.dd-est){grid-row:1}
+  .dd-app .dd-fila:has(> :is(.dd-emp-hora,.hora)):has(> .dd-est) .nm{grid-column:2}
+  .dd-app .dd-fila:has(> :is(.dd-emp-hora,.hora)) .meta{grid-column:2/4}
 }
 .dd-app .dd-cli-precio{flex:none;font-weight:800;font-size:0.95rem}
-.dd-app .dd-perro-fact.dd-cli-ancho{grid-column:1/-1}
+.dd-app .dd-perro-fact.dd-cli-ancho{grid-column:1/-1;min-height:0}
 .dd-app .dd-det-tit .dd-est{margin-top:0.35rem}
 /* Detail: the icon as big as a face, and the price and the button that hires with who provides it. */
 .dd-app .dd-cli-ic{width:4.75rem;height:4.75rem;border-radius:1.4rem}
@@ -2076,9 +2087,6 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 @media (min-width:64rem){ .dd-app .dd-fila.on > :is(.dd-per,.dd-ic){background:var(--panel)} }
 .dd-app .dd-emp-hora{flex:none;width:3.1rem;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--color-accioncanto)}
 .dd-app .dd-fila.apagada .dd-emp-hora{color:var(--dim)}
-/* The state goes under the text when it does not fit beside it. */
-.dd-app .dd-fila:has(> .dd-emp-hora){flex-wrap:wrap}
-.dd-app .dd-fila:has(> .dd-emp-hora) > .dd-fila-txt{flex-basis:8rem}
 .dd-app .dd-fila:has(> .dd-emp-hora) > .chev{display:none}
 /* A day without outings: the drawing goes in the detail, and in the list where there is no detail. */
 @media (min-width:64rem){ .dd-app .dd-emp-tel{display:none} }
@@ -2107,11 +2115,10 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 
 /* Reportes: the month and its files in the head; what is to charge beside the plans when there is room. */
 .dd-app .dd-emp-repcab{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem 1.25rem}
-.dd-app .dd-emp-repcab .dd-cal-month{min-width:7.5rem;text-align:center}
+.dd-app :is(.dd-emp-repcab,.dd-rep-cab) .dd-cal-month{width:10rem;text-align:center}
 .dd-app .dd-emp-repcab .dd-cal-navbtn:disabled{opacity:.4;cursor:default}
 .dd-app .dd-emp-repcab .dd-fac-exp{padding:0.5rem 0.9rem}
 .dd-app .dd-emp-kpis:has(> .dd-rep-kpi:first-child){display:flex;flex-flow:row wrap}
-.dd-app .dd-emp-rep .dd-fila-txt > *{white-space:normal;overflow-wrap:anywhere}
 .dd-app .dd-emp-rep{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap);align-items:start;margin-bottom:1rem}
 .dd-app .dd-emp-rep .dd-rep-card{max-width:none;margin:0}
 @media (min-width:75rem){ .dd-app .dd-emp-rep:has(> .dd-inicio-main){grid-template-columns:repeat(2,minmax(0,1fr))} }
@@ -2279,12 +2286,12 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-app .dd-fila-salida.ahora .hora{background:var(--color-cuidadosoft);color:var(--color-cuidado)}
 .dd-app .dd-fila-salida.apagada .hora{background:var(--bg);color:var(--dim)}
 .dd-app .dd-est.e-hora{padding-inline:0;background:none;color:var(--dim)}
-.dd-app .dd-fila-salida .meta{white-space:normal}
 /* The outing: each dog with what to know about it and what can happen to it. */
 .dd-app .dd-paseo-dogs{display:flex;flex-direction:column}
 .dd-app .dd-paseo-dog{display:flex;flex-direction:column;gap:0.9rem;padding:0.9rem 0;border-top:0.0625rem solid var(--line)}
 .dd-app .dd-paseo-quien{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:0.6rem 0.9rem}
-.dd-app .dd-paseo-quien .txt{display:flex;flex-direction:column;gap:0.1rem;flex:1 1 9rem;min-width:0}
+/* The name and two lines have their place; the warnings and indications of a dog are never cut. */
+.dd-app .dd-paseo-quien .txt{display:flex;flex-direction:column;justify-content:center;gap:0.1rem;flex:1 1 9rem;min-width:0;min-height:3.9rem}
 .dd-app .dd-paseo-quien .nm{font-size:1rem;font-weight:800;line-height:1.3}
 .dd-app .dd-paseo-quien .sub{font-size:0.85rem;font-weight:600;line-height:1.4;color:var(--dim)}
 .dd-app .dd-paseo-quien .sub.ojo{color:var(--color-cuidado)}
@@ -2324,16 +2331,15 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-app .dd-foto-parte .dd-paseo-fotos-head{flex-direction:column;margin:0}
 /* The agenda: the calendar, and beside it the month with what is shown, or the event that is open. */
 .dd-app .dd-cal-bar{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:0.75rem 1rem;margin-bottom:1rem}
-.dd-app .dd-cal-bar .dd-cal-month{margin:0 auto 0 0}
+/* The width of the title does not follow the week it names: the arrows and the lines of the bar stay where they are. */
+.dd-app .dd-cal-bar .dd-cal-month{flex:1 1 13rem;margin:0}
+.dd-app :is(.dd-cal-bar,.dd-emp-cab,.dd-rep-cab,.dd-emp-repcab) .dd-cal-month{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dd-app .dd-cal-acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.6rem}
 .dd-app .dd-cal-bar .dd-cal-seg button{min-height:2.5rem}
 .dd-app .dd-cal-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.75rem 2.5rem;align-content:start;min-width:0}
 .dd-app .dd-cal-side h3{margin:0 0 0.5rem;font-size:1.05rem;font-weight:800}
 .dd-app .dd-cal-sitem .cnt{margin-left:auto;font-size:0.8rem;font-weight:800;color:var(--dim)}
 .dd-app .dd-cal-env{display:flex;flex-direction:column;gap:0.6rem}
-.dd-app .dd-cal-env-item{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:0.4rem 0.8rem}
-.dd-app .dd-cal-env-item .dd-fila-txt{flex-basis:9rem}
-.dd-app .dd-cal-env-item .dd-fila-txt > *,.dd-app .dd-agenda .dd-det-cuerpo .dd-fila .meta{white-space:normal}
 @media (max-width:63.99rem){
   .dd-app .dd-cal-side{margin-top:1.75rem}
   .dd-app .dd-cal-bar .dd-cal-month{order:-1;flex:1 1 100%}
@@ -2349,9 +2355,11 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
   .dd-app .dd-cal-wk.v-semana .dd-cal-ev{left:calc(var(--izq) + 0.05rem);width:calc(var(--ancho) - 0.1rem);padding:0.25rem 0.05rem 0 0.35rem;border-radius:0.4rem}
   .dd-app .dd-cal-wk.v-semana .dd-cal-times span{font-size:0.6rem}
   .dd-app .dd-cal-wk.v-semana .dd-cal-tzh,.dd-app .dd-cal-wk.v-semana .dd-cal-descanso .nota{visibility:hidden}
-  .dd-app .dd-cal-wk.v-semana .dd-cal-et{font-size:0.65rem;-webkit-line-clamp:3}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-et{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:0.65rem;white-space:normal;overflow-wrap:anywhere;hyphens:auto}
   .dd-app .dd-cal-wk.v-semana :is(.dd-cal-etime,.dd-cal-eav){display:none}
   .dd-app .dd-cal-wk.v-semana .dd-cal-descanso .t{writing-mode:vertical-rl}
+  @container (max-height:2.18rem){ .dd-app .dd-cal-wk.v-semana .dd-cal-et{-webkit-line-clamp:2} }
+  @container (max-height:1.45rem){ .dd-app .dd-cal-wk.v-semana .dd-cal-et{-webkit-line-clamp:1} }
 }
 @media (max-width:24rem){
   .dd-app .dd-cal-mgrid{gap:0.15rem}
@@ -2363,7 +2371,7 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
   .dd-app .dd-agenda > .dd-cal-side{overflow-y:auto;overscroll-behavior:contain;padding:var(--dd-pad) 1.25rem;background:var(--panel);border-left:0.0625rem solid var(--line)}
   .dd-app .dd-agenda:has(> .dd-detalle) > .dd-cal-side{display:none}
   .dd-app .dd-agenda > .dd-detalle{padding-inline:1.25rem}
-  .dd-app .dd-cal-mcell{min-height:clamp(4.5rem,11vh,6.5rem)}
+  .dd-app .dd-cal-mcell{height:clamp(4.5rem,11vh,6.5rem)}
   .dd-app .dd-agenda .dd-det-head{align-items:flex-start}
   .dd-app .dd-agenda .dd-det-x{display:flex;order:1;color:var(--dim)}
   .dd-app .dd-agenda .dd-det-x:hover{background:var(--bg);color:var(--ink)}
@@ -2419,11 +2427,8 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-app .dd-ops .dd-hor-save{align-self:flex-start}
 /* Reportes: the month and its files in one line when they fit. */
 .dd-app .dd-rep-cab{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem 1.5rem}
-.dd-app .dd-rep-cab .dd-cal-month{min-width:9.5rem;text-align:center}
 .dd-app .dd-rep-cab .dd-cal-navbtn:disabled{opacity:.4;cursor:default}
 .dd-app .dd-rep-kpis{display:flex;flex-flow:row wrap}
-.dd-app .dd-ops .dd-fila-txt > *{white-space:normal;overflow-wrap:anywhere}
-.dd-app .dd-ops .dd-fila .meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 /* Datos legales and Políticas: the name of a field beside it, and the policies in as many columns as fit. */
 .dd-app .dd-forma .dd-pf-team{max-width:none;margin:0;padding:0;border:0}
 .dd-app .dd-forma :is(input,textarea){background:var(--panel)}
@@ -2665,11 +2670,30 @@ html[data-letra] .dd-app .dd-lema h1{overflow-wrap:break-word}
 .dd-app :is(.dd-cat-head,.dd-gr-head){flex-wrap:wrap}
 .dd-app :is(.dd-cat-head,.dd-gr-head) :is(h2,button){overflow-wrap:break-word}
 /* In a row without room for a whole word, the state, the price or the buttons go under the text. */
-.dd-app :is(.dd-salida,.dd-cat-item,.dd-emp-rep .dd-fila,.dd-ops .dd-fila){flex-wrap:wrap}
-.dd-app .dd-salida .dd-saldo-info,.dd-app .dd-cat-item .dd-cat-info,.dd-app :is(.dd-emp-rep,.dd-ops) .dd-fila-txt{flex-basis:7rem}
-@container (max-width:18rem){
+.dd-app :is(.dd-salida,.dd-cat-item){flex-wrap:wrap}
+.dd-app .dd-salida .dd-saldo-info,.dd-app .dd-cat-item .dd-cat-info{flex-basis:7rem}
+/* A proposal is read whole before answering: two lines have their place, three on the phone. */
+.dd-app .dd-propone .dd-cat-info{justify-content:center;min-height:3.2rem}
+@media (max-width:40rem){ .dd-app .dd-propone .dd-cat-info{min-height:4.8rem} }
+/* The cards of a list, like its rows: one height with any text (TASK-055). With less room the amount goes over its button. */
+.dd-app .dd-cat-item:has(> .dd-fila-txt){flex-wrap:nowrap;height:4.25rem}
+/* An amount and what it is made of: the second line has the whole width. */
+.dd-app .dd-cat-item:has(> .dd-fila-txt:first-child + :is(.dd-emp-monto,.dd-sv-price):last-child){display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:0.1rem 0.9rem}
+.dd-app .dd-cat-item:has(> .dd-fila-txt:first-child + :is(.dd-emp-monto,.dd-sv-price):last-child) > .dd-fila-txt{display:contents}
+.dd-app .dd-cat-item:has(> .dd-fila-txt:first-child + :is(.dd-emp-monto,.dd-sv-price):last-child) > :last-child{grid-area:1/2}
+.dd-app .dd-cat-item:has(> .dd-fila-txt:first-child + :is(.dd-emp-monto,.dd-sv-price):last-child) .meta{grid-area:2/1/auto/-1}
+.dd-app .dd-cat-list .dd-cat-item .nmline:not(:has(> :nth-child(3))){flex-wrap:nowrap}
+.dd-app .dd-cat-list .dd-cat-item :is(.nmline:not(:has(> :nth-child(3))) > :is(.nm,.cd),.dd-cat-info > .meta),.dd-app .dd-agrp-info > *{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:79.99rem){
+  .dd-app .dd-cat-item:has(> .dd-cobrar-btn){display:grid;grid-template:auto auto/minmax(0,1fr) auto;gap:0.35rem 0.9rem;height:5.75rem}
+  .dd-app .dd-cat-item:has(> .dd-cobrar-btn) > .dd-fila-txt{grid-row:1/span 2}
+  .dd-app .dd-cat-item:has(> .dd-cobrar-btn) > :is(.dd-emp-monto,.dd-sv-price){justify-self:end}
+}
+@media (max-width:40rem){ .dd-app .dd-cat-item:has(> .dd-sv-ic ~ .dd-cat-add) .dd-cat-info{flex-basis:13rem} }
+@container (max-width:22rem){
+  .dd-app :is(.dd-filas,.dd-det-sec):has(> .dd-fila > :is(.dd-est,.dd-cli-precio,.dd-emp-monto,.dd-sv-price)) > .dd-fila{height:5.75rem}
   .dd-app .dd-fila .meta{grid-column:2/4}
-  .dd-app .dd-fila > :is(.dd-est,.dd-cli-precio){grid-area:3/2;justify-self:start;margin-left:0}
-  .dd-app .dd-fila > .dd-est ~ .dd-est{grid-row:4}
+  .dd-app .dd-fila .nm.nm.nm{grid-column:2/4}
+  .dd-app .dd-fila.dd-fila.dd-fila > :is(.dd-est,.dd-cli-precio,.dd-emp-monto,.dd-sv-price){grid-area:3/2;justify-self:start;margin-left:0}
   .dd-app .dd-fila > :is(:first-child,.chev){grid-row:1/span 3}
 }

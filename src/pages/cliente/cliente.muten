@@ -269,7 +269,7 @@ Stack class("dd-app dd-cli") {
                 Stack class("dd-bloque") aria(role: "group", label: tx("Propuestas de tu negocio")) {
                   Title "{tx("Tu negocio te propone")}" h2
                   each cliente.propuestas as pp {
-                    Stack class("dd-cat-item") {
+                    Stack class("dd-cat-item dd-propone") {
                       Stack class("dd-ic") { Icon "material-symbols:calendar-clock-outline" }
                       Stack class("dd-cat-info") { Span "{pp.texto}" class("nm") }
                       Stack class("acts") {
@@ -397,7 +397,7 @@ Stack class("dd-app dd-cli") {
                     Span "{p.nombre}" class("nm")
                     Span "{p.raza ? p.raza : tx("Sin raza anotada")}" class("meta")
                   }
-                  when p.celo { Span "{tx("En celo")}" class("dd-est e-falta") }
+                  when p.celo and not p.contagio { Span "{tx("En celo")}" class("dd-est e-falta") }
                   when p.contagio { Span "{tx("Contagioso")}" class("dd-est e-falta") }
                   Icon "material-symbols:chevron-right" class("chev")
                 }
@@ -808,7 +808,7 @@ Stack class("dd-app dd-cli") {
               Title "{tx("Quién te presta el servicio")}" h2
               each cliente.identidad as n {
                 Stack class("dd-perro-facts") {
-                  Stack class("dd-perro-fact") { Span "{tx("Nombre o razón social")}" class("k")  Span "{n.razon_social}" class("v") }
+                  Stack class("dd-perro-fact dd-cli-ancho") { Span "{tx("Nombre o razón social")}" class("k")  Span "{n.razon_social}" class("v") }
                   Stack class("dd-perro-fact") {
                     match n.doc_tipo {
                       NIT -> Span "{tx("NIT")}" class("k")
@@ -818,9 +818,9 @@ Stack class("dd-app dd-cli") {
                     }
                     Span "{n.doc_numero}" class("v")
                   }
-                  Stack class("dd-perro-fact") { Span "{tx("Dirección de notificaciones")}" class("k")  Span "{n.direccion}" class("v") }
                   Stack class("dd-perro-fact") { Span "{tx("Teléfono")}" class("k")  Span "{n.telefono}" class("v") }
-                  Stack class("dd-perro-fact") { Span "{tx("Correo")}" class("k")  Span "{n.correo}" class("v") }
+                  Stack class("dd-perro-fact dd-cli-ancho") { Span "{tx("Dirección de notificaciones")}" class("k")  Span "{n.direccion}" class("v") }
+                  Stack class("dd-perro-fact dd-cli-ancho") { Span "{tx("Correo")}" class("k")  Span "{n.correo}" class("v") }
                 }
                 Button -> escribirA(n.telefono) class("dd-cat-add dd-alt") { Icon "material-symbols:chat-outline"  Span "{tx("Escribir por WhatsApp")}" }
               }
