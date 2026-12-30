@@ -38,3 +38,11 @@ Why the app waits outside and not inside its modules: a `await` at the top of a 
 | N-8 | The seven languages have every text (L-2), and nothing is cut in any (L-8, M-2). Dates as each one writes them: "15. Sept. 2026", "2026年9月15日", "2026년 9월 15일" |
 
 Tests: `tests/client/idiomas.test.mjs`, `tests/client/csp-build.test.mjs`, `tests/ui/idiomas.test.mjs`, `tests/ui/letra.test.mjs`, `tests/ui/nube.test.mjs` (the built page, as the web and as an app).
+
+## 3. What it weighs (measured 2026-12-30)
+| | |
+|---|---|
+| One language | 118 to 138 KB, 36 to 40 KB on the way (compressed). The second time, the site answers "unchanged": 0 bytes |
+| The six inside a package | 770 KB, 235 KB compressed, and growing with each language: now 0 |
+| The program of Windows | 33.1 → 30.7 MB, mostly the source maps, which it still carried |
+| What still weighs in both | 5.7 MB of four photos of the public page, 3,000 to 4,000 points wide, which the apps hardly show |
