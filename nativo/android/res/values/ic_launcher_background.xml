@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In place of the white of Capacitor's template: the colour of theme.muten (scripts/android.mjs). -->
+<resources>
+    <color name="ic_launcher_background">@color/dd_primary</color>
+</resources>
