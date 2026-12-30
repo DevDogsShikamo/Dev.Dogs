@@ -195,7 +195,7 @@ action prodConfirmar mutates prodForm { venderProducto(prodPerro, prodId, prodCa
 action facCSV { descargarEstadoCuentaCSV(cliente.facturaPerro, cliente.facturaNombre) }
 action facXLS { descargarEstadoCuentaExcel(cliente.facturaPerro, cliente.facturaNombre) }
 
-Stack class("dd-app") {
+Stack class("dd-app dd-cli") {
 
   Custom ClienteBridge on(negocio: auth.setNegocioNombre, semana: cliente.setSemana, propuestas: cliente.setPropuestas, misPerros: cliente.setMisPerros, misPaseos: cliente.setMisPaseos, misFotos: cliente.setMisFotos, novedades: cliente.setNovedades, salidas: cliente.setSalidas, servicios: cliente.setServicios, miResena: cliente.setMiResena, identidad: cliente.setIdentidad, lectura: lecturas.anotar)
   Custom PoliticaBridge on(secciones: polSecs, meta: polMeta, lectura: lecturas.anotar)

@@ -601,6 +601,22 @@ describe('client: what may not go wrong', { concurrency: 3 }, () => {
     })
   }
 
+  test('the hour, the dog, the service and the product read in full in every list, from a small phone to a computer', MISMOS, async () => {
+    const page = await en('telefono', 'Inicio'), cortado = []
+    for (const width of [360, 390, 430, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 800 })
+      for (const pasos of [['Inicio'], ['Mis perros'], ['Reservar', 'Salidas'], ['Reservar', 'Servicios'], ['Tienda'], ['Agenda', 'Próximos'], ['Agenda', 'Anteriores']]) {
+        await ir(page, pasos[0])
+        if (pasos[1]) await pulsar(page, pasos[1])
+        const textos = await page.locator('.dd-fila .nm, .dd-fila .meta').evaluateAll((l) => l.filter((e) => e.checkVisibility()).map((e) => [e.textContent, e.scrollWidth > e.clientWidth]))
+        assert.ok(textos.length, `${width}, ${pasos}: no rows`)
+        for (const [t, si] of textos) if (si) cortado.push(`${width}, ${pasos}: ${t}`)
+      }
+    }
+    assert.deepEqual([...new Set(cortado)], [])
+    await cerrar(page)
+  })
+
   test('Z-5: long names, code in a name, ten dogs and 300 walks, at every width', MISMOS, async () => {
     const largo = 'Maximiliano'.repeat(10), malo = '<img src=x onerror="window.colado=1">'
     const page = await en('telefono', 'Inicio', { cambia: (t) => {

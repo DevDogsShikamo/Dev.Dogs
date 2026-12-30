@@ -2106,6 +2106,19 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cli-rato{display:flex;flex-direction:column;gap:0.6rem;min-width:0}
 .dd-app .dd-cli-rato h3{margin:0;font-size:0.95rem;font-weight:800}
 .dd-app .dd-cli-rato:not(:first-child) h3{margin-top:0.75rem}
+/* A narrow row (a small phone, the list of a small computer): the name has its line, the state or the price goes on the other. */
+.dd-cli :is(.dd-filas,.dd-det-sec){container-type:inline-size}
+@container (max-width:26rem){
+  .dd-app .dd-fila{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-content:center;gap:0.1rem 0}
+  .dd-app .dd-fila > :first-child{grid-row:1/span 2;margin-right:0.9rem}
+  .dd-app .dd-fila > .dd-fila-txt{display:contents}
+  .dd-app .dd-fila .nm{grid-column:2/4}
+  .dd-app .dd-fila .meta{grid-column:2;white-space:normal}
+  .dd-app .dd-fila > :is(.dd-est,.dd-cli-precio){grid-area:2/3;justify-self:end;margin-left:0.6rem}
+  .dd-app .dd-fila > .dd-est ~ .dd-est{grid-row:3}
+  .dd-app .dd-fila > .chev{grid-area:1/4/span 2;margin-left:0.6rem}
+  .dd-app .dd-fila:has(> .dd-est ~ .dd-est) > :is(:first-child,.chev){grid-row:1/span 3}
+}
 .dd-app .dd-cli-precio{flex:none;font-weight:800;font-size:0.95rem}
 .dd-app .dd-perro-fact.dd-cli-ancho{grid-column:1/-1}
 .dd-app .dd-det-tit .dd-est{margin-top:0.35rem}
