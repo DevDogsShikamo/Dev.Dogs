@@ -303,6 +303,7 @@ test('Z-5 and Z-6: the groups and the outing at every size, with its questions o
 
 const arrastra = async (page, desde, hasta) => {
   await page.waitForTimeout(300) // what was saved is read again and draws it anew
+  await Promise.all([desde, hasta].map((l) => l.waitFor()))
   const [a, b] = [await desde.boundingBox(), await hasta.boundingBox()]
   await page.mouse.move(a.x + 20, a.y + a.height / 2)
   await page.mouse.down()
