@@ -35,7 +35,7 @@ const seccion = (page) => page.locator('.dd-side .dd-on').innerText()
 // Every size, with what is open now: nothing out of its box, small, pale or without a name.
 const revisa = async (page, que, anchos = ANCHOS) => { for (const [width, height] of anchos) { await page.setViewportSize({ width, height }); await page.waitForTimeout(60); assert.deepEqual(await defectos(page), [], `${que}, ${width}x${height}`) } }
 
-describe('home and the outing', { concurrency: 3 }, () => {
+describe('inicio', { concurrency: 3 }, () => {
 test('the home: figures, what comes next with how much is done, and today\'s outings as rows', async () => {
   const page = await entra('paseador', 'escritorio')
   assert.deepEqual(await page.locator('.dd-cifra').allInnerTexts(), ['2\nsalidas hoy', '6\nperros hoy'])
@@ -69,8 +69,11 @@ test('Z-1: the doors of the home', async () => {
   await cierra(camilo)
 })
 
+})
+
+describe('the outing', { concurrency: 3 }, () => {
 test('A2 and Z-1: start and finish send the dogs of the outing drawn, touched or not, and it stays on screen', async () => {
-  const page = await entra('paseador', 'escritorio')
+  const page = await entra('paseador', 'escritorio', 'Grupos')
   const suyos = (hora) => deHoy(page.tablas, SANTI, hora).map((p) => p.id)
   await boton(page.det, 'Iniciar paseo').click() // the default one: no row was touched
   await page.waitForTimeout(300)
@@ -80,12 +83,12 @@ test('A2 and Z-1: start and finish send the dogs of the outing drawn, touched or
   await page.waitForTimeout(300)
   assert.deepEqual(page.escrituras[1], { rpc: 'paseo_marcar', datos: { p_ids: suyos('15:00'), p_estado: 'finalizado', p_nota: null } })
   assert.deepEqual([await titulo(page), await page.det.getByText('Paseo finalizado').isVisible(), await boton(page.det, 'Iniciar paseo').count()], ['Cedritos', true, 0])
-  assert.match(await page.locator('.dd-lema').innerText(), /2 de 2/)
+  assert.equal(await page.filas.filter({ hasText: 'Finalizado' }).count(), 2)
   await cierra(page)
 })
 
 test('a double tap on Iniciar does not finish the walk nor starts the next one', async () => {
-  const page = await entra('paseador', 'telefono', null, { cambia: (t) => { for (const p of deHoy(t, SANTI, '08:00')) { p.estado = 'programado'; p.detalle = { ...p.detalle, hora: '10:00', hora_recibido: undefined, hora_entrega: undefined } } } })
+  const page = await entra('paseador', 'telefono', 'Grupos', { cambia: (t) => { for (const p of deHoy(t, SANTI, '08:00')) { p.estado = 'programado'; p.detalle = { ...p.detalle, hora: '10:00', hora_recibido: undefined, hora_entrega: undefined } } } })
   await page.filas.first().click()
   await boton(page.det, 'Iniciar paseo').dblclick()
   await page.waitForTimeout(300)
@@ -98,7 +101,7 @@ test('a double tap on Iniciar does not finish the walk nor starts the next one',
 })
 
 test('Z-4: "No salió" and the incident left open in one outing are not asked nor sent in another', async () => {
-  const page = await entra('paseador', 'escritorio', null, { cambia: (t) => deHoy(t, SANTI, '15:00').forEach((p) => { p.estado = 'en_curso' }) })
+  const page = await entra('paseador', 'escritorio', 'Grupos', { cambia: (t) => deHoy(t, SANTI, '15:00').forEach((p) => { p.estado = 'en_curso' }) })
   // Coco goes out twice today: the same dog in both outings.
   await boton(perro(page, 'Coco'), 'No salió').click()
   await boton(perro(page, 'Nala'), 'Incidente').click()
@@ -123,7 +126,7 @@ test('Z-4: "No salió" and the incident left open in one outing are not asked no
 })
 
 test('Z-1: the incident says which walk and which dog; what was written survives a reading of the server', async () => {
-  const page = await entra('independiente', 'telefono')
+  const page = await entra('independiente', 'telefono', 'Grupos')
   await page.filas.first().click()
   await boton(perro(page, 'Thor'), 'Incidente').click()
   const forma = page.getByRole('group', { name: 'Reportar incidente' })
@@ -150,7 +153,7 @@ const unaFoto = { cambia: conDosEnCurso, responde: (rpc) => rpc === 'foto_regist
 const etiquetas = (page) => page.escrituras.filter((e) => e.rpc === 'foto_registrar').map((e) => e.datos.p_prestaciones)
 
 test('photos: they carry the dogs ticked, and one still going up stays in its outing', async () => {
-  const page = await entra('paseador', 'escritorio', null, unaFoto)
+  const page = await entra('paseador', 'escritorio', 'Grupos', unaFoto)
   let suelta
   await page.route('http://fotos.invalid/f/*', async (r) => {
     if (r.request().method() !== 'PUT') return r.fallback()
@@ -175,7 +178,7 @@ test('photos: they carry the dogs ticked, and one still going up stays in its ou
 })
 
 test('photos: the picker open while the outing on screen changes by itself', async () => {
-  const page = await entra('paseador', 'escritorio', null, unaFoto)
+  const page = await entra('paseador', 'escritorio', 'Grupos', unaFoto)
   assert.equal(await titulo(page), 'Usaquén') // the default one: nobody touched a row
   const [picker] = await Promise.all([page.waitForEvent('filechooser'), page.det.locator('.dd-fotoup-btn').click()])
   const suyos = deHoy(page.tablas, SANTI, '08:00').map((p) => p.id)
@@ -191,7 +194,7 @@ test('photos: the picker open while the outing on screen changes by itself', asy
 
 test('Z-3: the server changes the outing meanwhile', async () => {
   for (const tamano of ['escritorio', 'telefono']) {
-    const page = await entra('paseador', tamano)
+    const page = await entra('paseador', tamano, 'Grupos')
     await page.filas.filter({ hasText: 'Cedritos' }).click()
     await boton(perro(page, 'Nala'), 'No salió').click()
     deHoy(page.tablas, SANTI, '15:00').find((p) => p.perros.nombre === 'Nala').estado = 'cancelado'
@@ -213,7 +216,7 @@ test('Z-3: the server changes the outing meanwhile', async () => {
 })
 
 test('without signal: the walk starts, a dog stays and it ends; the server hears it in that order when the signal returns', async () => {
-  const page = await entra('paseador', 'telefono')
+  const page = await entra('paseador', 'telefono', 'Grupos')
   const senal = async (hay) => { await page.context().setOffline(!hay); await page.waitForTimeout(150) }
   await page.waitForTimeout(500)
   await senal(false)
@@ -235,7 +238,7 @@ test('without signal: the walk starts, a dog stays and it ends; the server hears
 })
 
 test('a dog in heat, one contagious and one without certificate say it, and only the others start', async () => {
-  const page = await entra('paseador', 'escritorio', null, { cambia: (t) => { const [a, b, c] = deHoy(t, SANTI, '15:00'); a.perros.en_celo = true; b.perros.enfermedad_contagiosa = true; c.perros.certificado_salud = null } })
+  const page = await entra('paseador', 'escritorio', 'Grupos', { cambia: (t) => { const [a, b, c] = deHoy(t, SANTI, '15:00'); a.perros.en_celo = true; b.perros.enfermedad_contagiosa = true; c.perros.certificado_salud = null } })
   assert.ok(await perro(page, 'Nala').getByText('En celo: no sale').isVisible())
   assert.ok(await perro(page, 'Coco').getByText('Enfermedad contagiosa: no sale').isVisible())
   assert.ok(await perro(page, 'Oreo').getByText('Sin certificado de salud').isVisible())
@@ -250,13 +253,13 @@ test('a dog in heat, one contagious and one without certificate say it, and only
 })
 
 test('Z-2 and Z-7: opening another outing asks the server for nothing; the phone opens it with the keys and closes what is on top first', async () => {
-  const page = await entra('paseador', 'escritorio')
+  const page = await entra('paseador', 'escritorio', 'Grupos')
   await page.waitForTimeout(400)
   const antes = page.pedidos.length
   await page.filas.first().click()
   assert.deepEqual([page.pedidos.slice(antes), await page.filas.evaluateAll((l) => l.map((f) => f.getAttribute('aria-current')))], [[], ['true', 'false']])
   await cierra(page)
-  const tel = await entra('paseador', 'telefono')
+  const tel = await entra('paseador', 'telefono', 'Grupos')
   assert.deepEqual([await tel.det.isVisible(), await tel.getByRole('button', { name: 'Iniciar paseo' }).count()], [false, 0])
   await tel.filas.nth(1).focus()
   await tel.keyboard.press('Enter')
@@ -273,28 +276,25 @@ test('Z-2 and Z-7: opening another outing asks the server for nothing; the phone
 })
 
 test('Z-9: what could not be read is said', async () => {
-  const page = await entra('paseador', 'escritorio', null, { cambia: (t) => { delete t.prestaciones } })
-  assert.deepEqual([await page.det.count(), await page.locator('.dd-nada, .dd-lema, .dd-cifra').count(), await boton(page, 'Reintentar').first().isVisible()], [0, 0, true])
+  const page = await entra('paseador', 'escritorio', 'Grupos', { cambia: (t) => { delete t.prestaciones } })
+  assert.deepEqual([await page.det.count(), await page.locator('.dd-content .dd-nada, .dd-content .dd-fila').count(), await boton(page, 'Reintentar').first().isVisible()], [0, 0, true])
   await page.context().close()
 })
 
-test('Z-5 and Z-6: the home and the outing at every size, with its questions open', async () => {
+test('Z-5 and Z-6: the groups and the outing at every size, with its questions open', async () => {
   const largo = 'Maximiliano'.repeat(10), malo = '<img src=x onerror="window.colado=1">'
-  const page = await entra('independiente', 'escritorio', null, { cambia: (t) => {
+  const page = await entra('independiente', 'escritorio', 'Grupos', { cambia: (t) => {
     const hoy = deHoy(t, CAMILO, '09:30')
     hoy[0].perros.nombre = largo; hoy[1].perros.nombre = malo; hoy[1].perros.certificado_salud = null
     for (const p of hoy) for (const hora of ['06:00', '12:00', '14:00']) t.prestaciones.push({ ...structuredClone(p), id: p.id.replace(/^.{8}/, `000006${hora.slice(0, 2)}`), estado: hora === '06:00' ? 'finalizado' : 'programado', grupos: { nombre: largo, zona: hora === '12:00' ? largo : '' }, detalle: { hora, duracion: 60 } })
   } })
-  await revisa(page, 'home')
+  await revisa(page, 'groups')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.filas.filter({ hasText: 'En curso' }).click()
   await revisa(page, 'outing')
   await boton(perro(page, largo), 'No salió').click()
   await boton(perro(page, malo), 'Incidente').click()
   await revisa(page, 'outing with its questions')
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await ir(page, 'Grupos')
-  await revisa(page, 'groups')
   assert.equal(await page.evaluate(() => window.colado), undefined)
   await cierra(page)
 })
