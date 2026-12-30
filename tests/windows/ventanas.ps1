@@ -1,5 +1,6 @@
 # The visible windows of one program, as JSON and in real pixels, for app.test.mjs: the part of each that is seen, and whether the corner of
-# the whole window catches the clicks. -Cierra <title> closes one first, like its X; -Minimiza <title> minimises it.
+# the whole window catches the clicks, and
+# how different (0-255) its left edge is from what is beside it: an old title bar drawn behind Byte is a rectangle there. -Cierra <title> closes one first, like its X; -Minimiza <title> minimises it.
 param([uint32]$Id, [string]$Cierra, [string]$Minimiza)
 Add-Type @"
 using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
@@ -20,6 +21,14 @@ public class Ventanas {
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr a, IntPtr b);
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
   [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+  [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+  [DllImport("gdi32.dll")] static extern uint GetPixel(IntPtr dc, int x, int y);
+  static int Borde(Caja c) {
+    IntPtr dc = GetDC(IntPtr.Zero); int suma = 0;
+    for (int y = c.A + 5; y < c.A + 25; y++) { uint a = GetPixel(dc, c.I + 2, y), b = GetPixel(dc, c.I - 3, y); for (int k = 0; k < 24; k += 8) suma += Math.Abs((int)((a >> k) & 255) - (int)((b >> k) & 255)); }
+    ReleaseDC(IntPtr.Zero, dc); return suma / 60;
+  }
   public static List<object> De(uint id, string cierra, string minimiza) {
     SetProcessDPIAware();
     var o = new List<object>();
@@ -31,7 +40,7 @@ public class Ventanas {
       if (GetWindowRgnBox(h, out r) > 0) c = new Caja { I = c.I + r.I, A = c.A + r.A, D = c.I + r.D, B = c.A + r.B };
       if (cierra != "" && t.ToString() == cierra) PostMessage(h, 16, IntPtr.Zero, IntPtr.Zero);
       if (minimiza != "" && t.ToString() == minimiza) ShowWindow(h, 6);
-      o.Add(new { titulo = t.ToString(), encima = (GetWindowLong(h, -20) & 8) != 0, ancho = c.D - c.I, alto = c.B - c.A, x = c.I, y = c.A, minimizada = IsIconic(h), esquina });
+      o.Add(new { titulo = t.ToString(), encima = (GetWindowLong(h, -20) & 8) != 0, ancho = c.D - c.I, alto = c.B - c.A, x = c.I, y = c.A, minimizada = IsIconic(h), esquina, borde = Borde(c) });
       return true;
     }, IntPtr.Zero);
     return o;

@@ -38,6 +38,9 @@ open; it is there from the start.
   always has the size of the card and is cut to the pill while closed (`SetWindowRgn`), so the clicks beside the pill go to what is behind. On Mac it still changes its size.
 - One program at a time: opening it again shows the one that runs (`tauri-plugin-single-instance`).
 
+- Windows keeps a title bar for every window, and in one that is cut it draws the old one: a pale rectangle behind Byte. It is taken away before the window is seen
+  (`asomar` in `main.rs`), and the island is shown and hidden without the `show()` of Tauri, which puts it back.
+
 ## 4. Attack tests
 - IS-1 The closed island names nobody; a dog called with HTML or 300 letters is text and leaves nothing outside the card.
 - IS-2 Signing out, also without a signal, empties the island at once; if the app's page stops answering, it empties by itself in 30 s.
@@ -45,6 +48,7 @@ open; it is there from the start.
 - IS-4 The island cannot go to another address or call anybody (its CSP has no `connect-src`), and any other title does nothing.
 - IS-5 Neither the web nor the phone carries the island's page, and no browser offers the window.
 - IS-6 Frame by frame, opening and folding: the same on both sides, never backwards, Byte's eyes without a jump, and its window does not change. Turned around at any moment, it always folds.
+- IS-8 On the real screen, what is beside Byte is what is behind him, before and after he is used.
 - IS-7 The example route of the component is never shown: not signed out, not before the first read, not with nothing ahead.
 
 ## 5. Acceptance
@@ -65,6 +69,7 @@ Actions inside the island (the owner will say which), the route and the distance
   Found by the frame by frame test: the eyes jumped at the end of the fold when they were looking at the pointer. Found by the random rounds: leaving just as the card ended opening
   left it open, because it waited for the end of the animation. Measured in the program: the first opening lost 132 ms while the card was painted for the first time, so it is
   rehearsed once, unseen, when the program starts, and now it moves every 7 ms from the first one (a screen of 144 Hz). The first fold still stops once, for about 50 ms; the next ones do not. Found in the pictures: the card of the component measured 836 px and not 760.
+- Found only in a picture of the real screen: the pale rectangle of Windows behind Byte. It was there in the three versions, and no browser shows it.
 - Pending: A4 (GitHub builds the Mac program after the push), a second screen, a full-screen program.
 
 ## 8. The touchpad (2026-12-29)

@@ -78,6 +78,33 @@ fn recortar(isla: &WebviewWindow, parte: tauri::PhysicalSize<i32>, ancho: i32) -
     Ok(())
 }
 
+// Windows has a title bar for every window, also for one without decorations, and when the window is cut it draws the old one, a pale
+// rectangle behind Byte. It is taken away before the window is seen, and the window is shown without `show()`, which puts it back.
+#[cfg(windows)]
+fn asomar(isla: &WebviewWindow, si: bool) -> tauri::Result<()> {
+    use std::ffi::c_void;
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetWindowLongPtrW(ventana: *mut c_void, cual: i32) -> isize;
+        fn SetWindowLongPtrW(ventana: *mut c_void, cual: i32, valor: isize) -> isize;
+        fn ShowWindow(ventana: *mut c_void, como: i32) -> i32;
+    }
+    const GWL_STYLE: i32 = -16;
+    const WS_CAPTION_Y_SYSMENU: isize = 0x00C8_0000;
+    const SW_SHOWNA: i32 = 8; // without taking the keyboard from the program in use
+    let ventana = isla.hwnd()?.0;
+    // SAFETY: the window is ours and alive.
+    unsafe {
+        SetWindowLongPtrW(ventana, GWL_STYLE, GetWindowLongPtrW(ventana, GWL_STYLE) & !WS_CAPTION_Y_SYSMENU);
+        ShowWindow(ventana, if si { SW_SHOWNA } else { 0 });
+    }
+    Ok(())
+}
+#[cfg(not(windows))]
+fn asomar(isla: &WebviewWindow, si: bool) -> tauri::Result<()> {
+    if si { isla.show() } else { isla.hide() }
+}
+
 fn crear_isla(app: &App) -> tauri::Result<()> {
     let isla = WebviewWindowBuilder::new(app, "byte", WebviewUrl::App("isla.html".into()))
         .use_https_scheme(true) // like the window of the app: they only hear each other from the same address
@@ -100,7 +127,7 @@ fn crear_isla(app: &App) -> tauri::Result<()> {
         })
         .build()?;
     medir(&isla, false)?;
-    isla.show()
+    asomar(&isla, true)
 }
 
 // The icon by the clock: with the window closed it is the way back, and the way out.
@@ -118,7 +145,7 @@ fn crear_icono(app: &App) -> tauri::Result<()> {
             "abrir" => mostrar(app),
             "byte" => {
                 if let Some(isla) = app.get_webview_window("byte") {
-                    let _ = if byte.is_checked().unwrap_or(true) { isla.show() } else { isla.hide() };
+                    let _ = asomar(&isla, byte.is_checked().unwrap_or(true));
                 }
             }
             "salir" => app.exit(0),
