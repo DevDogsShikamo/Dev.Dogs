@@ -160,6 +160,7 @@ get salSigue = empresa.agenda where fecha == diaHoy and estado == "programado"
 # The outing in the detail: the one touched, or the one that is out, or the next, or the first of the day.
 get salSola = salCurso.length > 0 ? salCurso.at(0).id : (salSigue.length > 0 ? salSigue.at(0).id : salDia.at(0).id)
 get verSal = (empresa.agenda.count where fecha == diaHoy and id == abierto) > 0 ? abierto : salSola
+get verGrupo = (empresa.salidas.count where id == abierto) > 0 ? abierto : empresa.salidas.at(0).id
 # ---- Route of one outing (owner and office): RutaBridge reads its stops while the sheet is open ----
 get rutaPuntos = empresa.ruta where tiene
 action rutaAbrir(gid: text, fecha: text, titulo: text) mutates rutaGrupo, rutaFecha, rutaTitulo, rutaEstado { rutaEstado.set("")  empresa.rutaLimpiar()  rutaFecha.set(fecha)  rutaTitulo.set(titulo)  rutaGrupo.set(gid) }
@@ -609,51 +610,87 @@ Stack class("dd-app") {
         }
       }
 
-      # ==== SALIDAS (asignar paseador) ====
+      # ==== SALIDAS: the outings by hour and the detail of one, with its dogs ====
       when section == "salidas" {
-        Stack class("dd-sec") {
-          Stack class("dd-cat-head") {
-            Title "Salidas" h2
-            when auth.isOwner {
-              Button -> grupoNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
+        Stack class("dd-sec dd-zonas") {
+          Stack class("dd-lista") {
+            Stack class("dd-cat-head") {
+              Title "Salidas" h2
+              when auth.isOwner {
+                Button -> grupoNuevo class("dd-cat-add") { Icon "lucide:plus"  Span "Agregar" }
+              }
+            }
+            Lectura(lista: "salidas")
+            when (lecturas.leidas contains "salidas") and empresa.salidas.length == 0 {
+              Nada(dibujo: "2", titulo: "Sin salidas", texto: "Una salida es un grupo de perros que sale los mismos días a la misma hora.")
+            }
+            Stack class("dd-filas") {
+              each empresa.salidas as s {
+                Button -> abrir(s.id) class("dd-fila") class("on" when s.id == verGrupo) aria(current: s.id == verGrupo) {
+                  Span "{s.hora}" class("dd-emp-hora")
+                  Stack class("dd-fila-txt") {
+                    Span "{s.nombre}" class("nm")
+                    Span "{s.cuidadorNombre == "" ? "" : s.cuidadorNombre + " · "}{miembro.miembros.count where grupoId == s.id} {plural(miembro.miembros.count where grupoId == s.id, "perro", "perros")}{s.zona == "" ? "" : " · " + s.zona}" class("meta")
+                  }
+                  when s.cuidadorId == "" { Span "Sin paseador" class("dd-est e-falta") }
+                }
+              }
             }
           }
-          Lectura(lista: "salidas")
-          when (lecturas.leidas contains "salidas") and empresa.salidas.length == 0 {
-            Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:map-pin" }  Title "Sin salidas" h2  Text "No hay salidas configuradas en el negocio." }
-          }
-          Stack class("dd-cat-list") {
-            each empresa.salidas as s {
-              Stack class("dd-cli-paseo") {
-                Stack class("dd-cat-item") {
-                  Stack class("dd-sv-ic") { Icon "lucide:map-pin" }
-                  Stack class("dd-cat-info") {
-                    Stack class("nmline") { Span "{s.nombre}" class("nm")  when s.zona { Span "{s.zona}" class("cd") } }
-                    Span "{s.hora} · {s.servicio}" class("meta")
-                    when s.cuidadorNombre { Span "Paseador: {s.cuidadorNombre}" class("obs") }
-                    when s.cuidadorNombre == "" { Span "Sin asignar" class("dd-sal-sin") }
-                    Stack class("dd-mbr") {
-                      each miembro.miembros as m where m.grupoId == s.id {
-                        Stack class("dd-mbr-chip") {
-                          Span "{m.nombre}"
-                          Span "· {m.dias}" class("d")
-                          Button -> miembro.dias(s.id, s.nombre, m.perroId, m.d1, m.d2, m.d3, m.d4, m.d5, m.d6, m.d7) aria(label: "Cambiar días") { Icon "lucide:calendar-days" }
-                          Button -> pedir("miembro", m.id) aria(label: "Quitar") { Icon "lucide:x" }
-                        }
+          when empresa.salidas.length > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verGrupo) aria(label: "Detalle de la salida") {
+              each empresa.salidas as s where s.id == verGrupo {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Stack class("dd-det-tit") {
+                      Title "{s.nombre}" h2
+                      Span "{s.hora} · {s.duracion} min{s.zona == "" ? "" : " · " + s.zona}{s.servicio == "" ? "" : " · " + s.servicio}" class("meta")
+                    }
+                    when s.cuidadorId == "" { Span "Sin paseador" class("dd-est e-falta") }
+                  }
+                  Stack class("dd-det-acts") {
+                    when s.cuidadorId == "" { Button -> asigAbrir(s.id, s.nombre) class("dd-cat-add") aria(label: "Asignar paseador a " + s.nombre) { Icon "lucide:user-cog"  Span "Asignar paseador" } }
+                    Button -> rutaAbrir(s.id, "", "Ruta de hoy · " + s.nombre) class("dd-cat-add") class("dd-alt" when s.cuidadorId == "") aria(label: "Ver la ruta de hoy de " + s.nombre) { Icon "lucide:map"  Span "Ver la ruta de hoy" }
+                    when s.cuidadorId != "" { Button -> asigAbrir(s.id, s.nombre) class("dd-cat-add dd-alt") aria(label: "Asignar paseador a " + s.nombre) { Icon "lucide:user-cog"  Span "Asignar paseador" } }
+                    # Owner and office (assert_gestor); creating an outing is only the owner's (RLS).
+                    Button -> grupoEditar(s.id, s.nombre, s.zona, s.horaNum, s.minNum, s.duracion, s.servicioId, s.color) class("dd-cat-add dd-alt") aria(label: "Editar salida") { Icon "lucide:pencil"  Span "Editar" }
+                  }
+                  when s.cuidadorId != "" {
+                    Stack class("dd-det-sec") {
+                      Title "Paseador" h3
+                      Button -> irA("paseadores", s.cuidadorId) class("dd-fila") {
+                        Span "{initial(s.cuidadorNombre)}" class("dd-per") aria(hidden: true)
+                        Stack class("dd-fila-txt") { Span "{s.cuidadorNombre}" class("nm")  Span "Ver sus salidas de hoy y escribirle" class("meta") }
+                        Icon "lucide:chevron-right" class("chev")
                       }
-                      Button "Agregar perro" -> miembro.agregar(s.id, s.nombre) class("dd-gchip dd-mbr-add")
                     }
                   }
-                  Stack class("acts") {
-                    Button -> rutaAbrir(s.id, "", "Ruta de hoy · " + s.nombre) class("dd-cat-icon") aria(label: "Ver la ruta de hoy de " + s.nombre) { Icon "lucide:map" }
-                    Button -> asigAbrir(s.id, s.nombre) class("dd-cat-icon") aria(label: "Asignar paseador a " + s.nombre) { Icon "lucide:user-cog" }
-                    # Owner and office (assert_gestor); creating an outing is only the owner's (RLS).
-                    Button -> grupoEditar(s.id, s.nombre, s.zona, s.horaNum, s.minNum, s.duracion, s.servicioId, s.color) class("dd-cat-icon") aria(label: "Editar salida") { Icon "lucide:pencil" }
-                    Button -> pedir("salida", s.id) class("dd-cat-icon dd-danger") aria(label: "Eliminar salida") { Icon "lucide:trash-2" }
+                  Stack class("dd-det-sec") {
+                    Stack class("dd-emp-cab") {
+                      Title "Perros" h3
+                      Button -> miembro.agregar(s.id, s.nombre) class("dd-cat-add dd-alt") { Icon "lucide:plus"  Span "Agregar perro" }
+                    }
+                    when (miembro.miembros.count where grupoId == s.id) == 0 { Text "Esta salida todavía no tiene perros." class("dd-cli-hint") }
+                    Stack class("dd-emp-dos") {
+                      each miembro.miembros as m where m.grupoId == s.id {
+                        Stack class("dd-cli-paseo") {
+                          Stack class("dd-cat-item") {
+                            each catalogo.perros as p where p.id == m.perroId { Cara(nombre: p.nombre, foto: p.foto) }
+                            Stack class("dd-fila-txt") { Span "{m.nombre}" class("nm")  Span "{m.dias}" class("meta") }
+                            Button -> miembro.dias(s.id, s.nombre, m.perroId, m.d1, m.d2, m.d3, m.d4, m.d5, m.d6, m.d7) class("dd-cat-icon") aria(label: "Cambiar días") { Icon "lucide:calendar-days" }
+                            Button -> pedir("miembro", m.id) class("dd-cat-icon dd-danger") aria(label: "Quitar") { Icon "lucide:x" }
+                          }
+                          when conf == "miembro" and confId == m.id { Confirmar(texto: "¿Quitar a {m.nombre} de esta salida? Sus paseos futuros en ella se borran.", si: "Sí, quitar", onSi: quitarPerro, onNo: confNo) }
+                        }
+                      }
+                    }
+                  }
+                  Stack class("dd-det-fin") {
+                    when conf != "salida" { Button "Eliminar salida" -> pedir("salida", s.id) class("dd-cat-add dd-alt dd-danger") }
+                    when conf == "salida" and confId == s.id { Confirmar(texto: "¿Eliminar la salida {s.nombre}? Sus paseos futuros se borran; el historial se conserva.", si: "Sí, eliminar", onSi: grupoBorrar, onNo: confNo) }
                   }
                 }
-                when conf == "salida" and confId == s.id { Confirmar(texto: "¿Eliminar la salida {s.nombre}? Sus paseos futuros se borran; el historial se conserva.", si: "Sí, eliminar", onSi: grupoBorrar, onNo: confNo) }
-                when conf == "miembro" and confMiembro.at(0).grupoId == s.id { Confirmar(texto: "¿Quitar a {confMiembro.at(0).nombre} de esta salida? Sus paseos futuros en ella se borran.", si: "Sí, quitar", onSi: quitarPerro, onNo: confNo) }
               }
             }
           }
@@ -662,7 +699,7 @@ Stack class("dd-app") {
           when gform {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: grupoCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Datos de la salida") {
                 Stack class("dd-cat-formhead") {
                   Title "Datos de la salida" h3
                   Button -> grupoCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
@@ -691,10 +728,10 @@ Stack class("dd-app") {
                   }
                   Span "Color" class("dd-hor-lbl")
                   Stack class("dd-gcolors") {
-                    Button -> gpickColor("purple") class("dd-gcolor dd-gc-purple") class("on" when gcolor == "purple") { Span "" class("sw") }
-                    Button -> gpickColor("blue") class("dd-gcolor dd-gc-blue") class("on" when gcolor == "blue") { Span "" class("sw") }
-                    Button -> gpickColor("green") class("dd-gcolor dd-gc-green") class("on" when gcolor == "green") { Span "" class("sw") }
-                    Button -> gpickColor("yellow") class("dd-gcolor dd-gc-yellow") class("on" when gcolor == "yellow") { Span "" class("sw") }
+                    Button -> gpickColor("purple") class("dd-gcolor dd-gc-purple") class("on" when gcolor == "purple") aria(label: "Lila") { Span "" class("sw") }
+                    Button -> gpickColor("blue") class("dd-gcolor dd-gc-blue") class("on" when gcolor == "blue") aria(label: "Azul") { Span "" class("sw") }
+                    Button -> gpickColor("green") class("dd-gcolor dd-gc-green") class("on" when gcolor == "green") aria(label: "Verde") { Span "" class("sw") }
+                    Button -> gpickColor("yellow") class("dd-gcolor dd-gc-yellow") class("on" when gcolor == "yellow") aria(label: "Amarillo") { Span "" class("sw") }
                   }
                   Button "Guardar salida" -> grupoGuardar class("dd-cat-add dd-hor-save") disabled when gnombre.length == 0
                 }
@@ -828,8 +865,7 @@ Stack class("dd-app") {
                 Title "Propuestas enviadas" h3
                 each propuestas.enviadas as x {
                   Stack class("dd-cat-item") {
-                    Stack class("dd-fila-txt") { Span "{x.texto}" class("nm")  Span "{diaCorto(x.cuando)}" class("meta") }
-                    Span "{x.estado}" class("dd-est")
+                    Stack class("dd-fila-txt") { Span "{x.texto}" class("nm")  Span "{diaCorto(x.cuando)} · {x.estado}" class("meta") }
                   }
                 }
               }
@@ -840,12 +876,12 @@ Stack class("dd-app") {
               Stack class("dd-det-sec") aria(role: "group", label: "Días sin servicio") {
                 Title "Días sin servicio" h3
                 Text "Los paseos de esos días se cancelan y nadie puede reservarlos. Si falta un paseador, asigna otro a su salida." class("dd-cli-hint")
-                Stack class("dd-va-list") {
+                Stack class("dd-cat-list") {
                   each calendario.vacas as v {
                     Stack class("dd-cli-paseo") {
-                      Stack class("dd-va-item") {
-                        Icon "lucide:calendar-off"
-                        Stack class("info") { Span "{diaCorto(v.desde)} → {diaCorto(v.hasta)}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
+                      Stack class("dd-cat-item") {
+                        Stack class("dd-ic") { Icon "lucide:calendar-off" }
+                        Stack class("dd-fila-txt") { Span "{diaCorto(v.desde)}{v.hasta == v.desde ? "" : " a " + diaCorto(v.hasta)}" class("nm")  when v.nota { Span "{v.nota}" class("meta") } }
                         Button -> pedir("cierre", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar días sin servicio") { Icon "lucide:trash-2" }
                       }
                       when conf == "cierre" and confId == v.desde { Confirmar(texto: "¿Quitar estos días sin servicio? Los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: cierreDel, onNo: confNo) }
@@ -1318,13 +1354,15 @@ Stack class("dd-app") {
       when asigForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: asigCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Asignar a " + asigNombre) {
             Stack class("dd-cat-formhead") {
               Title "Asignar a {asigNombre}" h3
               Button -> asigCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
+              Text "Vale para los próximos paseos de esta salida." class("dd-cli-hint")
               Span "Elige un paseador" class("dd-hor-lbl")
+              Lectura(lista: "paseadores")
               Stack class("dd-gsvc") {
                 Button "Sin asignar" -> asigElegir("", "") class("dd-gchip")
                 each empresa.paseadores as p {
