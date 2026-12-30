@@ -518,7 +518,7 @@ Stack class("dd-app") {
                               }
                               Span "{e.hora} · {e.dogs} {plural(e.dogs, "perro", "perros")}"
                             }
-                            Span "{estadoLabel(e.estado)}" class("est")
+                            Span "{estadoLabel(e.estado)}" class("dd-tab-est")
                           }
                         }
                       }

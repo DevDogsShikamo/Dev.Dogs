@@ -113,7 +113,7 @@ Page class("dd-app") {
             Button "Cobrado" -> nada class("dd-cat-add dd-cobrar-btn")
             Button "Registrar" -> nada class("dd-rel-add")
           }
-          Stack class("ui-fila") {
+          Stack class("dd-fac-actions") {
             Button -> nada class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
             Button -> nada class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
           }
@@ -151,6 +151,7 @@ Page class("dd-app") {
         # ---- Fields ----
         Stack id("ui-campos") class("ui-pieza") {
           Title "Campos" h2
+          Stack class("dd-cat-search") { Icon "lucide:search" class("ic")  SearchField bind(texto) "Buscar por nombre" }
           Stack class("dd-gform") {
             SearchField bind(texto) "Nombre de la salida"
             Stack class("dd-grow") {
@@ -344,18 +345,22 @@ Page class("dd-app") {
             Span "7 en curso" class("e-en_curso")
             Span "5 programados" class("e-programado")
           }
-          Stack class("dd-tablero") style(horas: "4") {
+          Stack class("dd-tablero ahora") style(horas: "4", ahora: "58") {
+            Stack class("dd-tab-fila dd-tab-cab") aria(hidden: true) {
+              Span ""
+              Stack class("dd-tab-horas") { Span "08:00"  Span "09:00"  Span "10:00"  Span "11:00" }
+            }
             Stack class("dd-tab-fila") {
               Stack class("dd-tab-quien") { Span "D" class("dd-per chica") aria(hidden: true)  Span "Daniela" }
-              Stack class("dd-tab-pista") {
-                Button -> nada class("dd-tab-sal e-finalizado") style(x: "0", w: "25") { Span "Usaquén" class("nm")  Span "08:00 · 4 perros" class("meta") }
-                Button -> nada class("dd-tab-sal e-en_curso") style(x: "50", w: "25") { Span "Chicó" class("nm")  Span "10:00 · 4 perros" class("meta") }
+              Stack class("dd-tab-pista") style(carriles: "1") {
+                Button -> nada class("dd-tab-sal e-finalizado") style(x: "0", w: "25", c: "0") { Span "Usaquén" class("nm")  Span "08:00 · 4 perros" class("meta") }
+                Button -> nada class("dd-tab-sal e-en_curso") style(x: "50", w: "25", c: "0") { Span "Chicó" class("nm")  Span "10:00 · 4 perros" class("meta") }
               }
             }
             Stack class("dd-tab-fila") {
               Stack class("dd-tab-quien") { Span "J" class("dd-per chica") aria(hidden: true)  Span "Julián" }
-              Stack class("dd-tab-pista") {
-                Button -> nada class("dd-tab-sal") style(x: "75", w: "25") { Span "Chapinero" class("nm")  Span "11:00 · 3 perros" class("meta") }
+              Stack class("dd-tab-pista") style(carriles: "1") {
+                Button -> nada class("dd-tab-sal") style(x: "75", w: "25", c: "0") { Span "Chapinero" class("nm")  Span "11:00 · 3 perros" class("meta") }
               }
             }
           }
