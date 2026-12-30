@@ -12,9 +12,45 @@ export const coinciden = (lista, q) => lista.filter((s) => plano(s.nombre).inclu
 export const irA = (id) => secciones()[id]?.click();
 export const volver = () => requestAnimationFrame(() => antes?.focus());
 
+// The detail of a list covers the page of a phone (docs/sdd/TASK-047.md): it takes the focus, and Escape and the phone's
+// Back close it. Closed, the focus goes back to its row. On the computer it is one more column and none of this runs.
+const detalle = () => [...document.querySelectorAll(".dd-detalle.abierta")].find((d) => getComputedStyle(d).position === "fixed");
+const cierre = (capa) => capa.querySelector(".dd-cal-scrimbg, .pm-x, .dd-cal-sheet-x"); // none = seen only once: the invitation code
+let fila = null, paso = false, callado = false; // paso: the detail left a step in the history; callado: this Back is ours
+
+function tocar(e) {
+  const tocada = e.target.closest?.(".dd-fila, .dd-nodo-b");
+  requestAnimationFrame(() => {
+    const x = detalle()?.querySelector(".dd-det-x");
+    if (x && tocada) {
+      fila = tocada;
+      x.focus({ preventScroll: true });
+      if (!paso && !window.isTauri) { history.pushState({ detalle: 1 }, ""); paso = true; }
+    } else if (!x && fila) {
+      if (fila.isConnected) fila.focus();
+      fila = null;
+      if (paso && history.state?.detalle) { callado = true; history.back(); }
+    }
+  });
+}
+
+function atras(e) {
+  if (!paso || history.state?.detalle) return; // back at the step from another page: Muten draws the portal
+  e.stopImmediatePropagation(); // Muten would draw the whole portal again
+  paso = false;
+  if (callado) { callado = false; return; }
+  if (!detalle()) return history.back(); // its row left the list: this Back is for the page
+  const capa = encima();
+  if (!capa) return detalle().querySelector(".dd-det-x").click();
+  history.pushState({ detalle: 1 }, "");
+  paso = true;
+  cierre(capa)?.click();
+}
+
 function escape(e) {
   const capa = encima();
-  const x = capa?.querySelector(".dd-cal-scrimbg, .pm-x, .dd-cal-sheet-x"); // none = seen only once: the invitation code
+  if (!capa && detalle()) { e.preventDefault(); return detalle().querySelector(".dd-det-x").click(); }
+  const x = capa && cierre(capa);
   if (!x) return;
   e.preventDefault(); // a search field would empty itself
   const campo = e.target.closest("input:not([type=checkbox], [type=radio]), textarea, select");
@@ -59,6 +95,8 @@ function tecla(e) {
 
 if (typeof document !== "undefined") {
   window.addEventListener("keydown", tecla);
+  document.addEventListener("click", tocar);
+  window.addEventListener("popstate", atras, true);
   document.addEventListener("pointerover", (e) => {
     const b = e.target.closest?.("button[aria-label], a[aria-label]");
     if (b && !b.textContent.trim()) b.title = b.getAttribute("aria-label");

@@ -330,7 +330,7 @@ Stack class("dd-app") {
 
   # ---------- SIDEBAR (escritorio) ----------
   Sidebar class("dd-side") {
-    Stack class("dd-brand") { Span "D" class("dd-logo")  Span "DevDogs" class("dd-brandname") }
+    Stack class("dd-brand") { Stack class("dd-logo") { Image "/icon-192.png" alt("") }  Span "DevDogs" class("dd-brandname") }
     Span "Empresa" class("dd-navlbl")
     Button -> go("dashboard")  class("dd-lnk") class("dd-on" when section == "dashboard")  { Icon "lucide:home"        Span "Inicio" }
     Button -> go("paseadores") class("dd-lnk") class("dd-on" when section == "paseadores") { Icon "lucide:users"       Span "Paseadores" }

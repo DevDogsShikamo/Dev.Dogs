@@ -72,6 +72,14 @@ function setup({ bitmap = { width: 4000, height: 3000 }, sizes = [900_000], puts
   return { log, update, btn, input, pick, host }
 }
 
+test('TASK-047 Z-4: the photo belongs to the dogs ticked when it was chosen, not to the ones on screen when it is ready', async () => {
+  const p = setup()
+  p.input.files = [{ name: 'a.jpg' }]; p.input.on.change()
+  p.update({ tags: [{ id: 'otro' }] }) // another outing was opened while the picture was being prepared
+  await settle()
+  assert.deepEqual(p.log.rpc.map((r) => r.args.p_prestaciones), [['p1', 'p2']])
+})
+
 test('WP-3d: the photo is resized to 1600 px, re-encoded as JPEG, registered with the ticked dogs and uploaded with the bearer token', async () => {
   const t = setup()
   await t.pick()

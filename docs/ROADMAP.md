@@ -36,10 +36,11 @@
 | TASK-044 | The app behaves like Discord's: icon, loading, sign-in and keyboard; the look stays | TESTING | TASK-040, TASK-042, TASK-043 | HIGH |
 | TASK-045 | The bar at the top of the program, like Discord's: back, forward, notices, help and the buttons of the window | TESTING | TASK-037, TASK-042, TASK-044 | HIGH |
 | TASK-046 | Byte on the computer is a choice (in view or not at all), and he looks at the mouse | TESTING | TASK-043, TASK-045 | HIGH |
+| TASK-047 | The portals: list and detail, what comes next, one face for each dog | IN PROGRESS | TASK-034, TASK-035, TASK-036, TASK-042 | HIGH |
 
 ## What is missing in the tasks not COMPLETED
 
-All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-046, in progress. Only TASK-001, 002, 005, 030, 031,
+All of them are built and merged, except the production part of TASK-011, and TASK-032 to TASK-047, in progress. Only TASK-001, 002, 005, 030, 031,
 032 to 043 have an SDD (`docs/sdd/`): the rest have no written criteria to verify, so they need the owner's
 acceptance to be COMPLETED.
 

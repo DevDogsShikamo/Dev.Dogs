@@ -20,6 +20,8 @@ const ENTRADA = {
 }
 
 // Without motion and without the start screen, which covers the page for a second.
+// The catalogue as tall as it is: on the computer a portal scrolls inside its frame and a tall piece would be cut.
+const ENTERO = '.frame{height:auto!important} .dd-lienzo,.muten-outlet,.muten-outlet>.dd-app{flex:none!important} .dd-app>.dd-content{overflow:visible!important}'
 const QUIETO = '#boot{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
 
 export async function abrir() {
@@ -45,6 +47,8 @@ export async function abrir() {
   return {
     url,
     pagina,
+    navegador: browser,
+    quieta,
     // { name: png } of every piece of the catalogue and of the entry pages, and the classes seen on them.
     async fotos(tamano, opciones) {
       const page = await pagina(tamano, opciones)
@@ -54,6 +58,7 @@ export async function abrir() {
       await page.goto(`${url}/catalogo`)
       await page.locator('#ui-colores').waitFor({ timeout: 15_000 })
       await quieta(page)
+      await page.addStyleTag({ content: ENTERO })
       await mirar()
       for (const pieza of await page.locator('.ui-pieza').all()) {
         // Alone on the page: a piece that grows must not move the others by half a point and change their pictures.

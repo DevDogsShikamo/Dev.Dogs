@@ -20,6 +20,10 @@ state {
   invitaciones = [ { id: "i1", rol: "cliente", email: "correo@example.com", vence: "31 dic" } ] : list
   planesDemo   = [ { id: "p1", perro: "Nala", servicio: "Paseo de 1 hora", precio: 320000, desde: "2025-12-01", fin: "", activo: true } ] : list
   incidentesDemo = [ { id: "n1", perro: "Nala", tipo: "Pelea", fecha: "Hoy", descripcion: "Se separaron a tiempo; sin heridas." } ] : list
+  dias = [
+    { id: "lu", sem: "lun", num: "14", cuanto: "4", hoy: false }  { id: "ma", sem: "mar", num: "15", cuanto: "5", hoy: true }  { id: "mi", sem: "mié", num: "16", cuanto: "4", hoy: false }
+    { id: "ju", sem: "jue", num: "17", cuanto: "5", hoy: false }  { id: "vi", sem: "vie", num: "18", cuanto: "4", hoy: false }  { id: "sa", sem: "sáb", num: "19", cuanto: "", hoy: false }  { id: "do", sem: "dom", num: "20", cuanto: "", hoy: false }
+  ] : list
   marca = [
     { v: "--color-ink", n: "Tinta", u: "Texto y acción principal" }
     { v: "--color-lilac", n: "Lila", u: "Lo elegido" }
@@ -48,7 +52,7 @@ action nada() mutates elegido { elegido.set("uno") }
 Page class("dd-app") {
   Saltar()
   Sidebar class("dd-side") {
-    Stack class("dd-brand") { Span "D" class("dd-logo")  Span "DevDogs" class("dd-brandname") }
+    Stack class("dd-brand") { Stack class("dd-logo") { Image "/icon-192.png" alt("") }  Span "DevDogs" class("dd-brandname") }
     Span "Catálogo" class("dd-navlbl")
     Button -> elegir("uno") class("dd-lnk") class("dd-on" when elegido == "uno") { Icon "lucide:home"  Span "Sección abierta" }
     Button -> elegir("dos") class("dd-lnk") class("dd-on" when elegido == "dos") { Icon "lucide:calendar"  Span "Otra sección" }
@@ -224,6 +228,149 @@ Page class("dd-app") {
             Button "Entendido" -> nada class("dd-polbar-ok")
           }
           Text "No se pudo guardar. Intenta de nuevo." class("gerror")
+        }
+
+        # ---- Three zones: the row is one button; what can be done is in the detail (docs/sdd/TASK-047.md) ----
+        Stack id("ui-zonas") class("ui-pieza") {
+          Title "Lista y detalle" h2
+          Text "En el computador van juntos; en el teléfono el detalle cubre la lista. La fila dice quién, una línea más y su estado; los botones van en el detalle, con uno principal." class("dd-rel-hint")
+          Stack class("dd-zonas") {
+            Stack class("dd-lista") {
+              Stack class("dd-cat-head") { Title "Mis perros" h2  Button -> nada class("dd-cat-add") { Icon "lucide:plus"  Span "Registrar" } }
+              Stack class("dd-filas") {
+                Button -> elegir("uno") class("dd-fila") class("on" when elegido == "uno") aria(current: elegido == "uno") {
+                  Cara(nombre: "Nala", foto: "")
+                  Stack class("dd-fila-txt") { Span "Nala" class("nm")  Span "Criolla" class("meta") }
+                  Span "En curso" class("dd-est e-en_curso")
+                  Icon "lucide:chevron-right" class("chev")
+                }
+                Button -> elegir("dos") class("dd-fila") class("on" when elegido == "dos") aria(current: elegido == "dos") {
+                  Span "D" class("dd-per") aria(hidden: true)
+                  Stack class("dd-fila-txt") { Span "Daniela" class("nm")  Span "3 salidas hoy" class("meta") }
+                  Span "Finalizado" class("dd-est e-finalizado")
+                  Icon "lucide:chevron-right" class("chev")
+                }
+                Button -> elegir("tres") class("dd-fila") class("on" when elegido == "tres") aria(current: elegido == "tres") {
+                  Stack class("dd-ic") { Icon "lucide:bath" }
+                  Stack class("dd-fila-txt") { Span "Baño y cepillado" class("nm")  Span "Jueves 15:00" class("meta") }
+                  Span "Sin paseador" class("dd-est e-falta")
+                  Icon "lucide:chevron-right" class("chev")
+                }
+                Button -> elegir("cuatro") class("dd-fila apagada") class("on" when elegido == "cuatro") aria(current: elegido == "cuatro") {
+                  Stack class("dd-ic") { Icon "lucide:calendar" }
+                  Stack class("dd-fila-txt") { Span "Paseo grupal" class("nm")  Span "Viernes 08:00" class("meta") }
+                  Span "Cancelado" class("dd-est e-cancelado")
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
+            }
+            Stack class("dd-detalle") aria(role: "group", label: "Ejemplo de detalle") {
+              Stack class("dd-det-cuerpo") {
+                Stack class("dd-det-head") {
+                  Button -> nada class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                  Cara(nombre: "Nala", foto: "") class("grande")
+                  Stack class("dd-det-tit") { Title "Nala" h2  Span "Criolla · Mediana" class("meta") }
+                }
+                Stack class("dd-det-acts") {
+                  Button -> nada class("dd-cat-add") { Icon "lucide:pencil"  Span "Editar" }
+                  Button -> nada class("dd-cat-add dd-alt") { Icon "lucide:file-text"  Span "Estado de cuenta" }
+                }
+                Stack class("dd-det-sec") {
+                  Title "Salud y cuidado" h3
+                  Stack class("dd-perro-facts") {
+                    Stack class("dd-perro-fact") { Span "Salud" class("k")  Span "Al día" class("v") }
+                    Stack class("dd-perro-fact") { Span "Conducta" class("k")  Span "Tranquila" class("v") }
+                  }
+                }
+                Stack class("dd-det-fin") { Button -> nada class("dd-cat-add dd-alt dd-danger") { Icon "lucide:trash-2"  Span "Retirar" } }
+              }
+            }
+          }
+        }
+
+        # ---- One face for each thing ----
+        Stack id("ui-caras") class("ui-pieza") {
+          Title "Caras" h2
+          Text "Un perro lleva orejas: su foto o su letra. Una persona, un cuadro redondeado. Así se distinguen sin leer." class("dd-rel-hint")
+          Stack class("dd-caras") {
+            Cara(nombre: "Nala", foto: "") class("grande")
+            Cara(nombre: "Nala", foto: "/icon-192.png") class("grande")
+            Cara(nombre: "Toby", foto: "")
+            Cara(nombre: "Kira", foto: "") class("chica")
+            Span "D" class("dd-per grande") aria(hidden: true)
+            Span "V" class("dd-per") aria(hidden: true)
+            Span "J" class("dd-per chica") aria(hidden: true)
+          }
+          Nada(dibujo: "2", titulo: "Sin perros", texto: "Registra tu perro para reservar sus salidas y servicios.") {
+            Button -> nada class("dd-cat-add") { Icon "lucide:plus"  Span "Registrar perro" }
+          }
+        }
+
+        # ---- What comes next: the top of each home ----
+        Stack id("ui-sigue") class("ui-pieza") {
+          Title "Qué sigue" h2
+          Stack class("dd-cifras") {
+            Cifra(n: 3, nombre: "salidas", ir: "uno", onIr: elegir) { Icon "lucide:footprints" }
+            Cifra(n: 11, nombre: "perros", ir: "uno", onIr: elegir) { Icon "lucide:dog" }
+          }
+          Stack class("dd-lema") {
+            Stack class("dd-lema-t") {
+              Span "Sigue a las 15:00"
+              Title "Salida Cedritos" h3 class("dd-h1")
+              Span "Nala, Coco y Oreo"
+            }
+            Button -> nada class("dd-cat-add dd-alt") { Icon "lucide:map-pin"  Span "Ver mapa" }
+            Avance(pct: 33, texto: "1 de 3")
+          }
+          Text "El camino del día: cada salida, de la primera a la última." class("dd-rel-hint")
+          Stack class("dd-camino") {
+            Nodo(estado: "finalizado", hora: "08:00", titulo: "Usaquén", detalle: "4 perros") {
+              Button -> nada class("dd-nodo-b") aria(label: "Abrir la salida de las 08:00") { NodoCara(estado: "finalizado") }
+            }
+            Nodo(estado: "en_curso", hora: "10:00", titulo: "Chicó", detalle: "4 perros") {
+              Span "En curso" class("dd-nodo-globo")
+              Button -> nada class("dd-nodo-b") aria(label: "Abrir la salida de las 10:00") { NodoCara(estado: "en_curso") }
+            }
+            Nodo(estado: "programado", hora: "15:00", titulo: "Cedritos", detalle: "3 perros") {
+              Button -> nada class("dd-nodo-b") aria(label: "Abrir la salida de las 15:00") { NodoCara(estado: "programado") }
+            }
+          }
+          Text "La semana: siete días que se tocan." class("dd-rel-hint")
+          Stack class("dd-semana") {
+            each dias as d {
+              Button -> elegir(d.id) class("dd-dia") class("on" when elegido == d.id) class("hoy" when d.hoy) aria(current: elegido == d.id) {
+                Span "{d.sem}" class("sem")
+                Span "{d.num}" class("num")
+                Span "{d.cuanto}" class("cuanto")
+              }
+            }
+          }
+          Text "El día en una barra, y las salidas de cada paseador a lo largo de las horas." class("dd-rel-hint")
+          Stack class("dd-tramo") aria(hidden: true) {
+            Span "" class("e-finalizado") style(n: "4")
+            Span "" class("e-en_curso") style(n: "7")
+            Span "" class("e-programado") style(n: "5")
+          }
+          Stack class("dd-tramo-ley") {
+            Span "4 finalizados" class("e-finalizado")
+            Span "7 en curso" class("e-en_curso")
+            Span "5 programados" class("e-programado")
+          }
+          Stack class("dd-tablero") style(horas: "4") {
+            Stack class("dd-tab-fila") {
+              Stack class("dd-tab-quien") { Span "D" class("dd-per chica") aria(hidden: true)  Span "Daniela" }
+              Stack class("dd-tab-pista") {
+                Button -> nada class("dd-tab-sal e-finalizado") style(x: "0", w: "25") { Span "Usaquén" class("nm")  Span "08:00 · 4 perros" class("meta") }
+                Button -> nada class("dd-tab-sal e-en_curso") style(x: "50", w: "25") { Span "Chicó" class("nm")  Span "10:00 · 4 perros" class("meta") }
+              }
+            }
+            Stack class("dd-tab-fila") {
+              Stack class("dd-tab-quien") { Span "J" class("dd-per chica") aria(hidden: true)  Span "Julián" }
+              Stack class("dd-tab-pista") {
+                Button -> nada class("dd-tab-sal") style(x: "75", w: "25") { Span "Chapinero" class("nm")  Span "11:00 · 3 perros" class("meta") }
+              }
+            }
+          }
         }
 
         # ---- Figures ----

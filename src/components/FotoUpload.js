@@ -47,7 +47,7 @@ function mount(el, inputs, on) {
     });
   }
 
-  function registrar() {
+  function registrar(tags) {
     return globalThis.__supa.rpc("foto_registrar", { p_prestaciones: tags }).then(function (res) {
       if (res && res.error) {
         var m = String(res.error.message || "");
@@ -102,12 +102,12 @@ function mount(el, inputs, on) {
     input.value = "";
     if (!file) return;
     if (!perro && !tags.length) { toast("Marca al menos un perro en la foto"); return; }
-    var dog = perro;
+    var dog = perro, marcados = tags; // the ones on screen may change while the picture is prepared
     setBusy(true);
     encode(file)
       .then(function (blob) {
         if (!blob) throw "No se pudo preparar la foto";
-        return (dog ? Promise.resolve(dog) : registrar()).then(function (id) { return { id: id, perro: !!dog, blob: blob, preview: URL.createObjectURL(blob) }; });
+        return (dog ? Promise.resolve(dog) : registrar(marcados)).then(function (id) { return { id: id, perro: !!dog, blob: blob, preview: URL.createObjectURL(blob) }; });
       })
       .then(function (p) { setBusy(false); return send(p); })
       .catch(function (e) { setBusy(false); toast(typeof e === "string" ? e : "No se pudo preparar la foto"); });

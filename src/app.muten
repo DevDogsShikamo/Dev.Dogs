@@ -88,7 +88,7 @@ shell {
       when auth.loggedIn and auth.politicaPendiente != "" {
         Stack class("dd-polbar") {
           Icon "lucide:file-text"
-          Span "Actualizamos los Términos y la Política de tratamiento de datos. Revisa los cambios."
+          Span "Actualizamos los Términos y la Política de tratamiento de datos."
           Link "Revisar" -> "/politicas" class("dd-polbar-link")
           Button "Entendido" -> auth.politicaEntendida class("dd-polbar-ok")
         }

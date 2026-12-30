@@ -947,7 +947,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 
 .dd-top{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:0.75rem;margin:0 0 var(--dd-gap)}
 .dd-greet{display:flex;flex-direction:row;align-items:center;gap:11px}
-.dd-ga{width:44px;height:44px;border-radius:14px;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.dd-ga{width:44px;height:44px;border-radius:14px;background:var(--color-accion);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
 .dd-gm{font-size:13px;color:var(--dim);font-weight:600}
 .dd-gn{font-size:15px;font-weight:800}
 .dd-app .dd-bell{position:relative;width:2.75rem;height:2.75rem;display:flex;align-items:center;justify-content:center}
@@ -1042,7 +1042,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
   .dd-side .dd-lnk:hover{background:var(--bg);color:var(--ink)}
   .dd-side .dd-lnk.dd-on{background:var(--purple-soft);border-color:var(--purple);color:var(--color-accioncanto)}
   .dd-foot{margin-top:auto;display:flex;flex-direction:row;align-items:center;gap:0.6875rem;padding:0.75rem 0.5rem 0.125rem;border-top:0.0625rem solid var(--line)}
-  .dd-ua{width:2.375rem;height:2.375rem;border-radius:0.75rem;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .dd-ua{width:2.375rem;height:2.375rem;border-radius:0.75rem;background:var(--color-accion);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
   .dd-foot > *{min-width:0}
   .dd-un{display:block;font-weight:700;font-size:0.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dd-ur{font-size:0.75rem;color:var(--dim)}
@@ -1301,7 +1301,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 
 /* ===================== PERFIL ===================== */
 .dd-app .dd-pf-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.45rem;margin:1.2rem 0 1.7rem}
-.dd-app .dd-pf-av{width:5rem;height:5rem;border-radius:1.6rem;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;text-transform:uppercase}
+.dd-app .dd-pf-av{width:5rem;height:5rem;border-radius:1.6rem;background:var(--color-accion);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:800;text-transform:uppercase}
 .dd-app .dd-pf-name{font-size:1.4rem;font-weight:800}
 .dd-app .dd-pf-role{font-size:0.9rem;color:var(--dim);font-weight:600;text-transform:capitalize}
 .dd-app .dd-pf-stats{display:flex;flex-direction:row;gap:0.7rem;margin-bottom:var(--dd-gap);max-width:34rem}
@@ -1522,11 +1522,6 @@ body.dd-org-grabbing{cursor:grabbing}
 /* Franja no disponible (fuera del horario laboral) sobre el calendario */
 .dd-app .dd-cal-off{position:absolute;left:0;right:0;top:var(--top);height:var(--alto);pointer-events:none;z-index:0;background-image:repeating-linear-gradient(45deg,rgba(111,106,124,.09) 0,rgba(111,106,124,.09) 0.4rem,transparent 0.4rem,transparent 0.85rem)}
 
-/* Language: floats at the top on a computer; on a phone it covered the content, so it is an option of Perfil. */
-.dd-app .dd-langtoggle{position:fixed;right:1rem;top:1.1rem;z-index:25;display:none;flex-direction:row;align-items:center;gap:0.4rem;padding:0.5rem 0.85rem;border-radius:62rem;background:var(--nav);color:#fff;font-weight:800;font-size:0.8rem;letter-spacing:.03em;box-shadow:0 0.6rem 1.4rem -0.4rem rgba(15,10,35,.5)}
-.dd-app .dd-langtoggle svg{width:1rem;height:1rem;color:#fff;stroke:#fff}
-.dd-app .dd-langtoggle:hover{background:var(--purple)}
-@media (min-width:64rem){ .dd-app .dd-langtoggle{display:flex} .dd-app .dd-pf-idioma{display:none} }
 
 /* ===================== SERVICIOS Y PRECIOS ===================== */
 .dd-app .dd-sv-add{margin-left:auto}
@@ -1775,7 +1770,10 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .ag-note{ margin:10px 0 0; font-size:11.5px; color:#8a8494; font-style:italic; }
 /* /aceptar-condiciones and the client portal: who provides the service (the business, not DevDogs). */
 .gcond{ display:flex; flex-direction:column; gap:14px; }
-.dd-prov{ display:block; margin:0 0 14px; font-size:12.5px; font-weight:700; letter-spacing:.02em; color:var(--color-muted); }
+/* Beside the menu on the computer; on the phone, above each section. */
+.dd-prov{ display:block; margin:0 0 0.875rem; font-size:0.78rem; font-weight:700; letter-spacing:.02em; color:var(--color-muted); }
+.dd-side .dd-prov{ margin:0; padding:0 0.625rem 0.75rem; overflow-wrap:anywhere; }
+@media (min-width:64rem){ .dd-content .dd-prov{ display:none; } }
 .dd-prov-by{ display:block; margin-bottom:0.6rem; font-size:0.75rem; font-weight:600; color:var(--color-muted); }
 /* Policies of each business: the owner's editor and the read-only text its clients accept. */
 .pv-pre{ white-space:pre-line; }
@@ -1821,8 +1819,9 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .su-doc > *{min-width:0}
 
 /* Policy-change notice (app.muten shell): same bar as the network notice, does not block the portal. */
-.dd-polbar{position:sticky;top:0;z-index:89;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.75rem;flex-wrap:wrap;padding:0.6rem 1rem;font-size:0.85rem;font-weight:600;line-height:1.3;background:#312e81;color:#e0e7ff;text-align:center}
+.dd-polbar{position:sticky;top:0;z-index:89;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.75rem;padding:0.4rem 1rem;font-size:0.85rem;font-weight:600;line-height:1.3;background:#312e81;color:#e0e7ff;text-align:left}
 .dd-polbar svg{width:1.05rem;height:1.05rem;flex-shrink:0}
+@media (max-width:40rem){ .dd-polbar{font-size:0.78rem;gap:0.6rem} .dd-polbar > svg{display:none} .dd-polbar > span{flex:1 1 0;min-width:0} }
 .dd-polbar .dd-polbar-link{color:#fff;font-weight:800;text-decoration:underline}
 .dd-polbar .dd-polbar-ok{background:#e0e7ff;color:#312e81;border:0;border-radius:0.5rem;padding:0.3rem 0.85rem;font-weight:800;cursor:pointer}
 
@@ -1927,6 +1926,209 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-confirm-sec{ width:100%; padding:0.625rem 1rem; border:0.0625rem solid var(--color-border); border-radius:var(--radius-pill);
   background:none; color:var(--color-ink); font:inherit; cursor:pointer; }
 
+/* ===================== ZONAS (docs/sdd/TASK-047.md) =====================
+   Computer: menu, list and detail, and the page does not scroll: each zone does. Phone: the list is the page and the
+   detail covers it (.abierta). */
+.dd-app .dd-logo img{width:100%;height:100%;object-fit:contain}
+.dd-app .dd-logo:has(img){background:none}
+.dd-lista,.dd-detalle{min-width:0;overflow-wrap:anywhere}
+.dd-app .dd-detalle .dd-perro-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));margin-top:0}
+.dd-app .dd-filas{display:flex;flex-direction:column;gap:0.6rem}
+.dd-app .dd-fila{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.9rem;width:100%;min-height:4.25rem;padding:0.6rem 0.9rem;text-align:left;background:var(--panel);border:0.125rem solid var(--line);border-radius:1.1rem;transition:border-color .12s}
+.dd-app .dd-fila:hover{border-color:var(--purple)}
+.dd-app .dd-fila-txt{display:flex;flex-direction:column;gap:0.1rem;flex:1 1 0;min-width:0}
+.dd-app .dd-fila-txt > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-app .dd-fila-txt .nm{font-weight:800;font-size:1rem;line-height:1.3}
+.dd-app .dd-fila-txt .meta{font-size:0.82rem;font-weight:600;line-height:1.35;color:var(--dim)}
+.dd-app .dd-fila-txt .meta::first-letter{text-transform:uppercase}
+.dd-app .dd-fila > .chev{width:1.1rem;height:1.1rem;flex:none;color:var(--dim)}
+.dd-app .dd-fila.apagada .nm{color:var(--dim)}
+/* Square with an icon, for what is neither a dog nor a person. */
+.dd-app .dd-ic{flex:none;width:2.75rem;height:2.75rem;border-radius:0.9rem;display:flex;align-items:center;justify-content:center;background:var(--purple-soft);color:var(--color-accioncanto)}
+.dd-app .dd-ic svg{width:1.25rem;height:1.25rem}
+/* State: its words and its colour. */
+.dd-app .dd-est{flex:none;padding:0.2rem 0.6rem;border-radius:62rem;font-size:0.75rem;font-weight:800;line-height:1.35;white-space:nowrap;background:var(--purple-soft);color:var(--color-accioncanto)}
+.dd-app .dd-est.e-en_curso{background:var(--color-cuidadosoft);color:var(--color-cuidado)}
+.dd-app .dd-est.e-finalizado{background:var(--color-biensoft);color:var(--color-bien)}
+.dd-app .dd-est:is(.e-cancelado,.e-no_asistio){background:var(--bg);color:var(--dim)}
+.dd-app .dd-est.e-falta{background:var(--color-peligrosoft);color:var(--color-peligro)}
+
+.dd-app .dd-det-head{display:flex;flex-direction:row;align-items:center;gap:1rem;min-width:0}
+.dd-app .dd-det-tit{display:flex;flex-direction:column;align-items:flex-start;gap:0.2rem;flex:1 1 0;min-width:0}
+.dd-app .dd-det-tit h2{margin:0;max-width:100%;font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+.dd-app .dd-det-tit .meta{font-size:0.9rem;font-weight:600;color:var(--dim)}
+.dd-app .dd-det-tit .meta::first-letter{text-transform:uppercase}
+.dd-app .dd-det-x{flex:none;width:2.75rem;height:2.75rem;display:flex;align-items:center;justify-content:center;border-radius:0.9rem}
+.dd-app .dd-det-x svg{width:1.4rem;height:1.4rem}
+.dd-app .dd-det-acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.6rem}
+.dd-app .dd-det-sec{display:flex;flex-direction:column;gap:0.6rem;min-width:0}
+.dd-app .dd-det-sec > h3{margin:0;font-size:1.05rem;font-weight:800}
+/* What removes goes last and apart. */
+.dd-app .dd-det-fin{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.6rem;padding-top:1.1rem;border-top:0.0625rem solid var(--line)}
+.dd-app .dd-det-cuerpo{display:flex;flex-direction:column;gap:1.4rem;min-width:0;animation:dd-aparece .18s ease}
+@keyframes dd-aparece{from{opacity:0}to{opacity:1}}
+
+@media (max-width:63.99rem){
+  .dd-app .dd-detalle{display:none}
+  .dd-app .dd-detalle.abierta{display:flex;position:fixed;inset:0;z-index:40;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);padding:calc(0.75rem + env(safe-area-inset-top)) var(--dd-pad) calc(1.5rem + env(safe-area-inset-bottom));animation:dd-entra .22s cubic-bezier(.2,.8,.2,1)}
+  .programa .dd-app .dd-detalle.abierta{top:var(--barra)}
+  .dd-app .dd-det-head{flex-wrap:wrap}
+  .dd-app .dd-det-head .dd-det-x{margin:0 0 0 -0.7rem}
+  .dd-app .dd-det-head .dd-det-x + *{margin-left:0}
+}
+@keyframes dd-entra{from{opacity:0;transform:translateX(1.5rem)}to{opacity:1;transform:none}}
+
+@media (min-width:64rem){
+  /* The window is the frame of a portal (the ones with a menu): what does not fit scrolls inside. */
+  .frame:has(> .dd-lienzo > .muten-outlet > .dd-app > .dd-side){height:100vh;height:100dvh;min-height:0}
+  .programa .frame:has(> .dd-lienzo > .muten-outlet > .dd-app > .dd-side){height:100vh}
+  .dd-lienzo:has(> .muten-outlet > .dd-app > .dd-side){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+  .muten-outlet:has(> .dd-app > .dd-side){min-height:0}
+  .muten-outlet > .dd-app:has(> .dd-side){flex:1 1 0;min-height:0}
+  .dd-app:has(> .dd-side) > .dd-side{position:static;max-height:none}
+  .dd-app:has(> .dd-side) > .dd-content{overflow-y:auto;overscroll-behavior:contain}
+  /* A section without zones is as tall as what it holds, and the frame scrolls it. */
+  .dd-app:has(> .dd-side) > .dd-content > .dd-screen:not(:has(> .dd-zonas)){flex:none}
+  .dd-app > .dd-content:has(> .dd-screen > .dd-zonas){overflow:hidden}
+  .dd-app .dd-screen:has(> .dd-zonas){display:flex;flex-direction:column;max-width:none;height:100%;padding:0}
+  .dd-app .dd-zonas{display:grid;grid-template-columns:clamp(19rem,32vw,28rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1 1 0;min-height:0}
+  /* Nothing in the list: it takes the whole width. */
+  .dd-app .dd-zonas:not(:has(> .dd-detalle)){grid-template-columns:minmax(0,1fr)}
+  .dd-app .dd-zonas > .dd-lista{overflow-y:auto;overscroll-behavior:contain;padding:var(--dd-pad) clamp(1rem,1.6vw,1.75rem)}
+  .dd-app .dd-zonas > .dd-detalle{overflow-y:auto;overscroll-behavior:contain;padding:var(--dd-pad) clamp(1.25rem,3vw,3rem);background:var(--panel);border-left:0.0625rem solid var(--line)}
+  .dd-app .dd-det-cuerpo{width:100%;max-width:56rem;margin:0 auto}
+  .dd-app .dd-detalle .dd-det-x,.dd-app .dd-lista .dd-fila > .chev{display:none}
+  .dd-app .dd-lista .dd-fila.on{background:var(--purple-soft);border-color:var(--purple)}
+}
+
+/* Who asks for less motion gets none, in any section. */
+@media (prefers-reduced-motion:reduce){ .dd-app *,.dd-app *::before,.dd-app *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important} }
+
+/* ---- Faces: a dog has ears (the ones of the mark), a person has not. --t = its size. ---- */
+.dd-app .dd-cara,.dd-app .dd-per{--t:2.75rem;flex:none;width:var(--t);height:var(--t);display:flex;align-items:center;justify-content:center}
+.dd-app .dd-cara{position:relative;isolation:isolate;margin:0 calc(var(--t) * .07)}
+.dd-app .dd-cara::before,.dd-app .dd-cara::after{content:"";position:absolute;z-index:-1;top:-2%;width:40%;height:66%;background:var(--oreja,var(--purple));border-radius:85% 25% 60% 60%}
+.dd-app .dd-cara::before{left:-11%;transform:rotate(12deg)}
+.dd-app .dd-cara::after{right:-11%;transform:scaleX(-1) rotate(12deg)}
+.dd-app .dd-cara > *{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:0.125rem solid var(--panel);object-fit:cover;background:var(--purple-soft)}
+.dd-app :is(.dd-cara > span,.dd-per){color:var(--color-accioncanto);font-family:"Bricolage Grotesque",var(--dd-font);font-size:calc(var(--t) * .42);font-weight:800;line-height:1;text-transform:uppercase}
+.dd-app .dd-per{border-radius:32%;background:var(--purple-soft)}
+.dd-app :is(.dd-cara,.dd-per).grande{--t:4.75rem}
+.dd-app :is(.dd-cara,.dd-per).chica{--t:2rem}
+.dd-app .dd-caras{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem}
+
+/* ---- An empty list: one of the three drawn dogs. ---- */
+.dd-app .dd-nada{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.5rem;padding:clamp(1.5rem,6vh,4rem) 1rem;text-align:center}
+.dd-app .dd-nada img{height:clamp(7rem,24vh,12rem);width:auto;margin-bottom:0.5rem}
+.dd-app .dd-nada h2{margin:0;font-size:1.35rem;font-weight:800}
+.dd-app .dd-nada p{margin:0;max-width:26rem;color:var(--dim);font-size:0.95rem;line-height:1.45}
+.dd-app .dd-nada .dd-cat-add{margin-top:0.75rem}
+
+/* ---- What comes next: the card of each home, with how much of the day is done and one button. ---- */
+.dd-app .dd-lema{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0.9rem 1rem;padding:1.15rem 1.25rem 1.3rem;border-radius:1.2rem;background:var(--color-accion);color:var(--color-surface);box-shadow:0 0.3rem 0 0 var(--color-accioncanto)}
+.dd-app .dd-lema-t{display:flex;flex-direction:column;gap:0.2rem;min-width:0}
+.dd-app .dd-lema-t > span{font-size:0.95rem;font-weight:700;line-height:1.35}
+.dd-app .dd-lema :is(.dd-h1,h1){margin:0;font-family:"Bricolage Grotesque",var(--dd-font);font-size:clamp(1.5rem,1.2rem + 1.4vw,2.1rem);font-weight:800;letter-spacing:-.02em;line-height:1.12;overflow-wrap:anywhere}
+.dd-app .dd-lema .dd-cara{--oreja:var(--color-lavender)}
+.dd-app .dd-lema .dd-cara > *{border-color:var(--color-surface)}
+@media (max-width:26rem){ .dd-app .dd-lema{grid-template-columns:minmax(0,1fr)} .dd-app .dd-lema > .dd-cat-add{width:100%} }
+.dd-avance{display:flex;flex-direction:row;align-items:center;gap:0.75rem;font-size:0.9rem;font-weight:800;white-space:nowrap}
+.dd-lema .dd-avance{grid-column:1/-1}
+.dd-avance-b{flex:1 1 auto;height:1rem;border-radius:62rem;overflow:hidden;background:var(--color-line)}
+.dd-lema .dd-avance-b{background:var(--color-accioncanto)}
+.dd-avance-b span{display:block;width:100%;height:100%;border-radius:62rem;background:var(--color-sol);transform:translateX(calc(var(--a) - 100%));transition:transform .25s ease}
+
+/* ---- The numbers above a home; each one opens its section. ---- */
+.dd-app .dd-cifras{display:flex;flex-direction:row;align-items:center;gap:0.25rem clamp(0.25rem,2vw,1.25rem);min-width:0}
+.dd-app .dd-cifras .dd-bell{margin-left:auto;flex:none}
+.dd-app .dd-cifra{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.55rem;min-width:2.75rem;min-height:2.75rem;padding:0.2rem 0.4rem;border-radius:0.9rem;text-align:left}
+.dd-app .dd-cifra:hover{background:var(--purple-soft)}
+.dd-app .dd-cifra > svg{width:1.5rem;height:1.5rem;flex:none;color:var(--color-accion)}
+.dd-app .dd-cifra-t{line-height:1.1}
+.dd-app .dd-cifra .v{font-size:1.15rem;font-weight:800}
+.dd-app .dd-cifra .l{font-size:0.78rem;font-weight:700;color:var(--dim)}
+
+/* ---- A home: what comes next, and what goes beside it when there is room. ---- */
+.dd-app .dd-inicio{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap);align-items:start;min-width:0}
+.dd-app :is(.dd-inicio-main,.dd-inicio-lado){display:flex;flex-direction:column;gap:var(--dd-gap);min-width:0}
+@media (min-width:75rem){ .dd-app .dd-inicio:has(> .dd-inicio-lado){grid-template-columns:minmax(0,1fr) clamp(18rem,24vw,24rem)} }
+.dd-app .dd-bloque{display:flex;flex-direction:column;gap:0.75rem;min-width:0}
+.dd-app .dd-bloque > h2{margin:0;font-size:1.15rem;font-weight:800}
+
+/* ---- The path of the day: a round button per outing, from the first to the last. ---- */
+.dd-app .dd-camino{display:flex;flex-direction:column;align-items:center;padding:0.9rem 0 0.4rem}
+.dd-app .dd-nodo{--x:0rem;--giro:0deg;position:relative;left:var(--x);display:flex;flex-direction:column;align-items:center;width:11rem;text-align:center}
+.dd-app .dd-nodo:nth-child(8n+2){--x:-2.6rem;--giro:22deg}
+.dd-app .dd-nodo:nth-child(8n+3){--x:-3.9rem;--giro:14deg}
+.dd-app .dd-nodo:nth-child(8n+4){--x:-2.6rem;--giro:-14deg}
+.dd-app .dd-nodo:nth-child(8n+5){--x:0rem;--giro:-22deg}
+.dd-app .dd-nodo:nth-child(8n+6){--x:2.6rem;--giro:-22deg}
+.dd-app .dd-nodo:nth-child(8n+7){--x:3.9rem;--giro:-14deg}
+.dd-app .dd-nodo:nth-child(8n+8){--x:2.6rem;--giro:14deg}
+.dd-app .dd-nodo:nth-child(8n+9){--giro:22deg}
+.dd-app .dd-nodo:not(:first-child)::before{content:"";flex:none;width:2.4rem;height:2.9rem;margin:0.7rem 0 0.8rem;transform:rotate(var(--giro));background:var(--color-canto);
+  -webkit-mask:var(--huellas) center/contain no-repeat;mask:var(--huellas) center/contain no-repeat;
+  --huellas:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 48'%3E%3Cg id='h'%3E%3Cellipse cx='11' cy='37' rx='6' ry='5'/%3E%3Cellipse cx='3.6' cy='30' rx='2.3' ry='3.1'/%3E%3Cellipse cx='8.4' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='13.8' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='18.4' cy='30' rx='2.3' ry='3.1'/%3E%3C/g%3E%3Cg transform='translate(18 -22)'%3E%3Cellipse cx='11' cy='37' rx='6' ry='5'/%3E%3Cellipse cx='3.6' cy='30' rx='2.3' ry='3.1'/%3E%3Cellipse cx='8.4' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='13.8' cy='26' rx='2.4' ry='3.3'/%3E%3Cellipse cx='18.4' cy='30' rx='2.3' ry='3.1'/%3E%3C/g%3E%3C/svg%3E")}
+.dd-app .dd-nodo-b{--cara:var(--color-line);--canto:var(--color-canto);--letra:var(--dim);position:relative;display:flex;align-items:center;justify-content:center;width:4.75rem;height:4.25rem;margin-bottom:1rem;border-radius:50%;background:var(--cara);color:var(--letra);box-shadow:0 0.45rem 0 0 var(--canto);touch-action:manipulation;transition:transform .08s,box-shadow .08s}
+.dd-app .dd-nodo-b:active{transform:translateY(0.45rem);box-shadow:0 0 0 0 var(--canto)}
+.dd-app .dd-nodo-b svg{width:2.1rem;height:2.1rem}
+.dd-app .dd-nodo-b svg:not(.hecho) *{fill:currentColor}
+.dd-app .dd-nodo-b .hecho *{stroke-width:4}
+.dd-app .dd-nodo:has(.dd-nodo-globo) .dd-nodo-b{--cara:var(--color-accion);--canto:var(--color-accioncanto);--letra:var(--color-surface);margin:0.8rem 0 1.6rem}
+.dd-app .dd-nodo:has(.dd-nodo-globo) .dd-nodo-b::after{content:"";position:absolute;inset:-0.8rem -0.8rem -1.25rem;border:0.4rem solid var(--line);border-radius:50%;pointer-events:none}
+.dd-app .dd-nodo.dd-nodo-en_curso .dd-nodo-b{--cara:var(--color-sol);--canto:var(--color-solcanto);--letra:var(--color-solletra)}
+.dd-app .dd-nodo-finalizado .dd-nodo-b{--cara:var(--color-green);--canto:var(--color-biencanto);--letra:var(--color-surface)}
+.dd-app .dd-nodo-globo{position:relative;z-index:1;margin-bottom:0.75rem;padding:0.5rem 0.9rem;border:0.125rem solid var(--line);border-radius:0.8rem;background:var(--panel);color:var(--color-accioncanto);font-weight:800}
+.dd-app .dd-nodo-globo::after{content:"";position:absolute;left:50%;bottom:-0.5rem;width:0.8rem;height:0.8rem;margin-left:-0.4rem;border:solid var(--line);border-width:0 0.125rem 0.125rem 0;background:var(--panel);transform:rotate(45deg)}
+.dd-app .dd-nodo-h{font-size:1.05rem;font-weight:800}
+.dd-app .dd-nodo-t{font-weight:800;overflow-wrap:anywhere}
+.dd-app .dd-nodo-d{font-size:0.88rem;font-weight:600;color:var(--dim);overflow-wrap:anywhere}
+/* The one whose detail is open, on the computer. */
+@media (min-width:64rem){ .dd-app .dd-nodo.on{padding:0.75rem 0.5rem;border-radius:1.2rem;background:var(--purple-soft)} .dd-app .dd-nodo.on::before{display:none} }
+
+/* ---- Seven days to touch. ---- */
+.dd-app .dd-semana{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(0.25rem,1vw,0.6rem)}
+.dd-app .dd-dia{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.15rem;min-width:0;min-height:4.5rem;padding:0.4rem 0.1rem;border-radius:1rem;border:0.125rem solid var(--line);background:var(--panel)}
+.dd-app .dd-dia:hover{border-color:var(--purple)}
+.dd-app .dd-dia .sem{font-size:0.75rem;font-weight:700;color:var(--dim)}
+.dd-app .dd-dia .num{font-size:1.2rem;font-weight:800;line-height:1.1}
+.dd-app .dd-dia .cuanto{min-height:1rem;font-size:0.72rem;font-weight:800;line-height:1rem;color:var(--color-accioncanto)}
+.dd-app .dd-dia.hoy .sem{color:var(--color-accioncanto)}
+.dd-app .dd-dia.on{background:var(--purple-soft);border-color:var(--purple)}
+
+/* ---- The day in one bar: a part per state, as wide as its number (--n). ---- */
+.dd-app .dd-tramo{display:flex;flex-direction:row;gap:0.2rem;height:1.1rem;border-radius:62rem;overflow:hidden;background:var(--line)}
+.dd-app .dd-tramo span{flex:var(--n) 1 0;min-width:0;background:var(--purple)}
+.dd-app .dd-tramo .e-en_curso{background:var(--color-yellow)}
+.dd-app .dd-tramo .e-finalizado{background:var(--color-green)}
+.dd-app .dd-tramo-ley{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem 1.25rem;font-size:0.9rem;font-weight:700}
+.dd-app .dd-tramo-ley > *{display:flex;flex-direction:row;align-items:center;gap:0.45rem}
+.dd-app .dd-tramo-ley > *::before{content:"";width:0.7rem;height:0.7rem;border-radius:62rem;background:var(--purple)}
+.dd-app .dd-tramo-ley .e-en_curso::before{background:var(--color-yellow)}
+.dd-app .dd-tramo-ley .e-finalizado::before{background:var(--color-green)}
+
+/* ---- The board: a row per walker along the hours. --x where it starts and --w how long, in hundredths of the day drawn. ---- */
+.dd-app .dd-tablero{display:flex;flex-direction:column;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.2rem;overflow:hidden}
+.dd-app .dd-tab-fila{display:flex;flex-direction:column;gap:0.6rem;padding:0.9rem 1rem;border-top:0.0625rem solid var(--line)}
+.dd-app .dd-tab-fila:first-child{border-top:0}
+.dd-app .dd-tab-quien{display:flex;flex-direction:row;align-items:center;gap:0.65rem;min-width:0;font-weight:800;font-size:0.95rem}
+.dd-app .dd-tab-quien > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-app .dd-tab-pista{display:flex;flex-direction:column;gap:0.4rem;min-width:0}
+.dd-app .dd-tab-horas{display:none}
+.dd-app .dd-tab-sal{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0.05rem;min-width:0;min-height:3rem;padding:0.4rem 0.7rem;text-align:left;border-radius:0.75rem;background:var(--purple-soft);border-left:0.25rem solid var(--purple)}
+.dd-app .dd-tab-sal > *{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-app .dd-tab-sal .nm{font-weight:800;font-size:0.85rem}
+.dd-app .dd-tab-sal .meta{font-weight:600;font-size:0.75rem;color:var(--dim)}
+.dd-app .dd-tab-sal.e-en_curso{background:var(--color-cuidadosoft);border-color:var(--color-yellow)}
+.dd-app .dd-tab-sal.e-finalizado{background:var(--color-biensoft);border-color:var(--color-green)}
+.dd-app .dd-tab-sal:hover{outline:0.125rem solid var(--purple)}
+@media (min-width:64rem){
+  .dd-app .dd-tab-fila{display:grid;grid-template-columns:12rem minmax(0,1fr);align-items:center;gap:1rem}
+  .dd-app .dd-tab-pista{display:block;position:relative;min-height:3.25rem;background:repeating-linear-gradient(to right,var(--line) 0 0.0625rem,transparent 0.0625rem calc(100% / var(--horas)))}
+  .dd-app .dd-tab-sal{position:absolute;top:0;bottom:0;left:calc(var(--x) * 1%);width:max(calc(var(--w) * 1%),4.5rem)}
+  .dd-app .dd-tab-horas{display:grid;grid-template-columns:repeat(var(--horas),minmax(0,1fr));font-size:0.75rem;font-weight:700;color:var(--dim)}
+}
+
 /* ===================== BOTONES (docs/sdd/TASK-035.md) =====================
    The one place for the look of a button: a flat face on a solid lower edge that sinks when pressed.
    --cara face, --linea outline, --canto lower edge, --letra text. White unless its rank says otherwise. */
@@ -1977,6 +2179,8 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .ui-u{color:var(--dim);font-size:0.78rem}
 .dd-app .ui-quieta{position:relative;inset:auto;z-index:0;padding-top:2rem;border-radius:1.4rem;overflow:hidden}
 .dd-app .ui-pieza .dd-tabbar{position:static}
+.dd-app .ui-pieza .dd-zonas{flex:none;height:auto}
+.dd-app .ui-pieza .dd-detalle{display:flex;padding:1.25rem;background:var(--panel)}
 
 /* ===================== DESPUÉS DEL 28 DE DICIEMBRE: la casilla de la sesión y lo que no se pudo leer ===================== */
 .su-docs{ display:contents; }
