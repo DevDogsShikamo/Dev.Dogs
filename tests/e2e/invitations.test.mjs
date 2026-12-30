@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, acceptPolicy, approveHere, autoconfirmSignup, fillDocument, iniciar, myIdentity, startApp } from './_app.mjs'
+import { acceptConditions, acceptPolicy, approveHere, autoconfirmSignup, confirmByCode, fillDocument, iniciar, myIdentity, startApp } from './_app.mjs'
 
 let app
 before(async () => { await seed(); app = await startApp() }, { timeout: 120_000 })
@@ -131,6 +131,7 @@ test('the business owner invites an employed walker with the email; the walker j
   const email = mail()
   await page.getByPlaceholder('correo@ejemplo.com').fill(email)
   await page.getByRole('button', { name: 'Crear invitación' }).click()
+  await confirmByCode(page, credentials('OWNER').email) // somebody who will work here (TASK-057 A3)
   const code = await page.getByText(CODE).textContent()
   await page.getByRole('button', { name: 'Listo' }).click()
   assert.equal(await page.getByText(CODE).count(), 0)

@@ -36,6 +36,8 @@ function errMsg(err: unknown, msg: string): string {
   if (m.indexOf("salida_pendiente") >= 0) return tx("Antes de salir del negocio paga lo que debes y espera a que termine cualquier paseo en curso.");
   if (m.indexOf("dueno_no_puede_salir") >= 0) return tx("Eres el dueño del negocio: no puedes salir de él.");
   if (m.indexOf("dueno_invalido") >= 0) return tx("Esa persona no es cliente de tu negocio.");
+  if (m.indexOf("perros_tope") >= 0) return tx("Llegaste al máximo de 20 perros. Si necesitas registrar otro, pídeselo a tu negocio.");
+  if (m.indexOf("solicitudes_tope") >= 0) return tx("Ya tienes 10 solicitudes sin responder: espera nuestra respuesta antes de enviar otra.");
   if (m.indexOf("perro_invalido") >= 0) return tx("Revisa los datos del perro: el nombre es obligatorio (máximo 80 caracteres) y las indicaciones admiten hasta 1000.");
   if (m.indexOf("recogida_invalida") >= 0) return tx("El punto de recogida no es válido: vuelve a usar tu ubicación (la nota admite hasta 120 caracteres).");
   if (m.indexOf("propuesta_duplicada") >= 0) return tx("Ya enviaste esa misma propuesta y el cliente aún no responde.");
@@ -482,9 +484,10 @@ export function permisoFinanzas(userId: string, on: boolean): void {
 // guarda en ningún store. Código perdido = revocar y crear otra.
 export function invitarCrear(rol: string, email: string): void {
   const correo = (email || "").trim();
-  supa.rpc("invitacion_crear", { p_rol: rol, p_email: correo }).then(function (res) {
+  conConfirmacion(() => supa.rpc("invitacion_crear", { p_rol: rol, p_email: correo }), function (r) {
+    const res = r as { data?: string; error?: { message?: string } | null };
     if (res.error || !res.data) { toast(/email_invalido/.test((res.error && res.error.message) || "") ? tx("El correo no es válido") : tx("No se pudo crear la invitación")); return; }
-    copiarCodigo(res.data as string);
+    copiarCodigo(res.data);
     window.dispatchEvent(new CustomEvent("invite:code", { detail: { codigo: res.data, email: correo.toLowerCase() } }));
     refresh();
   });
@@ -730,6 +733,7 @@ const DIDIT_ERR: Record<string, string> = {
   didit_no_disponible: tx("El servicio de verificación no responde. Intenta más tarde."),
   soporte: tx("Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos."),
   limite: tx("Llegaste al máximo de verificaciones por hoy. Intenta de nuevo mañana."),
+  limite_mes: tx("Llegaste al máximo de verificaciones por este mes. Si necesitas otra, escríbenos con una solicitud en Mis datos."),
   cupo_agotado: tx("Por este mes no hay más verificaciones disponibles. Intenta de nuevo a partir del día 1 del próximo mes."),
 };
 // Mis datos: an account without a document (created before it was asked, or released by support) gives it here.

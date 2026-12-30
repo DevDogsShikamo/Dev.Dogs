@@ -315,6 +315,16 @@ test('TASK-056 F12: the schedule is written without asking who is signed in agai
   assert.deepEqual([escrito, d.avisos.length], [[{ horario: { dias: ['lun'], franjas: [['07:00', '12:00']] } }], 1])
 })
 
+test('TASK-057 A3: an invitation that asks for the code opens the dialog, and is sent again after it', async () => {
+  const pedidos = [], supa = { rpc: async (fn, d) => (pedidos.push([fn, d.p_rol]), pedidos.length === 1 ? { data: null, error: { message: 'confirmacion_requerida' } } : { data: 'ABCDEFG-HJKMNPQ', error: null }) }
+  let seguir
+  const d = cargar('lib/data.ts', supa, { './confirmar': { exigeConfirmacion: (e) => /confirmacion_requerida/.test(e.message), pedirConfirmacion: (fn) => { seguir = fn } }, './share': { copiarCodigo() {} } })
+  d.invitarCrear('empresa', 'a@example.com'); await settle()
+  assert.deepEqual([pedidos.length, d.avisos], [1, []])
+  seguir(); await settle()
+  assert.deepEqual(pedidos, [['invitacion_crear', 'empresa'], ['invitacion_crear', 'empresa']])
+})
+
 test('L4: relations of a dog that could not be read are not written', async () => {
   for (const f of ['relacionSet', 'relacionQuitar']) {
     const mal = base([FALLA]), d = cargar('lib/data.ts', mal.supa)

@@ -387,6 +387,10 @@ test('ATK-23: money, people and legal-data actions need a code confirmed in the 
     ['coduenio_quitar', { p_perro: ids.perros.d1, p_dueno: ids.users.COOWNER }]]) {
     assert.match((await owner.rpc(fn, args)).error?.message ?? '', /confirmacion_requerida/, `${fn} without a code`)
   }
+  // TASK-057 A3: whoever works in the business sees its clients and dogs. A client sees nothing of it.
+  const invita = (p_rol) => owner.rpc('invitacion_crear', { p_rol, p_email: `atk23-${p_rol}@example.com` })
+  for (const rol of ['empresa', 'paseador']) assert.match((await invita(rol)).error?.message ?? '', /confirmacion_requerida/, `invited ${rol} without a code`)
+  assert.equal((await invita('cliente')).error, null, 'a client is invited without a code')
   await confirmar(owner, credentials('OWNER').email)
   const res = await owner.rpc('cobro_marcar', { p_prestacion: ids.prestaciones.unpaid })
   assert.doesNotMatch(res.error?.message ?? '', /confirmacion_requerida/, 'a confirmed session is still asked')

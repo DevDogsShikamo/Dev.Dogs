@@ -1580,5 +1580,8 @@
  "Pon a Byte en tu pantalla de inicio.": "Byteをホーム画面に置きましょう。",
  "%1 K te lleva a cualquier sección.": "%1 + K で、どの画面にも移動できます。",
  "Con Esc cierras lo que esté encima.": "Escで、一番手前に開いているものを閉じます。",
- "Está tardando más de lo normal. Revisa tu conexión.": "いつもより時間がかかっています。接続を確認してください。"
+ "Está tardando más de lo normal. Revisa tu conexión.": "いつもより時間がかかっています。接続を確認してください。",
+ "Llegaste al máximo de verificaciones por este mes. Si necesitas otra, escríbenos con una solicitud en Mis datos.": "今月の確認回数の上限に達しました。必要な場合は、「自分の情報」から申請で連絡してください。",
+ "Ya tienes 10 solicitudes sin responder: espera nuestra respuesta antes de enviar otra.": "返答待ちの申請がすでに10件あります。次の申請を送る前に、返答をお待ちください。",
+ "Llegaste al máximo de 20 perros. Si necesitas registrar otro, pídeselo a tu negocio.": "登録できる犬は20匹までです。さらに登録が必要な場合は、事業者に依頼してください。"
 }

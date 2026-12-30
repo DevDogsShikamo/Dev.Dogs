@@ -1580,5 +1580,8 @@
  "Pon a Byte en tu pantalla de inicio.": "Mettez Byte sur votre écran d’accueil.",
  "%1 K te lleva a cualquier sección.": "%1 K vous mène à n’importe quelle section.",
  "Con Esc cierras lo que esté encima.": "Échap ferme ce qui est au premier plan.",
- "Está tardando más de lo normal. Revisa tu conexión.": "C’est plus long que d’habitude. Vérifiez votre connexion."
+ "Está tardando más de lo normal. Revisa tu conexión.": "C’est plus long que d’habitude. Vérifiez votre connexion.",
+ "Llegaste al máximo de verificaciones por este mes. Si necesitas otra, escríbenos con una solicitud en Mis datos.": "Vous avez atteint le maximum de vérifications pour ce mois-ci. Si vous en avez besoin d’une autre, écrivez-nous avec une demande dans Mes données.",
+ "Ya tienes 10 solicitudes sin responder: espera nuestra respuesta antes de enviar otra.": "Vous avez déjà 10 demandes sans réponse : attendez notre réponse avant d’en envoyer une autre.",
+ "Llegaste al máximo de 20 perros. Si necesitas registrar otro, pídeselo a tu negocio.": "Vous avez atteint le maximum de 20 chiens. Si vous devez en inscrire un autre, demandez à votre entreprise."
 }

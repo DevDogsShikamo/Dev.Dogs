@@ -1580,5 +1580,8 @@
  "Pon a Byte en tu pantalla de inicio.": "Byte를 홈 화면에 놓아 보세요.",
  "%1 K te lleva a cualquier sección.": "%1 K를 누르면 어느 메뉴로든 갈 수 있어요.",
  "Con Esc cierras lo que esté encima.": "Esc를 누르면 맨 위에 열린 것이 닫혀요.",
- "Está tardando más de lo normal. Revisa tu conexión.": "평소보다 오래 걸리고 있어요. 연결을 확인하세요."
+ "Está tardando más de lo normal. Revisa tu conexión.": "평소보다 오래 걸리고 있어요. 연결을 확인하세요.",
+ "Llegaste al máximo de verificaciones por este mes. Si necesitas otra, escríbenos con una solicitud en Mis datos.": "이번 달에 할 수 있는 인증 횟수를 모두 사용했어요. 필요하면 ‘내 정보’에서 요청을 보내 주세요.",
+ "Ya tienes 10 solicitudes sin responder: espera nuestra respuesta antes de enviar otra.": "답변을 기다리는 요청이 이미 10개 있어요. 답변을 받은 뒤 다시 보내 주세요.",
+ "Llegaste al máximo de 20 perros. Si necesitas registrar otro, pídeselo a tu negocio.": "강아지는 최대 20마리까지 등록할 수 있어요. 더 등록해야 하면 업체에 요청하세요."
 }

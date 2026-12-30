@@ -32,6 +32,14 @@ function rpc(name: string, args: Record<string, unknown>) {
   });
 }
 
+// null: go ahead. Otherwise the reason (en_curso, limite_mes).
+async function tomarTurno(userId: string) {
+  const r = await rpc("didit_turno_tomar", { p_user: userId });
+  if (!r.ok) throw new Error(await r.text());
+  return await r.json();
+}
+const soltarTurno = (userId: string) => rpc("didit_turno_soltar", { p_user: userId });
+
 async function getEstado(userId: string) {
   const r = await rpc("didit_estado_de", { p_user: userId });
   if (!r.ok) throw new Error(await r.text());
@@ -60,4 +68,4 @@ async function getCupo(facial: boolean) {
   return (await r.json()) === true;
 }
 
-Deno.serve((req) => handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion, getCupo }));
+Deno.serve((req) => handle(req, { origins, getUser, tomarTurno, soltarTurno, getEstado, createSession, saveSession, getReverificacion, saveReverificacion, getCupo }));

@@ -12,7 +12,8 @@ const json = (body, status, headers) => Response.json(body, { status, headers })
 // The monthly Didit budget (20261216100001): no cap left, or no answer from the check, means no paid session.
 const sinCupo = async (getCupo, facial) => !(await getCupo(facial).catch(() => false))
 
-export async function handle(req, { origins, getUser, getEstado, createSession, saveSession, getReverificacion, saveReverificacion, getCupo }) {
+export async function handle(req, deps) {
+  const { origins, getUser, tomarTurno, soltarTurno } = deps
   const origin = req.headers.get('origin') || ''
   if (!origins.includes(origin) && !LOCAL.test(origin)) return json({ error: 'origin' }, 403, { Vary: 'Origin' })
   const headers = {
@@ -29,6 +30,19 @@ export async function handle(req, { origins, getUser, getEstado, createSession, 
   if (!user?.id) return json({ error: 'no_autenticado' }, 401, headers)
   const body = await req.json().catch(() => null)
 
+  // One request per person at a time (TASK-057 A1): the checks below read and the save writes after Didit answers, so
+  // without the turn many requests at once would all pass them. No answer from the database: no session.
+  const turno = await tomarTurno(user.id).catch(() => undefined)
+  if (turno === undefined) return json({ error: 'no_guardado' }, 500, headers)
+  if (turno) return json({ error: turno }, turno === 'limite_mes' ? 429 : 409, headers)
+  try {
+    return await abrir(user, body, origin, headers, deps)
+  } finally {
+    await soltarTurno(user.id).catch(() => {}) // lost by itself after 5 minutes
+  }
+}
+
+async function abrir(user, body, origin, headers, { getEstado, createSession, saveSession, getReverificacion, saveReverificacion, getCupo }) {
   // Re-verification before deleting the account (20261209120001): a verified person proves with a selfie (document
   // + liveness + face match) that they hold it. The webhook decides; this only opens the session.
   if (body?.reverificar === true) {

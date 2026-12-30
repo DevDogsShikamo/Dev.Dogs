@@ -1580,5 +1580,8 @@
  "Pon a Byte en tu pantalla de inicio.": "Put Byte on your home screen.",
  "%1 K te lleva a cualquier sección.": "%1 K takes you to any section.",
  "Con Esc cierras lo que esté encima.": "Esc closes whatever is on top.",
- "Está tardando más de lo normal. Revisa tu conexión.": "This is taking longer than usual. Check your connection."
+ "Está tardando más de lo normal. Revisa tu conexión.": "This is taking longer than usual. Check your connection.",
+ "Llegaste al máximo de verificaciones por este mes. Si necesitas otra, escríbenos con una solicitud en Mis datos.": "You reached the maximum number of verifications for this month. If you need another one, write to us with a request in My information.",
+ "Ya tienes 10 solicitudes sin responder: espera nuestra respuesta antes de enviar otra.": "You already have 10 requests without an answer: wait for our reply before sending another one.",
+ "Llegaste al máximo de 20 perros. Si necesitas registrar otro, pídeselo a tu negocio.": "You reached the maximum of 20 dogs. If you need to register another one, ask your business."
 }
