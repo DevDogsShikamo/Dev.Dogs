@@ -674,3 +674,314 @@ test('Z-9: a week that could not be read is said, not drawn as empty', async () 
   await page.context().close()
 })
 })
+
+describe('profile', { concurrency: 3 }, () => {
+const NEG = '00000001-0000-4000-8000-000000000002', SOFIA = '00000002-0000-4000-8000-000000000040', TOMAS = '00000002-0000-4000-8000-000000000041'
+const id = (l, n) => l.find((x) => x.nombre === n).id
+const fila = (page, n) => page.filas.filter({ hasText: n })
+// What the page asked the server to change, as [function or table, data].
+const pedido = (page) => page.escrituras.map((e) => [e.rpc ?? `${e.metodo} ${e.tabla}`, e.datos])
+const escrito = (page, n) => hasta(page, () => page.escrituras.length >= n)
+// Camilo's business with what the invented one lacks: two reviews, an invitation, a plan and a monthly service.
+const lleno = (t) => {
+  t.resenas.push(...[['Sofía León', SOFIA, 5, 'Mora vuelve feliz.'], ['Tomás Gil', TOMAS, 2, 'Llegó tarde dos veces.']].map(([nombre, autor_id, rating, texto], i) => ({ ...t.resenas[0], id: `0000001a-0000-4000-8000-00000000000${i}`, negocio_id: NEG, autor_id, rating, texto, estado: 'pendiente', publicar_nombre: !i, profiles: { nombre } })))
+  t.invitaciones.push({ ...t.invitaciones[0], id: '0000001b-0000-4000-8000-000000000001', negocio_id: NEG, rol: 'cliente', email: 'nueva@example.com' })
+  t.suscripciones.push({ ...t.suscripciones[0], id: '0000001c-0000-4000-8000-000000000001', negocio_id: NEG, perro_id: id(t.perros, 'Mora'), perros: { nombre: 'Mora' }, servicios: { nombre: 'Barrio al mes', tarifas: [{ precio_mensual: 280000 }] } })
+  t.servicios.push({ ...t.servicios.find((s) => s.negocio_id === NEG), id: '0000001d-0000-4000-8000-000000000001', nombre: 'Barrio al mes', modelo_cobro: 'mensual', tarifas: { precio: 0, precio_mensual: 280000 } })
+  t.incidentes = Array.from({ length: 52 }, (_, i) => ({ ...t.incidentes[0], id: `0000001e-0000-4000-8000-0000000000${10 + i}`, negocio_id: NEG, descripcion: `Raspón número ${i}`, created_at: new Date(Date.parse('2026-09-10T12:00:00Z') - i * 36e5).toISOString(), perros: { nombre: 'Thor' } }))
+}
+const OPCIONES = { independiente: ['Servicios y precios', 'Mis grupos', 'Invitar clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma: español', 'Ayuda y soporte'], paseador: ['Servicios y precios', 'Mis grupos', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma: español', 'Ayuda y soporte'] }
+
+test('Z-1: each walker has his options, the language at every size, and the help with who to contact', async () => {
+  for (const [quien, tamano] of [['independiente', 'escritorio'], ['paseador', 'telefono']]) {
+    const page = await entra(quien, tamano, 'Perfil'), hoja = page.getByRole('dialog')
+    assert.deepEqual(await page.locator('.dd-perfil > .dd-pf-list > *').allInnerTexts(), OPCIONES[quien])
+    assert.equal(await boton(page, 'Cambiar nombre').count(), quien === 'paseador' ? 0 : 1)
+    await boton(page, 'Idioma: español').click()
+    assert.equal(await page.locator('.dd-pf-role').innerText(), 'Walker')
+    await page.locator('.dd-pf-idioma').click()
+    assert.equal(await page.locator('.dd-pf-role').innerText(), 'Paseador')
+    await boton(page, 'Ayuda y soporte').click()
+    const texto = await hoja.innerText()
+    assert.ok(texto.includes(quien === 'paseador' ? 'hola@example.com' : 'Tu negocio aún no registró sus datos de contacto.'), texto)
+    assert.deepEqual(await hoja.locator('a').evaluateAll((l) => l.map((a) => a.getAttribute('href'))), ['/manual', '/politicas'])
+    await hoja.getByRole('button', { name: 'Cerrar', exact: true }).click(); assert.equal(await hoja.count(), 0)
+    await cierra(page)
+  }
+})
+
+test('Z-1: the company\'s walker reads services and groups without prices nor buttons to change them, and leaves the business after a question', async () => {
+  const page = await entra('paseador', 'escritorio', 'Perfil/Servicios')
+  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content .dd-sv-price').count(), await page.getByText('$').count()], [4, 0, 0])
+  await fila(page, 'Baño y cepillado').click()
+  assert.deepEqual((await page.det.innerText()).split('\n').filter(Boolean), ['Baño y cepillado', 'Baño', 'DURACIÓN', '90 min'])
+  await ir(page, 'Perfil/Mis grupos')
+  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content button:not(.dd-fila, .dd-hor-back, .dd-det-x)').count()], [5, 0])
+  await ir(page, 'Perfil')
+  await boton(page, 'Salir del negocio').click(); await boton(page, 'Cancelar').click()
+  assert.equal(page.escrituras.length, 0)
+  await boton(page, 'Salir del negocio').click(); await boton(page, 'Sí, salir del negocio').click()
+  await escrito(page, 1)
+  assert.equal(page.escrituras[0].rpc, 'miembro_salir')
+  await cierra(page)
+})
+
+test('Z-1 and V-4: a service is added, edited and removed; an area with the button, with Enter and out', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Servicios'), hoja = page.getByRole('dialog'), s = id(page.tablas.servicios, 'Paseo de barrio')
+  await boton(page, 'Agregar', true).first().click()
+  await hoja.getByLabel('Nombre').fill('Baño en casa')
+  await hoja.getByLabel('Tipo').selectOption('bano')
+  await hoja.getByLabel(/Precio/).fill('40000')
+  await boton(hoja, 'Guardar servicio').click()
+  await boton(page, 'Editar Paseo de barrio').click()
+  assert.deepEqual([await hoja.getByLabel('Nombre').inputValue(), await hoja.getByLabel(/Precio/).inputValue()], ['Paseo de barrio', '18000'])
+  await hoja.getByLabel(/Precio/).fill('19000')
+  await boton(hoja, 'Guardar servicio').click()
+  assert.match(await fila(page, 'Paseo de barrio').innerText(), /19\.000/)
+  const zona = page.getByLabel('Nueva zona', { exact: false })
+  await zona.fill('Galerías'); await zona.press('Enter')
+  await zona.fill('Palermo'); await boton(page.locator('.dd-zn-add'), 'Agregar').click()
+  await boton(page, 'Quitar / Remove Teusaquillo').click(); await boton(page, 'Cancelar').click()
+  await boton(page, 'Quitar / Remove Teusaquillo').click(); await boton(page, 'Sí, quitar').click()
+  await escrito(page, 5)
+  await boton(page, 'Eliminar Paseo de barrio').click(); await boton(page, 'Sí, eliminar').click()
+  await escrito(page, 6)
+  assert.deepEqual(pedido(page), [
+    ['servicio_guardar', { p_id: null, p_nombre: 'Baño en casa', p_tipo: 'bano', p_duracion: 0, p_precio: 40000, p_modelo: 'por_uso' }],
+    ['servicio_guardar', { p_id: s, p_nombre: 'Paseo de barrio', p_tipo: 'paseo', p_duracion: 60, p_precio: 19000, p_modelo: 'por_uso' }],
+    ['PATCH negocios', { zonas: ['Teusaquillo', 'Galerías'] }], ['PATCH negocios', { zonas: ['Teusaquillo', 'Palermo'] }], ['PATCH negocios', { zonas: [] }],
+    ['PATCH servicios', { activo: false }]])
+  await cierra(page)
+})
+
+test('Z-1 and V-4: a group is made, edited and removed, and its dogs with their days', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Mis grupos'), hoja = page.getByRole('dialog'), res = hoja.locator('.dd-hoja-res')
+  const [g, tarde] = ['Mañana Teusaquillo', 'Tarde Teusaquillo'].map((n) => id(page.tablas.grupos, n)), [mora, canela] = ['Mora', 'Canela'].map((n) => id(page.tablas.perros, n)), s = id(page.tablas.servicios, 'Paseo de barrio')
+  await boton(page, 'Agregar').click()
+  assert.deepEqual([await boton(hoja, 'Guardar grupo').isDisabled(), (await res.innerText()).split('\n')[0]], [true, 'Escribe el nombre'])
+  await hoja.getByLabel('Nombre').fill('Noche')
+  await boton(hoja, 'Teusaquillo').click(); await boton(hoja, 'Paseo de barrio').click(); await boton(hoja, 'Verde').click()
+  await hoja.getByLabel('Hora de salida').fill('18'); await hoja.getByLabel('Minuto').fill('5')
+  assert.deepEqual((await res.innerText()).split('\n'), ['Noche', '18:05 · 60 min · Teusaquillo'])
+  assert.equal(await boton(hoja, 'Verde').getAttribute('aria-pressed'), 'true')
+  await boton(hoja, 'Guardar grupo').click()
+  await escrito(page, 1)
+  await boton(page, 'Editar Mañana Teusaquillo').click()
+  assert.equal(await hoja.getByLabel('Nombre').inputValue(), 'Mañana Teusaquillo')
+  await boton(hoja, 'Sin servicio').click(); await boton(hoja, 'Guardar grupo').click()
+  await escrito(page, 2)
+  // Its dogs: the days of one, one out after a question, one in.
+  await boton(page, 'Cambiar días de Canela').click()
+  await hoja.getByLabel('Sáb').uncheck(); await boton(hoja, 'Guardar').click()
+  await escrito(page, 3)
+  await boton(page, 'Quitar a Mora').click(); await boton(page, 'Cancelar').click()
+  await boton(page, 'Quitar a Mora').click(); await boton(page, 'Sí, quitar').click()
+  await escrito(page, 4)
+  // A question left open in one group is not asked in another.
+  await boton(page, 'Eliminar Mañana Teusaquillo').click()
+  await fila(page, 'Tarde Teusaquillo').click()
+  assert.equal(await page.getByRole('group', { name: 'Confirmar' }).count(), 0)
+  await boton(page.det, 'Agregar perro').click()
+  await hoja.locator('.dd-gchip', { hasText: 'Canela' }).click(); await boton(hoja, 'Guardar').click()
+  await escrito(page, 5)
+  await boton(page, 'Eliminar Tarde Teusaquillo').click(); await boton(page, 'Sí, eliminar').click()
+  await escrito(page, 6)
+  const campos = { nombre: 'Noche', zona: 'Teusaquillo', hora: '18:05', duracion_min: 60, servicio_id: s, color: 'green' }
+  assert.deepEqual(pedido(page).map(([a, d]) => [a, a.startsWith('POST') ? d : Object.fromEntries(Object.entries(d).filter(([k]) => ['p_grupo', 'p_nombre', 'p_servicio', 'p_perro', 'p_dias'].includes(k)))]), [
+    ['POST grupos', { negocio_id: NEG, cuidador_id: CAMILO, activo: true, ...campos }],
+    ['grupo_actualizar', { p_grupo: g, p_nombre: 'Mañana Teusaquillo', p_servicio: null }],
+    ['propuesta_crear', { p_perro: canela, p_grupo: g, p_dias: [1, 2, 3, 4, 5] }],
+    ['grupo_quitar_perro', { p_grupo: g, p_perro: mora }],
+    ['propuesta_crear', { p_perro: canela, p_grupo: tarde, p_dias: null }],
+    ['grupo_eliminar', { p_grupo: tarde }]])
+  await cierra(page)
+})
+
+test('Z-1: a client is invited, an invitation withdrawn and a client removed; no phone is shown', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Invitar', { cambia: lleno, responde: (rpc) => rpc === 'invitacion_crear' ? 'ABCD-EFGH-JKLM-NP' : null })
+  await page.evaluate(() => { window.copiado = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => (window.copiado.push(t), Promise.resolve()) } }) })
+  assert.equal(await boton(page, 'Crear invitación').isDisabled(), true)
+  await page.getByLabel('Correo del cliente').fill('Otro@example.com'); await boton(page, 'Crear invitación').click()
+  await page.getByText('ABCD-EFGH-JKLM-NP').waitFor()
+  await boton(page, 'Copiar código').click(); await boton(page, 'Copiar link').click()
+  const [, codigo, link] = await page.evaluate(() => window.copiado)
+  assert.equal(codigo, 'ABCD-EFGH-JKLM-NP'); assert.match(link, /\/unirse\?codigo=ABCD-EFGH-JKLM-NP$/)
+  await boton(page, 'Listo').click(); assert.equal(await page.getByText('ABCD-EFGH-JKLM-NP').count(), 0)
+  await boton(page, 'Revocar invitación').click(); await boton(page, 'Sí, revocar').click()
+  await fila(page, 'Tomás Gil').click()
+  assert.equal((await page.det.innerText()).includes('+57'), false)
+  await boton(page, 'Dar de baja a Tomás Gil').click()
+  await fila(page, 'Sofía León').click(); await fila(page, 'Tomás Gil').click()
+  assert.equal(await boton(page, 'Sí, dar de baja').count(), 0, 'the question is forgotten')
+  await boton(page, 'Dar de baja a Tomás Gil').click(); await boton(page, 'Sí, dar de baja').click()
+  await escrito(page, 3)
+  assert.deepEqual(pedido(page), [['invitacion_crear', { p_rol: 'cliente', p_email: 'Otro@example.com' }], ['invitacion_revocar', { p_id: '0000001b-0000-4000-8000-000000000001' }], ['miembro_dar_de_baja', { p_usuario: TOMAS }]])
+  assert.deepEqual(await page.det.locator('.dd-fila .nm').allInnerTexts(), ['Canela', 'Thor'])
+  await boton(page.det, 'Ver ficha de Canela').click()
+  assert.equal(await titulo(page), 'Canela')
+  await cierra(page)
+})
+
+test('Z-1: a review is approved, and rejected only with one of the four causes', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Reseñas', { cambia: lleno }), causas = ['Ofensiva o discriminatoria', 'Contiene datos personales', 'No es sobre el servicio', 'Falsa o spam']
+  await fila(page, 'Sofía León').click(); await boton(page, 'Aprobar').click()
+  assert.match(await fila(page, 'Sofía León').innerText(), /Aprobada/)
+  await fila(page, 'Tomás Gil').click()
+  assert.match(await page.det.innerText(), /Sin permiso para publicar su nombre/)
+  await boton(page, 'Rechazar').click(); await boton(page, 'Cancelar').click()
+  for (const c of causas) {
+    await boton(page, 'Rechazar').click(); await boton(page, c).click()
+    assert.match(await page.det.innerText(), /Rechazada/)
+    if (c !== causas.at(-1)) await boton(page, 'Aprobar').click()
+  }
+  const [r0, r1] = ['0', '1'].map((n) => `0000001a-0000-4000-8000-00000000000${n}`), si = ['resena_moderar', { p_id: r1, p_estado: 'aprobada', p_motivo: null }], no = (m) => ['resena_moderar', { p_id: r1, p_estado: 'rechazada', p_motivo: m }]
+  await escrito(page, 8)
+  assert.deepEqual(pedido(page), [['resena_moderar', { ...si[1], p_id: r0 }], no('ofensiva'), si, no('datos_personales'), si, no('no_relacionada'), si, no('falsa_o_spam')])
+  await cierra(page)
+})
+
+test('Z-1: the seven days and the two slots of the schedule', async () => {
+  const page = await entra('paseador', 'telefono', 'Perfil/Mi horario'), dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+  for (const d of dias) { await boton(page, d).click(); assert.equal(await boton(page, d).getAttribute('aria-pressed'), 'true') }
+  await boton(page, 'Dom').click()
+  await page.getByLabel('Hasta', { exact: true }).fill('6')
+  assert.deepEqual([await boton(page, 'Guardar horario').isDisabled(), await page.locator('.dd-hor-err').count()], [true, 1])
+  await page.getByLabel('Hasta', { exact: true }).fill('11')
+  await boton(page, 'Segunda franja (tarde)').click()
+  await page.getByLabel('Segunda franja (tarde), Hasta').fill('19')
+  await boton(page, 'Guardar horario').click()
+  await escrito(page, 1)
+  assert.deepEqual(pedido(page), [['PATCH profiles', { horario: { dias: ['lun', 'mar', 'mie', 'jue', 'vie', 'sab'], franjas: [['07:00', '11:00'], ['15:00', '19:00']] } }]])
+  await cierra(page)
+})
+
+test('Z-1 and V-4: an incident is reported from its window, and the older ones are read with "Ver más"', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Incidentes', { cambia: lleno }), hoja = page.getByRole('dialog'), res = hoja.locator('.dd-hoja-res')
+  assert.equal(await page.filas.count(), 50)
+  await fila(page, 'Raspón número 7').click()
+  assert.match(await page.det.innerText(), /Raspón número 7/)
+  await boton(page, 'Ver más').click(); await hasta(page, async () => await page.filas.count() > 50)
+  assert.deepEqual([await page.filas.count(), await boton(page, 'Ver más').count()], [52, 0])
+  assert.match(await page.det.innerText(), /Raspón número 7/, 'the one on screen stays')
+  await boton(page, 'Reportar un incidente').click()
+  const enviar = boton(hoja, 'Reportar')
+  assert.deepEqual([await enviar.isDisabled(), await res.innerText()], [true, 'Elige el perro.'])
+  await boton(hoja, 'Thor').click(); assert.match(await res.innerText(), /Thor\nElige el tipo/)
+  for (const t of ['Pérdida', 'Lesión', 'Problema de salud', 'Fallecimiento', 'Otro', 'Pelea']) { await boton(hoja, t).click(); assert.ok((await res.innerText()).includes(t), t) }
+  assert.equal(await hoja.locator('.dd-gchip[aria-pressed="true"]').count(), 2)
+  await hoja.getByLabel('Descripción del incidente').fill('Corto'); assert.equal(await enviar.isDisabled(), true)
+  await boton(hoja, 'Cancelar').click(); assert.equal(await hoja.count(), 0)
+  await boton(page, 'Reportar un incidente').click()
+  await boton(hoja, 'Thor').click(); await boton(hoja, 'Pelea').click()
+  await hoja.getByLabel('Descripción del incidente').fill('Se peleó por una pelota en el parque'); await enviar.click()
+  await escrito(page, 1)
+  const [[rpc, { p_id, ...datos }]] = pedido(page)
+  assert.deepEqual([rpc, datos, typeof p_id], ['incidente_reportar', { p_perro: id(page.tablas.perros, 'Thor'), p_prestacion: null, p_tipo: 'pelea', p_descripcion: 'Se peleó por una pelota en el parque' }, 'string'])
+  await cierra(page)
+})
+
+test('Z-1 and V-4: a monthly plan is activated and another cancelled; months, files and charges of the reports', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Planes', { cambia: lleno }), hoja = page.getByRole('dialog'), res = hoja.locator('.dd-hoja-res')
+  await boton(page, 'Activar plan mensual').click()
+  assert.equal(await boton(hoja, 'Activar plan').isDisabled(), true)
+  await boton(hoja, 'Thor').click(); await hoja.getByRole('button', { name: /Barrio al mes/ }).click()
+  assert.match(await res.innerText(), /^Thor\nBarrio al mes · \$/)
+  await boton(hoja, 'Activar plan').click()
+  await boton(page, 'Cancelar plan').click()
+  await ir(page, 'Perfil/Reseñas'); await ir(page, 'Perfil/Planes')
+  assert.equal(await page.getByRole('button', { name: /^Sí,/ }).count(), 0, 'the question is forgotten')
+  await boton(page, 'Cancelar plan').click(); await page.getByRole('button', { name: /^Sí,/ }).click()
+  await escrito(page, 2)
+  assert.deepEqual(pedido(page), [['plan_mensual_activar', { p_perro: id(page.tablas.perros, 'Thor'), p_servicio: '0000001d-0000-4000-8000-000000000001' }], ['plan_mensual_cancelar', { p_plan: '0000001c-0000-4000-8000-000000000001' }]])
+  await ir(page, 'Perfil/Reportes')
+  const mes = page.locator('.dd-rep-cab .dd-cal-month'), este = await mes.innerText()
+  await boton(page, 'CSV').waitFor()
+  assert.equal(await boton(page, 'Mes siguiente').isDisabled(), true)
+  await boton(page, 'Mes anterior').click(); assert.notEqual(await mes.innerText(), este)
+  await boton(page, 'Mes siguiente').click(); assert.equal(await mes.innerText(), este)
+  for (const [b, ext] of [['CSV', /\.csv$/], ['Excel', /\.xls/]]) {
+    const [archivo] = await Promise.all([page.waitForEvent('download'), boton(page, b).click()])
+    assert.match(archivo.suggestedFilename(), ext)
+  }
+  const cobros = page.locator('.dd-cobrar-btn'), antes = await cobros.count()
+  assert.ok(antes > 0)
+  await cobros.first().click(); await escrito(page, 3)
+  assert.equal(page.escrituras.at(-1).rpc, 'cobro_marcar')
+  await cierra(page)
+})
+
+test('Z-1: legal data, policies and the name of the business are saved; signing out with work unsent asks first', async () => {
+  const page = await entra('independiente', 'escritorio', 'Perfil/Datos legales')
+  for (const [campo, v] of [['Nombre o razón social', 'Camilo Rojas'], ['Número de documento', '1000000000'], ['Dirección de notificaciones', 'Calle 1'], ['Teléfono', '+57 300 000 0009'], ['correo@ejemplo.com', 'camilo@example.com']]) await page.getByPlaceholder(campo, { exact: true }).fill(v)
+  await boton(page, 'Cédula de ciudadanía').click(); await boton(page, 'Guardar').click()
+  await escrito(page, 1)
+  await ir(page, 'Perfil/Políticas')
+  const n = await page.locator('.dd-pol-txt').count()
+  assert.ok(n > 3)
+  for (const c of await page.locator('.dd-pol-txt').all()) await c.fill('Texto propio de esta política, con lo que hace el negocio.')
+  await boton(page, 'Publicar nueva versión').click(); await escrito(page, 2)
+  await ir(page, 'Perfil'); await boton(page, 'Cambiar nombre').click()
+  await page.getByPlaceholder('Nombre del negocio').fill('Paseos Camilo'); await boton(page, 'Guardar nombre').click(); await escrito(page, 3)
+  const [[a, legal], [b, pol], c] = pedido(page)
+  assert.deepEqual([a, Object.values(legal).map(String).sort()], ['negocio_identidad_guardar', ['+57 300 000 0009', '1000000000', 'CC', 'Calle 1', 'Camilo Rojas', 'camilo@example.com']])
+  assert.equal(b, 'negocio_politica_publicar'); assert.match(JSON.stringify(pol), /Texto propio de esta política/)
+  assert.deepEqual(c, ['negocio_renombrar', { p_nombre: 'Paseos Camilo' }])
+  // Without signal an incident waits in the device: leaving now would lose it.
+  await ir(page, 'Perfil/Incidentes'); await page.context().setOffline(true)
+  await boton(page, 'Reportar un incidente').click()
+  const hoja = page.getByRole('dialog')
+  await boton(hoja, 'Mora').click(); await boton(hoja, 'Lesión').click(); await hoja.getByLabel('Descripción del incidente').fill('Una cortada en la pata'); await boton(hoja, 'Reportar').click()
+  await ir(page, 'Perfil'); await boton(page, 'Cerrar sesión').click()
+  await page.getByText('1 sin enviar: se perderán si cierras sesión').waitFor()
+  await boton(page, 'Cancelar').click(); assert.equal(await boton(page, 'Descartar y salir').count(), 0)
+  await boton(page, 'Cerrar sesión').click(); await page.context().setOffline(false); await boton(page, 'Descartar y salir').click()
+  await page.waitForURL(/\/login/)
+  assert.deepEqual(page.errores, [])
+  await page.context().close()
+})
+
+test('Z-7: on the phone each option opens its row over the list, and Back returns one step at a time', async () => {
+  const page = await entra('independiente', 'telefono', null, { cambia: lleno })
+  for (const [op, nombre] of [['Servicios', 'Paseo de barrio'], ['Mis grupos', 'Mañana Teusaquillo'], ['Invitar', 'Sofía León'], ['Reseñas', 'Tomás Gil'], ['Incidentes', 'Raspón número 3']]) {
+    await ir(page, `Perfil/${op}`)
+    assert.equal(await page.locator('.dd-detalle.abierta').count(), 0, op)
+    await fila(page, nombre).first().click()
+    assert.ok((await page.locator('.dd-detalle.abierta').innerText()).includes(nombre), op)
+    await hasta(page, () => page.evaluate(() => history.state?.detalle))
+    await page.goBack()
+    assert.deepEqual([await page.locator('.dd-detalle.abierta').count(), await fila(page, nombre).count() > 0], [0, true], op)
+    await boton(page, /^Volver/).first().click()
+    assert.equal(await page.locator('.dd-perfil').count(), 1, op)
+  }
+  await cierra(page)
+})
+
+const TODAS = ['', '/Servicios', '/Mis grupos', '/Invitar', '/Datos legales', '/Políticas', '/Incidentes', '/Planes', '/Reportes', '/Reseñas', '/Mi horario']
+for (const [nombre, lista] of [['first half', TODAS.slice(0, 5)], ['second half', TODAS.slice(5)]]) test(`Z-5 and Z-6: the profile and its options at every size, ${nombre}`, async () => {
+  const page = await entra('independiente', 'escritorio', null, { cambia: (t) => { lleno(t); t.profiles.find((p) => p.nombre === 'Tomás Gil').nombre = 'Maximiliano'.repeat(10); t.grupos.at(-1).nombre = 'Teusaquillo'.repeat(10) } })
+  for (const op of lista) { await ir(page, `Perfil${op}`); if (await page.filas.count()) await page.filas.last().click(); await revisa(page, op || 'profile') }
+  await cierra(page)
+})
+
+test('V-6: the windows of the profile at every size', async () => {
+  const page = await entra('independiente', 'escritorio', null, { cambia: lleno })
+  for (const [op, b] of [['', 'Ayuda y soporte'], ['/Servicios', 'Editar Paseo de barrio'], ['/Mis grupos', 'Editar Mañana Teusaquillo'], ['/Mis grupos', 'Agregar perro'], ['/Mis grupos', 'Cambiar días de Canela'], ['/Incidentes', 'Reportar un incidente'], ['/Planes', 'Activar plan mensual']]) {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await ir(page, `Perfil${op}`); await boton(page, b).click(); await page.getByRole('dialog').waitFor()
+    await revisa(page, b); await page.keyboard.press('Escape')
+    assert.equal(await page.getByRole('dialog').count(), 0, b)
+  }
+  await cierra(page)
+})
+
+test('Z-9: what an option could not read is said, and nothing can be saved over it', async () => {
+  const page = await entra('independiente', 'escritorio', null, { cambia: (t) => { for (const x of ['servicios', 'invitaciones', 'resenas', 'incidentes', 'suscripciones', 'negocio_identidad']) delete t[x] } })
+  for (const op of ['Servicios', 'Invitar', 'Reseñas', 'Incidentes', 'Planes', 'Datos legales']) {
+    await ir(page, `Perfil/${op}`)
+    await boton(page.locator('.dd-content'), 'Reintentar').first().waitFor()
+    assert.equal(await page.locator('.dd-content').getByText(/^(Sin |Aún no|No tienes|Ningún)/).count(), 0, op)
+  }
+  assert.equal(await boton(page, 'Guardar').count(), 0)
+  await page.context().close()
+})
+})

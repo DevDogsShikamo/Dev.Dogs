@@ -1361,14 +1361,13 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-hor-franja{display:flex;flex-direction:row;align-items:center;gap:0.6rem;max-width:26rem}
 .dd-app .dd-hor-franja .sep{color:var(--dim);font-weight:800}
 .dd-app .dd-hor-franja select{flex:1 1 auto;padding:0.65rem 0.8rem;border-radius:0.7rem;border:0.0625rem solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:0.95rem}
-.dd-app .dd-hor-f2head{display:flex;flex-direction:row;align-items:center;gap:0.7rem;margin:1.1rem 0 0.5rem;font-weight:700;font-size:0.9rem}
 .dd-app .dd-hor-check{width:1.5rem;height:1.5rem;border-radius:0.45rem;border:0.13rem solid var(--line);display:flex;align-items:center;justify-content:center;background:var(--panel);flex:0 0 auto}
 .dd-app .dd-hor-check svg{width:0;height:0}
 .dd-app .dd-hor-check.on{background:var(--purple);border-color:var(--purple)}
 .dd-app .dd-hor-check.on svg{width:0.9rem;height:0.9rem;stroke:#fff;stroke-width:3.5}
 .dd-app .dd-hor-save{margin-top:1.4rem}
-.dd-app .dd-hor-ok{color:var(--color-green);font-weight:800;margin-top:0.6rem}
-.dd-app .dd-hor-err{color:var(--color-danger,#d44);font-weight:700;font-size:13px;margin-top:0.6rem}
+.dd-app .dd-hor-ok{color:var(--color-bien);font-weight:800;margin-top:0.6rem}
+.dd-app .dd-hor-err{color:var(--color-peligro);font-weight:700;font-size:0.9rem;margin-top:0.6rem}
 
 /* Franja no disponible (fuera del horario laboral) sobre el calendario */
 .dd-app .dd-cal-off{position:absolute;left:0;right:0;top:var(--top);height:var(--alto);pointer-events:none;z-index:0;background-image:repeating-linear-gradient(45deg,rgba(111,106,124,.09) 0,rgba(111,106,124,.09) 0.4rem,transparent 0.4rem,transparent 0.85rem)}
@@ -1402,7 +1401,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-gsvc{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem}
 .dd-app .dd-gchip{padding:0.45rem 0.75rem;font-size:0.82rem}
 .dd-app .dd-gcolors{display:flex;flex-direction:row;gap:0.55rem}
-.dd-app .dd-gcolor{width:2rem;height:2rem;border-radius:999px;padding:0;border:0.13rem solid transparent}
+.dd-app .dd-gcolor{width:2.5rem;height:2.5rem;border-radius:999px;padding:0;border:0.13rem solid transparent}
 .dd-app .dd-gcolor.on{box-shadow:0 0 0 0.14rem var(--panel),0 0 0 0.26rem currentColor}
 .dd-app .dd-gcolor .sw{display:block}
 .dd-app .dd-gc-purple{background:var(--purple);color:var(--purple)}
@@ -1629,7 +1628,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .pv-pre{ white-space:pre-line; }
 .dd-app .dd-pol-aviso{ font-size:0.78rem; line-height:1.45; color:var(--ink); margin:0.6rem 0; padding:0.6rem 0.75rem; border-radius:0.7rem; border:0.0625rem solid #b45309; background:rgba(180,83,9,.08); }
 .dd-app .dd-pol-sec{ display:flex; flex-direction:column; gap:0.3rem; flex-shrink:0; }
-.dd-app .dd-pol-req{ align-self:flex-start; font-size:0.68rem; font-weight:800; color:#b45309; text-transform:uppercase; letter-spacing:.04em; }
+.dd-app .dd-pol-req{ align-self:flex-start; font-size:0.68rem; font-weight:800; color:var(--color-cuidado); text-transform:uppercase; letter-spacing:.04em; }
 .dd-app .dd-gform textarea.dd-pol-txt{ min-height:8rem; }
 .dd-app .dd-pol-sheet .pv-doc{ display:flex; flex-direction:column; gap:12px; }
 .dd-app .dd-pol-sheet .pv-doc *{ flex-shrink:0; }
@@ -2160,6 +2159,72 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-zonas.dd-agenda:not(:has(> .dd-detalle)){display:block;overflow-y:auto}
   .dd-app .dd-agenda:not(:has(> .dd-detalle)) > .dd-lista{overflow:visible}
   .dd-app .dd-agenda > .dd-cal-side{overflow:visible;padding:0 clamp(1rem,1.6vw,1.75rem) var(--dd-pad);background:none;border:0}
+}
+
+/* Perfil: who it is and its figures beside the options; and each option with its rows and their detail. */
+.dd-app .dd-par{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap);align-items:start}
+.dd-app .dd-par :is(.dd-cat-list,.dd-rep-card,.dd-pf-stats,.dd-pf-list,.dd-pf-team,.dd-pf-logout){max-width:none;margin:0}
+.dd-app .dd-perfil .dd-pf-hero{margin:1.2rem 0 0.5rem;overflow-wrap:anywhere}
+.dd-app .dd-perfil .dd-pf-stat .v,.dd-app .dd-perfil .dd-pf-opt svg:not(.chev){color:var(--color-accioncanto)}
+.dd-app .dd-perfil .dd-pf-team .dd-cat-item{margin-top:0.75rem}
+.dd-app .dd-ops{display:flex;flex-direction:column;gap:1rem}
+.dd-app .dd-ops > *{margin-block:0}
+.dd-app .dd-ops > .dd-det-sec{margin-top:0.75rem}
+.dd-app .dd-ops > .dd-hor-head{flex-wrap:wrap}
+.dd-app .dd-ops > .dd-hor-head > h2{flex:1 1 8rem;min-width:0;line-height:1.15}
+.dd-app .dd-ops .dd-sv-add{flex:none;white-space:nowrap}
+.dd-app .dd-ops .dd-gform{gap:0}
+.dd-app .dd-ops .dd-gform > :first-child{margin-top:0}
+.dd-app .dd-ops .dd-sv-price .amt{color:var(--color-accioncanto)}
+.dd-app .dd-ops .dd-sv-price .per{font-size:0.75rem}
+.dd-app .dd-ops :is(.dd-inv-info .code,.dd-cat-item .cd){color:var(--color-accioncanto)}
+
+.dd-app .dd-dicho{margin:0;max-width:65ch;font-size:1.05rem;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.dd-app .dd-ops .dd-zn-list{margin:0}
+.dd-app .dd-ops .dd-zn-chip{min-height:2.5rem;max-width:100%;padding:0 0.9rem;border:0.0625rem solid var(--line);background:var(--panel);color:var(--color-accioncanto);overflow-wrap:anywhere}
+.dd-app .dd-ops .dd-zn-chip:has(> .dd-zn-x){padding-right:0}
+.dd-app .dd-ops .dd-zn-x{width:2.5rem;height:2.5rem;background:none;color:inherit}
+.dd-app .dd-ops .dd-zn-x svg{width:1rem;height:1rem}
+.dd-app .dd-ops .dd-zn-add{flex-wrap:wrap;max-width:none;margin:0}
+.dd-app .dd-ops .dd-zn-add input{flex:1 1 11rem;min-height:2.75rem;background:var(--panel)}
+.dd-app .dd-mbr-fila{display:flex;flex-direction:row;align-items:center;gap:0.75rem;min-width:0}
+.dd-app .dd-mbr-fila .meta{white-space:normal}
+/* Mi horario: the days in one card and the hours in another. */
+.dd-app .dd-hor-caja{display:flex;flex-direction:column;gap:0.9rem;padding:1.1rem;background:var(--panel);border:0.0625rem solid var(--line);border-radius:1.2rem}
+.dd-app .dd-hor-caja h3{margin:0;font-size:1.05rem;font-weight:800}
+.dd-app .dd-hor-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(2.5rem,1fr));gap:0.3rem;max-width:none}
+.dd-app .dd-hor-day{min-width:0;min-height:2.75rem;padding:0}
+.dd-app .dd-hor-franja{flex-wrap:wrap;max-width:none}
+.dd-app .dd-hor-franja .dd-in{flex:0 1 5.5rem;width:5.5rem}
+.dd-app .dd-hor-f2{display:flex;flex-direction:row;align-items:center;align-self:flex-start;gap:0.7rem;min-height:2.75rem;font-weight:700;text-align:left}
+.dd-app .dd-ops .dd-hor-save{align-self:flex-start}
+/* Reportes: the month and its files in one line when they fit. */
+.dd-app .dd-rep-cab{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem 1.5rem}
+.dd-app .dd-rep-cab .dd-cal-month{min-width:9.5rem;text-align:center}
+.dd-app .dd-rep-cab .dd-cal-navbtn:disabled{opacity:.4;cursor:default}
+.dd-app .dd-rep-kpis{display:flex;flex-flow:row wrap}
+.dd-app .dd-ops .dd-fila-txt > *{white-space:normal;overflow-wrap:anywhere}
+.dd-app .dd-ops .dd-fila .meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* Datos legales and Políticas: the name of a field beside it, and the policies in as many columns as fit. */
+.dd-app .dd-forma .dd-pf-team{max-width:none;margin:0;padding:0;border:0}
+.dd-app .dd-forma :is(input,textarea){background:var(--panel)}
+.dd-app .dd-forma .dd-gform:has(> .dd-pol-sec){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.25rem 1.75rem;margin-top:1.25rem}
+.dd-app .dd-forma .dd-gform:has(> .dd-pol-sec) > :not(.dd-pol-sec){grid-column:1/-1;justify-self:start}
+.dd-app .dd-forma .dd-pol-sec .dd-hor-lbl{margin-top:0}
+.dd-app .dd-hoja-datos{margin:0 0 1.25rem}
+.dd-app .dd-hoja-enlaces{display:flex;flex-direction:column;gap:0.75rem}
+.dd-app .dd-hoja-enlaces > *{justify-content:center}
+@media (min-width:48rem){
+  .dd-app .dd-forma .dd-gform:not(:has(> .dd-pol-sec)):has(> .dd-hor-lbl){display:grid;grid-template-columns:15rem minmax(0,38rem);align-items:center;gap:1.1rem 1.5rem;margin-top:1.5rem}
+  .dd-app .dd-forma .dd-gform > .dd-hor-lbl{margin:0}
+  .dd-app .dd-forma .dd-gform > .dd-hor-save{grid-column:2;justify-self:start}
+}
+@media (min-width:64rem){
+  .dd-app .dd-par{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dd-app .dd-perfil{grid-template:auto 1fr/minmax(0,22rem) minmax(0,1fr)}
+  .dd-app .dd-perfil > .dd-pf-list{grid-area:1/2/span 2/3;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));align-content:start}
+  .dd-app .dd-forma{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 1.25rem;align-items:start}
+  .dd-app .dd-forma > .dd-hor-head{margin:0}
 }
 
 /* ===================== BOTONES (docs/sdd/TASK-035.md) =====================
