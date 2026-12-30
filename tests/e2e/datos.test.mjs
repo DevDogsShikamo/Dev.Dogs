@@ -228,7 +228,7 @@ test('removing a dog with a photo deletes the object first', live, async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Perros')
   await page.locator('.dd-lista .dd-fila', { hasText: name }).click()
-  await page.locator('.dd-detalle').getByRole('button', { name: `Eliminar ${DOG}` }).click()
+  await page.locator('.dd-detalle').getByRole('button', { name: `Eliminar ${name}` }).click()
   await page.getByRole('button', { name: 'Sí, eliminar', exact: true }).click()
   assert.ok(await until(async () => (await db.from('perros').select('activo').eq('id', id).single()).data.activo === false), 'removed')
   assert.equal((await db.from('perros').select('foto_at').eq('id', id).single()).data.foto_at, null)
