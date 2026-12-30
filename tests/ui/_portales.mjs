@@ -154,7 +154,7 @@ export async function refrescar(page) { await page.evaluate(() => window.dispatc
 
 // What Z-6, Z-7, Z-10 and Z-11 forbid, on what is on screen now ([] = nothing wrong). Run it at each size and with each layer open.
 export const defectos = (page) => page.evaluate(() => {
-  const mal = new Set(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize), ancho = innerWidth
+  const mal = new Set(), rem = 16 /* a finger does not grow with the letters */, ancho = innerWidth
   const capas = [...document.querySelectorAll('.dd-cal-scrim, .pm-overlay')], tapa = [...document.querySelectorAll('.dd-detalle.abierta')].find((d) => getComputedStyle(d).position === 'fixed')
   const raiz = capas.at(-1) ?? tapa ?? document.querySelector('.dd-app')
   const visto = (e) => e.checkVisibility({ visibilityProperty: true, opacityProperty: true })
@@ -180,6 +180,10 @@ export const defectos = (page) => page.evaluate(() => {
     }
     const texto = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim())
     if (!texto.length || !caja.width || e.closest('[disabled], [aria-hidden=true], option')) continue
+    if (s.hyphens !== 'auto') for (const n of texto) for (const m of n.data.matchAll(/(?<!\S)[¿¡«(]?\p{L}{2,12}[,.:;?!»)]?(?!\S)/gu)) { // a longer one, or an address, may be cut
+      const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length)
+      if (new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1) { mal.add(`word cut in two: ${quien(e)}`); break }
+    }
     const f = fondo(e)
     if (f) {
       const t = mezcla(color(s.color), f), [a, b] = [luz(t), luz(f)].sort((x, y) => y - x), r = (a + 0.05) / (b + 0.05), px = parseFloat(s.fontSize)
@@ -189,6 +193,15 @@ export const defectos = (page) => page.evaluate(() => {
     const letra = rango.getBoundingClientRect()
     let n = e; while (n !== raiz && getComputedStyle(n).overflowX === 'visible' && !n.matches('button, .dd-fila, .dd-lista, .dd-detalle, .dd-lema, .dd-cat-item')) n = n.parentElement
     if (getComputedStyle(n).overflowX === 'visible' && letra.right > n.getBoundingClientRect().right + 1) mal.add(`text out of its box: ${quien(e)}`)
+  }
+  // The names under the pictures of the phone's menu (its ::after): the longest word of each fits, in two lines at most.
+  const lapiz = document.createElement('canvas').getContext('2d')
+  for (const b of raiz.querySelectorAll('.dd-tabbar button')) {
+    const s = getComputedStyle(b, '::after')
+    if (s.content === 'none' || !visto(b)) continue
+    lapiz.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`
+    const palabras = b.getAttribute('aria-label').split(' ').map((p) => lapiz.measureText(p).width)
+    if (Math.max(...palabras) > b.clientWidth + 0.5 || palabras.length > 2 && lapiz.measureText(b.getAttribute('aria-label')).width > b.clientWidth * 1.8) mal.add(`name of the menu cut: ${quien(b)}`)
   }
   return [...mal]
 })

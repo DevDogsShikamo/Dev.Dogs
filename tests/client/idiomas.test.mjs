@@ -11,8 +11,8 @@ const { claves, sueltos } = textos()
 const datos = (s) => (s.match(/%\d/g) || []).sort().join()
 
 test('L-1: every text a person reads goes through tx()', () => {
-  // The names of the languages are written in their own; the rest are not texts: a shader, a selector, words of the database, what a form writes before campos.ts translates it.
-  const NO = /^(src\/ajustes\.store:\d+  (Español|English|Português|Français)|src\/components\/Aurora\.js  .*|public\/boot\.js  (ResizeObserver loop|Cmd|Ctrl)|src\/lib\/teclado\.js  button, a|src\/lib\/campos\.ts  (Elige|Guardar perro|Guardar servicio)|src\/lib\/avisoServidor\.js  (mañana|sin hora))$/
+  // The names of the languages are written in their own; the rest are not texts: an order to the program, a shader, a selector, words of the database, what a form writes before campos.ts translates it.
+  const NO = /^(src\/lib\/barra\.js  DevDogs: byte |src\/ajustes\.store:\d+  (Español|English|Português|Français)|src\/components\/Aurora\.js  .*|public\/boot\.js  (ResizeObserver loop|Cmd|Ctrl)|src\/lib\/teclado\.js  button, a|src\/lib\/campos\.ts  (Elige|Guardar perro|Guardar servicio)|src\/lib\/avisoServidor\.js  (mañana|sin hora))$/
   assert.deepEqual(sueltos.filter((s) => !NO.test(s)), [])
   assert.ok(claves.size > 1400, 'the texts are read')
 })

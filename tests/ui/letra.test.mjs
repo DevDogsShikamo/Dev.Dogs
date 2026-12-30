@@ -8,8 +8,8 @@ import { textosDe } from '../client/_idioma.mjs'
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
 after(() => ui?.cerrar())
-const letra = async (page, cual) => { await page.evaluate((c) => localStorage.setItem('dd_letra', c), cual); await page.reload(); await lista(page) }
 const mide = (page) => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize))
+const agranda = async (page) => { await page.evaluate(() => window.__ddLocal.setItem('dd_letra', 'muy-grande')); await page.reload(); await lista(page); assert.ok((await mide(page)) > 16, 'the letters are big') }
 
 test('M-1, M-3: the window makes the letters bigger at once; it stays after loading again and signing out, and the bar of the phone says its names', async () => {
   const page = await entrar(ui, 'telefono', 'cliente')
@@ -25,7 +25,7 @@ test('M-1, M-3: the window makes the letters bigger at once; it stays after load
   await page.evaluate(() => { sessionStorage.clear(); for (const k of Object.keys(localStorage)) if (k.startsWith('sb-')) localStorage.removeItem(k) })
   await page.goto(`${ui.url}/login`)
   assert.equal(await mide(page), 20.8, 'signed out')
-  await page.evaluate(() => localStorage.setItem('dd_letra', 'enorme'))
+  await page.evaluate(() => window.__ddLocal.setItem('dd_letra', 'enorme'))
   await page.reload()
   assert.equal(await mide(page), 16, 'M-6: a size that is not in the list')
   await page.context().close()
@@ -33,7 +33,7 @@ test('M-1, M-3: the window makes the letters bigger at once; it stays after load
 
 // The entries of the walker's Perfil by their whole name: the shorter one of SECCIONES is not a text to translate.
 const OPCIONES = ['Servicios y precios', 'Mis grupos', 'Mi horario', 'Invitar clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas']
-const pagina = async (quien, idioma) => { const page = await entrar(ui, 'escritorio', quien); if (idioma !== 'es') await hablar(ui, page, idioma); await letra(page, 'muy-grande'); return page }
+const pagina = async (quien, idioma) => { const page = await entrar(ui, 'escritorio', quien); if (idioma !== 'es') await hablar(ui, page, idioma); await agranda(page); return page }
 for (const idioma of ['es', 'en', 'pt', 'fr']) test(`M-2: with the biggest letters nothing is cut nor goes sideways in any section (${idioma})`, { timeout: 180_000 }, async () => {
   const mal = []
   await Promise.all(Object.keys(QUIEN).filter((q) => idioma === 'es' || q !== 'oficina').map(async (quien) => {
@@ -42,12 +42,31 @@ for (const idioma of ['es', 'en', 'pt', 'fr']) test(`M-2: with the biggest lette
       await ir(page, s.split('/').map((x, i) => { const es = i ? OPCIONES.find((o) => o.startsWith(x)) : x; return dic?.[es] ?? es }).join('/'))
       for (const [width, height] of idioma === 'es' ? ANCHOS : [[390, 844], [1280, 800]]) {
         await page.setViewportSize({ width, height })
-        await page.waitForTimeout(60)
+        await ui.quieta(page)
         for (const d of await defectos(page)) mal.push(`${quien}, ${s}, ${width}: ${d}`)
       }
     }
     await page.context().close()
   }))
+  assert.equal(mal.join('\n'), '')
+})
+
+test('the bar of the phone covers nothing at the end of a page, with small or big letters', async () => {
+  const mal = []
+  await Promise.all(['cliente', 'paseador', 'independiente', 'empresa'].flatMap((quien) => [false, true].map(async (grande) => {
+    const page = await entrar(ui, 'telefono', quien)
+    if (grande) await agranda(page)
+    for (const s of SECCIONES[quien]) {
+      await ir(page, s)
+      const debajo = await page.evaluate(() => {
+        for (const e of [document.scrollingElement, ...document.querySelectorAll('.dd-content')]) e.scrollTo(0, 1e6)
+        const barra = document.querySelector('.dd-tabbar').getBoundingClientRect().top
+        return [...document.querySelectorAll('.dd-content button')].filter((b) => b.checkVisibility() && b.getBoundingClientRect().bottom > barra).map((b) => b.getAttribute('aria-label') || b.textContent)
+      })
+      if (debajo.length) mal.push(`${quien}, ${s}${grande ? ', big' : ''}: ${debajo}`)
+    }
+    await page.context().close()
+  })))
   assert.equal(mal.join('\n'), '')
 })
 

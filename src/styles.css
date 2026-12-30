@@ -21,9 +21,10 @@
   unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 *{ box-sizing:border-box; }
 html{ scroll-behavior:smooth; }
-/* "Idioma y letra" (docs/sdd/TASK-052.md): what is in rem grows with the letters, but a phone never has less than 18.75rem of width */
+/* "Idioma y letra" (docs/sdd/TASK-052.md): what is in rem grows with the letters, but a phone never has less than 18.75rem of width, nor the three zones of a computer less than 56rem */
 html[data-letra="grande"]{--escala:1.15;font-size:max(100%,min(115%,100vw / 18.75))}
 html[data-letra="muy-grande"]{--escala:1.3;font-size:max(100%,min(130%,100vw / 18.75))}
+@media (min-width:64rem){ html[data-letra="grande"]:has(.dd-app){font-size:min(115%,100vw / 56)} html[data-letra="muy-grande"]:has(.dd-app){font-size:min(130%,100vw / 56)} }
 @media (prefers-reduced-motion:reduce){ html{ scroll-behavior:auto; } }
 :root{
   --font-body: "InterVar", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -1017,8 +1018,9 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-direction:row;align-items:center;justify-content:space-around;gap:0.25rem;padding:0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));background:var(--panel);border-top:0.125rem solid var(--line)}
 .dd-tabbar button{flex:0 1 3.5rem;height:3.25rem;border:0.125rem solid transparent;border-radius:1rem;display:flex;align-items:center;justify-content:center;color:var(--dim)}
 .dd-tabbar button svg{width:1.7rem;height:1.7rem}
-html[data-letra] .dd-tabbar button{flex-direction:column;gap:0.1rem;flex:1 1 0;min-width:0;height:auto;padding:0.25rem 0}
-html[data-letra] .dd-tabbar button::after{content:attr(aria-label);max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:0.72rem;font-weight:700;line-height:1.2;white-space:nowrap}
+html[data-letra] .dd-tabbar{gap:0;padding-inline:0.2rem}
+html[data-letra] .dd-tabbar button{flex-direction:column;gap:0.1rem;flex:1 1 0;min-width:0;height:auto;padding:0.25rem 0;border-width:0.0625rem}
+html[data-letra] .dd-tabbar button::after{content:attr(aria-label);max-width:100%;overflow:hidden;font-size:min(0.72rem,3vw);font-weight:700;line-height:1.1;text-align:center}
 .dd-tabbar button.dd-on{background:var(--purple-soft);border-color:var(--purple);color:var(--color-accioncanto)}
 
 @media (min-width:1024px){
@@ -2204,7 +2206,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cal-sheet form .mu-field-group:has(> :checked){border-color:var(--color-lilac);background:var(--color-lilacsoft)}
 .dd-app .dd-cal-sheet form .mu-field-check{width:1.35rem;height:1.35rem;padding:0}
 /* What there is to choose: one card each, all of one size. */
-.dd-app .dd-cal-sheet .dd-gsvc{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));gap:0.7rem 0.6rem}
+.dd-app .dd-cal-sheet .dd-gsvc{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:0.7rem 0.6rem}
 @media (max-width:22.5rem){ .dd-app .dd-cal-sheet .dd-gsvc:has(.dd-cara){grid-template-columns:minmax(0,1fr)} } /* a name of five letters did not fit beside its face */
 .dd-app .dd-cal-sheet .dd-gsvc .dd-gchip{min-width:0;min-height:3.25rem;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.7rem;padding:0.4rem 0.8rem;font-size:0.95rem;line-height:1.25;text-align:left;overflow-wrap:anywhere}
 .dd-app .dd-cal-sheet .dd-gsvc .dd-gchip:hover:not(.on){--cara:var(--bg)}
@@ -2534,9 +2536,10 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-ayuda-ir{display:flex;flex-direction:row;align-items:center;gap:0.6rem;min-height:2.75rem;padding:0.4rem 0.75rem;border-radius:0.75rem;color:var(--dim);font-size:0.85rem;font-weight:700;text-align:left}
 .dd-app .dd-ayuda-ir svg{width:1.3rem;height:1.3rem;flex:none}
 .dd-app .dd-ayuda-ir:hover{color:var(--ink);background:var(--bg)}
-.dd-app .dd-content > .dd-ayuda-ir{margin:0 auto var(--dd-gap)}
+.dd-app .dd-content > .dd-ayuda-ir{margin:0 auto calc(5.5rem + env(safe-area-inset-bottom))}
 .dd-side > .dd-ayuda-ir{margin-top:auto}
 .dd-side > .dd-ayuda-ir + .dd-foot{margin-top:0}
+@media (max-width:63.99rem){ .dd-content:has(> .dd-ayuda-ir) > .dd-screen{padding-bottom:var(--dd-gap)} } /* the room for the bar goes under it */
 @media (min-width:64rem){ .dd-app .dd-content > .dd-ayuda-ir{display:none} }
 .dd-ayuda-l{list-style:none;margin:0;gap:0.9rem;font-size:1.05rem;line-height:1.5}
 .dd-app.dd-ajustes{display:contents}
@@ -2631,7 +2634,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-salida-e.sale{background:var(--color-cuidadosoft);color:var(--color-cuidado)}
 .dd-app .dd-salida-ok{color:var(--color-bien)}
 .dd-app .dd-salida :is(.chev,.dd-salida-ok,.chev svg,.dd-salida-ok svg){flex:none;width:1.3rem;height:1.3rem}
-@media (max-width:22rem){ .dd-ini .dd-cifra .l{display:none} }
+@media (max-width:22rem){ .dd-ini .dd-cifra .l{display:none} html:not(:lang(es)) .dd-ini .dd-lema{grid-template-columns:minmax(0,1fr)} }
 @media (min-width:64rem){
   .dd-ini .dd-cifras{justify-content:flex-start;gap:1.25rem}
   /* Beside the language button, which is at the edge of the window: past 84rem (the menu and the page) the bar is narrower than it. */
@@ -2640,4 +2643,22 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-ini .dd-inicio > :is(.dd-isla-fila,.dd-inicio-main){grid-column:1}
   .dd-ini .dd-isla-fijar{margin-left:auto}
   .dd-ini .dd-inicio-lado{grid-area:1/2/span 2;position:sticky;top:5rem}
+}
+/* With big letters the home of a computer needs its whole width: what goes beside goes under. */
+@media (max-width:89.99rem){ html[data-letra] .dd-app :is(.dd-emp-hoy,.dd-inicio):has(> *){grid-template-columns:minmax(0,1fr)} html[data-letra] .dd-ini .dd-inicio-lado{grid-area:auto;position:static} }
+@media (max-width:47.99rem){ html[data-letra] .dd-app .dd-lema{grid-template-columns:minmax(0,1fr)} html[data-letra] .dd-app .dd-lema > .dd-cat-add{width:100%}
+  html[data-letra] .dd-app .dd-lema :is(.dd-h1,h1){font-size:1.35rem}
+  html[data-letra] .dd-app .dd-emp-top .dd-cifra svg{display:none} }
+html[data-letra] .dd-app .dd-lema h1{overflow-wrap:break-word}
+/* The title of a section and its buttons keep their words whole: what does not fit goes under. */
+.dd-app :is(.dd-cat-head,.dd-gr-head){flex-wrap:wrap}
+.dd-app :is(.dd-cat-head,.dd-gr-head) :is(h2,button){overflow-wrap:break-word}
+/* In a row without room for a whole word, the state, the price or the buttons go under the text. */
+.dd-app :is(.dd-salida,.dd-cat-item,.dd-emp-rep .dd-fila,.dd-ops .dd-fila){flex-wrap:wrap}
+.dd-app .dd-salida .dd-saldo-info,.dd-app .dd-cat-item .dd-cat-info,.dd-app :is(.dd-emp-rep,.dd-ops) .dd-fila-txt{flex-basis:7rem}
+@container (max-width:18rem){
+  .dd-app .dd-fila .meta{grid-column:2/4}
+  .dd-app .dd-fila > :is(.dd-est,.dd-cli-precio){grid-area:3/2;justify-self:start;margin-left:0}
+  .dd-app .dd-fila > .dd-est ~ .dd-est{grid-row:4}
+  .dd-app .dd-fila > :is(:first-child,.chev){grid-row:1/span 3}
 }
