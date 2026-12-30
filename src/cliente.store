@@ -6,15 +6,17 @@ use islaCliente from "~/lib/isla.js"
 # principal = I am its principal owner (only the principal removes a dog with no service, mi_perro_eliminar).
 # foto = the profile photo as an in-memory blob: URL ("" = the fallback); conducta, tips, sociabilidad: what the client edits.
 entity PerroMio  { id text  nombre text  raza text  tamano text  conducta text  tips text  sociabilidad text  foto text  celo bool  contagio bool  certificado text  plan text  principal bool }
-entity PaseoMio  { id text  fecha text  hora text  tipo text  servicio text  estado text  perro text  perroId text  precio number  facturable number  cobrable bool  cobrado bool  cuidador text  futuro bool  producto bool  mensual bool  cancelable bool  recibido text  entrega text }
-entity SalidaDisp { id text  zona text  hora text  servicio text  servicioId text  tipo text }
+entity PaseoMio  { id text  fecha text  hora text  tipo text  servicio text  estado text  perro text  perroId text  precio number  facturable number  cobrable bool  cobrado bool  cuidador text  futuro bool  producto bool  mensual bool  cancelable bool  recibido text  entrega text  hoy bool  viene bool  sigue bool  primero bool  proximo bool }
+entity SalidaDisp { id text  zona text  hora text  servicio text  servicioId text  tipo text  minutos number  precio number  modelo text }
+# One of the seven days from today, with how many walks it has.
+entity DiaSemana { id text  sem text  num text  hoy bool  n number }
 # Servicio del catálogo del negocio (para pedir baño/guardería/corte/etc.).
-entity ServicioCat { id text  nombre text  tipo text  precio number  modelo text }
+entity ServicioCat { id text  nombre text  tipo text  minutos number  precio number  modelo text }
 # Foto de un paseo (plano: paseoId + url) — para mostrarla en la Agenda por paseo.
 # id = the photo (paseo_fotos), for "Reportar foto".
-entity Foto { id text  paseoId text  url text }
+entity Foto { id text  paseoId text  url text  perro text  fecha text  primera bool }
 # Novedad (notificación in-app): paseo de hoy o paseo finalizado con fotos nuevas.
-entity Novedad { kind text  perro text  servicio text  hora text  fecha text  fotos bool }
+entity Novedad { id text  kind text  perro text  servicio text  hora text  fecha text  fotos bool }
 # Mi reseña del negocio (0 o 1 fila): estado pendiente | aprobada | rechazada; motivo = the readable cause of a rejection.
 entity MiResena { rating number  texto text  publicar bool  estado text  motivo text }
 # Legal identity of the business that serves the client (0 or 1 row, read-only): Ley 1480 art. 50 and 53.
@@ -26,6 +28,9 @@ state {
   misPerros = [] : list<PerroMio>
   misPaseos = [] : list<PaseoMio>
   misFotos  = [] : list<Foto>
+  semana    = [] : list<DiaSemana>
+  # The day of the week that was touched on the home.
+  dia       = "" : text
   novedades = [] : list<Novedad>
   salidas   = [] : list<SalidaDisp>
   servicios = [] : list<ServicioCat>
@@ -41,7 +46,21 @@ state {
 effect { islaCliente(misPaseos) }
 
 get nPerros    = misPerros.length
-get proximos   = misPaseos.count where futuro
+get proximos   = misPaseos.count where viene
+# The home: who is in its card, how much of today is done, and the last photos.
+get lema       = misPaseos where sigue
+get deHoy      = misPaseos where hoy and not producto and not mensual and estado != "cancelado" and estado != "no_asistio"
+get hechosHoy  = deHoy.count where estado == "finalizado"
+get pctHoy     = hechosHoy * 100 / deHoy.length
+# The day shown: the one touched, or the first with something.
+get conPaseos  = semana where n > 0
+get verDia     = (semana.count where id == dia) > 0 ? dia : conPaseos.length > 0 ? conPaseos.at(0).id : semana.at(0).id
+get porHora    = misPaseos.sort by hora
+get delDia     = porHora where fecha == verDia and not producto and not mensual
+get ultimasFotos = misFotos where primera
+# The agenda, without the monthly charges.
+get futuros    = misPaseos where futuro
+get pasados    = misPaseos where not futuro and not mensual
 get nNovedades = novedades.length
 # Reseñar exige al menos un servicio finalizado; una compra de producto no cuenta (el servidor lo vuelve a exigir).
 get puedeResenar = (misPaseos.count where estado == "finalizado" and not producto and not mensual) > 0
@@ -55,7 +74,8 @@ get salidasReservables = salidas where servicioId != ""
 get otrosServicios = servicios where tipo != "paseo" and tipo != "comida" and tipo != "accesorio"
 get nOtrosServicios = otrosServicios.length
 # Productos (comida/snacks) — para la Tienda.
-get nProductos = servicios.count where tipo == "comida" or tipo == "accesorio"
+get productos = servicios where tipo == "comida" or tipo == "accesorio"
+get nProductos = productos.length
 # Registro del perro elegido: filas del perro (por fecha; misPaseos empieza por el próximo), total a cobrar y cantidad.
 get porFecha     = misPaseos.sort by fecha
 get facturaRows  = porFecha where perroId == facturaPerro
@@ -66,6 +86,8 @@ get facturaCount = facturaRows.length
 action setMisPerros(rows: list<PerroMio>) mutates misPerros { misPerros.set(rows) }
 action setMisPaseos(rows: list<PaseoMio>) mutates misPaseos { misPaseos.set(rows) }
 action setMisFotos(rows: list<Foto>) mutates misFotos { misFotos.set(rows) }
+action setSemana(rows: list<DiaSemana>) mutates semana { semana.set(rows) }
+action diaSet(id: text) mutates dia { dia.set(id) }
 action setNovedades(rows: list<Novedad>) mutates novedades { novedades.set(rows) }
 action setSalidas(rows: list<SalidaDisp>) mutates salidas { salidas.set(rows) }
 action setPropuestas(rows: list<PropuestaMia>) mutates propuestas { propuestas.set(rows) }
@@ -76,4 +98,4 @@ action setIdentidad(rows: list<NegocioLegal>) mutates identidad { identidad.set(
 action facturaAbrir(pid: text, nombre: text) mutates facturaPerro, facturaNombre { facturaPerro.set(pid)  facturaNombre.set(nombre) }
 action facturaCerrar mutates facturaPerro { facturaPerro.set("") }
 # Limpia los datos del cliente al hacer logout (dispositivo compartido).
-action limpiar mutates misPerros, misPaseos, misFotos, novedades, salidas, servicios, miResena, identidad, propuestas { propuestas.reset()  misPerros.reset()  misPaseos.reset()  misFotos.reset()  novedades.reset()  salidas.reset()  servicios.reset()  miResena.reset()  identidad.reset() }
+action limpiar mutates misPerros, misPaseos, misFotos, semana, dia, novedades, salidas, servicios, miResena, identidad, propuestas { propuestas.reset()  semana.reset()  dia.reset()  misPerros.reset()  misPaseos.reset()  misFotos.reset()  novedades.reset()  salidas.reset()  servicios.reset()  miResena.reset()  identidad.reset() }

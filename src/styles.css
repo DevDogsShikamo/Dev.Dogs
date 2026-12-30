@@ -2132,6 +2132,67 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-tab-horas{display:grid;grid-template-columns:repeat(var(--horas),minmax(0,1fr));font-size:0.75rem;font-weight:700;color:var(--dim)}
 }
 
+/* ---- Cliente (TASK-047) ---- */
+/* Home: greeting, Byte and the bell in one line where they fit; on the phone Byte goes under them. */
+.dd-app .dd-cli-top{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.9rem 1.25rem;margin-bottom:var(--dd-gap)}
+.dd-app .dd-cli-top .dd-bell{margin-left:auto}
+.dd-app .dd-cli-top .dd-isla-fila{margin:0}
+@media (max-width:63.99rem){ .dd-app .dd-cli-top .dd-isla-fila{order:1;flex:1 0 100%} }
+.dd-app .dd-cli-skel{height:9rem;border-radius:1.2rem;margin-bottom:var(--dd-gap-sm)}
+.dd-app .dd-cli-sigue{display:flex;flex-direction:row;align-items:center;gap:1.1rem;min-width:0}
+.dd-app .dd-cli-sigue .dd-caras{flex:none}
+.dd-app .dd-cli-quien{display:block;font-size:0.95rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.dd-app .dd-inicio .dd-saldo{margin:0}
+@media (max-width:26rem){ .dd-app .dd-inicio .dd-lema > .dd-cat-add{order:1} }
+.dd-app .dd-cli-n{display:flex;flex-direction:row;justify-content:center;gap:0.25rem}
+@media (max-width:47.99rem){ .dd-app .dd-cli-n > span + span{display:none} }
+.dd-app .dd-cli-tit{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:0.75rem}
+.dd-app .dd-cli-tit h2{margin:0;font-size:1.15rem;font-weight:800}
+.dd-app .dd-cli-perros{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.75rem,1fr));gap:0.5rem}
+.dd-app .dd-cli-perro{display:flex;flex-direction:column;align-items:center;gap:0.35rem;min-width:0;padding:0.6rem 0.25rem;border-radius:1rem}
+.dd-app .dd-cli-perro:hover{background:var(--panel)}
+.dd-app .dd-cli-perro .dd-cara{--t:3.5rem}
+.dd-app .dd-cli-perro > span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.88rem;font-weight:800}
+.dd-app .dd-cli-fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0.5rem}
+.dd-app .dd-cli-foto{display:block;padding:0;border-radius:0.9rem;overflow:hidden}
+.dd-app .dd-cli-foto img{display:block;width:100%;aspect-ratio:1;object-fit:cover;transition:transform .2s ease}
+.dd-app .dd-cli-foto:hover img{transform:scale(1.04)}
+/* Lists: the choice of what is listed, as wide as the list; the day over its walks; the price at the end of the row. */
+.dd-app .dd-lista > .dd-org-toggle{margin-bottom:1rem}
+.dd-app .dd-lista > .dd-org-toggle button{flex:1 1 0;min-height:2.5rem;font-size:0.9rem}
+.dd-app .dd-cli-rato{display:flex;flex-direction:column;gap:0.6rem;min-width:0}
+.dd-app .dd-cli-rato h3{margin:0;font-size:0.95rem;font-weight:800}
+.dd-app .dd-cli-rato:not(:first-child) h3{margin-top:0.75rem}
+.dd-app .dd-cli-precio{flex:none;font-weight:800;font-size:0.95rem}
+.dd-app .dd-perro-fact.dd-cli-ancho{grid-column:1/-1}
+.dd-app .dd-det-tit .dd-est{margin-top:0.35rem}
+/* Detail: the icon as big as a face, and the price and the button that hires with who provides it. */
+.dd-app .dd-cli-ic{width:4.75rem;height:4.75rem;border-radius:1.4rem}
+.dd-app .dd-cli-ic svg{width:2rem;height:2rem}
+.dd-app .dd-cli-contrata{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem 1rem}
+.dd-app .dd-cli-contrata .dd-cat-add{min-width:9rem}
+.dd-app .dd-cli-total{flex:1 0 100%;font-size:1.6rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.dd-app .dd-detalle .dd-prov-by{margin:0;font-size:0.82rem}
+.dd-app .dd-detalle .dd-paseo-fotos-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));gap:1rem}
+.dd-app .dd-detalle .dd-paseo-foto{border-radius:1rem}
+.dd-app .dd-foto-rep .dd-cat-add{padding:0.25rem 0.6rem;font-size:0.72rem}
+/* Profile: the person and the options on one side, the business on the other. */
+.dd-app .dd-cli-perfil{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--dd-gap)}
+.dd-app .dd-cli-perfil :is(.dd-pf-stats,.dd-pf-list,.dd-pf-logout){max-width:none}
+.dd-app .dd-cli-perfil :is(.dd-pf-hero,.dd-pf-stats){margin-bottom:0}
+.dd-app .dd-cli-perfil .dd-pf-hero{margin-top:0}
+.dd-app :is(.dd-cli-yo,.dd-cli-negocio,.dd-cli-opciones){display:flex;flex-direction:column;gap:1.25rem;min-width:0}
+.dd-app .dd-cli-panel{padding:1.1rem 1.2rem 1.25rem;border:0.0625rem solid var(--line);border-radius:1.2rem;background:var(--panel)}
+.dd-app .dd-cli-panel .dd-cat-item:not([role]){padding:0;border:0}
+.dd-app .dd-cli-panel .dd-perro-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));margin:0}
+.dd-app .dd-cli-panel .dd-rel-hint{margin:0}
+.dd-app .dd-cli-panel > .dd-cat-add{align-self:flex-start}
+.dd-app .dd-cli-opciones .dd-pf-list{margin:0}
+@media (min-width:64rem){
+  .dd-app .dd-cli-perfil{grid-template-columns:clamp(17rem,26vw,22rem) minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start}
+  .dd-app .dd-cli-negocio{grid-column:2;grid-row:1 / span 2}
+}
+
 /* ===================== BOTONES (docs/sdd/TASK-035.md) =====================
    The one place for the look of a button: a flat face on a solid lower edge that sinks when pressed.
    --cara face, --linea outline, --canto lower edge, --letra text. White unless its rank says otherwise. */

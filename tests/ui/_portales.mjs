@@ -42,7 +42,7 @@ const GRUPOS = [ // name, area, hour, colour, walker, dogs, days
   ['Mañana Teusaquillo', 'Teusaquillo', '09:30', 'purple', 9, [12, 13, 14], [1, 2, 3, 4, 5, 6], 2], ['Tarde Teusaquillo', 'Teusaquillo', '16:00', 'blue', 9, [12, 14], [1, 3, 5], 2],
 ]
 const svcDe = (neg) => servicios.find((s) => s.negocio_id === NEG[neg].id)
-const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, neg = 1], i) => ({ id: id(4, i), negocio_id: NEG[neg].id, activo: true, nombre, zona, hora, duracion_min: 60, color, servicio_id: svcDe(neg).id, cuidador_id: quien ? id(2, quien) : null, servicios: { nombre: svcDe(neg).nombre, tipo: 'paseo' },
+const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, neg = 1], i) => ({ id: id(4, i), negocio_id: NEG[neg].id, activo: true, nombre, zona, hora, duracion_min: 60, color, servicio_id: svcDe(neg).id, cuidador_id: quien ? id(2, quien) : null, servicios: { nombre: svcDe(neg).nombre, tipo: 'paseo', modelo_cobro: svcDe(neg).modelo_cobro, tarifas: svcDe(neg).tarifas },
   grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { nombre: PERROS[p][0] } })) }))
 const prestaciones = []
 const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null,
