@@ -4,7 +4,7 @@ use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use cop from "~/lib/money.ts"
 use semanaEnHoy, todayISO from "~/lib/cal.ts"
-use formularioLegible from "~/lib/campos.ts"
+use formularioLegible, dobleToque from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
 use estadoCertificado, certificadoVigente from "~/lib/kiara.js"
@@ -40,6 +40,8 @@ entity PolMeta { version text  fecha text }
 entity PolEdit { clave text  titulo text  texto text  req bool }
 # Horario laboral (editor). Horas como número (7 = 07:00).
 entity Franja { desde number  hasta number }
+# A photo sent from here, as the device has it (a blob: address, never kept): pres = a walk of its outing.
+entity FotoPaseo { url text  pres text }
 # Servicio (oferta + precio). Duración en minutos, precio en COP.
 entity ServicioDraft {
   nombre   text required
@@ -60,7 +62,10 @@ state {
   # Cerrar sesión con cambios sin enviar: pide confirmación antes de descartarlos (la salida purga la cola).
   salirConfirma = false : bool
   section = "dashboard" : text
-  fotosPaseo = [] : list<text>
+  # What the detail of the section shows: the row touched, or "" for the one it shows by itself.
+  abierto = "" : text
+  noSalId = "" : text
+  fotosPaseo = [] : list<FotoPaseo>
   fotoSin    = [] : list<text>
   pdraft  = {} : PerroDraft
   pedit   = "" : text
@@ -109,7 +114,9 @@ state {
   ayuda    = false : bool
   contacto = [] : list<NegocioLegal>
 }
-action go(s: text) mutates section, conf { section.set(s)  conf.set("") }
+# Going to another row or section forgets every question that was open (TASK-047, A3).
+action abrir(id: text) mutates abierto, conf, noSalId, incPres, fotoSin { abierto.set(id)  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset() }
+action go(s: text) mutates section, abierto, conf, noSalId, incPres, fotoSin { section.set(s)  abierto.set("")  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset() }
 action pedir(k: text, id: text) mutates conf, confId { conf.set(k)  confId.set(id) }
 action confNo mutates conf { conf.set("") }
 get confInv = conf == "inv" ? confId : ""
@@ -153,6 +160,7 @@ action salirNegPedir mutates salirNeg { salirNeg.set(true) }
 action salirNegNo mutates salirNeg { salirNeg.set(false) }
 action salirNegSi mutates salirNeg { miembroSalir()  salirNeg.set(false) }
 action setOrg(v: bool) mutates orgMode { orgMode.set(v) }
+get organiza = section == "grupos" and orgMode and auth.isOwner
 # Drag & drop: mover un perro a otro grupo (modo 'hoy' | 'siempre').
 # A dog from "Sin grupo" dropped with "Siempre" joins the group every day (grupo_agregar_perro); "Solo hoy" books that day.
 action moverPerroGrupo(m: MovePayload) {
@@ -173,17 +181,24 @@ action mapaPrepararA { mapaPreparar() }
 action mapaCentrarA { mapaCentrar() }
 action llegar(lat: number, lng: number) { comoLlegar(lat, lng) }
 
-# ---- Modo paseo: el paseador ejecuta el paseo (store optimista + data.ts persiste) ----
-# Abre el modo paseo limpiando la galería y las marcas de perro de la sesión anterior (todos marcados).
-action abrirPaseo(id: text, gkey: text, titulo: text, estado: text, presIds: text) mutates fotosPaseo, fotoSin {
-  fotosPaseo.reset()  fotoSin.reset()  grupos.modoAbrir(id, gkey, titulo, estado, presIds)
-}
-action pIniciar { grupos.modoIniciarLocal()  paseoIniciar(grupos.modoPresIds) }
-action pFinalizar { paseoFinalizar(grupos.modoPresIds, "")  grupos.modoFinalizarLocal() }
-action pNoSalio(motivo: text) { perroNoSalio(grupos.noSalId, motivo)  grupos.noSalLocal(motivo) }
+# ---- The outing on screen (Inicio and Grupos): the one touched, or the one on the way, the next, the one nobody started, the last ----
+# Everything it does names its own row: the outing by its key and each dog by its walk (prestación).
+get enCurso = grupos.grupos where estado == "en_curso"
+get porSalir = grupos.grupos where estado == "programado" and not tarde
+get sinIniciar = grupos.grupos where estado == "programado"
+get salidaAhora = enCurso.length > 0 ? enCurso.at(0).id : (porSalir.length > 0 ? porSalir.at(0).id : (sinIniciar.length > 0 ? sinIniciar.at(0).id : ""))
+get verSalida = (grupos.grupos.count where id == abierto) > 0 ? abierto : (salidaAhora != "" ? salidaAhora : grupos.grupos.at(-1).id)
+get hechas = grupos.grupos.count where estado == "finalizado"
+get avance = hechas * 100 / grupos.total
+# It stays on screen after starting or finishing: the button of another outing must not take the place of the one pressed.
+action pIniciar(key: text, ids: text) mutates abierto { if not dobleToque() { abierto.set(key)  grupos.estadoLocal(key, "en_curso")  paseoIniciar(ids) } }
+action pFinalizar(key: text, ids: text) mutates abierto { if not dobleToque() { abierto.set(key)  grupos.estadoLocal(key, "finalizado")  paseoFinalizar(ids, "") } }
+action noSalAbrir(pres: text) mutates noSalId { noSalId.set(pres) }
+action noSalCerrar mutates noSalId { noSalId.set("") }
+action pNoSalio(pres: text, motivo: text) mutates noSalId { perroNoSalio(pres, motivo)  grupos.noSalLocal(pres, motivo)  noSalId.set("") }
 # Perros que salen en la foto: los del paseo que no faltaron, menos los que el paseador desmarca.
 # FotoUpload los registra como etiquetas de la foto (un perro por prestación).
-get fotoTags = grupos.perrosPaseo where gkey == grupos.modoKey and estado != "no_asistio" and not celo and not contagio and not (fotoSin contains id)
+get fotoTags = grupos.perrosPaseo where gkey == verSalida and estado != "no_asistio" and not celo and not contagio and not (fotoSin contains id)
 action fotoMarca(pid: text) mutates fotoSin { fotoSin.toggle(pid) }
 # ---- Incidents: from a dog of the open walk (modo paseo) or, for the owner, from the Incidentes section ----
 get incError = incPerro == "" ? "Elige el perro." : (incTipo == "" ? "Elige el tipo de incidente." : (incTexto.length < 10 ? "Describe lo que pasó con al menos 10 caracteres." : (incTexto.length > 2000 ? "Máximo 2000 caracteres." : "")))
@@ -195,7 +210,7 @@ action incPerroSet(id: text) mutates incPerro { incPerro.set(id) }
 action incCerrar mutates incPres, incForm { incPres.set("")  incForm.set(false) }
 action incEnviar mutates incPres, incForm { incidenteReportar(incPerro, incPres, incTipo, incTexto)  incPres.set("")  incForm.set(false) }
 # Foto subida (por FotoUpload): se ve al instante en la galería de la sesión (vista previa local).
-action fotoSubir(url: text) mutates fotosPaseo { fotosPaseo.push(url) }
+action fotoSubir(f: FotoPaseo) mutates fotosPaseo { fotosPaseo.push(f) }
 
 
 # ---- Policies of the business (owner only; the RPC validates and publishes version n+1) ----
@@ -343,103 +358,7 @@ Stack class("dd-app") {
   Stack class("dd-content") {
     Stack class("dd-screen") {
 
-      # ==== MODO PASEO (sheet del grupo — se abre desde Inicio o Grupos) ====
-      when grupos.modoOpen {
-        Stack class("dd-cal-scrim") {
-          Stack class("dd-cal-scrimbg") on(click: grupos.modoCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
-            Stack class("dd-cat-formhead") {
-              Title "{grupos.modoTitulo}" h3
-              Button -> grupos.modoCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
-            }
-            Stack class("dd-paseo-status") {
-              when grupos.modoEstado == "programado" { Span "Programado" class("dd-paseo-badge b-prog") }
-              when grupos.modoEstado == "en_curso" { Span "En curso" class("dd-paseo-badge b-curso") }
-              when grupos.modoEstado == "finalizado" { Span "Finalizado" class("dd-paseo-badge b-fin") }
-            }
-
-            # Perros del grupo + acción "no salió" por perro.
-            Stack class("dd-paseo-dogs") {
-              each grupos.perrosPaseo as d where d.gkey == grupos.modoKey {
-                Stack class("dd-paseo-dog") class("no-salio" when d.estado == "no_asistio") {
-                  Stack class("dd-paseo-dog-info") {
-                    Span "{initial(d.nombre)}" class("av")
-                    Stack class("txt") {
-                      Span "{d.nombre}" class("nm")
-                      when d.estado == "no_asistio" { Span "No salió · {motivoLabel(d.motivo)}" class("sub") }
-                      when d.celo { Span "En celo: no sale" class("sub") }
-                      when d.contagio { Span "Enfermedad contagiosa: no sale" class("sub") }
-                      when not certificadoVigente(d.cert) { Span "{estadoCertificado(d.cert)}" class("sub") }
-                    }
-                  }
-                  when d.estado != "no_asistio" {
-                    when grupos.noSalId == d.id {
-                      Stack class("dd-paseo-motivos") {
-                        Button "Enfermo" -> pNoSalio("enfermo") class("dd-gchip")
-                        Button "No estaba" -> pNoSalio("ausente") class("dd-gchip")
-                        Button "Canceló" -> pNoSalio("cancelo") class("dd-gchip")
-                        Button -> grupos.noSalCerrar class("dd-gchip dd-gchip-x") aria(label: "Cancelar") { Icon "lucide:x" }
-                      }
-                    }
-                    when grupos.noSalId != d.id {
-                      Button "No salió" -> grupos.noSalAbrir(d.id) class("dd-paseo-nosal")
-                    }
-                  }
-                  when grupos.modoEstado != "programado" and incPres != d.id {
-                    Button "Incidente" -> incAbrir(d.id, d.perroId) class("dd-paseo-nosal")
-                  }
-                  when incPres == d.id {
-                    IncidenteForm(tipo: incTipo, error: incError, onTipo: incTipoSet, onEnviar: incEnviar, onCancelar: incCerrar) {
-                      Textarea bind(incTexto) "Qué pasó, dónde y qué hiciste" aria(label: "Descripción del incidente")
-                    }
-                  }
-                }
-              }
-            }
-
-            # Fotos del paseo: subir (en curso o ya finalizado) + galería de la sesión.
-            when grupos.modoEstado != "programado" {
-              Stack class("dd-paseo-fotos") {
-                Stack class("dd-paseo-fotos-head") {
-                  Span "Fotos del paseo" class("dd-paseo-fotos-t")
-                  Custom FotoUpload inputs(tags: @fotoTags) on(uploaded: fotoSubir)
-                }
-                Stack class("dd-paseo-fotos-dogs") {
-                  Span "Salen en la foto" class("dd-hor-lbl")
-                  each grupos.perrosPaseo as d where d.gkey == grupos.modoKey and d.estado != "no_asistio" and not d.celo and not d.contagio {
-                    Checkbox "{d.nombre}" checked(not (fotoSin contains d.id)) -> fotoMarca(d.id)
-                  }
-                }
-                when fotosPaseo.length > 0 {
-                  Stack class("dd-paseo-fotos-grid") {
-                    each fotosPaseo as f {
-                      Image "{f}" alt("Foto del paseo") class("dd-paseo-foto")
-                    }
-                  }
-                }
-              }
-            }
-
-            # The map of today's pickups opens over this sheet.
-            when paradasHoy.length > 0 {
-              Button -> mapaAbrir class("dd-gchip dd-mapa-ver-paseo") { Icon "lucide:map"  Span "Ver mapa" }
-            }
-
-            # Acción primaria según el estado del paseo.
-            when grupos.modoEstado == "programado" {
-              Button "Iniciar paseo" -> pIniciar class("dd-cat-add dd-hor-save")
-            }
-            when grupos.modoEstado == "en_curso" {
-              Button "Finalizar paseo" -> pFinalizar class("dd-cat-add dd-hor-save")
-            }
-            when grupos.modoEstado == "finalizado" {
-              Stack class("dd-paseo-done") { Icon "lucide:check-circle"  Span "Paseo finalizado" }
-            }
-          }
-        }
-      }
-
-      # ==== MAP OF TODAY'S PICKUPS (M2): full-screen sheet, from Inicio or the modo paseo ====
+      # ==== MAP OF TODAY'S PICKUPS (M2): full-screen sheet, from Inicio or the outing ====
       when mapaOpen {
         RutaMapa(titulo: "Recogidas de hoy", etiqueta: "Mapa de recogidas de hoy", paradas: paradasHoy, onLlegar: llegar, onCerrar: mapaCerrar) {
           Custom MapaPaseo inputs(puntos: @mapaPuntos) on(estado: mapaEstadoSet)
@@ -473,92 +392,213 @@ Stack class("dd-app") {
           Stack class("skel-b skel-card")
         }
       }
-      # ==== DASHBOARD ====
-      when section == "dashboard" and inicioListo {
-        Stack class("dd-sec") {
-          Stack class("dd-top") {
-            Stack class("dd-greet") {
-              Span "{initial(auth.userName)}" class("dd-ga")
-              Stack { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
-            }
-            when auth.isOwner {
-              Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
-                Icon "lucide:bell"
-                when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
-              }
-            }
-          }
-          IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
-          # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
-          when auth.isOwner and (lecturas.leidas contains "identidad") and not identidad.hay {
-            Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {
-              Stack class("dd-saldo-ic") { Icon "lucide:building-2" }
-              Stack class("dd-saldo-info") { Span "Completa los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-saldo-l") }
-              Icon "lucide:chevron-right" class("chev")
-            }
-          }
-
-          Stack class("dd-h1") aria(role: "heading", level: "1") {
-            Span "{i18n.d.dash.tenes} {grupos.total} {plural(grupos.total, i18n.d.dash.grupoW, i18n.d.dash.gruposW)}"
-            Span "{i18n.d.dash.h1b}"
-          }
-
-          when grupos.nConflictos > 0 {
-            Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
-              Icon "lucide:alert-triangle"
-              Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
-              Icon "lucide:chevron-right" class("chev")
-            }
-          }
-
-          Stack class("dd-dogs-total") {
-            Stack class("dd-dt-head") {
-              Span "{grupos.perrosHoy.length} {plural(grupos.perrosHoy.length, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}" class("dd-dt-label")
-              Button -> go("grupos") class("dd-dt-add") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
-            }
-            Stack class("dd-dt-row") {
-              each grupos.perrosHoy.take(6) as p, i {
-                Stack class("dd-dogav") {
-                  Span "{initial(p.nombre)}"
-                  when i == 5 and grupos.perrosHoy.length > 6 {
-                    Button "+{grupos.perrosHoy.length - 6}" -> go("grupos") class("dd-dogbadge")
+      # ==== INICIO and GRUPOS: today's outings, and the one on screen ====
+      when (section == "dashboard" and inicioListo) or section == "grupos" {
+        Stack class("dd-zonas dd-dia-zonas") {
+          when section == "dashboard" {
+            Stack class("dd-lista dd-sec dd-inicio-lista") {
+              Stack class("dd-top") {
+                Stack class("dd-greet") {
+                  Span "{initial(auth.userName)}" class("dd-ga")
+                  Stack { Span "{i18n.d.dash.saludo}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
+                }
+                when auth.isOwner {
+                  Button -> notif.abrir class("dd-bell dd-bell-count") aria(label: "Notificaciones") {
+                    Icon "lucide:bell"
+                    when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-bell-badge") }
                   }
                 }
               }
-              when grupos.perrosHoy.length == 0 { Span "{i18n.d.dash.sinHoy}" class("dd-dt-empty") }
-            }
-          }
+              Stack class("dd-cifras") {
+                Cifra(n: grupos.total, nombre: "{plural(grupos.total, i18n.d.dash.salidaHoy, i18n.d.dash.salidasHoy)}", ir: "grupos", onIr: go) { Icon "lucide:footprints" }
+                Cifra(n: grupos.nPerrosHoy, nombre: "{plural(grupos.nPerrosHoy, i18n.d.dash.perroHoy, i18n.d.dash.perrosHoy)}", ir: "perros", onIr: go) { Icon "lucide:dog" }
+              }
+              IslaByte(texto: i18n.d.dash.fijar, onFijar: fijarIsla)
+              # Ley 1480 art. 53: without the legal identity of the business its clients cannot book or buy.
+              when auth.isOwner and (lecturas.leidas contains "identidad") and not identidad.hay {
+                Button -> go("legales") class("dd-saldo") aria(label: "Completar los datos legales") {
+                  Stack class("dd-saldo-ic") { Icon "lucide:building-2" }
+                  Stack class("dd-saldo-info") { Span "Completa los datos legales de tu negocio: sin ellos tus clientes no pueden reservar ni comprar." class("dd-saldo-l") }
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
+              when grupos.nConflictos > 0 {
+                Button -> go("grupos") class("dd-alert-pill") aria(label: "Ver alertas de compatibilidad") {
+                  Icon "lucide:alert-triangle"
+                  Span "{grupos.nConflictos} {plural(grupos.nConflictos, i18n.d.al.conflictoHoy, i18n.d.al.conflictosHoy)}"
+                  Icon "lucide:chevron-right" class("chev")
+                }
+              }
+              when (lecturas.fallidas contains "paradas") and paradasHoy.length == 0 { Text "No pudimos cargar los puntos de recogida de hoy." class("dd-rel-hint") aria(role: "alert") }
 
-          when paradasHoy.length > 0 {
-            Button -> mapaAbrir class("dd-mapa-ver") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" }
-          }
-
-          when (lecturas.fallidas contains "paradas") and paradasHoy.length == 0 { Text "No pudimos cargar los puntos de recogida de hoy." class("dd-rel-hint") aria(role: "alert") }
-
-          Stack class("dd-next") {
-            Span "{i18n.d.dash.proximo}" class("dd-nextlbl")
-            when grupos.total == 0 {
-              Stack class("dd-next-empty") { Icon "lucide:coffee"  Span "{i18n.d.dash.sinHoy}" }
-            }
-            each grupos.grupos as g where g.prox {
-              Stack class("dd-stack") {
-                Stack class("dd-deck dd-deck3") {}
-                Stack class("dd-deck dd-deck2") {}
-                Stack class("dd-card") {
-                  Stack class("dd-c-head") {
-                    Stack {
-                      Title "{g.titulo}" h3
-                      Text "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)} · {g.desde} – {g.hasta}" class("dd-c-sub")
-                    }
-                    Stack class("dd-c-stk") {
-                      when g.count >= 1 { Span "🐕" }
-                      when g.count >= 2 { Span "🐩" }
-                      when g.count >= 3 { Span "🦮" }
+              when grupos.total == 0 { Nada(dibujo: "1", titulo: i18n.d.gr.sinHoy, texto: i18n.d.gr.sinHoySub) }
+              when grupos.total > 0 {
+                Stack class("dd-lema") {
+                  each grupos.grupos as g where g.id == salidaAhora {
+                    Stack class("dd-lema-t") {
+                      when g.estado == "en_curso" and g.recibido { Span "{i18n.d.dash.enCurso} {i18n.d.dash.desde} {g.recibido}" }
+                      when g.estado == "en_curso" and not g.recibido { Span "{i18n.d.dash.enCurso}" }
+                      when g.estado == "programado" and not g.tarde { Span "{i18n.d.dash.sigue} {g.desde}" }
+                      when g.estado == "programado" and g.tarde { Span "{i18n.d.dash.tarde} {g.desde}" }
+                      Title "{g.titulo}" h1 class("dd-h1")
+                      Span "{g.nombres}" class("dd-lema-n")
                     }
                   }
-                  Stack class("dd-c-foot") {
-                    Stack class("dd-c-illus") { Span "🐾" }
-                    Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-c-go") aria(label: "Abrir modo paseo") { Icon "lucide:arrow-right" }
+                  when salidaAhora == "" { Stack class("dd-lema-t") { Title "{i18n.d.dash.fin}" h1 class("dd-h1")  Span "{i18n.d.dash.finSub}" } }
+                  when paradasHoy.length > 0 { Button -> mapaAbrir class("dd-cat-add dd-alt") aria(label: "Ver mapa de recogidas de hoy") { Icon "lucide:map"  Span "Ver mapa" } }
+                  Avance(pct: avance, texto: "{hechas} {i18n.d.dash.de} {grupos.total}")
+                }
+                Stack class("dd-bloque") {
+                  Stack class("dd-cat-head") {
+                    Title "{i18n.d.dash.salidas}" h2
+                    Button -> go("grupos") class("dd-cat-icon") aria(label: "Agregar perro / editar grupos") { Icon "lucide:plus" }
+                  }
+                  Stack class("dd-filas") { each grupos.grupos as g { SalidaFila(g: g, ver: verSalida, onAbrir: abrir) } }
+                }
+              }
+            }
+          }
+          when section == "grupos" {
+            Stack class("dd-lista dd-sec") {
+              Stack class("dd-gr-head") {
+                Title "{i18n.d.gr.grupos}" h2
+                when auth.isOwner {
+                  Stack class("dd-org-toggle") {
+                    Button "{i18n.d.gr.timeline}" -> setOrg(false) class("on" when not orgMode)
+                    Button "{i18n.d.gr.organizar}" -> setOrg(true) class("on" when orgMode)
+                  }
+                }
+              }
+              # ---- Alertas de compatibilidad (perros incompatibles en la misma salida de hoy) ----
+              when grupos.nConflictos > 0 {
+                Stack class("dd-alert-panel") {
+                  Stack class("dd-alert-head") { Icon "lucide:alert-triangle"  Span "{i18n.d.al.titulo}" }
+                  each grupos.conflictos as c {
+                    Stack class("dd-alert-item dd-alvl-{c.nivel}") {
+                      Stack class("dd-alert-pair") {
+                        Button -> verPerroEn(c.aId) class("dd-alert-dog") aria(label: "Ver ficha de " + c.aNombre) {
+                          Cara(nombre: c.aNombre, foto: c.aFoto) class("chica")
+                          Span "{c.aNombre}" class("nm")
+                        }
+                        Icon "lucide:x" class("vs")
+                        Button -> verPerroEn(c.bId) class("dd-alert-dog") aria(label: "Ver ficha de " + c.bNombre) {
+                          Cara(nombre: c.bNombre, foto: c.bFoto) class("chica")
+                          Span "{c.bNombre}" class("nm")
+                        }
+                      }
+                      Stack class("dd-alert-meta") {
+                        match c.nivel {
+                          cuidado   -> Span "{i18n.d.rel.cuidado}" class("dd-rel-chip dd-rel-cuidado")
+                          no_tolera -> Span "{i18n.d.rel.no_tolera}" class("dd-rel-chip dd-rel-no_tolera")
+                        }
+                        match c.motivo {
+                          agresion    -> Span "{i18n.d.mot.agresion}" class("dd-mot-chip")
+                          reactividad -> Span "{i18n.d.mot.reactividad}" class("dd-mot-chip")
+                          tamano      -> Span "{i18n.d.mot.tamano}" class("dd-mot-chip")
+                          celos       -> Span "{i18n.d.mot.celos}" class("dd-mot-chip")
+                          celo        -> Span "{i18n.d.mot.celo}" class("dd-mot-chip")
+                        }
+                        Span "{i18n.d.al.juntos} {c.salida}" class("dd-alert-salida")
+                      }
+                      when c.nota { Span "{c.nota}" class("dd-alert-nota") }
+                    }
+                  }
+                }
+              }
+              when not organiza {
+                when inicioListo { Span "{grupos.fecha}" class("dd-gr-date") }
+                when not inicioListo { Stack { Lectura(lista: "hoy") } }
+                when inicioListo and grupos.total == 0 { Nada(dibujo: "1", titulo: i18n.d.gr.sinHoy, texto: i18n.d.gr.sinHoySub) }
+                Stack class("dd-filas") { each grupos.grupos as g { SalidaFila(g: g, ver: verSalida, onAbrir: abrir) } }
+              }
+              # ---- ORGANIZAR (arrastrar perros entre grupos) ----
+              when organiza {
+                Text "{i18n.d.gr.hintPerro}" class("dd-gr-date")
+                Lectura(lista: "organizador")
+                Custom Organizador on(mover: moverPerroGrupo, moverGrupo: moverGrupoHora, lectura: lecturas.anotar)
+              }
+            }
+          }
+          when inicioListo and grupos.total > 0 and not organiza {
+            Stack class("dd-detalle") class("abierta" when abierto == verSalida) aria(role: "region", label: "Modo paseo") {
+              each grupos.grupos as g where g.id == verSalida {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> abrir("") class("dd-det-x") aria(label: "Volver a la lista") { Icon "lucide:arrow-left" }
+                    Stack class("dd-det-tit") {
+                      Title "{g.titulo}" h2
+                      Span "{g.servicio} · {g.desde} – {g.hasta} · {g.mins} min" class("meta")
+                      Stack class("dd-det-acts") {
+                        when g.tarde and g.estado == "programado" { Span "Sin iniciar" class("dd-est e-falta") }
+                        when not g.tarde or g.estado != "programado" { Span "{estadoLabel(g.estado)}" class("dd-est e-{g.estado}") }
+                        # Pickup and drop-off times marked with the two buttons below (paseo_marcar).
+                        when g.recibido { Span "Recibido {g.recibido}" class("dd-est e-hora") }
+                        when g.entrega { Span "Entregado {g.entrega}" class("dd-est e-hora") }
+                      }
+                    }
+                  }
+                  Stack class("dd-det-acts dd-salida-acts") {
+                    when g.estado == "programado" { Button -> pIniciar(g.id, g.presIds) class("dd-cat-add") disabled when g.presIds == "" { Icon "lucide:play"  Span "Iniciar paseo" } }
+                    when g.estado == "en_curso" { Button -> pFinalizar(g.id, g.presIds) class("dd-cat-add") { Icon "lucide:flag"  Span "Finalizar paseo" } }
+                    when g.estado == "finalizado" { Stack class("dd-paseo-done") { Icon "lucide:check-circle"  Span "Paseo finalizado" } }
+                    when paradasHoy.length > 0 { Button -> mapaAbrir class("dd-cat-add dd-alt") { Icon "lucide:map"  Span "Ver mapa" } }
+                  }
+                  Stack class("dd-det-sec") {
+                    Title "{g.count} {plural(g.count, i18n.d.ficha.perro, i18n.d.ficha.perros)}" h3
+                    Stack class("dd-paseo-dogs") {
+                      each grupos.perrosPaseo as d where d.gkey == g.id {
+                        Stack class("dd-paseo-dog") class("no-salio" when d.estado == "no_asistio") aria(role: "group", label: d.nombre) {
+                          Stack class("dd-paseo-quien") {
+                            # Its photo comes with the dogs of the business; without signal, its letter.
+                            each catalogo.perros as p where p.id == d.perroId { Cara(nombre: p.nombre, foto: p.foto) }
+                            when (catalogo.perros.count where id == d.perroId) == 0 { Cara(nombre: d.nombre, foto: "") }
+                            Stack class("txt") {
+                              Span "{d.nombre}" class("nm")
+                              when d.estado == "no_asistio" { Span "No salió · {motivoLabel(d.motivo)}" class("sub") }
+                              when d.celo { Span "En celo: no sale" class("sub mal") }
+                              when d.contagio { Span "Enfermedad contagiosa: no sale" class("sub mal") }
+                              when not certificadoVigente(d.cert) { Span "{estadoCertificado(d.cert)}" class("sub ojo") }
+                              each catalogo.perros as p where p.id == d.perroId and p.tips != "" { Span "{p.tips}" class("sub") }
+                            }
+                            Stack class("acts") {
+                              when d.estado != "no_asistio" and noSalId != d.id { Button "No salió" -> noSalAbrir(d.id) class("dd-paseo-nosal") }
+                              when g.estado != "programado" and incPres != d.id { Button "Incidente" -> incAbrir(d.id, d.perroId) class("dd-gchip") }
+                            }
+                          }
+                          when d.estado != "no_asistio" and noSalId == d.id {
+                            Stack class("dd-paseo-motivos") aria(role: "group", label: "Por qué no salió") {
+                              Button "Enfermo" -> pNoSalio(d.id, "enfermo") class("dd-gchip")
+                              Button "No estaba" -> pNoSalio(d.id, "ausente") class("dd-gchip")
+                              Button "Canceló" -> pNoSalio(d.id, "cancelo") class("dd-gchip")
+                              Button -> noSalCerrar class("dd-gchip dd-gchip-x") aria(label: "Cancelar") { Icon "lucide:x" }
+                            }
+                          }
+                          when incPres == d.id {
+                            IncidenteForm(tipo: incTipo, error: incError, onTipo: incTipoSet, onEnviar: incEnviar, onCancelar: incCerrar) {
+                              Textarea bind(incTexto) "Qué pasó, dónde y qué hiciste" aria(label: "Descripción del incidente")
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                  # Fotos del paseo: subir (en curso o ya finalizado) + las que se subieron desde aquí.
+                  when g.estado != "programado" {
+                    Stack class("dd-det-sec") {
+                      Stack class("dd-paseo-fotos-head") {
+                        Title "Fotos del paseo" h3
+                        Custom FotoUpload inputs(tags: @fotoTags) on(uploaded: fotoSubir)
+                      }
+                      Stack class("dd-paseo-fotos-dogs") aria(role: "group", label: "Salen en la foto") {
+                        Span "Salen en la foto" class("dd-hor-lbl")
+                        each grupos.perrosPaseo as d where d.gkey == g.id and d.estado != "no_asistio" and not d.celo and not d.contagio {
+                          Checkbox "{d.nombre}" checked(not (fotoSin contains d.id)) -> fotoMarca(d.id)
+                        }
+                      }
+                      Stack class("dd-paseo-fotos-grid") {
+                        each fotosPaseo as f where g.presIds contains f.pres { Image "{f.url}" alt("Foto del paseo") class("dd-paseo-foto") }
+                      }
+                    }
                   }
                 }
               }
@@ -823,108 +863,6 @@ Stack class("dd-app") {
           }
           # The independent walker proposes a service to a client, who approves it (TASK-030 D3).
           when auth.isOwner { ProponerServicio() }
-        }
-      }
-      when section == "grupos" {
-        Stack class("dd-sec") {
-          Stack class("dd-gr-head") {
-            Title "{i18n.d.gr.grupos}" h2
-            when auth.isOwner {
-              Stack class("dd-org-toggle") {
-                Button "{i18n.d.gr.timeline}" -> setOrg(false) class("on" when not orgMode)
-                Button "{i18n.d.gr.organizar}" -> setOrg(true) class("on" when orgMode)
-              }
-            }
-          }
-
-          # ---- Alertas de compatibilidad (perros incompatibles en la misma salida de hoy) ----
-          when grupos.nConflictos > 0 {
-            Stack class("dd-alert-panel") {
-              Stack class("dd-alert-head") { Icon "lucide:alert-triangle"  Span "{i18n.d.al.titulo}" }
-              each grupos.conflictos as c {
-                Stack class("dd-alert-item dd-alvl-{c.nivel}") {
-                  Stack class("dd-alert-pair") {
-                    Button -> verPerroEn(c.aId) class("dd-alert-dog") aria(label: "Ver ficha de " + c.aNombre) {
-                      Stack class("av") { when c.aFoto { Image "{c.aFoto}" alt("{c.aNombre}") }  when c.aFoto == "" { Span "🐕" } }
-                      Span "{c.aNombre}" class("nm")
-                    }
-                    Icon "lucide:x" class("vs")
-                    Button -> verPerroEn(c.bId) class("dd-alert-dog") aria(label: "Ver ficha de " + c.bNombre) {
-                      Stack class("av") { when c.bFoto { Image "{c.bFoto}" alt("{c.bNombre}") }  when c.bFoto == "" { Span "🐕" } }
-                      Span "{c.bNombre}" class("nm")
-                    }
-                  }
-                  Stack class("dd-alert-meta") {
-                    match c.nivel {
-                      cuidado   -> Span "{i18n.d.rel.cuidado}" class("dd-rel-chip dd-rel-cuidado")
-                      no_tolera -> Span "{i18n.d.rel.no_tolera}" class("dd-rel-chip dd-rel-no_tolera")
-                    }
-                    match c.motivo {
-                      agresion    -> Span "{i18n.d.mot.agresion}" class("dd-mot-chip")
-                      reactividad -> Span "{i18n.d.mot.reactividad}" class("dd-mot-chip")
-                      tamano      -> Span "{i18n.d.mot.tamano}" class("dd-mot-chip")
-                      celos       -> Span "{i18n.d.mot.celos}" class("dd-mot-chip")
-                      celo        -> Span "{i18n.d.mot.celo}" class("dd-mot-chip")
-                    }
-                    Span "{i18n.d.al.juntos} {c.salida}" class("dd-alert-salida")
-                  }
-                  when c.nota { Span "{c.nota}" class("dd-alert-nota") }
-                }
-              }
-            }
-          }
-
-          # ---- Vista TIMELINE (grupos de hoy) ----
-          when not orgMode or not auth.isOwner {
-            when inicioListo { Span "{grupos.fecha}" class("dd-gr-date") }
-            when not inicioListo { Stack { Lectura(lista: "hoy") } }
-            when inicioListo and grupos.total == 0 {
-              Stack class("dd-ph") {
-                Stack class("dd-pi") { Icon "lucide:layout-grid" }
-                Title "{i18n.d.gr.sinHoy}" h2
-                Text "{i18n.d.gr.sinHoySub}"
-              }
-            }
-            when inicioListo and grupos.total > 0 {
-              Stack class("dd-gr-rail") {
-                each grupos.grupos as g {
-                  Stack class("dd-gr-stop") {
-                    Span "{g.desde}" class("dd-gr-hour")
-                    Span "" class("dd-gr-node")
-                    Button -> abrirPaseo(g.id, g.gkey, g.titulo, g.estado, g.presIds) class("dd-gr-block") class("est-{g.estado}") aria(label: "Abrir modo paseo de " + g.titulo) {
-                      Stack class("dd-gr-block-top") {
-                        Stack class("dd-gr-titwrap") {
-                          Span "{g.titulo}" class("dd-gr-title")
-                          Span "{g.desde} – {g.hasta} · {g.mins} min" class("dd-gr-window")
-                          # Pickup and drop-off times marked in modo paseo (paseo_marcar).
-                          when g.recibido { Span "Recibido {g.recibido}" class("dd-gr-window") }
-                          when g.entrega { Span "Entregado {g.entrega}" class("dd-gr-window") }
-                        }
-                        Stack class("dd-gr-right") {
-                          when g.estado == "en_curso" { Span "En curso" class("dd-paseo-badge b-curso") }
-                          when g.estado == "finalizado" { Span "Finalizado" class("dd-paseo-badge b-fin") }
-                          Span "{g.count} 🐾" class("dd-gr-count")
-                        }
-                      }
-                      Stack class("dd-gr-dogs") {
-                        when g.count >= 1 { Span "🐕" }
-                        when g.count >= 2 { Span "🐩" }
-                        when g.count >= 3 { Span "🦮" }
-                        when g.extra > 0 { Span "+{g.extra}" class("more") }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-
-          # ---- Vista ORGANIZAR (arrastrar perros entre grupos) ----
-          when orgMode and auth.isOwner {
-            Text "{i18n.d.gr.hintPerro}" class("dd-gr-date")
-            Lectura(lista: "organizador")
-            Custom Organizador on(mover: moverPerroGrupo, moverGrupo: moverGrupoHora, lectura: lecturas.anotar)
-          }
         }
       }
       when section == "perfil" {

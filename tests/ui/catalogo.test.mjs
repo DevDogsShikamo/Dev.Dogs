@@ -59,6 +59,7 @@ test('U2: nothing changed without being approved (npm run ui:aceptar)', async ()
 const FUERA = {
   'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only a mark for the tests',
   'dd-suelto': 'draws nothing: it only joins its rows',
+  abierta: 'on the phone, that the detail covers the list (tests/ui/zonas.test.mjs)',
   'gback-wm': 'decoration', 'gconsent-ok': 'needs the document read to the end (tests/e2e/consent.test.mjs)',
   cnt: 'two different pieces with one name', mn: 'two different pieces with one name',
   pv: 'legal text', 'pv-h1': 'legal text', 'pv-meta': 'legal text', 'pv-pre': 'legal text', 'pv-sec': 'legal text', 'pv-wrap': 'legal text',

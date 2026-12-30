@@ -2,9 +2,13 @@
 # las prestaciones de hoy por (hora, tipo, servicio). Solo lectura + navegación.
 use islaPaseador from "~/lib/isla.js"
 
+# id = gkey: the outing's own key, which stays when one of its dogs leaves it. titulo = its area, or its service without one.
+# tarde = its time is over and nobody started it.
 entity Grupo {
   id      text
   titulo  text
+  servicio text
+  nombres text
   desde   text
   hasta   text
   mins    number
@@ -15,7 +19,7 @@ entity Grupo {
   presIds text
   recibido text
   entrega text
-  prox    bool
+  tarde   bool
 }
 
 # Un perro dentro de un paseo de hoy (una prestación). Para el modo paseo.
@@ -90,20 +94,13 @@ state {
   paradas     = [] : list<Parada> persist
   conflictos  = [] : list<Conflicto>
   sinAsignar  = [] : list<SinAsignar>
-  # Modo paseo: sheet del grupo seleccionado (el paseador ejecuta el paseo).
-  modoOpen    = false : bool
-  modoId      = "" : text
-  modoKey     = "" : text
-  modoTitulo  = "" : text
-  modoEstado  = "" : text
-  modoPresIds = "" : text
-  noSalId     = "" : text
 }
 
 # Byte's island. From the store and not from the page: the program's island goes on in other routes.
 effect { islaPaseador(grupos, perrosPaseo) }
 
 get total       = grupos.length
+get nPerrosHoy  = perrosHoy.length
 get totalAdmin  = todos.length
 get nConflictos = conflictos.length
 
@@ -119,19 +116,9 @@ action setSinAsignar(rows: list<SinAsignar>) mutates sinAsignar { sinAsignar.set
 # Optimistic: an assigned booking leaves its list at once (the RPC's refresh reconciles).
 action sinAsignarDel(sid: text) mutates sinAsignar { sinAsignar.remove where id == sid }
 
-# ---- Modo paseo (optimista; el page action también persiste vía data.ts) ----
-action modoAbrir(id: text, gkey: text, titulo: text, estado: text, presIds: text) mutates modoOpen, modoId, modoKey, modoTitulo, modoEstado, modoPresIds, noSalId {
-  modoId.set(id)  modoKey.set(gkey)  modoTitulo.set(titulo)  modoEstado.set(estado)  modoPresIds.set(presIds)  noSalId.set("")  modoOpen.set(true)
-}
-action modoCerrar mutates modoOpen, noSalId { modoOpen.set(false)  noSalId.set("") }
-# Iniciar: el grupo pasa a en_curso al instante (badge de la card + botón del sheet).
-action modoIniciarLocal mutates modoEstado, grupos { modoEstado.set("en_curso")  grupos.patch where id == modoId with { estado: "en_curso" } }
-# Finalizar: el grupo pasa a finalizado y se cierra el sheet.
-action modoFinalizarLocal mutates modoEstado, grupos, modoOpen { modoEstado.set("finalizado")  grupos.patch where id == modoId with { estado: "finalizado" }  modoOpen.set(false) }
-# Un perro no salió: abre/cierra el selector de motivo y marca la fila.
-action noSalAbrir(pid: text) mutates noSalId { noSalId.set(pid) }
-action noSalCerrar mutates noSalId { noSalId.set("") }
-action noSalLocal(motivoArg: text) mutates perrosPaseo, noSalId { perrosPaseo.patch where id == noSalId with { estado: "no_asistio", motivo: motivoArg }  noSalId.set("") }
+# ---- The outing, optimistic: the page also sends it to the server (data.ts) ----
+action estadoLocal(key: text, nuevo: text) mutates grupos { grupos.patch where id == key with { estado: nuevo } }
+action noSalLocal(pres: text, motivoArg: text) mutates perrosPaseo { perrosPaseo.patch where id == pres with { estado: "no_asistio", motivo: motivoArg } }
 
 # Optimista: borrar una salida del ABM desaparece al instante.
 action grupoDel(pid: text) mutates todos { todos.remove where id == pid }

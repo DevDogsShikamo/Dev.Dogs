@@ -46,7 +46,7 @@ const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, ne
   grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { nombre: PERROS[p][0] } })) }))
 const prestaciones = []
 const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null,
-  perros: perros[n], servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
+  perros: perros[n], servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, grupos: grupos.find((g) => g.id === grupo) ?? null, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
 for (let d = -34; d <= 21; d++) GRUPOS.forEach(([, zona, hora, , quien, miembros, dias, neg = 1], g) => {
   if (!dias.includes(new Date(`${dia(d)}T12:00:00Z`).getUTCDay())) return
   miembros.forEach((n, i) => {
@@ -104,9 +104,9 @@ function filtrar(filas, params) {
 }
 
 // A page signed in as `quien`, on its home. `cambia(tablas)` may edit the rows for one test, and `page.tablas` is what the
-// server answers from then on (`refrescar(page)` reads it again). `escrituras` = what the app tried to save, `pedidos` = all it
+// server answers from then on (`refrescar(page)` reads it again); `responde(rpc, datos, tablas)` may change them and answer. `escrituras` = what the app tried to save, `pedidos` = all it
 // asked for, `errores` = what broke. `movimiento: true` leaves the motion of the app.
-export async function entrar(ui, tamano, quien, { cambia, app = false, movimiento = false } = {}) {
+export async function entrar(ui, tamano, quien, { cambia, responde, app = false, movimiento = false } = {}) {
   const tablas = structuredClone(T)
   cambia?.(tablas)
   const yo = tablas.profiles.find((p) => p.id === id(2, QUIEN[quien])), escrituras = [], errores = [], pedidos = []
@@ -119,14 +119,14 @@ export async function entrar(ui, tamano, quien, { cambia, app = false, movimient
     const q = r.request(), u = new URL(q.url()), da = (json, status = 200) => r.fulfill({ status, headers: cors, json })
     if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors })
     pedidos.push(`${q.method()} ${u.pathname}${u.search}`)
-    if (u.origin === FOTOS) return r.fulfill({ headers: cors, contentType: 'image/jpeg', body: readFileSync(join(ROOT, 'public', ['login-hero.jpg', 'land-hero.jpg'][parseInt(u.pathname.slice(-1), 16) % 2])) })
+    if (u.origin === FOTOS) return r.fulfill({ status: q.method() === 'PUT' ? 201 : 200, headers: cors, contentType: 'image/jpeg', body: readFileSync(join(ROOT, 'public', ['login-hero.jpg', 'land-hero.jpg'][parseInt(u.pathname.slice(-1), 16) % 2])) })
     if (u.origin !== BASE) return r.abort()
     if (u.pathname.startsWith('/auth/v1/token')) return da({ access_token: `a.${Buffer.from(JSON.stringify({ sub: yo.id, exp: 4e9, role: 'authenticated' })).toString('base64url')}.c`, token_type: 'bearer', expires_in: 3e6, expires_at: 4e9, refresh_token: 'r', user })
     if (u.pathname.startsWith('/auth/v1/')) return da(user)
     const nombre = u.pathname.replace(/^\/rest\/v1\/(rpc\/)?/, '')
     if (u.pathname.includes('/rpc/')) {
       const respuestas = rpc(yo, yo.negocio_id)
-      if (!(nombre in respuestas)) { escrituras.push({ rpc: nombre, datos: q.postDataJSON() }); return da(null) }
+      if (!(nombre in respuestas)) { escrituras.push({ rpc: nombre, datos: q.postDataJSON() }); return da(responde?.(nombre, q.postDataJSON(), tablas) ?? null) }
       return da(typeof respuestas[nombre] === 'function' ? respuestas[nombre](q.postDataJSON()) : respuestas[nombre])
     }
     if (q.method() !== 'GET') { escrituras.push({ tabla: nombre, metodo: q.method(), datos: q.postDataJSON() }); return da([], 201) }
