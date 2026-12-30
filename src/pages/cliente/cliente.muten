@@ -58,6 +58,8 @@ state {
   pform        = false : bool
   # The dog being edited ("" = registering a new one).
   pedit        = "" : text
+  # What the window of a dog shows: datos, foto, recogida or mas.
+  pparte       = "datos" : text
   rsRating     = 0 : number
   rsTexto      = "" : text
   rsPublicar   = false : bool
@@ -139,12 +141,13 @@ action polCerrar mutates polForm { polForm.set(false) }
 effect { notif.setSinLeer(nAvisos) }   # the tray of the program's bar
 # Registrar un perro propio (el server lo crea y me enlaza como dueño principal).
 effect { formularioLegible(pform) }
-action perroNuevo mutates pdraft, pedit, pform { pdraft.reset()  pedit.set("")  pform.set(true) }
-action perroPrimero mutates section, abierto, pdraft, pedit, pform { section.set("perros")  abierto.set("")  pdraft.reset()  pedit.set("")  pform.set(true) }
-action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text) mutates pdraft, pedit, pform {
+action perroNuevo mutates pdraft, pedit, pparte, pform { pdraft.reset()  pedit.set("")  pparte.set("datos")  pform.set(true) }
+action perroPrimero mutates section, abierto, pdraft, pedit, pparte, pform { section.set("perros")  abierto.set("")  pdraft.reset()  pedit.set("")  pparte.set("datos")  pform.set(true) }
+action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text) mutates pdraft, pedit, pparte, fotoConf, perroBorrar, pform {
   pdraft.set({ nombre: nombre, raza: raza, tamano: tamano, conducta: conducta, sociabilidad: soc, tips: tips })
-  pedit.set(id)  pform.set(true)
+  pedit.set(id)  pparte.set("datos")  fotoConf.set("")  perroBorrar.set("")  pform.set(true)
 }
+action parte(p: text) mutates pparte { pparte.set(p) }
 action perroCerrar mutates pform { pform.set(false) }
 action miPerroGuardar(p: PerroDraft) mutates pform {
   if pedit == "" { crearMiPerro(p) } else { miPerroActualizar(pedit, p) }
@@ -172,6 +175,7 @@ action salirNegSi mutates salirNeg { miembroSalir()  salirNeg.set(false) }
 action resAbrir(sid: text, svc: text, hora: text, zona: text) mutates resSalidaId, resSvcId, resHora, resZona, resPerro, resFecha, resForm {
   resSalidaId.set(sid)  resSvcId.set(svc)  resHora.set(hora)  resZona.set(zona)  resPerro.set("")  resFecha.set("")  resForm.set(true)
 }
+get resTitulo = resZona != "" ? "Reservar en " + resZona : "Reservar"
 action resPickPerro(id: text) mutates resPerro { resPerro.set(id) }
 action resCerrar mutates resForm { resForm.set(false) }
 action resConfirmar mutates resForm { reservarPaseo(resPerro, resSvcId, resSalidaId, resFecha)  resForm.set(false) }
@@ -183,6 +187,8 @@ action svcConfirmar mutates svcForm { reservarServicio(svcPerro, svcId, svcFecha
 # Comprar un producto (comida/snack): perro + cantidad → compra de hoy al precio del catálogo.
 action prodAbrir(id: text, nombre: text) mutates prodId, prodNombre, prodPerro, prodCantidad, prodForm { prodId.set(id)  prodNombre.set(nombre)  prodPerro.set("")  prodCantidad.set(1)  prodForm.set(true) }
 action prodPickPerro(id: text) mutates prodPerro { prodPerro.set(id) }
+# What the server takes: whole units, from 1 to 20 (venderProducto).
+get prodUnidades = min(20, max(1, floor(prodCantidad)))
 action prodCerrar mutates prodForm { prodForm.set(false) }
 action prodConfirmar mutates prodForm { venderProducto(prodPerro, prodId, prodCantidad)  prodForm.set(false) }
 # Descargar el estado de cuenta del perro abierto (CSV / Excel).
@@ -411,7 +417,7 @@ Stack class("dd-app") {
                   }
                   Stack class("dd-det-acts") {
                     Button -> perroEditar(p.id, p.nombre, p.raza, p.tamano, p.conducta, p.sociabilidad, p.tips) class("dd-cat-add") { Icon "lucide:pencil"  Span "Editar" }
-                    Button -> cliente.facturaAbrir(p.id, p.nombre) class("dd-cat-add dd-alt dd-cli-facbtn") { Icon "lucide:file-text"  Span "Estado de cuenta" }
+                    Button -> cliente.facturaAbrir(p.id, p.nombre) class("dd-cat-add dd-alt") { Icon "lucide:file-text"  Span "Estado de cuenta" }
                   }
                   Stack class("dd-det-sec") {
                     Title "Próximo paseo" h3
@@ -441,40 +447,57 @@ Stack class("dd-app") {
           when pform {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: perroCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+              Stack class("dd-cal-sheet") class("dd-cli-ficha" when pedit != "") aria(role: "dialog", modal: true, label: perroTitulo) {
                 Stack class("dd-cat-formhead") {
-                  Title "{perroTitulo}" h3
+                  Stack {
+                    Title "{perroTitulo}" h3
+                    each cliente.misPerros as d where d.id == pedit { Text "{d.nombre}" }
+                  }
                   Button -> perroCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
                 }
-                Form bind(pdraft) submit(miPerroGuardar) "Guardar perro"
-                # Profile photo (photo Worker, p/): any active owner of the dog changes it.
                 when pedit != "" {
-                  Stack class("dd-paseo-fotos-head") {
-                    Span "Foto del perro" class("dd-hor-lbl")
-                    Custom FotoUpload inputs(perro: @pedit)
+                  Stack class("dd-cal-seg") aria(role: "group", label: "Qué cambiar") {
+                    Button -> parte("datos") class("on" when pparte == "datos") aria(pressed: pparte == "datos") { Icon "lucide:dog"  Span "Datos" }
+                    Button -> parte("foto") class("on" when pparte == "foto") aria(pressed: pparte == "foto") { Icon "lucide:camera"  Span "Foto" }
+                    Button -> parte("recogida") class("on" when pparte == "recogida") aria(pressed: pparte == "recogida") { Icon "lucide:map-pin"  Span "Recogida" }
+                    Button -> parte("mas") class("on" when pparte == "mas") aria(pressed: pparte == "mas") { Icon "lucide:ellipsis"  Span "Más" }
                   }
                 }
-                when (cliente.misPerros.count where id == pedit and foto != "") > 0 {
-                  Stack class("dd-cat-list") {
-                    Button "Quitar foto" -> fotoPedir class("dd-cat-add dd-alt dd-danger")
-                    when fotoConf == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: fotoNo) }
-                  }
-                }
-                # Pickup point (M1): any active owner of the dog, the owner and the office save it; the walker sees it later.
+                # The parts are hidden, not removed: what was typed, a location just read and a photo on its way stay.
+                Stack class("dd-cuerpo") class("dd-cli-fuera" when pparte != "datos") { Form bind(pdraft) submit(miPerroGuardar) "Guardar perro" }
                 when pedit != "" {
-                  RecogidaPunto(titulo: "Punto de recogida") {
-                    Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
+                  Stack class("dd-suelto") {
+                    # Profile photo (photo Worker, p/): any active owner of the dog changes it.
+                    Stack class("dd-cuerpo") class("dd-cli-fuera" when pparte != "foto") {
+                      Span "Foto del perro" class("dd-hor-lbl")
+                      Stack class("dd-cli-fotoperro") {
+                        each cliente.misPerros as d where d.id == pedit { Cara(nombre: d.nombre, foto: d.foto) class("grande") }
+                        Stack {
+                          Custom FotoUpload inputs(perro: @pedit)
+                          when (cliente.misPerros.count where id == pedit and foto != "") > 0 { Button "Quitar foto" -> fotoPedir class("dd-cat-add dd-alt dd-danger") }
+                        }
+                      }
+                      when fotoConf == pedit { Confirmar(texto: "¿Quitar la foto de este perro? El archivo se elimina.", si: "Sí, quitar", onSi: fotoQuitar, onNo: fotoNo) }
+                    }
+                    # Pickup point (M1): any active owner of the dog, the owner and the office save it; the walker sees it later.
+                    Stack class("dd-cuerpo") class("dd-cli-fuera" when pparte != "recogida") {
+                      RecogidaPunto(titulo: "Punto de recogida") {
+                        Custom RecogidaBridge inputs(perro: @pedit) on(cargado: recogida.cargar, ubicado: recogida.ubicar, fallo: recogida.fallo, lectura: lecturas.anotar)
+                      }
+                    }
+                    Stack class("dd-cuerpo") class("dd-cli-fuera" when pparte != "mas") {
+                      Stack class("dd-cli-nota") { Stack class("dd-ic") { Icon "lucide:heart-pulse" }  Text "El celo, la enfermedad contagiosa y el certificado de salud los registra tu negocio." }
+                      # Without the walks read, a dog with a history would look like one registered by mistake.
+                      when pedPrincipal and (lecturas.leidas contains "paseos") and not pedHistorial {
+                        Stack class("dd-cat-list") {
+                          Button "Eliminar perro" -> perroBorrarPedir class("dd-cat-add dd-alt dd-danger")
+                          when perroBorrar == pedit { Confirmar(texto: "¿Eliminar este perro? Úsalo si lo registraste por error: deja de aparecer en tu cuenta y en tu negocio, y su foto se elimina.", si: "Sí, eliminar", onSi: perroBorrarSi, onNo: perroBorrarNo) }
+                        }
+                      }
+                      when pedPrincipal and pedHistorial { Stack class("dd-cli-nota") { Stack class("dd-ic") { Icon "lucide:log-out" }  Text "Para dar de baja a este perro, pídeselo al negocio." } }
+                    }
                   }
                 }
-                when pedit != "" { Text "El celo, la enfermedad contagiosa y el certificado de salud los registra tu negocio." class("dd-rel-hint") }
-                # Without the walks read, a dog with a history would look like one registered by mistake.
-                when pedit != "" and pedPrincipal and (lecturas.leidas contains "paseos") and not pedHistorial {
-                  Stack class("dd-cat-list") {
-                    Button "Eliminar perro" -> perroBorrarPedir class("dd-cat-add dd-alt dd-danger")
-                    when perroBorrar == pedit { Confirmar(texto: "¿Eliminar este perro? Úsalo si lo registraste por error: deja de aparecer en tu cuenta y en tu negocio, y su foto se elimina.", si: "Sí, eliminar", onSi: perroBorrarSi, onNo: perroBorrarNo) }
-                  }
-                }
-                when pedit != "" and pedPrincipal and pedHistorial { Text "Para dar de baja a este perro, pídeselo al negocio." class("dd-rel-hint") }
               }
             }
           }
@@ -681,21 +704,9 @@ Stack class("dd-app") {
                     }
                   }
                   when p.cancelable {
-                    Stack class("dd-det-sec") {
-                      Stack class("dd-cli-contrata") {
-                        Button "Reprogramar" -> rpgPedir(p.id) class("dd-cat-add")
-                        Span "Prestado por {prestador}" class("dd-prov-by")
-                      }
-                      when rpgId == p.id {
-                        Stack class("dd-cat-item") aria(role: "group", label: "Reprogramar la reserva") {
-                          Text "Elige la nueva fecha. Las condiciones para cambiarla las fija tu negocio." class("dd-cli-hint")
-                          Date bind(rpgFecha) class("dd-in") aria(label: "Nueva fecha")
-                          Stack class("acts") {
-                            Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add") disabled when rpgFecha == ""
-                            Button "No" -> rpgNo class("dd-cat-add dd-alt")
-                          }
-                        }
-                      }
+                    Stack class("dd-cli-contrata") {
+                      Button "Reprogramar" -> rpgPedir(p.id) class("dd-cat-add")
+                      Span "Prestado por {prestador}" class("dd-prov-by")
                     }
                   }
                   when not p.cancelable { Span "Prestado por {prestador}" class("dd-prov-by") }
@@ -830,13 +841,39 @@ Stack class("dd-app") {
         }
       }
 
+      # ---- Modal: moving a scheduled service to another day ----
+      when rpgId != "" {
+        Stack class("dd-cal-scrim") {
+          Stack class("dd-cal-scrimbg") on(click: rpgNo)
+          Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: "Reprogramar la reserva") {
+            Stack class("dd-cat-formhead") {
+              Stack { Title "Reprogramar" h3  Text "Elige la nueva fecha. Las condiciones para cambiarla las fija tu negocio." }
+              Button -> rpgNo class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            }
+            Stack class("dd-gform") {
+              Span "Nueva fecha" class("dd-hor-lbl")
+              Date bind(rpgFecha) aria(label: "Nueva fecha")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                each cliente.misPaseos as p where p.id == rpgId {
+                  Stack class("dd-suelto") { Span "{p.perro} · {p.servicio}" class("nm")  Span "{diaCorto(p.fecha)}{rpgFecha ? " → " + diaCorto(rpgFecha) : ""}" class("meta") }
+                }
+              }
+              Button "No" -> rpgNo class("dd-cat-add dd-alt")
+              Button "Guardar nueva fecha" -> rpgConfirmar class("dd-cat-add dd-hor-save") disabled when rpgFecha == ""
+            }
+          }
+        }
+      }
+
       # ---- Modal: políticas del negocio (read-only) ----
       when polForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: polCerrar)
           Stack class("dd-cal-sheet dd-pol-sheet") aria(role: "dialog", modal: true, label: polTitulo) {
             Stack class("dd-cat-formhead") {
-              Span "Políticas" class("dd-emp-lbl")
+              Title "{polTitulo}" h3
               Button -> polCerrar class("dd-cal-sheet-x") aria(label: "Cerrar las políticas") { Icon "lucide:x" }
             }
             PoliticaNegocio(negocio: prestador, version: polVer, fecha: polFecha) {
@@ -851,27 +888,30 @@ Stack class("dd-app") {
         }
       }
 
+      # Who provides it goes in the foot of the three windows that hire, beside the button (role notice, aviso_rol).
       # ---- Modal: reservar ----
       when resForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: resCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: resTitulo) {
             Stack class("dd-cat-formhead") {
-              Title "Reservar en {resZona}" h3
+              Stack { Title "{resTitulo}" h3  Text "Sale {resHora}" }
               Button -> resCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
-              Text "Sale {resHora}" class("dd-cli-hint")
-              Span "Prestado por {prestador}" class("dd-prov-by")
               Span "¿Qué perro?" class("dd-hor-lbl")
-              Stack class("dd-gsvc") {
-                each cliente.misPerros as p {
-                  Button "{p.nombre}" -> resPickPerro(p.id) class("dd-gchip") class("on" when resPerro == p.id)
-                }
-                when (lecturas.leidas contains "perros") and cliente.nPerros == 0 { Span "No tienes perros asociados" class("dd-zn-empty") }
-              }
+              ElegirPerro(elegido: resPerro, onElegir: resPickPerro)
               Span "Fecha" class("dd-hor-lbl")
-              Date bind(resFecha)
+              Date bind(resFecha) aria(label: "Fecha")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when resPerro == "" { Span "Elige un perro" }
+                each cliente.misPerros as p where p.id == resPerro { Span "{p.nombre}{resFecha ? " · " + diaCorto(resFecha) : ""}" class("nm") }
+                when resPerro != "" and resFecha == "" { Span "Elige la fecha" class("meta") }
+                when resPerro != "" and resFecha != "" { each cliente.salidasReservables as s where s.id == resSalidaId { Span "{s.precio > 0 ? cop(s.precio) : s.modelo == "mensual" ? "Con plan mensual" : ""}" class("meta") } }
+                Span "Prestado por {prestador}" class("dd-prov-by")
+              }
               Button "Confirmar reserva" -> resConfirmar class("dd-cat-add dd-hor-save") disabled when resPerro == "" or resFecha == ""
             }
           }
@@ -882,22 +922,25 @@ Stack class("dd-app") {
       when svcForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: svcCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Pedir " + svcNombre) {
             Stack class("dd-cat-formhead") {
               Title "Pedir {svcNombre}" h3
               Button -> svcCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
-              Span "Prestado por {prestador}" class("dd-prov-by")
               Span "¿Qué perro?" class("dd-hor-lbl")
-              Stack class("dd-gsvc") {
-                each cliente.misPerros as p {
-                  Button "{p.nombre}" -> svcPickPerro(p.id) class("dd-gchip") class("on" when svcPerro == p.id)
-                }
-                when (lecturas.leidas contains "perros") and cliente.nPerros == 0 { Span "No tienes perros asociados" class("dd-zn-empty") }
-              }
+              ElegirPerro(elegido: svcPerro, onElegir: svcPickPerro)
               Span "Fecha" class("dd-hor-lbl")
-              Date bind(svcFecha)
+              Date bind(svcFecha) aria(label: "Fecha")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when svcPerro == "" { Span "Elige un perro" }
+                each cliente.misPerros as p where p.id == svcPerro { Span "{p.nombre}{svcFecha ? " · " + diaCorto(svcFecha) : ""}" class("nm") }
+                when svcPerro != "" and svcFecha == "" { Span "Elige la fecha" class("meta") }
+                when svcPerro != "" and svcFecha != "" { each cliente.otrosServicios as s where s.id == svcId { Span "{s.precio > 0 ? cop(s.precio) : s.modelo == "mensual" ? "Con plan mensual" : ""}" class("meta") } }
+                Span "Prestado por {prestador}" class("dd-prov-by")
+              }
               Button "Confirmar" -> svcConfirmar class("dd-cat-add dd-hor-save") disabled when svcPerro == "" or svcFecha == ""
             }
           }
@@ -908,22 +951,24 @@ Stack class("dd-app") {
       when prodForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: prodCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Comprar " + prodNombre) {
             Stack class("dd-cat-formhead") {
               Title "Comprar {prodNombre}" h3
               Button -> prodCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
             Stack class("dd-gform") {
-              Span "Prestado por {prestador}" class("dd-prov-by")
               Span "¿Para qué perro?" class("dd-hor-lbl")
-              Stack class("dd-gsvc") {
-                each cliente.misPerros as p {
-                  Button "{p.nombre}" -> prodPickPerro(p.id) class("dd-gchip") class("on" when prodPerro == p.id)
-                }
-                when (lecturas.leidas contains "perros") and cliente.nPerros == 0 { Span "No tienes perros asociados" class("dd-zn-empty") }
-              }
+              ElegirPerro(elegido: prodPerro, onElegir: prodPickPerro)
               Span "Cantidad" class("dd-hor-lbl")
-              Number bind(prodCantidad) min(1) max(20)
+              Number bind(prodCantidad) min(1) max(20) aria(label: "Cantidad")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when prodPerro == "" { Span "Elige un perro" }
+                each cliente.misPerros as p where p.id == prodPerro { Span "{p.nombre}" class("nm") }
+                when prodPerro != "" { each cliente.productos as s where s.id == prodId { Span "{prodUnidades} {plural(prodUnidades, "unidad", "unidades")} · {cop(s.precio * prodUnidades)}" class("meta") } }
+                Span "Prestado por {prestador}" class("dd-prov-by")
+              }
               Button "Confirmar compra" -> prodConfirmar class("dd-cat-add dd-hor-save") disabled when prodPerro == ""
             }
           }
@@ -934,7 +979,7 @@ Stack class("dd-app") {
       when rsForm {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: rsCerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Tu reseña") {
             Stack class("dd-cat-formhead") {
               Title "Tu reseña" h3
               Button -> rsCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
@@ -942,16 +987,24 @@ Stack class("dd-app") {
             Stack class("dd-gform") {
               Span "¿Cómo calificas el servicio?" class("dd-hor-lbl")
               Stack class("dd-rs-stars") {
-                Button -> rsPick(1) class("on" when rsRating >= 1) aria(label: "1 estrella") { Icon "lucide:star" }
-                Button -> rsPick(2) class("on" when rsRating >= 2) aria(label: "2 estrellas") { Icon "lucide:star" }
-                Button -> rsPick(3) class("on" when rsRating >= 3) aria(label: "3 estrellas") { Icon "lucide:star" }
-                Button -> rsPick(4) class("on" when rsRating >= 4) aria(label: "4 estrellas") { Icon "lucide:star" }
-                Button -> rsPick(5) class("on" when rsRating >= 5) aria(label: "5 estrellas") { Icon "lucide:star" }
+                Button -> rsPick(1) class("on" when rsRating >= 1) aria(label: "1 estrella", pressed: rsRating == 1) { Icon "lucide:star" }
+                Button -> rsPick(2) class("on" when rsRating >= 2) aria(label: "2 estrellas", pressed: rsRating == 2) { Icon "lucide:star" }
+                Button -> rsPick(3) class("on" when rsRating >= 3) aria(label: "3 estrellas", pressed: rsRating == 3) { Icon "lucide:star" }
+                Button -> rsPick(4) class("on" when rsRating >= 4) aria(label: "4 estrellas", pressed: rsRating == 4) { Icon "lucide:star" }
+                Button -> rsPick(5) class("on" when rsRating >= 5) aria(label: "5 estrellas", pressed: rsRating == 5) { Icon "lucide:star" }
               }
               Span "Tu opinión" class("dd-hor-lbl")
               Textarea bind(rsTexto) "Cuéntanos cómo fue (mínimo 10 caracteres)"
-              Checkbox bind(rsPublicar) "Acepto que mi reseña se publique con mi nombre"
+              Checkbox bind(rsPublicar) "Acepto que mi reseña se publique con mi nombre" class("dd-cli-casilla")
               Text "Se muestra tu nombre y la inicial de tu apellido. Sin esta casilla, tu reseña no se publica." class("dd-rel-hint")
+            }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") aria(live: "polite") {
+                when rsRating == 0 { Span "Elige de 1 a 5 estrellas" }
+                when rsRating > 0 { Span "{rsRating} {plural(rsRating, "estrella", "estrellas")}" class("nm") }
+                when rsRating > 0 and rsTexto.length < 10 { Span "Escribe al menos 10 caracteres" class("meta") }
+                when rsRating > 0 and rsTexto.length >= 10 { Span "{rsPublicar ? "Se publica con tu nombre" : "No se publica"}" class("meta") }
+              }
               Button "Enviar reseña" -> rsEnviar class("dd-cat-add dd-hor-save") disabled when rsRating == 0 or rsTexto.length < 10
             }
           }
@@ -962,16 +1015,14 @@ Stack class("dd-app") {
       when cliente.facturaPerro != "" {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: cliente.facturaCerrar)
-          Stack class("dd-cal-sheet dd-fac-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet ancha") aria(role: "dialog", modal: true, label: "Estado de cuenta · " + cliente.facturaNombre) {
             Stack class("dd-cat-formhead") {
-              Title "Estado de cuenta · {cliente.facturaNombre}" h3
+              Stack {
+                Title "Estado de cuenta · {cliente.facturaNombre}" h3
+                Text "{auth.userName} · {cliente.facturaCount} {plural(cliente.facturaCount, "servicio", "servicios")}"
+              }
               Button -> cliente.facturaCerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
             }
-            Stack class("dd-fac-meta") {
-              Span "{auth.userName}" class("dueno")
-              Span "{cliente.facturaCount} {plural(cliente.facturaCount, "servicio", "servicios")}" class("cnt")
-            }
-            Span "Prestado por {prestador}" class("dd-prov-by")
             Stack class("dd-fac-table") {
               Stack class("dd-fac-row dd-fac-head") {
                 Span "Fecha" class("c-f")  Span "Servicio" class("c-s")  Span "Estado" class("c-e")  Span "Precio" class("c-p")
@@ -987,14 +1038,15 @@ Stack class("dd-app") {
               }
               when (lecturas.leidas contains "paseos") and cliente.facturaCount == 0 { Text "Sin servicios registrados para este perro." class("dd-cli-empty") }
             }
-            Stack class("dd-fac-total") {
-              Span "Total" class("l")
-              Span "{cop(cliente.facturaTotal)}" class("v")
-            }
             Text "Este documento no es una factura electrónica." class("dd-fac-legal")
-            Stack class("dd-fac-actions") {
-              Button -> facCSV class("dd-fac-exp") { Icon "lucide:download"  Span "CSV" }
-              Button -> facXLS class("dd-fac-exp") { Icon "lucide:download"  Span "Excel" }
+            Stack class("dd-hoja-pie") {
+              Stack class("dd-hoja-res") {
+                Span "Total"
+                Span "{cop(cliente.facturaTotal)}" class("nm dd-fac-total")
+                Span "Prestado por {prestador}" class("dd-prov-by")
+              }
+              Button -> facCSV class("dd-cat-add dd-alt") { Icon "lucide:download"  Span "CSV" }
+              Button -> facXLS class("dd-cat-add dd-alt") { Icon "lucide:download"  Span "Excel" }
             }
           }
         }
@@ -1003,7 +1055,7 @@ Stack class("dd-app") {
       when notif.abierto {
         Stack class("dd-cal-scrim") {
           Stack class("dd-cal-scrimbg") on(click: notif.cerrar)
-          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+          Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Novedades") {
             Stack class("dd-cat-formhead") {
               Title "Novedades" h3
               Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
@@ -1012,7 +1064,7 @@ Stack class("dd-app") {
             when inicioListo and (lecturas.leidas contains "incidentes") and nAvisos == 0 {
               Stack class("dd-ph") { Stack class("dd-pi") { Icon "lucide:bell" }  Text "Sin novedades por ahora." }
             }
-            Stack class("dd-cat-list") {
+            Stack class("dd-cat-list dd-cli-novedades") {
               each incidentes.items as i where i.grave {
                 Stack class("dd-notif dd-notif-grave") {
                   Stack class("dd-notif-ic") { Icon "lucide:triangle-alert" }
@@ -1041,8 +1093,8 @@ Stack class("dd-app") {
                   }
                   Stack class("dd-cat-info") {
                     when n.kind == "hoy" { Span "Hoy {n.hora}: {n.servicio}" class("nm") }
-                    when n.kind == "foto" { Span "Fotos del paseo de {n.perro} 📷" class("nm") }
-                    Span "{n.perro} · {diaCorto(n.fecha)}" class("meta")
+                    when n.kind == "foto" { Span "Fotos del paseo de {n.perro}" class("nm") }
+                    Span "{n.kind == "hoy" ? n.perro : diaCorto(n.fecha)}" class("meta")
                   }
                 }
               }

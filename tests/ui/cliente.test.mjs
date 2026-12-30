@@ -10,9 +10,12 @@ before(async () => { ui = await abrir() }, { timeout: 60_000 })
 after(() => ui?.cerrar())
 
 const MANANA = '2026-09-16', MISMOS = { timeout: 90_000 }
+const POLITICAS = [{ version: 3, vigente: true, publicada_at: '2026-08-01T12:00:00Z', secciones: [{ clave: 'cancelacion', titulo: 'Cancelaciones', texto: 'Con dos horas de aviso.' }] }]
 const botones = (donde, name) => donde.getByRole('button', { name, exact: true })
 const pulsar = (donde, name) => botones(donde, name).filter({ visible: true }).first().click()
 const hoja = (page) => page.getByRole('dialog').last()
+const resumen = (page) => hoja(page).locator('.dd-hoja-res').innerText()
+const marcado = (page) => hoja(page).locator('.dd-gchip[aria-pressed=true]').allInnerTexts()
 const mio = (t, nombre) => t.perros.find((p) => p.nombre === nombre).id
 const paseos = (t, nombre, si = () => true) => t.prestaciones.filter((p) => p.perro_id === mio(t, nombre) && si(p))
 // The last thing the app tried to save.
@@ -186,10 +189,12 @@ describe('client: my dogs', { concurrency: 3 }, () => {
     await page.context().grantPermissions(['geolocation'])
     await page.context().setGeolocation({ latitude: 4.7, longitude: -74.05, accuracy: 10 })
     await pulsar(page.ficha, 'Editar')
-    assert.equal(await hoja(page).locator('.dd-fotoup input[type=file]').count(), 1)
+    await pulsar(hoja(page), 'Foto')
+    assert.equal(await hoja(page).getByRole('button', { name: 'Cambiar foto' }).isVisible(), true)
     await pulsar(hoja(page), 'Quitar foto')
     assert.equal(page.pedidos.some((p) => p.startsWith('DELETE')), false, 'it asks first')
     await Promise.all([page.waitForRequest((r) => r.method() === 'DELETE' && r.url().endsWith(`/p/${rocky}`)), pulsar(hoja(page), 'Sí, quitar')])
+    await pulsar(hoja(page), 'Recogida')
     await pulsar(hoja(page), 'Usar mi ubicación actual')
     await hoja(page).getByText(/Nueva ubicación: 4\.70000, -74\.05000/).waitFor()
     await pulsar(hoja(page), 'Guardar')
@@ -201,11 +206,101 @@ describe('client: my dogs', { concurrency: 3 }, () => {
     await pulsar(hoja(page), 'Sí, quitar')
     ;[rpc, datos] = await guardado(page, 'Quitar')
     assert.deepEqual([rpc, datos.p_perro], ['recogida_borrar', rocky])
+    await pulsar(hoja(page), 'Más')
     await pulsar(hoja(page), 'Eliminar perro')
     await pulsar(hoja(page), 'Sí, eliminar')
     await page.waitForTimeout(200)
     ;[rpc, datos] = await guardado(page, 'Eliminar perro')
     assert.deepEqual([rpc, datos.p_perro], ['mi_perro_eliminar', rocky])
+    await cerrar(page)
+  })
+})
+
+describe('client: windows', { concurrency: 3 }, () => {
+  test('the four parts of a dog: the options do not move, what was typed or read stays, and each part works after coming back', MISMOS, async () => {
+    for (const tamano of ['telefono', 'escritorio']) {
+      const page = await en(tamano, 'Mis perros'), rocky = mio(page.tablas, 'Rocky')
+      await page.context().grantPermissions(['geolocation'])
+      await page.context().setGeolocation({ latitude: 4.7, longitude: -74.05, accuracy: 10 })
+      const subidas = []
+      await page.route((u) => u.pathname === `/p/${rocky}`, (r) => r.request().method() === 'PUT' ? (subidas.push(r.request().url()), r.fulfill({ status: 201, headers: { 'access-control-allow-origin': '*' } })) : r.fallback())
+      await abreFicha(page, 'Rocky')
+      await pulsar(page.ficha, 'Editar')
+      const opciones = hoja(page).locator('.dd-cal-seg'), alto = async () => { await page.waitForTimeout(300); return Math.round((await opciones.boundingBox()).y) }
+      assert.deepEqual([await opciones.getByRole('button').allInnerTexts(), await opciones.locator('[aria-pressed=true]').innerText()], [['Datos', 'Foto', 'Recogida', 'Más'], 'Datos'])
+      const donde = await alto()
+      await hoja(page).getByLabel('Raza').fill('Pug')
+      await pulsar(hoja(page), 'Recogida')
+      await pulsar(hoja(page), 'Usar mi ubicación actual')
+      const leida = hoja(page).getByText(/Nueva ubicación: 4\.70000, -74\.05000/)
+      await leida.waitFor()
+      for (const parte of ['Foto', 'Más', 'Recogida']) { await pulsar(hoja(page), parte); assert.equal(await alto(), donde, `${tamano}, ${parte}`) }
+      assert.ok(await leida.isVisible(), 'the reading was lost')
+      await pulsar(hoja(page), 'Foto')
+      await hoja(page).locator('.dd-fotoup input[type=file]').setInputFiles('public/login-hero.jpg')
+      await page.getByText('Foto del perro actualizada').waitFor()
+      assert.equal(subidas.length, 1)
+      await pulsar(hoja(page), 'Datos')
+      assert.equal(await hoja(page).getByLabel('Raza').inputValue(), 'Pug')
+      await pulsar(hoja(page), 'Guardar perro')
+      assert.deepEqual((({ p_perro, p_nombre, p_raza }) => [p_perro, p_nombre, p_raza])((await guardado(page, 'Editar'))[1]), [rocky, 'Rocky', 'Pug'])
+      // Opened again, and for a new dog, it starts at the first part; a new dog has only that one.
+      await pulsar(page.ficha, 'Editar')
+      await pulsar(hoja(page), 'Más')
+      await page.keyboard.press('Escape')
+      await pulsar(page.ficha, 'Editar')
+      assert.ok(await botones(hoja(page), 'Guardar perro').isVisible())
+      await page.keyboard.press('Escape')
+      if (tamano === 'telefono') await pulsar(page.ficha, 'Volver a la lista')
+      await pulsar(page, 'Registrar perro')
+      assert.equal(await opciones.count(), 0)
+      await cerrar(page)
+    }
+  })
+
+  test('what is chosen is marked and written in the foot, and the numbers are the ones that will be charged', MISMOS, async () => {
+    const page = await en('escritorio', 'Reservar')
+    await pulsar(page.ficha, 'Reservar')
+    assert.equal(await resumen(page), 'Elige un perro\nPrestado por Patas al Parque')
+    await pulsar(hoja(page), 'Rocky')
+    await pulsar(hoja(page), 'Nala')
+    assert.deepEqual([(await marcado(page)).map((t) => t.replace(/\s+/g, ' ')), await resumen(page)], [['N Nala'], 'Nala\nElige la fecha\nPrestado por Patas al Parque'])
+    await hoja(page).getByLabel('Fecha').fill('2026-09-17')
+    assert.match(await resumen(page), /^Nala · Jue 17 sept\n\$\s?20\.000\nPrestado por/)
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape')
+    await pulsar(page, 'Servicios')
+    await pulsar(page.ficha, 'Pedir')
+    await pulsar(hoja(page), 'Rocky')
+    await hoja(page).getByLabel('Fecha').fill(MANANA)
+    assert.match(await resumen(page), /^Rocky · Mañana\n\$\s?45\.000\nPrestado por/)
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape')
+    await ir(page, 'Tienda')
+    // Whole units from 1 to 20 is what is bought, whatever was typed.
+    for (const [puesto, dicho, enviado] of [['2', /2 unidades · \$\s?144\.000/, 2], ['50', /20 unidades/, 20], ['', /1 unidad · \$\s?72\.000/, 1], ['3.7', /3 unidades/, 3]]) {
+      await pulsar(page.ficha, 'Comprar')
+      await pulsar(hoja(page), 'Rocky')
+      await hoja(page).getByLabel('Cantidad').fill(puesto)
+      assert.match(await resumen(page), dicho, puesto)
+      await pulsar(hoja(page), 'Confirmar compra')
+      assert.equal((await guardado(page, 'Comprar'))[1].p_cantidad, enviado, puesto)
+    }
+    await ir(page, 'Mis perros')
+    await pulsar(page.ficha, 'Estado de cuenta')
+    const filas = await hoja(page).locator('.dd-fac-row:not(.dd-fac-head)').count()
+    assert.match(await hoja(page).locator('.dd-cat-formhead').innerText(), new RegExp(`Estado de cuenta · Rocky\\s+Ana Torres · ${filas} servicios`))
+    assert.match(await resumen(page), /^Total\n\$\s?500\.000\nPrestado por/)
+    await cerrar(page)
+  })
+
+  test('no row of a phone looks chosen before it is touched', MISMOS, async () => {
+    const page = await en('telefono', 'Inicio')
+    for (const [seccion, luego] of [['Mis perros'], ['Reservar'], ['Reservar', 'Servicios'], ['Tienda'], ['Agenda'], ['Agenda', 'Anteriores']]) {
+      await ir(page, seccion)
+      if (luego) await pulsar(page, luego)
+      const vistas = await page.filas.evaluateAll((l) => l.slice(0, 3).map((f) => [f, f.querySelector('.dd-ic, .dd-cara')].map((e) => { const s = getComputedStyle(e); return [s.backgroundColor, s.borderColor, s.color].join() }).join(' ')))
+      assert.ok(vistas.length)
+      assert.equal(new Set(vistas).size, 1, `${seccion} ${luego ?? ''}: ${vistas}`)
+    }
     await cerrar(page)
   })
 })
@@ -287,7 +382,7 @@ describe('client: the agenda', { concurrency: 3 }, () => {
       const page = await en(tamano, 'Agenda')
       await page.filas.filter({ hasText: 'Nala' }).first().click()
       const p_prestacion = paseos(page.tablas, 'Nala', (p) => p.fecha === HOY)[0].id
-      const mueve = page.ficha.getByRole('group', { name: 'Reprogramar la reserva' }), cancela = page.ficha.getByRole('group', { name: 'Confirmar la cancelación' })
+      const mueve = page.getByRole('dialog', { name: 'Reprogramar la reserva' }), cancela = page.ficha.getByRole('group', { name: 'Confirmar la cancelación' })
       assert.ok(await page.ficha.getByText('Prestado por Patas al Parque').isVisible())
       await pulsar(page.ficha, 'Reprogramar')
       await pulsar(mueve, 'No')
@@ -297,7 +392,9 @@ describe('client: the agenda', { concurrency: 3 }, () => {
       await pulsar(page.ficha, 'Reprogramar') // one question at a time
       assert.deepEqual([await cancela.count(), page.escrituras.length], [0, 0])
       assert.ok(await botones(mueve, 'Guardar nueva fecha').isDisabled())
+      assert.equal(await resumen(page), 'Nala · Paseo grupal\nHoy')
       await mueve.getByLabel('Nueva fecha').fill('2026-09-24')
+      assert.equal(await resumen(page), 'Nala · Paseo grupal\nHoy → Jue 24 sept')
       await pulsar(mueve, 'Guardar nueva fecha')
       assert.deepEqual(await guardado(page, 'Reprogramar'), ['reserva_reprogramar', { p_prestacion, p_fecha: '2026-09-24' }])
       await pulsar(page.ficha, 'Cancelar')
@@ -310,19 +407,25 @@ describe('client: the agenda', { concurrency: 3 }, () => {
   test('Z-4: a question open for one walk is not asked for the next one touched, nor after leaving the section', MISMOS, async () => {
     const page = await en('escritorio', 'Agenda')
     const pregunta = page.ficha.getByRole('group')
-    for (const boton of ['Cancelar', 'Reprogramar']) {
-      await page.filas.nth(1).click()
-      await pulsar(page.ficha, boton)
-      assert.equal(await pregunta.count(), 1)
-      await page.filas.nth(2).click()
-      await page.filas.nth(1).click()
-      assert.equal(await pregunta.count(), 0, `${boton}, another walk`)
-      await pulsar(page.ficha, boton)
-      await ir(page, 'Perfil')
-      await ir(page, 'Agenda')
-      await page.filas.nth(1).click()
-      assert.equal(await pregunta.count(), 0, `${boton}, another section`)
-    }
+    await page.filas.nth(1).click()
+    await pulsar(page.ficha, 'Cancelar')
+    assert.equal(await pregunta.count(), 1)
+    await page.filas.nth(2).click()
+    await page.filas.nth(1).click()
+    assert.equal(await pregunta.count(), 0, 'another walk')
+    await pulsar(page.ficha, 'Cancelar')
+    await ir(page, 'Perfil')
+    await ir(page, 'Agenda')
+    await page.filas.nth(1).click()
+    assert.equal(await pregunta.count(), 0, 'another section')
+    // The window that moves a walk: the date typed for one is not kept for the next.
+    await pulsar(page.ficha, 'Reprogramar')
+    await hoja(page).getByLabel('Nueva fecha').fill('2026-09-24')
+    await pulsar(hoja(page), 'No')
+    await page.filas.nth(0).click()
+    await pulsar(page.ficha, 'Reprogramar')
+    assert.deepEqual([await hoja(page).getByLabel('Nueva fecha').inputValue(), await botones(hoja(page), 'Guardar nueva fecha').isDisabled(), await resumen(page)], ['', true, 'Nala · Paseo grupal\nHoy'])
+    await pulsar(hoja(page), 'No')
     await cerrar(page)
   })
 
@@ -414,7 +517,7 @@ describe('client: profile', { concurrency: 3 }, () => {
   })
 
   test('the business, its WhatsApp and its policies; my data, the manual, leaving and signing out', MISMOS, async () => {
-    const page = await en('escritorio', 'Perfil', { cambia: (t) => { t.negocio_politicas = [{ version: 3, vigente: true, publicada_at: '2026-08-01T12:00:00Z', secciones: [{ clave: 'cancelacion', titulo: 'Cancelaciones', texto: 'Con dos horas de aviso.' }] }] } })
+    const page = await en('escritorio', 'Perfil', { cambia: (t) => { t.negocio_politicas = POLITICAS } })
     for (const algo of ['Patas al Parque SAS', '900000000-0', 'Calle 100 # 10-10, Bogotá', 'hola@example.com']) assert.ok(await page.getByText(algo, { exact: true }).isVisible(), algo)
     await page.evaluate(() => { window.open = (u) => { window.abierto = u } })
     await pulsar(page, 'Escribir por WhatsApp')
@@ -472,18 +575,20 @@ describe('client: what may not go wrong', { concurrency: 3 }, () => {
   // Each section with what it opens. `detalle` = its row; `luego` = what is opened from there.
   const PANTALLAS = [
     ['Inicio', [async (p) => pulsar(p, 'Novedades')]],
-    ['Mis perros', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Editar')]],
+    ['Mis perros', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Editar'), async (p) => pulsar(hoja(p), 'Foto'), async (p) => pulsar(hoja(p), 'Quitar foto'), async (p) => pulsar(hoja(p), 'Recogida'), async (p) => pulsar(hoja(p), 'Más')]],
+    ['Mis perros', [async (p) => pulsar(p, 'Registrar perro')]],
     ['Mis perros', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Estado de cuenta')]],
-    ['Reservar', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Reservar')]],
-    ['Reservar', [async (p) => pulsar(p, 'Servicios'), async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Pedir')]],
-    ['Tienda', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Comprar')]],
+    ['Reservar', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Reservar'), async (p) => pulsar(hoja(p), 'Nala'), async (p) => hoja(p).getByLabel('Fecha').fill(MANANA)]],
+    ['Reservar', [async (p) => pulsar(p, 'Servicios'), async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Pedir'), async (p) => pulsar(hoja(p), 'Nala')]],
+    ['Tienda', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Comprar'), async (p) => pulsar(hoja(p), 'Nala')]],
     ['Agenda', [async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Cancelar'), async (p) => pulsar(p.ficha, 'Reprogramar')]],
     ['Agenda', [async (p) => pulsar(p, 'Anteriores'), async (p) => p.filas.first().click(), async (p) => pulsar(p.ficha, 'Reportar foto')]],
     ['Perfil', [async (p) => pulsar(p, 'Eliminar'), async (p) => pulsar(p, 'Salir del negocio'), async (p) => pulsar(p, 'Editar')]],
+    ['Perfil', [async (p) => pulsar(p, 'Ver las políticas')]],
   ]
   for (const [width, height] of ANCHOS) {
-    test(`Z-6, Z-7, Z-10, Z-11: every section, its detail and its sheets at ${width}x${height}`, MISMOS, async () => {
-      const page = await en({ width, height }, 'Inicio'), mal = []
+    test(`Z-6, Z-7, Z-10, Z-11, V-6: every section, its detail and its windows at ${width}x${height}`, MISMOS, async () => {
+      const page = await en({ width, height }, 'Inicio', { cambia: (t) => { t.negocio_politicas = POLITICAS } }), mal = []
       const mira = async (donde) => { for (const d of await defectos(page)) mal.push(`${donde}: ${d}`) }
       for (const [seccion, pasos] of PANTALLAS) {
         await ir(page, seccion)
