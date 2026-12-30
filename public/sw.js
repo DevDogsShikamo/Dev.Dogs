@@ -30,6 +30,7 @@ function putInCache(req, res) {
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET") return; // escrituras: no las tocamos
+  if ((req.headers.get("accept") || "").indexOf("text/event-stream") !== -1) return; // una conexión viva no se copia: no termina nunca
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
 
