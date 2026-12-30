@@ -72,6 +72,8 @@ On the invented business of `tests/ui/_portales.mjs` (no account, no staging) un
 - Z-7 Keyboard: the row opens with Enter, Escape closes the detail of the phone and gives the focus back to its row; the Back of the phone does the same, closes first what is on top, and no Back is lost; the row open is `aria-current`. Each button has a name.
 - Z-8 With reduced motion nothing moves. Without it, only `transform` and `opacity`, less than 0.3 s.
 - Z-9 What could not be read is said (TASK-039): no detail, board, week or card with data that did not arrive, and no "nada" in their place.
+- Z-10 A long text of a row goes on to a second line, between words; only what is longer ends in dots (2026-12-30, seen with the full demo data).
+- Z-11 On the phone the bar of the new terms gives its width to the text, without the icon.
 - Z-10 Contrast of 4.5 for each text and 3 for what marks a state; the state is never only a colour.
 - Z-11 A finger fits: 2.5rem at least in what is touched.
 - Z-12 Two weeks ahead in the business agenda and back to the home: the home shows today.

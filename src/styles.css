@@ -1679,7 +1679,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 /* Policy-change notice (app.muten shell): same bar as the network notice, does not block the portal. */
 .dd-polbar{position:sticky;top:0;z-index:89;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.75rem;padding:0.4rem 1rem;font-size:0.85rem;font-weight:600;line-height:1.3;background:#312e81;color:#e0e7ff;text-align:left}
 .dd-polbar svg{width:1.05rem;height:1.05rem;flex-shrink:0}
-@media (max-width:40rem){ .dd-polbar{font-size:0.78rem;gap:0.6rem} .dd-polbar > svg{display:none} .dd-polbar > span{flex:1 1 0;min-width:0} }
+@media (max-width:40rem){ .dd-polbar{font-size:0.78rem;gap:0.6rem} .dd-polbar > .mu-icon{display:none} .dd-polbar > span{flex:1 1 0;min-width:0} }
 .dd-polbar .dd-polbar-link{color:#fff;font-weight:800;text-decoration:underline}
 .dd-polbar .dd-polbar-ok{background:#e0e7ff;color:#312e81;border:0;border-radius:0.5rem;padding:0.3rem 0.85rem;font-weight:800;cursor:pointer}
 
@@ -1797,7 +1797,8 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-fila{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:0.9rem;width:100%;min-height:4.25rem;padding:0.6rem 0.9rem;text-align:left;background:var(--panel);border:0.125rem solid var(--line);border-radius:1.1rem}
 .dd-app .dd-fila:hover{border-color:var(--purple)}
 .dd-app .dd-fila-txt{display:flex;flex-direction:column;gap:0.1rem;flex:1 1 0;min-width:0}
-.dd-app .dd-fila-txt > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A long text goes on to a second line, between words; a word that does not fit ends in dots. */
+.dd-app .dd-fila-txt > *{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 .dd-app .dd-fila-txt .nm{font-weight:800;font-size:1rem;line-height:1.3}
 .dd-app .dd-fila-txt .meta{font-size:0.82rem;font-weight:600;line-height:1.35;color:var(--dim)}
 .dd-app .dd-fila-txt .meta::first-letter{text-transform:uppercase}
@@ -2564,7 +2565,7 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-ini,.dd-pas > :is(.dd-side,.dd-tabbar,.dd-langtoggle){--color-canto:var(--color-inicanto);--dim:var(--color-inidim);font-family:"Nunito",system-ui,sans-serif}
 .dd-ini{--bg:var(--color-surface)}
 .frame:has(.dd-pas) .dd-polbar{flex-wrap:wrap;gap:0.75rem;padding:0.6rem 1rem;font-family:"Nunito",system-ui,sans-serif;font-size:0.85rem;background:var(--color-accion);color:#fff;text-align:center}
-.frame:has(.dd-pas) .dd-polbar > svg{display:block}
+.frame:has(.dd-pas) .dd-polbar > .mu-icon{display:block}
 .frame:has(.dd-pas) .dd-polbar > span{flex:0 1 auto}
 .frame:has(.dd-pas) .dd-polbar .dd-polbar-ok{background:var(--color-surface);color:var(--color-accioncanto)}
 /* The menu: a line icon in the room of the drawn one. */

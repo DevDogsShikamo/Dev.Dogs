@@ -131,7 +131,7 @@ function mount(el, inputs, on) {
         supa.rpc("propuestas_negocio").then(function (pr) {
           if (pr && pr.error) return;
           var EST = { pendiente: tx("Esperando al cliente"), aprobada: tx("Aprobada"), rechazada: tx("Rechazada"), aplicada: tx("Aplicada") };
-          var QUE = { reserva: function (q) { return tx("Agendar %1", q); }, reprogramar: function (q) { return tx("Cambiar fecha de %1", q); }, salida: function (q) { return tx("Sumar a la salida %1", q); }, mover: function (q) { return tx("Cambiar de salida %1", q); } };
+          var QUE = { reserva: function (q) { return tx("Agendar %1", q); }, reprogramar: function (q) { return tx("Cambiar fecha de %1", q); }, salida: function (q) { return tx("Sumar a %1", q); }, mover: function (q) { return tx("Pasar a %1", q); } };
           function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString(globalThis.__ddUtils.local, { day: "2-digit", month: "2-digit" }) : ""; }
           on.propuestas((pr.data || []).map(function (x) {
             var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] || String)(x.servicio || tx("servicio")) : (QUE[x.tipo] || String)(x.grupo || "").trim();

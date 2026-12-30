@@ -126,6 +126,25 @@ test('Z-8: the motion is short, only moves and fades, and stops for who asks for
   await page.context().close()
 })
 
+test('Z-10: a long text in a row goes on to a second line, and only from there on it ends in dots', async () => {
+  for (const tamano of ['escritorio', 'telefono']) {
+    const page = await enPerros(tamano)
+    const mira = (texto) => page.filas.first().evaluate((f, t) => [...f.querySelectorAll('.nm, .meta')].map((e) => { e.textContent = t; return [e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight))] }), texto)
+    for (const [entero] of await mira('Nina · Pasar a Salida Chapinero · 4/1')) assert.equal(entero, true, tamano)
+    for (const [entero, lineas] of await mira('Buen servicio, llegaron diez minutos tarde. '.repeat(8))) assert.deepEqual([entero, lineas], [false, 2], tamano)
+    await page.context().close()
+  }
+})
+
+test('Z-11: on the phone the bar of the new terms gives its width to the text, without the icon', async () => {
+  const page = await enPerros('telefono', { cambia: (t) => { t.rpc = { consentimiento_pendiente: '2026-12-26-borrador' } } })
+  const barra = page.locator('.dd-polbar'), texto = barra.locator('span:not(.mu-icon)')
+  await barra.waitFor()
+  assert.equal(await barra.locator('.mu-icon').isVisible(), false)
+  assert.ok(await texto.evaluate((e) => e.clientHeight / parseFloat(getComputedStyle(e).lineHeight)) <= 3.1, 'three lines at most')
+  await page.context().close()
+})
+
 test('Z-9: what could not be read is said, with no detail and no empty drawing in its place', async () => {
   const page = await enPerros('escritorio', { cambia: (t) => { delete t.perro_duenos } })
   assert.deepEqual([await page.ficha.count(), await page.locator('.dd-nada').count(), await page.getByRole('button', { name: 'Reintentar' }).first().isVisible()], [0, 0, true])
