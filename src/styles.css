@@ -955,7 +955,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-bell::after{content:"";position:absolute;top:0.7rem;right:0.75rem;width:0.5rem;height:0.5rem;border-radius:999px;background:#f43f5e;border:0.125rem solid var(--panel)}
 /* Bell con contador numérico (#4): sin el punto decorativo, badge con nº. */
 .dd-app .dd-bell-count::after{display:none}
-.dd-app .dd-bell-badge{position:absolute;top:-0.3rem;right:-0.3rem;min-width:1.15rem;height:1.15rem;padding:0 0.3rem;border-radius:999px;background:#f43f5e;color:#fff;font-size:0.68rem;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;border:0.125rem solid var(--panel)}
+.dd-app .dd-bell-badge{position:absolute;top:-0.3rem;right:-0.3rem;min-width:1.15rem;height:1.15rem;padding:0 0.3rem;border-radius:999px;background:var(--color-peligro);color:#fff;font-size:0.68rem;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;border:0.125rem solid var(--panel)}
 /* Item de novedad en el panel */
 .dd-app .dd-notif{display:flex;flex-direction:row;align-items:center;gap:0.7rem;width:100%;text-align:left;padding:0.6rem 0.7rem;border-radius:0.8rem;background:var(--panel)}
 .dd-app .dd-notif:hover{background:var(--purple-soft)}
@@ -1549,7 +1549,7 @@ body.dd-org-grabbing{cursor:grabbing}
 .dd-app .dd-in:focus-visible{outline:0.125rem solid var(--color-violet);outline-offset:0.0625rem}
 .dd-app .dd-gcol:has(> .dd-in){min-width:0;flex-basis:0}
 .dd-app .dd-gsvc{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.4rem}
-.dd-app .dd-gchip{padding:0.45rem 0.75rem;font-size:0.82rem}
+.dd-app .dd-gchip{max-width:100%;padding:0.45rem 0.75rem;font-size:0.82rem;overflow-wrap:anywhere}
 .dd-app .dd-gcolors{display:flex;flex-direction:row;gap:0.55rem}
 .dd-app .dd-gcolor{width:2rem;height:2rem;border-radius:999px;padding:0;border:0.13rem solid transparent}
 .dd-app .dd-gcolor.on{box-shadow:0 0 0 0.14rem var(--panel),0 0 0 0.26rem currentColor}
