@@ -154,7 +154,7 @@ describe('client: my dogs', { concurrency: 3 }, () => {
     const page = await en('telefono', 'Mis perros', { cambia: (t) => { t.suscripciones[0].perro_id = mio(t, 'Rocky') } })
     await abreFicha(page, 'Rocky')
     const texto = await page.ficha.innerText()
-    for (const algo of [/Labrador · Grande/, /Próximo paseo[\s\S]*Mañana 08:00[\s\S]*Paseo grupal/, /Plan mensual: Paseo grupal/, /Sin certificado de salud/, /Enérgico/, /Pasa primero el portón/]) assert.match(texto, algo)
+    for (const algo of [/Labrador · Grande/, /Próximo paseo[\s\S]*Mañana 08:00[\s\S]*Paseo grupal/, /Plan\s+Paseo grupal/i, /Sin certificado de salud/, /Enérgico/, /Pasa primero el portón/]) assert.match(texto, algo)
     await page.ficha.locator('.dd-fila').click()
     assert.match(await page.ficha.innerText(), /Mañana 08:00[\s\S]*Rocky · Paseo grupal/)
     await cerrar(page)
@@ -397,6 +397,7 @@ describe('client: the agenda', { concurrency: 3 }, () => {
       assert.equal(await resumen(page), 'Nala · Paseo grupal\nHoy → Jue 24 sep')
       await pulsar(mueve, 'Guardar nueva fecha')
       assert.deepEqual(await guardado(page, 'Reprogramar'), ['reserva_reprogramar', { p_prestacion, p_fecha: '2026-09-24' }])
+      await page.filas.filter({ hasText: 'Nala' }).first().click() // back on the list of the coming ones: the one that was open is cancelled
       await pulsar(page.ficha, 'Cancelar')
       await pulsar(cancela, 'Sí, cancelar')
       assert.deepEqual(await guardado(page, 'Cancelar'), ['reserva_cancelar', { p_id: p_prestacion }])

@@ -96,7 +96,8 @@ action cancelConfirmar mutates cancelId { reservaCancelar(cancelId)  cancelId.se
 # Move a scheduled service to another day (RPC reserva_reprogramar: the cutoff of a cancellation, the rules of a booking).
 action rpgPedir(id: text) mutates rpgId, rpgFecha, cancelId { rpgId.set(id)  rpgFecha.set("")  cancelId.set("") }
 action rpgNo mutates rpgId { rpgId.set("") }
-action rpgConfirmar mutates rpgId { reservaReprogramar(rpgId, rpgFecha)  rpgId.set("") }
+# The one that was open is cancelled on the server and another one booked: the list stays on the coming ones.
+action rpgConfirmar mutates rpgId, abierto { reservaReprogramar(rpgId, rpgFecha)  rpgId.set("")  abierto.set("") }
 action repAbrir(id: text) mutates repFoto { repFoto.set(id) }
 action repCerrar mutates repFoto { repFoto.set("") }
 action repEnviar(motivo: text) mutates repFoto { fotoReportar(repFoto, motivo)  repFoto.set("") }

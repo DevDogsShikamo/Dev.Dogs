@@ -63,7 +63,7 @@ test('the owner picks the principal owner of a business dog; that client buys fo
   const owner = await loginAs('OWNER')
   await go(owner, 'Perros')
   await owner.locator('.dd-lista .dd-fila', { hasText: PERRO }).click()
-  await owner.locator('.dd-detalle').getByRole('button', { name: 'Editar perro' }).click()
+  await owner.locator('.dd-detalle').getByRole('button', { name: `Editar ${PERRO}` }).click()
   const dialog = owner.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Dueños', exact: true }).click()
   assert.ok(await shown(dialog.getByText('Este perro aún no tiene dueño principal', { exact: false })), 'no principal yet')

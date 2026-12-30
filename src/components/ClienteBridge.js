@@ -121,14 +121,14 @@ function mount(el, inputs, on) {
         emitPerros();
         U.perroFotos(vivos).then(function (n) { if (n) emitPerros(); });
 
-        // Monthly plans of my dogs (RLS: the dog's owners read them): "Plan mensual: Paseo", plus its end once cancelled.
+        // Monthly plans of my dogs (RLS: the dog's owners read them): the service, plus its end once cancelled.
         if (on.misPerros && ids.length) {
           supa.from("suscripciones").select("perro_id,estado,fin,servicios(nombre)").in("perro_id", ids).in("estado", ["activa", "cancelada"])
             .or("fin.is.null,fin.gte." + today()).then(function (sr) {
               if (sr && sr.error) return;
               planes = {};
               (sr.data || []).forEach(function (p) {
-                var plan = (p.servicios && p.servicios.nombre) || "", t = p.estado === "cancelada" ? tx("Plan mensual: %1 · termina el %2", plan, p.fin) : tx("Plan mensual: %1", plan);
+                var plan = (p.servicios && p.servicios.nombre) || "", t = p.estado === "cancelada" ? tx("%1 · termina el %2", plan, U.fechaDe(p.fin + "T12:00:00-05:00")) : plan;
                 planes[p.perro_id] = planes[p.perro_id] ? planes[p.perro_id] + " · " + t : t;
               });
               emitPerros();

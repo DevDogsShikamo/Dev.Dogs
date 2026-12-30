@@ -91,7 +91,9 @@ test('client: the walks and the dogs read in full, with their buttons below', as
   assert.deepEqual(await problems(page), [], 'Inicio')
   for (const [section, row, action] of [['Mis perros', 'Rex', 'Editar'], ['Reservar', '23:59', 'Reservar'], ['Agenda', '08:00 · Rex', 'Reprogramar']]) {
     await go(page, section)
-    await page.locator('.dd-lista .dd-fila').filter({ hasText: row }).first().click({ timeout: 30_000 })
+    // In the Agenda, the one of tomorrow: today's cannot be moved once its hour has gone.
+    const desde = section === 'Agenda' ? page.locator('.dd-lista').getByRole('heading', { name: diaCorto(day(1)), exact: true }).locator(`xpath=following::button[contains(., "${row}")][1]`) : page.locator('.dd-lista .dd-fila').filter({ hasText: row }).first()
+    await desde.click({ timeout: 30_000 })
     await page.locator('.dd-detalle').getByRole('button', { name: action, exact: true }).waitFor({ timeout: 30_000 })
     assert.deepEqual(await problems(page), [], `${section}, the detail`)
     await go(page, 'Volver a la lista')
