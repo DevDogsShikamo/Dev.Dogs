@@ -1,20 +1,18 @@
 -- TASK-056 F5: a walk marked without signal syncs minutes or hours later, and the owner read the sync time as the
--- pickup/drop-off hour. paseo_marcar now takes p_hecho (when the walker pressed, stamped on the device, outbox.ts): it
--- is used only when plausible (not in the future, not older than two days), else the server's own clock as before.
--- An online mark sends no p_hecho, so it keeps the server time. The audit still records when the row actually changed.
--- The 3-arg function is replaced by a 4-arg one; p_nota and p_hecho default to null, so the current app (which sends
--- neither, or only p_nota) keeps working. Body otherwise that of 20261030100002_paseo_miembro.sql.
+-- pickup/drop-off hour. paseo_marcar now takes p_hecho (when the walker pressed, stamped on the device, outbox.ts). It
+-- is trusted only when it falls on that walk's own day in Bogota and is not in the future -- otherwise the stored hour
+-- would land on the wrong date and read as a future time -- and a drop-off is never stamped before its pickup; else the
+-- server's own clock, as before. An online mark sends no p_hecho, so it keeps the server time. The audit records the
+-- real change. The 3-arg function is replaced by a 4-arg one; p_nota and p_hecho default to null, so the current app
+-- (which sends neither, or only p_nota) keeps working. Body otherwise that of 20261030100002_paseo_miembro.sql.
 drop function if exists public.paseo_marcar(uuid[], text, text);
 
 create function public.paseo_marcar(p_ids uuid[], p_estado text, p_nota text default null, p_hecho timestamptz default null)
   returns void language plpgsql security definer set search_path = '' as
 $$
 declare
-  v_cuando timestamptz := case
-    when p_hecho is not null and p_hecho <= now() and p_hecho > now() - interval '2 days' then p_hecho
-    else now() end;
   v_hoy  date := (now() at time zone 'America/Bogota')::date;
-  v_hora text := to_char(v_cuando at time zone 'America/Bogota', 'HH24:MI');
+  v_hora text;
   r record;
 begin
   if auth.uid() is null then raise exception 'no_autorizado' using errcode = '42501'; end if;
@@ -26,13 +24,22 @@ begin
     raise exception 'no_autorizado' using errcode = '42501';
   end if;
 
-  for r in select id, estado, fecha from public.prestaciones
+  for r in select id, estado, fecha, detalle from public.prestaciones
            where id = any(p_ids) and cuidador_id = auth.uid() and negocio_id = public.my_negocio() order by id for update
   loop
     continue when r.estado = p_estado or r.estado in ('no_asistio', 'cancelado');
     if r.fecha is null or r.fecha not between v_hoy - 1 and v_hoy then raise exception 'fuera_de_ventana'; end if;
     if not ((p_estado = 'en_curso' and r.estado = 'programado') or (p_estado = 'finalizado' and r.estado = 'en_curso')) then
       raise exception 'transicion_invalida';
+    end if;
+    -- R4: trust the hour the walker pressed only when it sits on this walk's own Bogota day and is not in the future,
+    -- so it can never read as a future time; a drop-off is never before its pickup. Otherwise the server clock.
+    v_hora := to_char(now() at time zone 'America/Bogota', 'HH24:MI');
+    if p_hecho is not null and p_hecho <= now() and (p_hecho at time zone 'America/Bogota')::date = r.fecha then
+      v_hora := to_char(p_hecho at time zone 'America/Bogota', 'HH24:MI');
+      if p_estado = 'finalizado' and v_hora < coalesce(r.detalle ->> 'hora_recibido', '') then
+        v_hora := to_char(now() at time zone 'America/Bogota', 'HH24:MI');
+      end if;
     end if;
     update public.prestaciones
       set estado = p_estado,

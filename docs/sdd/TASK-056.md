@@ -26,7 +26,7 @@ Smaller, in the same files: "Sincronizado ✓" was only in Spanish; a file of Lu
 - **R1** What waits goes out by itself every 30 seconds while the device says it has signal, and in the order it was done: a new mark goes behind the ones that wait.
 - **R2** Only a refusal of this change takes it out of the queue. 408, 429 and 502 onwards are the moment, not the change.
 - **R3** "Guardado" is said only when it was kept.
-- **R4** A mark that waited carries the hour it was made (`paseo_marcar(…, p_hecho)`). The server does not believe an hour in the future or more than two days old, and uses its own. The audit log keeps when it arrived.
+- **R4** A mark that waited carries the hour it was made (`paseo_marcar(…, p_hecho)`). The server trusts that hour only when it falls on the walk's own day (Bogota) and is not in the future — else it would read as a future time on the wrong date — and a drop-off is never stamped before its pickup; failing that it uses its own clock, as an online mark (which sends no `p_hecho`). The audit log keeps when it arrived.
 - **R5** The organizer draws 6 to 19, and the hours outside when there is an outing in them.
 - **R6** The service worker keeps one copy of the page, without its address. After 4 seconds without an answer it gives the copy it has; the files of `/assets/`, whose name changes with their content, are not asked for again.
 - **R7** The client downloads the last six photos and those of the walk on screen.
