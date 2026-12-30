@@ -3,6 +3,7 @@
 // (día, hora, servicio, paseador, grupo) en "salidas" con su paseador, cantidad de perros y estado. Monta 1 vez; recarga en
 // "supa:refresh" and when the page moves the week (the updater returned by mount).
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   // Date/color helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
@@ -10,16 +11,12 @@ function mount(el, inputs, on) {
   // Whole lists past the 1000-row cap (a busy week of a big business); orders end in id.
   var todas = U.pageAll;
 
-  var ES = {
-    DIASC: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
-    MESC: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
-  };
   var semana = inputs.semana || 0, vista = null;
-  function corto(d) { return d.getDate() + " " + ES.MESC[d.getMonth()]; }
+  function corto(d) { return U.corta(d, { day: "numeric", month: "short" }); }
   function dayLabel(d, i) {
-    if (i === 0) return "Hoy";
-    if (i === 1) return "Mañana";
-    return ES.DIASC[d.getDay()] + " " + corto(d);
+    if (i === 0) return tx("Hoy");
+    if (i === 1) return tx("Mañana");
+    return U.corta(d, { weekday: "short", day: "numeric", month: "short" });
   }
   // Estado agregado de la salida: en_curso > programado > finalizado (lo relevante arriba). Cancelled bookings
   // (the client cancelled them) do not count; a group with only cancelled bookings shows as cancelado.
@@ -48,7 +45,7 @@ function mount(el, inputs, on) {
       // Nombres de paseadores del negocio.
       var nombres = {};
       todas(function () { return supa.from("profiles").select("id,nombre").eq("negocio_id", neg).eq("rol", "paseador").order("id"); }).then(function (pr) {
-        if (!(pr && pr.error)) (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || "Paseador"; });
+        if (!(pr && pr.error)) (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || tx("Paseador"); });
 
         todas(function () {
           return supa.from("prestaciones")
@@ -66,7 +63,7 @@ function mount(el, inputs, on) {
               if (!groups[key]) {
                 groups[key] = {
                   fecha: r.fecha || "", grupoId: r.grupo_id || "", hora: hora, tipo: tipo, servicio: svc.nombre || tipo,
-                  cuidador: cid ? (nombres[cid] || "Paseador") : "Sin asignar",
+                  cuidador: cid ? (nombres[cid] || tx("Paseador")) : tx("Sin asignar"),
                   dogs: 0, cancelados: 0, estados: [], recibido: "", entrega: "",
                 };
                 order.push(key);
@@ -99,7 +96,7 @@ function mount(el, inputs, on) {
           }).then(function (res) {
               if (res && res.error || sem !== semana) return;
               on.sinAsignar((res.data || []).map(function (r) {
-                return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || r.tipo || "", perro: (r.perros && r.perros.nombre) || "Perro" };
+                return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || r.tipo || "", perro: (r.perros && r.perros.nombre) || tx("Perro") };
               }));
             });
         }

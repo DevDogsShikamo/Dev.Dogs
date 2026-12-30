@@ -8,16 +8,12 @@
 // literal (no {expr}), so the zones of an `each` over groups cannot tell one group from another, and the drop
 // gives no pointer position for the "Solo hoy / Siempre" menu. Revisit if droptarget gains interpolation.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   var grupos = (inputs && inputs.grupos) || [];
   var sueltos = [];
   var supa = globalThis.__supa;
   var HORA_MIN = 6, HORA_MAX = 19;
   var lastX = 0, lastY = 0;
-  var STR = {
-    es: { sinPerros: "Sin perros", mover: "Mover perro a este grupo", sinGrupo: "Sin grupo" },
-    en: { sinPerros: "No dogs", mover: "Move dog to this group", sinGrupo: "No group" }
-  };
-  function T(k) { return STR[globalThis.__lang === "en" ? "en" : "es"][k]; }
 
   // Fecha de hoy: single source of truth on globalThis.__ddUtils (authActions.ts).
   var today = globalThis.__ddUtils.today;
@@ -51,14 +47,14 @@ function mount(el, inputs, on) {
             id: g.id, nombre: g.nombre, hora: g.hora, color: g.color || "purple",
             perros: (g.grupo_membresias || []).map(function (m) {
               var p = m.perros || {};
-              return { id: p.id, nombre: p.nombre || "Perro", foto: U.perroFoto(p.id, p.foto_at) };
+              return { id: p.id, nombre: p.nombre || tx("Perro"), foto: U.perroFoto(p.id, p.foto_at) };
             })
           };
         });
         var enGrupo = {};
         grupos.forEach(function (g) { g.perros.forEach(function (p) { enGrupo[p.id] = true; }); });
         sueltos = (res[1].data || []).filter(function (p) { return !enGrupo[p.id]; })
-          .map(function (p) { return { id: p.id, nombre: p.nombre || "Perro", foto: U.perroFoto(p.id, p.foto_at) }; });
+          .map(function (p) { return { id: p.id, nombre: p.nombre || tx("Perro"), foto: U.perroFoto(p.id, p.foto_at) }; });
         render();
       });
     });
@@ -67,7 +63,7 @@ function mount(el, inputs, on) {
   function render() {
     el.className = "dd-org";
     el.innerHTML = "";
-    if (sueltos.length) el.appendChild(gcard({ id: "", nombre: T("sinGrupo"), hora: "", color: "pool", perros: sueltos }));
+    if (sueltos.length) el.appendChild(gcard({ id: "", nombre: tx("Sin grupo"), hora: "", color: "pool", perros: sueltos }));
     var lanes = document.createElement("div");
     lanes.className = "dd-org-lanes";
     for (var H = HORA_MIN; H <= HORA_MAX; H++) {
@@ -117,7 +113,7 @@ function mount(el, inputs, on) {
     if (!(g.perros || []).length) {
       var empty = document.createElement("div");
       empty.className = "dd-org-empty";
-      empty.textContent = T("sinPerros");
+      empty.textContent = tx("Sin perros");
       drop.appendChild(empty);
     }
     card.appendChild(head);
@@ -180,7 +176,7 @@ function mount(el, inputs, on) {
     startDrag(e, chip, chip, "dd-org-drop", false, function (target) {
       var to = target && target.dataset.grupo;
       if (to && to !== from) {
-        globalThis.__ddUtils.askMode(lastX, lastY, T("mover"), function (modo) {
+        globalThis.__ddUtils.askMode(lastX, lastY, tx("Mover perro a este grupo"), function (modo) {
           if (on && on.mover) on.mover({ perro: perroId, desde: from, hacia: to, modo: modo, fecha: today() });
         });
       }
@@ -201,6 +197,5 @@ function mount(el, inputs, on) {
 
   if (inputs && inputs.grupos) { render(); }
   else { load(); window.addEventListener("supa:refresh", load); }
-  window.addEventListener("lang:changed", render);
   return function (next) { if (next && next.grupos) { grupos = next.grupos; render(); } };
 }

@@ -3,6 +3,7 @@
 // "supa:refresh". Lee globalThis.__supa en cada llamada (convención) y resuelve el
 // negocio del auth store persistido (0 red), con fallback a getUser→profiles.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
   // Sesión {uid, negocioId} desde el resolver central (authActions.ts). Ver globalThis.__ddSesion.
@@ -129,11 +130,11 @@ function mount(el, inputs, on) {
       if (on.propuestas) {
         supa.rpc("propuestas_negocio").then(function (pr) {
           if (pr && pr.error) return;
-          var EST = { pendiente: "Esperando al cliente", aprobada: "Aprobada", rechazada: "Rechazada", aplicada: "Aplicada" };
-          var QUE = { reserva: "Agendar", reprogramar: "Cambiar fecha de", salida: "Sumar a la salida", mover: "Cambiar de salida" };
-          function f(d) { return d ? d.slice(8, 10) + "/" + d.slice(5, 7) : ""; }
+          var EST = { pendiente: tx("Esperando al cliente"), aprobada: tx("Aprobada"), rechazada: tx("Rechazada"), aplicada: tx("Aplicada") };
+          var QUE = { reserva: function (q) { return tx("Agendar %1", q); }, reprogramar: function (q) { return tx("Cambiar fecha de %1", q); }, salida: function (q) { return tx("Sumar a la salida %1", q); }, mover: function (q) { return tx("Cambiar de salida %1", q); } };
+          function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString(globalThis.__ddUtils.local, { day: "2-digit", month: "2-digit" }) : ""; }
           on.propuestas((pr.data || []).map(function (x) {
-            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] + " " + (x.servicio || "servicio")) : (QUE[x.tipo] + (x.grupo ? " " + x.grupo : ""));
+            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? QUE[x.tipo](x.servicio || tx("servicio")) : QUE[x.tipo](x.grupo || "").trim();
             return { id: x.id, texto: x.perro + " · " + que + (x.fecha ? " · " + f(x.fecha) : ""), estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
           }));
         });
@@ -166,7 +167,7 @@ function mount(el, inputs, on) {
         todas(function () { return supa.from("invitaciones").select("id,rol,email,estado,expires_at").eq("negocio_id", neg).eq("estado", "pendiente").gt("expires_at", new Date().toISOString()).order("created_at").order("id"); }).then(function (ir) {
           if (!U.leida(on, "invitaciones", ir)) return;
           on.invitaciones((ir.data || []).map(function (i) {
-            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString("es") };
+            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString(globalThis.__ddUtils.local) };
           }));
         });
       }

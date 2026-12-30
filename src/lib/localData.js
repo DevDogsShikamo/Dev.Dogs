@@ -1,5 +1,7 @@
-// Pure rules for what stays on the device (design section 7). No imports and no globals, so
+// Pure rules for what stays on the device (design section 7). No globals, so
 // node:test can load this file as is and authActions.ts / outbox.ts share the same logic.
+
+import { tx } from './t.js'
 
 // Purge decision for supabase-js onAuthStateChange. The purge removes data the next user must
 // not see; it must never fire on a mere network failure, or a walker with an expired token
@@ -49,9 +51,9 @@ export function classify(res) {
 
 // What the device keeps of an incident report the server refused: its text and, in plain words, what failed.
 export function incidenteFallido(params, error, uid, at) {
-  const motivo = error?.code === '42501' ? 'El paseo ya no está asignado a ti o pasaron más de 7 días.'
-    : /incidente_invalido/.test(error?.message || '') ? 'El tipo o la descripción no son válidos.'
-    : 'El servidor lo rechazó.'
+  const motivo = error?.code === '42501' ? tx('El paseo ya no está asignado a ti o pasaron más de 7 días.')
+    : /incidente_invalido/.test(error?.message || '') ? tx('El tipo o la descripción no son válidos.')
+    : tx('El servidor lo rechazó.')
   return { id: params.p_id || at, uid, texto: params.p_descripcion, motivo, at }
 }
 

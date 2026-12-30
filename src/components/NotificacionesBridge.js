@@ -5,6 +5,7 @@
 // Listeners and the timer are installed once per page load; a later mount only swaps the callbacks and the host
 // (mount returns nothing: its return value would be an updater, not a cleanup).
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   var PAGE = 20;
   var w = globalThis.__ddNotif;
@@ -13,18 +14,18 @@ function mount(el, inputs, on) {
   if (w) { w.on = on; w.el = el; w.raw = []; setTimeout(w.load, 0); return; }
   w = globalThis.__ddNotif = { on: on, el: el, raw: [] };
 
-  var TIPOS = { reserva: "Nueva reserva", compra: "Nueva compra", cancelacion: "Reserva cancelada", reprogramacion: "Reserva reprogramada", resena: "Reseña por aprobar", perro_nuevo: "Perro registrado por un cliente", foto_reporte: "Foto del paseo reportada", whatsapp: "WhatsApp" };
+  var TIPOS = { reserva: tx("Nueva reserva"), compra: tx("Nueva compra"), cancelacion: tx("Reserva cancelada"), reprogramacion: tx("Reserva reprogramada"), resena: tx("Reseña por aprobar"), perro_nuevo: tx("Perro registrado por un cliente"), foto_reporte: tx("Foto del paseo reportada"), whatsapp: "WhatsApp" };
   // The portal section where each one is handled (empresa.muten section names).
   var DESTINO = { reserva: "agenda", cancelacion: "agenda", reprogramacion: "agenda", compra: "reportes", resena: "resenas", perro_nuevo: "perros", foto_reporte: "incidentes", whatsapp: "agenda" };
-  var rtf = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+  var rtf = new Intl.RelativeTimeFormat(globalThis.__ddUtils.local, { numeric: "auto" });
   function hace(iso) {
     var s = (Date.parse(iso) - Date.now()) / 1000;
     var u = [["day", 86400], ["hour", 3600], ["minute", 60]];
     for (var i = 0; i < u.length; i++) if (Math.abs(s) >= u[i][1]) return rtf.format(Math.round(s / u[i][1]), u[i][0]);
-    return "ahora";
+    return tx("ahora");
   }
   function fila(r) {
-    return { id: r.id, tipo: r.tipo, label: TIPOS[r.tipo] || "Aviso", resumen: r.resumen || "", cuando: hace(r.created_at), leida: !!r.leida, destino: DESTINO[r.tipo] || "dashboard" };
+    return { id: r.id, tipo: r.tipo, label: TIPOS[r.tipo] || tx("Aviso"), resumen: globalThis.__ddUtils.aviso(r.resumen || ""), cuando: hace(r.created_at), leida: !!r.leida, destino: DESTINO[r.tipo] || "dashboard" };
   }
   function supa() { return globalThis.__supa; }
   // Only for the signed-in user, while the portal is on screen and the tab visible.

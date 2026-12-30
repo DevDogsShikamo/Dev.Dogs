@@ -2,6 +2,7 @@
 // panel cliente; recarga en "supa:refresh". Lee __supa en cada llamada. Sesión (uid +
 // negocioId) del auth store persistido.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   // Date/session helpers: single source of truth on globalThis.__ddUtils / __ddSesion.
   var U = globalThis.__ddUtils;
@@ -9,7 +10,7 @@ function mount(el, inputs, on) {
   // Whole lists past the 1000-row cap (the balance and the statement need every row); orders end in a unique key.
   var todas = U.pageAll;
   // The four causes a business may reject a review for (resenas.motivo_rechazo), as the author reads them.
-  var MOTIVOS = { ofensiva: "Ofensiva o discriminatoria", datos_personales: "Contiene datos personales", no_relacionada: "No es sobre el servicio", falsa_o_spam: "Falsa o spam" };
+  var MOTIVOS = { ofensiva: tx("Ofensiva o discriminatoria"), datos_personales: tx("Contiene datos personales"), no_relacionada: tx("No es sobre el servicio"), falsa_o_spam: tx("Falsa o spam") };
 
   // ---- Fotos del paseo (Worker de fotos, S5b) ---------------------------------------------------
   // Cada foto se pide con mi token y se muestra como blob: (solo en memoria; no se guarda ni hay
@@ -89,7 +90,7 @@ function mount(el, inputs, on) {
     });
     on.semana([0, 1, 2, 3, 4, 5, 6].map(function (n) {
       var d = addDaysD(new Date(), n), f = iso(d);
-      return { id: f, sem: ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"][d.getDay()], num: String(d.getDate()), hoy: n === 0,
+      return { id: f, sem: U.DIASC[(d.getDay() + 6) % 7].toLowerCase(), num: String(d.getDate()), hoy: n === 0,
         n: paseos.filter(function (p) { return p.fecha === f && !p.producto && !p.mensual && p.estado !== "cancelado"; }).length };
     }));
   }
@@ -127,7 +128,7 @@ function mount(el, inputs, on) {
               if (sr && sr.error) return;
               planes = {};
               (sr.data || []).forEach(function (p) {
-                var t = "Plan mensual: " + ((p.servicios && p.servicios.nombre) || "") + (p.estado === "cancelada" ? " · termina el " + p.fin : "");
+                var plan = (p.servicios && p.servicios.nombre) || "", t = p.estado === "cancelada" ? tx("Plan mensual: %1 · termina el %2", plan, p.fin) : tx("Plan mensual: %1", plan);
                 planes[p.perro_id] = planes[p.perro_id] ? planes[p.perro_id] + " · " + t : t;
               });
               emitPerros();
@@ -158,7 +159,7 @@ function mount(el, inputs, on) {
               return {
                 id: r.id, fecha: r.fecha || "", hora: det.hora || "",
                 tipo: r.tipo || "",
-                servicio: mensual ? "Mensualidad " + (svc.nombre || r.tipo || "") + " · " + U.mesLabel(det.mensualidad) : (svc.nombre || r.tipo || ""),
+                servicio: mensual ? tx("Mensualidad %1 · %2", svc.nombre || r.tipo || "", U.mesLabel(det.mensualidad)) : (svc.nombre || r.tipo || ""),
                 estado: estado, perro: (r.perros && r.perros.nombre) || "", perroId: r.perro_id || "",
                 precio: precio, facturable: (estado === "finalizado") ? precio : 0,
                 cobrable: cobrable, cobrado: !!cb.cobrado, cuidador: "", futuro: futuro,
@@ -208,7 +209,7 @@ function mount(el, inputs, on) {
       if (on.miResena && s.negocioId) {
         supa.from("resenas").select("rating,texto,publicar_nombre,estado,motivo_rechazo").eq("autor_id", s.uid).eq("negocio_id", s.negocioId).then(function (rr) {
           if (!U.leida(on, "resena", rr)) return;
-          on.miResena((rr.data || []).map(function (r) { return { rating: r.rating, texto: r.texto || "", publicar: !!r.publicar_nombre, estado: r.estado || "", motivo: MOTIVOS[r.motivo_rechazo] ? "No publicada: " + MOTIVOS[r.motivo_rechazo] : "No publicada" }; }));
+          on.miResena((rr.data || []).map(function (r) { return { rating: r.rating, texto: r.texto || "", publicar: !!r.publicar_nombre, estado: r.estado || "", motivo: MOTIVOS[r.motivo_rechazo] ? tx("No publicada: %1", MOTIVOS[r.motivo_rechazo]) : tx("No publicada") }; }));
         });
       }
 
@@ -226,16 +227,15 @@ function mount(el, inputs, on) {
       if (on.propuestas) {
         supa.rpc("propuestas_mias").then(function (pr) {
           if (pr && pr.error) return;
-          var DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
           // "sábado 19 de septiembre"
-          function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }).replace(",", "") : ""; }
-          function salida(x) { return "la salida de las " + (x.hora || "") + (x.zona ? " (" + x.zona + ")" : ""); }
+          function f(d) { return d ? U.escrita(new Date(d + "T12:00:00"), { weekday: "long", day: "numeric", month: "long" }) : ""; }
+          function salida(x) { return tx("la salida de las %1", x.hora || "") + (x.zona ? " (" + x.zona + ")" : ""); }
           on.propuestas((pr.data || []).map(function (x) {
             var t;
-            if (x.tipo === "reserva") t = "Agendar " + (x.servicio || "un servicio") + " para " + x.perro + " el " + f(x.fecha) + (x.hora ? " a las " + x.hora : "");
-            else if (x.tipo === "reprogramar") t = "Pasar " + (x.servicio || "el servicio") + " de " + x.perro + " del " + f(x.fecha_antes) + " al " + f(x.fecha);
-            else if (x.tipo === "salida") t = "Sumar a " + x.perro + " a " + salida(x) + (x.dias && x.dias.length ? " los " + x.dias.map(function (d) { return DIAS[d - 1]; }).join(", ") : " todos los días");
-            else t = "Pasar a " + x.perro + " a " + salida(x) + (x.modo === "hoy" ? " solo el " + f(x.fecha) : " desde el " + f(x.fecha));
+            if (x.tipo === "reserva") t = x.hora ? tx("Agendar %1 para %2 el %3 a las %4", x.servicio || tx("un servicio"), x.perro, f(x.fecha), x.hora) : tx("Agendar %1 para %2 el %3", x.servicio || tx("un servicio"), x.perro, f(x.fecha));
+            else if (x.tipo === "reprogramar") t = tx("Pasar %1 de %2 del %3 al %4", x.servicio || tx("el servicio"), x.perro, f(x.fecha_antes), f(x.fecha));
+            else if (x.tipo === "salida") t = x.dias && x.dias.length ? tx("Sumar a %1 a %2 estos días: %3", x.perro, salida(x), x.dias.map(function (d) { return U.DIAS[d - 1].toLowerCase(); }).join(", ")) : tx("Sumar a %1 a %2 todos los días", x.perro, salida(x));
+            else t = x.modo === "hoy" ? tx("Pasar a %1 a %2 solo el %3", x.perro, salida(x), f(x.fecha)) : tx("Pasar a %1 a %2 desde el %3", x.perro, salida(x), f(x.fecha));
             return { id: x.id, tipo: x.tipo, texto: t };
           }));
         });

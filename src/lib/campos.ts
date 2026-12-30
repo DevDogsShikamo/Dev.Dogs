@@ -1,24 +1,24 @@
-import { rasgoLabel } from "./estados.js";
-import { dict } from "./i18n";
+import { rasgoLabel, sociabilidadLabel } from "./estados.js";
 import { tipoLabel } from "./svc";
+import { tx } from "./t.js";
 
 // Muten's SearchField always renders type="search" with no autocomplete, so phones show the plain keyboard and
 // password managers skip the account fields. This gives each account field (matched by the aria-label the pages
 // set to its visible label) the input type and autocomplete token the browser expects.
 // `dep` is the page state that mounts more fields (a step, a mode); passing it re-runs this when they appear.
 const CAMPOS: Record<string, [type: string, autocomplete: string]> = {
-  "Correo": ["email", "email"],
-  "Tu correo": ["email", "email"],
-  "Nuevo correo": ["email", "email"],
-  "Tu nombre": ["", "name"],
-  "Nombre": ["", "name"],
-  "Tu teléfono": ["tel", "tel"],
-  "Tu teléfono (opcional)": ["tel", "tel"],
-  "Teléfono": ["tel", "tel"],
-  "Número de documento": ["", "off"],
-  "Contraseña actual": ["", "current-password"],
-  "Nueva contraseña": ["", "new-password"],
-  "Confirmar contraseña": ["", "new-password"],
+  [tx("Correo")]: ["email", "email"],
+  [tx("Tu correo")]: ["email", "email"],
+  [tx("Nuevo correo")]: ["email", "email"],
+  [tx("Tu nombre")]: ["", "name"],
+  [tx("Nombre")]: ["", "name"],
+  [tx("Tu teléfono")]: ["tel", "tel"],
+  [tx("Tu teléfono (opcional)")]: ["tel", "tel"],
+  [tx("Teléfono")]: ["tel", "tel"],
+  [tx("Número de documento")]: ["", "off"],
+  [tx("Contraseña actual")]: ["", "current-password"],
+  [tx("Nueva contraseña")]: ["", "new-password"],
+  [tx("Confirmar contraseña")]: ["", "new-password"],
 };
 
 export function ajustarCampos(dep: string | number | boolean, claveNueva: boolean): void {
@@ -27,7 +27,7 @@ export function ajustarCampos(dep: string | number | boolean, claveNueva: boolea
     document.querySelectorAll<HTMLInputElement>("input[aria-label]").forEach((el) => {
       const label = el.getAttribute("aria-label") || "";
       // "Contraseña" alone is the sign-in field on /login and the new account's password on signup and /unirse.
-      const campo = label === "Contraseña" ? ["", claveNueva ? "new-password" : "current-password"] : CAMPOS[label];
+      const campo = label === tx("Contraseña") ? ["", claveNueva ? "new-password" : "current-password"] : CAMPOS[label];
       if (!campo) return;
       if (campo[0]) el.type = campo[0];
       el.autocomplete = campo[1] as AutoFill;
@@ -46,21 +46,21 @@ export function enfocar(rotulo: string, si: boolean): void {
 // reports a missing value in English. This puts the words a person reads; what the form saves does not change.
 // `dep` is the state that opens the form.
 const ROTULOS: Record<string, string> = {
-  tamano: "Tamaño",
-  celo: "En celo",
-  contagio: "Enfermedad contagiosa",
-  certificado: "Fecha del certificado de salud",
-  tips: "Notas",
-  duracion: "Duración (minutos)",
+  tamano: tx("Tamaño"),
+  celo: tx("En celo"),
+  contagio: tx("Enfermedad contagiosa"),
+  certificado: tx("Fecha del certificado de salud"),
+  tips: tx("Notas"),
+  duracion: tx("Duración (minutos)"),
   precio: "Precio (COP)",
-  modelo: "Cómo se cobra",
+  modelo: tx("Cómo se cobra"),
 };
 const OPCIONES: Record<string, (codigo: string) => string> = {
   tamano: rasgoLabel,
   conducta: rasgoLabel,
   tipo: tipoLabel,
-  sociabilidad: (codigo) => (dict("es").soc as Record<string, string>)[codigo] || codigo,
-  modelo: (codigo) => (codigo === "mensual" ? "Cada mes" : "Por servicio"),
+  sociabilidad: sociabilidadLabel,
+  modelo: (codigo) => (codigo === "mensual" ? tx("Cada mes") : tx("Por servicio")),
 };
 
 export function formularioLegible(dep: boolean): void {
@@ -75,7 +75,7 @@ export function formularioLegible(dep: boolean): void {
       if (ROTULOS[nombre]) rotulo.textContent = ROTULOS[nombre];
       if (campo.placeholder) campo.placeholder = "";
       if (OPCIONES[nombre]) grupo.querySelectorAll("option").forEach((o) => { if (o.value) o.textContent = OPCIONES[nombre](o.value); });
-      if (error) new MutationObserver(() => { if (error.textContent === "Required") error.textContent = "Este dato es obligatorio."; }).observe(error, { childList: true });
+      if (error) new MutationObserver(() => { if (error.textContent === "Required") error.textContent = tx("Este dato es obligatorio."); }).observe(error, { childList: true });
     });
   });
 }

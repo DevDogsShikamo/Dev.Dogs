@@ -1,6 +1,7 @@
 // Byte's island of the business portal (lib/isla.js): the outings of the whole business not started yet, today and tomorrow.
 // Its own read: the agenda counts dogs without naming them, and may be showing another week. Nothing is stored (P8).
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   var U = globalThis.__ddUtils;
   function load() {
@@ -15,7 +16,7 @@ function mount(el, inputs, on) {
         if (!res || res.error) return; // no signal: the island keeps what it had
         on.salidas((res.data || []).map(function (r) {
           var d = r.detalle || {}, p = r.perros || {};
-          return { fecha: r.fecha, hora: d.hora || "", tipo: r.tipo, estado: r.estado, perro: p.nombre || "Perro", perroId: p.id || "", mensual: !!d.mensualidad };
+          return { fecha: r.fecha, hora: d.hora || "", tipo: r.tipo, estado: r.estado, perro: p.nombre || tx("Perro"), perroId: p.id || "", mensual: !!d.mensualidad };
         }));
       });
     }).catch(function () { /* the next refresh tries again */ });

@@ -1,6 +1,7 @@
 // Where supabase-js keeps the session (docs/sdd/TASK-040.md). Kept = localStorage. Not kept = this tab only: /boot.js makes
 // window.localStorage answer with sessionStorage while the mark is there, so everything the app stores goes with it.
 import { purgeKeys } from "./localData.js";
+import { tx } from "./t.js";
 
 const MARCA = "dd_temporal";
 const SALIDA = "dd_salida"; // cookies still to be removed: the person signed out without connection
@@ -47,7 +48,7 @@ export function guardado({ real, cookie, porDefecto }) {
         if (cookie && !CLAVE.test(s.refresh_token)) {
           const clave = nueva ? (enPestana ? "t_" : "k_") + crypto.randomUUID() : antes.refresh_token;
           const r = await pide("PUT", { clave, refresh_token: s.refresh_token });
-          if (!r || !r.ok) throw Object.assign(new Error("No pudimos guardar tu sesión. Revisa tu conexión e intenta de nuevo."), { name: "AuthError", __isAuthError: true, status: 0 });
+          if (!r || !r.ok) throw Object.assign(new Error(tx("No pudimos guardar tu sesión. Revisa tu conexión e intenta de nuevo.")), { name: "AuthError", __isAuthError: true, status: 0 });
           s.refresh_token = clave;
         }
         // This tab was at /login since before somebody else signed in and stayed: that session leaves the device.
@@ -56,9 +57,7 @@ export function guardado({ real, cookie, porDefecto }) {
           if (cookie) olvidar(antes.refresh_token);
         }
         if (nueva && enPestana) {
-          const idioma = localStorage.getItem("muten:i18n:lang");
           sessionStorage.setItem(MARCA, "1");
-          if (idioma) localStorage.setItem("muten:i18n:lang", idioma);
         }
         localStorage.setItem(k, JSON.stringify(s));
       },

@@ -7,6 +7,7 @@ import { perrosDe } from "./relaciones.js";
 import { diasTexto } from "./estados.js";
 import { islaOlvida } from "./isla.js";
 import { guardado, temporal } from "./sesion.js";
+import { corta, DIAS, DIASC, escrita, local, MESES, tx } from "./t.js";
 import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
@@ -232,7 +233,6 @@ function addDays(d: Date, n: number): Date {
 }
 
 // "2026-10" -> "Octubre 2026": the month of a monthly charge (detalle.mensualidad) and of the reports.
-const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 export function mesLabel(ym: string): string {
   const m = /^(\d{4})-(\d{2})/.exec(ym || "");
   return m ? MESES[Number(m[2]) - 1] + " " + m[1] : "";
@@ -262,18 +262,13 @@ export function toast(msg: string): void {
 // (varía por caso de uso); el modo elegido ("hoy"|"siempre") vuelve por onMode.
 // "cancel" cierra el popover sin invocar onMode.
 function askMode(x: number, y: number, title: string, onMode: (modo: string) => void): void {
-  const STR: Record<string, { hoy: string; siempre: string; cancelar: string }> = {
-    es: { hoy: "Solo hoy", siempre: "Siempre (recurrente)", cancelar: "Cancelar" },
-    en: { hoy: "Only today", siempre: "Always (recurring)", cancelar: "Cancel" },
-  };
-  const t = STR[g.__lang === "en" ? "en" : "es"];
   const pop = document.createElement("div");
   pop.className = "dd-org-pop";
   pop.innerHTML =
     '<div class="t">' + title + "</div>" +
-    '<button type="button" data-m="hoy">' + t.hoy + "</button>" +
-    '<button type="button" data-m="siempre">' + t.siempre + "</button>" +
-    '<button type="button" data-m="cancel" class="c">' + t.cancelar + "</button>";
+    '<button type="button" data-m="hoy">' + tx("Solo hoy") + "</button>" +
+    '<button type="button" data-m="siempre">' + tx("Siempre (recurrente)") + "</button>" +
+    '<button type="button" data-m="cancel" class="c">' + tx("Cancelar") + "</button>";
   pop.style.left = Math.max(8, Math.min(x - 90, window.innerWidth - 210)) + "px";
   pop.style.top = Math.min(y + 8, window.innerHeight - 170) + "px";
   document.body.appendChild(pop);
@@ -299,14 +294,14 @@ function askMode(x: number, y: number, title: string, onMode: (modo: string) => 
 // weekdays the recurrence covers (d1..d7 = Monday..Sunday; recurrencia_aplica in 20260101000002_grupos.sql) and
 // their label. Used by DataBootstrap (independent walker) and SalidasBridge (business).
 type Membresia = { perro_id: string; activo?: boolean; recurrencia?: { tipo?: string; dias?: string[] }; perros?: { nombre?: string } };
-const DIAS = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
+const CODIGOS = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
 function miembros(grupoId: string, rows: Membresia[]): Record<string, unknown>[] {
   return (rows || []).filter((m) => m.activo !== false).map((m) => {
     const rec = m.recurrencia || {};
     const t = rec.tipo || "diario";
-    const on = DIAS.map((d) => (t === "diario" || t === "semanal") && (!rec.dias || rec.dias.indexOf(d) >= 0));
-    const dias = t !== "diario" && t !== "semanal" ? "Personalizada" : diasTexto(...on);
-    const row: Record<string, unknown> = { id: grupoId + "|" + m.perro_id, grupoId, perroId: m.perro_id, nombre: (m.perros && m.perros.nombre) || "Perro", dias };
+    const on = CODIGOS.map((d) => (t === "diario" || t === "semanal") && (!rec.dias || rec.dias.indexOf(d) >= 0));
+    const dias = t !== "diario" && t !== "semanal" ? tx("Personalizada") : diasTexto(...on);
+    const row: Record<string, unknown> = { id: grupoId + "|" + m.perro_id, grupoId, perroId: m.perro_id, nombre: (m.perros && m.perros.nombre) || tx("Perro"), dias };
     on.forEach((v, i) => { row["d" + (i + 1)] = v; });
     return row;
   });
@@ -348,4 +343,4 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
 }
 
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
+g.__ddUtils = { tx, local, corta, escrita, DIAS, DIASC, MESES, iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

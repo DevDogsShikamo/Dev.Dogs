@@ -5,6 +5,7 @@
 // Cada bloque lleva un span oculto ".dd-ev-meta" = "gid~diaISO"; cada columna ".dd-col-meta" = diaISO.
 // El tap corto sigue abriendo la ficha (solo se suprime el click si hubo arrastre).
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   globalThis.__calDnDon = on;                 // el on más reciente (por si re-monta)
   if (globalThis.__calDnDinit) return;        // listeners de document: una sola vez
@@ -12,11 +13,6 @@ function mount(el, inputs, on) {
 
   var HB = 8, HMAX = 17;                       // rango horario de la grilla
   var lastDrag = 0;
-  var STR = {
-    es: { cambiar: "Cambiar a" },
-    en: { cambiar: "Change to" }
-  };
-  function T(k) { return STR[globalThis.__lang === "en" ? "en" : "es"][k]; }
 
   function rhPx() { return (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 3.5; }
   var pad = globalThis.__ddUtils.pad;
@@ -79,7 +75,7 @@ function mount(el, inputs, on) {
       if (!diaNew) return;
       var fn = globalThis.__calDnDon && globalThis.__calDnDon.reprogramar;
       if (diaNew === diaOld) {
-        globalThis.__ddUtils.askMode(ev.clientX, ev.clientY, T("cambiar") + " " + hora, function (modo) {
+        globalThis.__ddUtils.askMode(ev.clientX, ev.clientY, tx("Cambiar a %1", hora), function (modo) {
           if (fn) fn({ grupo: gid, fechaOld: diaOld, fechaNew: diaOld, hora: hora, modo: modo });
         });
       } else if (fn) fn({ grupo: gid, fechaOld: diaOld, fechaNew: diaNew, hora: hora, modo: "hoy" });

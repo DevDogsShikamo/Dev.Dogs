@@ -8,6 +8,7 @@
 // client-generated p_id), because a reply lost to the network leaves the op queued after it was applied.
 import { currentUid, supa, toast } from "./authActions";
 import { classify, incidenteFallido, opsFor } from "./localData.js";
+import { tx } from "./t.js";
 
 // Every op is tagged with the user who queued it and only that user replays it. Ops of another
 // user stay parked (never replayed, never counted) until a sign-out/expiry purge removes them.
@@ -99,7 +100,7 @@ function enqueue(name: string, params: Record<string, unknown>): void {
   const ops = read();
   ops.push(op);
   write(ops);
-  toast("Sin conexión — guardado, se sincroniza al volver");
+  toast(tx("Sin conexión — guardado, se sincroniza al volver"));
 }
 
 let flushing = false;
@@ -118,8 +119,8 @@ export function flush(): void {
     write(read().filter((op) => !fuera.has(JSON.stringify(op))));
     flushing = false;
     refresh();
-    if (rejected) toast(rejected + (rejected === 1 ? " cambio no se pudo aplicar" : " cambios no se pudieron aplicar"));
-    else if (reason === "auth") toast("Sesión vencida — inicia sesión para sincronizar");
+    if (rejected) toast(rejected === 1 ? tx("1 cambio no se pudo aplicar") : tx("%1 cambios no se pudieron aplicar", rejected));
+    else if (reason === "auth") toast(tx("Sesión vencida — inicia sesión para sincronizar"));
     else if (!pending()) toast("Sincronizado ✓");
   };
   const step = (i: number): void => {
@@ -162,7 +163,7 @@ export function rpcOrQueue(name: string, params: Record<string, unknown>): void 
       else if (c === "network" || c === "auth") enqueue(name, params);
       else if (c === "rejected") {
         keepRejected(name, params, r.error);
-        toast("No se pudo guardar");
+        toast(tx("No se pudo guardar"));
         refresh();
       }
     })

@@ -3,14 +3,15 @@
 // Newest first, 50 at a time: "Ver más" (data.ts incidentesVerMas → "incidentes:mas") appends the next page with
 // .range(); on.mas tells the page whether older ones exist (one extra row is asked to know it).
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
-  var TIPOS = { perdida: "Pérdida", lesion: "Lesión", salud: "Problema de salud", pelea: "Pelea", fallecimiento: "Fallecimiento", otro: "Otro" };
+  var TIPOS = { perdida: tx("Pérdida"), lesion: tx("Lesión"), salud: tx("Problema de salud"), pelea: tx("Pelea"), fallecimiento: tx("Fallecimiento"), otro: tx("Otro") };
   var PAGE = 50;
   var items = [];
   function fila(r) {
     var semana = Date.now() - 7 * 864e5;
     return {
-      id: r.id, fecha: new Date(r.created_at).toLocaleDateString("es-CO"), perro: (r.perros && r.perros.nombre) || "Perro",
+      id: r.id, fecha: new Date(r.created_at).toLocaleDateString(globalThis.__ddUtils.local), perro: (r.perros && r.perros.nombre) || tx("Perro"),
       tipo: TIPOS[r.tipo] || r.tipo, descripcion: r.descripcion || "",
       grave: r.tipo === "perdida" || r.tipo === "fallecimiento", reciente: Date.parse(r.created_at) >= semana
     };

@@ -1,13 +1,15 @@
+import { tx } from "./t.js";
+
 // Etiqueta legible del tipo de servicio (la lista muestra el tipo crudo si no).
 const LABELS: Record<string, string> = {
-  paseo: "Paseo",
-  guarderia: "Guardería",
-  bano: "Baño",
-  corte: "Corte de garras",
-  adiestramiento: "Adiestramiento",
-  veterinaria: "Veterinaria",
-  comida: "Comida",
-  accesorio: "Snack/Accesorio",
+  paseo: tx("Paseo"),
+  guarderia: tx("Guardería"),
+  bano: tx("Baño"),
+  corte: tx("Corte de garras"),
+  adiestramiento: tx("Adiestramiento"),
+  veterinaria: tx("Veterinaria"),
+  comida: tx("Comida"),
+  accesorio: tx("Snack/Accesorio"),
 };
 
 export function tipoLabel(tipo: string): string {

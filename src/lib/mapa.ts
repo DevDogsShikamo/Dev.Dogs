@@ -10,6 +10,7 @@
 //  - Privacy: the device position (yo / centrar) only moves a marker and the camera; nothing here sends or stores it.
 // MapLibre, pmtiles and the basemap style load lazily (separate chunks) the first time a map opens.
 import { supa } from "./authActions";
+import { lang, local, tx } from "./t.js";
 import { temporal } from "./sesion.js";
 import { bboxDe, leerTile, prepararTiles, tilesFor, TOPE_BYTES } from "./mapaTiles.js";
 
@@ -85,17 +86,17 @@ function fuente(PMTiles: new (s: unknown) => Archivo): Archivo {
   });
 }
 
-const mb = (bytes: number) => (bytes / 1048576).toFixed(1).replace(".", ",");
+const mb = (bytes: number) => (bytes / 1048576).toLocaleString(local, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // Store the tiles of today's area; the text says what the walker can count on.
 let preparando = false;
 async function preparar(puntos: Punto[], estado: Estado): Promise<void> {
   const bbox = bboxDe(puntos, MARGEN_KM);
-  if (!bbox) { estado("Sin puntos de recogida para preparar el mapa"); return; }
-  if (temporal()) { estado("Para ver el mapa sin conexión, entra con «Mantener la sesión iniciada»"); return; } // nothing stays on this device
+  if (!bbox) { estado(tx("Sin puntos de recogida para preparar el mapa")); return; }
+  if (temporal()) { estado(tx("Para ver el mapa sin conexión, entra con «Mantener la sesión iniciada»")); return; } // nothing stays on this device
   if (preparando || !archivo) return;
   preparando = true;
-  estado("Descargando…");
+  estado(tx("Descargando…"));
   const a = archivo;
   try {
     // Glyphs and sprites into the service worker cache while there is signal (errors offline are expected).
@@ -103,11 +104,11 @@ async function preparar(puntos: Punto[], estado: Estado): Promise<void> {
     const tiles = tilesFor(bbox, ZMIN, MAXZOOM);
     const r = await prepararTiles({ tiles, store, obtener: async (z: number, x: number, y: number) => (await a.getZxy(z, x, y))?.data, tope: TOPE_BYTES });
     if (r.completo) await podar(new Set(tiles.map((t: number[]) => pre + t.join("/"))));
-    estado(r.completo ? "Mapa listo sin conexión (" + mb(r.bytes) + " MB)"
-      : r.tope ? "Mapa sin conexión incompleto: se alcanzó el tope de " + mb(TOPE_BYTES) + " MB"
-      : "Sin mapa offline para esta zona");
+    estado(r.completo ? tx("Mapa listo sin conexión (%1 MB)", mb(r.bytes))
+      : r.tope ? tx("Mapa sin conexión incompleto: se alcanzó el tope de %1 MB", mb(TOPE_BYTES))
+      : tx("Sin mapa offline para esta zona"));
   } catch {
-    estado("Sin mapa offline para esta zona");
+    estado(tx("Sin mapa offline para esta zona"));
   } finally {
     preparando = false;
   }
@@ -147,7 +148,7 @@ async function montar(host: HTMLElement, puntos: Punto[], estado: Estado, soloVe
       glyphs: location.origin + "/map/fonts/{fontstack}/{range}.pbf",
       sprite: location.origin + "/map/sprites/light",
       sources: { protomaps: { type: "vector", tiles: ["ddmapa://{z}/{x}/{y}"], maxzoom: MAXZOOM, attribution: ATRIBUCION } },
-      layers: bm.layers("protomaps", bm.namedFlavor("light"), { lang: "es" }),
+      layers: bm.layers("protomaps", bm.namedFlavor("light"), { lang }),
     },
     center: [-74.08, 4.65],
     zoom: ZMIN,

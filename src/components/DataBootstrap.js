@@ -11,14 +11,10 @@
 // como "updater" reactivo, no como cleanup, y romper listeners. Los listeners de
 // window mueren con la página al hacer logout.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
   // ---------- helpers de fecha/idioma (grupos de hoy) ----------
-  var MESC_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  var MESC_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var DIAS_ES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-  var DIAS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  function EN() { return globalThis.__lang === "en"; }
   // Date helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
   var p = U.pad, today = U.today;
@@ -34,11 +30,6 @@ function mount(el, inputs, on) {
     if (activos.every(function (e) { return e === "finalizado"; })) return "finalizado";
     if (activos.some(function (e) { return e === "en_curso" || e === "recibido"; })) return "en_curso";
     return "programado";
-  }
-  function fechaLabel() {
-    var d = new Date(), dias = EN() ? DIAS_EN : DIAS_ES, mesc = EN() ? MESC_EN : MESC_ES;
-    return EN() ? (dias[(d.getDay() + 6) % 7] + ", " + mesc[d.getMonth()] + " " + d.getDate())
-                : (dias[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + mesc[d.getMonth()]);
   }
 
   // ---------- PERROS (catálogo + relaciones simétricas) ----------
@@ -152,7 +143,7 @@ function mount(el, inputs, on) {
             if (!celo && !contagio) { g.presIds.push(r.id); g.estados.push(estado); }
             if (d.hora_recibido && !g.recibido) g.recibido = d.hora_recibido;
             if (d.hora_entrega && !g.entrega) g.entrega = d.hora_entrega;
-            var nombre = pobj.nombre || "Perro";
+            var nombre = pobj.nombre || tx("Perro");
             g.dogs.push({ id: pobj.id || "", presId: r.id, nombre: nombre, foto: U.perroFoto(pobj.id, pobj.foto_at), estado: estado, inc: pobj.incompatibles || [] });
             perrosPaseo.push({ id: r.id, perroId: pobj.id || "", gkey: key, fecha: r.fecha, hora: d.hora || "", tipo: tipo, nombre: nombre, estado: estado, motivo: d.motivo_no_salio || "", celo: celo, contagio: contagio, cert: pobj.certificado_salud || "" });
             if (!perrosSeen[nombre]) { perrosSeen[nombre] = true; perrosHoy.push({ nombre: nombre }); }
@@ -175,7 +166,7 @@ function mount(el, inputs, on) {
             cards[pick].prox = true;
           }
           on.groups(cards);
-          if (on.fecha) on.fecha(fechaLabel());
+          if (on.fecha) on.fecha(U.corta(new Date(), { weekday: "long", day: "numeric", month: "short" }));
           if (on.dia) on.dia(today());   // the stored day opens the home without signal only while it is today
           if (on.perrosHoy) on.perrosHoy(perrosHoy);
           if (on.perrosPaseo) on.perrosPaseo(perrosPaseo);
@@ -224,7 +215,7 @@ function mount(el, inputs, on) {
       var pobj = r.perros || {}, hora = (r.detalle && r.detalle.hora) || "";
       if (!pobj.id) return;
       if (seen[pobj.id]) { if (hora && hora < seen[pobj.id].hora) seen[pobj.id].hora = hora; return; }
-      seen[pobj.id] = { id: pobj.id, nombre: pobj.nombre || "Perro", hora: hora, lat: 0, lng: 0, nota: "", tiene: false, fecha: hoy };
+      seen[pobj.id] = { id: pobj.id, nombre: pobj.nombre || tx("Perro"), hora: hora, lat: 0, lng: 0, nota: "", tiene: false, fecha: hoy };
       paradas.push(seen[pobj.id]);
     });
     supa.rpc("recogida_mis_paseos", { p_desde: hoy, p_hasta: hoy }).then(function (res) {
@@ -251,7 +242,7 @@ function mount(el, inputs, on) {
       }).then(function (res) {
           if (!U.leida(on, "invitaciones", res)) return;
           on.invitaciones((res.data || []).map(function (i) {
-            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString("es") };
+            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString(U.local) };
           }));
         });
     });
@@ -312,7 +303,7 @@ function mount(el, inputs, on) {
       }).then(function (res) {
           if (res && res.error) return;   // SWR: keep what is shown if the network failed
           on.sinAsignar((res.data || []).map(function (r) {
-            return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || cap(r.tipo || ""), perro: (r.perros && r.perros.nombre) || "Perro" };
+            return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || cap(r.tipo || ""), perro: (r.perros && r.perros.nombre) || tx("Perro") };
           }));
         });
     });
@@ -334,7 +325,6 @@ function mount(el, inputs, on) {
   // Código recién creado (data.ts invitarCrear): se entrega una vez a la página.
   window.addEventListener("invite:code", function (e) { if (on.codigoNuevo) on.codigoNuevo(e.detail); });
   // Solo grupos-hoy depende del idioma (etiqueta de fecha).
-  window.addEventListener("lang:changed", loadGruposHoy);
   window.addEventListener("isla:refresh", loadGruposHoy); // Byte's island, before a notice (lib/isla.js)
 
   // ---- Fase 2: Realtime (push). Suscribe a los cambios de las tablas del usuario;
