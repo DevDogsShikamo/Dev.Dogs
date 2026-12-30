@@ -512,3 +512,165 @@ test('Z-9: dogs that could not be read are said, not drawn as none', async () =>
   await nadie.context().close()
 })
 })
+
+describe('agenda', { concurrency: 3 }, () => {
+const ventana = (page) => page.getByRole('dialog')
+const bloque = (page, zona, dia) => page.locator('.dd-cal-ev').filter({ hasText: dia }).filter({ hasText: zona })
+const vista = (page, n) => boton(page.locator('.dd-cal-bar'), n)
+
+test('Z-1: the week of the owner: the day, the month, the arrows and what is shown', async () => {
+  const page = await entra('independiente', 'escritorio', 'Agenda')
+  const mes = page.locator('.dd-cal-month'), mini = page.locator('.dd-cal-mini')
+  assert.equal(await vista(page, 'Semana').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.dd-cal-dh').count(), 7)
+  assert.equal(await page.locator('.dd-cal-ev').count(), 9)
+  assert.deepEqual((await bloque(page, 'Teusaquillo', HOY).innerText()).split('\n').filter((x) => !x.includes('~')), ['Teusaquillo', '09:30 – 10:30'])
+  await boton(page, 'Siguiente').click(); assert.equal(await mes.innerText(), '21–27 sep 2026')
+  await boton(page, 'Anterior').click(); await boton(page, 'Anterior').click(); assert.equal(await mes.innerText(), '7–13 sep 2026')
+  await boton(page, 'Hoy').click(); assert.equal(await mes.innerText(), '14–20 sep 2026')
+  await vista(page, 'Día').click(); assert.equal(await mes.innerText(), 'Martes 15 sep 2026')
+  assert.ok((await page.locator('.dd-cal-ev').innerText()).includes('Mora, Canela y Thor'), 'the day says who goes')
+  await vista(page, 'Mes').click(); assert.equal(await mes.innerText(), 'Septiembre 2026')
+  await boton(page, 'Mes siguiente').click(); assert.ok((await mini.innerText()).startsWith('Octubre 2026'))
+  await boton(page, 'Mes anterior').click()
+  await mini.getByRole('button', { name: '16', exact: true }).click()
+  assert.equal(await page.locator('.dd-cal-dy.sel').innerText(), '16')
+  await vista(page, 'Semana').click()
+  await hasta(page, async () => await page.locator('.dd-cal-ev').count() === 9)
+  for (const n of ['Paseos', 'Guardería', 'Veterinaria', 'Descanso', 'Adiestramiento']) {
+    const f = page.locator('.dd-cal-sitem').filter({ hasText: n }), antes = await f.getAttribute('aria-pressed')
+    await f.click()
+    assert.notEqual(await f.getAttribute('aria-pressed'), antes, n)
+    if (n === 'Paseos') { assert.equal(await page.locator('.dd-cal-ev').count(), 0); await f.click() }
+  }
+  assert.equal(await page.locator('.dd-cal-ev').count(), 9)
+  assert.deepEqual(page.escrituras, [])
+  await cierra(page)
+})
+
+test('an outing at 06:00 is drawn at six, and two at the same hour are two', async () => {
+  const page = await entra('independiente', 'escritorio', 'Agenda', { cambia: (t) => { for (const p of t.prestaciones) if (p.cuidador_id === CAMILO) { if (p.detalle.hora === '09:30') p.detalle.hora = '06:00'; else p.detalle.hora = p.fecha === '2026-09-16' ? '06:00' : '07:30' } } })
+  const [seis, siete] = [bloque(page, '06:00 –', '2026-09-14'), bloque(page, '07:30 –', '2026-09-14')]
+  const alto = async (l) => (await l.boundingBox()).y - (await page.locator('.dd-cal-times span').first().boundingBox()).y
+  assert.ok(Math.abs(await alto(seis)) < 3 && Math.abs(await alto(siete) - 72) < 3, `${await alto(seis)} and ${await alto(siete)}`)
+  const dos = await bloque(page, '06:00 –', '2026-09-16').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]).sort((a, b) => a[0] - b[0]))
+  assert.equal(dos.length, 2)
+  assert.ok(dos[0][1] <= dos[1][0], 'side by side')
+  await bloque(page, '06:00 –', '2026-09-16').last().click()
+  assert.equal(await page.locator('.dd-det-cuerpo .dd-fila').count(), 2, 'only the dogs of that outing')
+  await cierra(page)
+})
+
+test('Z-1 and Z-7: an event opens beside the week, its dog opens a window, and Escape closes one at a time', async () => {
+  const page = await entra('paseador', 'escritorio', 'Agenda')
+  await bloque(page, 'Usaquén', HOY).click()
+  assert.equal(await titulo(page), 'Usaquén')
+  assert.ok((await page.det.innerText()).includes('Paseo grupal · Mar 15 sep · 08:00 – 09:00'))
+  assert.equal(await page.locator('.dd-cal-ev[aria-current=true]').count(), 1)
+  assert.equal(await page.locator('.dd-cal-side').isVisible(), false)
+  await boton(page.det, 'Ver ficha de Rocky').click()
+  assert.ok((await ventana(page).innerText()).includes('Labrador'))
+  await page.keyboard.press('Escape'); assert.equal(await ventana(page).count(), 0)
+  assert.equal(await titulo(page), 'Usaquén')
+  await page.keyboard.press('Escape'); assert.equal(await page.det.count(), 0)
+  await bloque(page, 'Cedritos', HOY).click()
+  await boton(page, 'Cerrar ficha').click(); assert.equal(await page.det.count(), 0)
+  assert.equal(await page.getByRole('button', { name: /descanso|Proponer|Tomar/i }).filter({ hasNotText: /^Descanso\d*$/ }).count(), 0, 'what is the owner\'s')
+  await cierra(page)
+})
+
+test('Z-1: the owner drags an outing to another hour, today or always, and to another day; the walker of a company cannot', async () => {
+  const page = await entra('independiente', 'escritorio', 'Agenda'), gm = page.tablas.grupos.find((g) => g.nombre === 'Mañana Teusaquillo').id
+  const hacia = async (dia, hora) => {
+    const a = await bloque(page, '09:30 –', HOY).boundingBox(), col = await page.locator('.dd-cal-col').filter({ hasText: dia }).boundingBox(), fila = await page.locator('.dd-cal-times span').filter({ hasText: hora }).boundingBox()
+    await page.mouse.move(a.x + a.width / 2, a.y + 10); await page.mouse.down()
+    await page.mouse.move(col.x + col.width / 2, fila.y + 40, { steps: 4 }); await page.mouse.move(col.x + col.width / 2, fila.y + 1); await page.mouse.up()
+  }
+  await hacia(HOY, '11:00'); await boton(page, 'Solo hoy').click(); await page.waitForTimeout(400)
+  await hacia(HOY, '06:00'); await boton(page, 'Siempre (recurrente)').click(); await page.waitForTimeout(400)
+  await hacia('2026-09-17', '14:00'); await hasta(page, () => page.escrituras.length > 2)
+  const datos = (fecha, hora, modo) => ['bloque_reprogramar', { p_grupo: gm, p_fecha_old: HOY, p_fecha_new: fecha, p_hora: hora, p_modo: modo }]
+  assert.deepEqual(page.escrituras.map((e) => [e.rpc, e.datos]), [datos(HOY, '11:00', 'hoy'), datos(HOY, '06:00', 'siempre'), datos('2026-09-17', '14:00', 'hoy')])
+  await cierra(page)
+  const suya = await entra('paseador', 'escritorio', 'Agenda'), b = await bloque(suya, 'Usaquén', HOY).boundingBox()
+  await suya.mouse.move(b.x + 20, b.y + 10); await suya.mouse.down(); await suya.mouse.move(b.x + 20, b.y + 150, { steps: 4 }); await suya.mouse.up()
+  assert.equal(await suya.locator('.dd-cal-ghost').count() + await boton(suya, 'Solo hoy').count(), 0)
+  assert.deepEqual(suya.escrituras, [])
+  await cierra(suya)
+})
+
+test('Z-1 and V-3: days off, taking a booking and proposing a service', async () => {
+  const page = await entra('independiente', 'escritorio', 'Agenda', { responde: (rpc, d, t) => { if (rpc === 'prestacion_asignar') t.prestaciones.find((p) => p.id === d.p_id).cuidador_id = d.p_cuidador }, cambia: (t) => {
+    t.negocios[1].cierres = [{ desde: '2026-09-18', hasta: '2026-09-19', nota: 'Puente' }]
+    const p = structuredClone(t.prestaciones.find((x) => x.cuidador_id === CAMILO && x.fecha === HOY))
+    t.prestaciones.push(Object.assign(p, { id: '00000006-0000-4000-8000-000000099999', fecha: '2026-09-16', estado: 'programado', cuidador_id: null, grupo_id: null, grupos: null }))
+  } })
+  assert.equal(await page.locator('.dd-cal-descanso').count(), 2)
+  await page.locator('.dd-cal-sitem').filter({ hasText: 'Descanso' }).click(); assert.equal(await page.locator('.dd-cal-descanso').count(), 0)
+  await boton(page, 'Tomar').click(); assert.equal(await boton(page, 'Tomar').count(), 0)
+  await boton(page, 'Agregar descanso').click()
+  const pie = ventana(page).locator('.dd-hoja-res'), agregar = boton(ventana(page), 'Agregar descanso')
+  assert.equal(await pie.innerText(), 'Elige desde y hasta')
+  await ventana(page).getByLabel('Desde').fill('2026-09-25'); await ventana(page).getByLabel('Hasta').fill('2026-09-24')
+  assert.ok((await pie.innerText()).includes('Hasta va después de Desde') && await agregar.isDisabled())
+  await ventana(page).getByLabel('Hasta').fill('2026-09-26')
+  assert.equal(await pie.innerText(), 'Vie 25 sept → Sáb 26 sept')
+  await agregar.click(); assert.equal(await ventana(page).count(), 0)
+  await boton(page, 'Agregar descanso').click()
+  await ventana(page).locator('.dd-va-item').filter({ hasText: 'Puente' }).getByRole('button').click()
+  await boton(ventana(page), 'Sí, quitar').click()
+  await boton(ventana(page), 'Cerrar / Close').click()
+  await boton(page, 'Proponer servicio').click()
+  const enviar = boton(ventana(page), 'Enviar al cliente')
+  assert.equal(await pie.innerText(), 'Elige un perro')
+  await boton(ventana(page), 'Canela').click(); await boton(ventana(page), 'Paseo de barrio').click(); assert.ok(await enviar.isDisabled())
+  await ventana(page).getByLabel('Fecha').fill('2026-09-21')
+  assert.deepEqual((await pie.innerText()).split('\n'), ['Canela', 'Paseo de barrio', 'Lun 21 sept'])
+  assert.equal(await ventana(page).locator('[aria-pressed=true]').count(), 2)
+  await enviar.click(); await hasta(page, () => page.escrituras.length > 3)
+  const id = (l, n) => page.tablas[l].find((x) => x.nombre === n).id
+  assert.deepEqual(page.escrituras.map((e) => [e.rpc, e.datos]), [
+    ['prestacion_asignar', { p_id: '00000006-0000-4000-8000-000000099999', p_cuidador: CAMILO }],
+    ['negocio_cierre_agregar', { p_desde: '2026-09-25', p_hasta: '2026-09-26', p_nota: '' }],
+    ['negocio_cierre_quitar', { p_desde: '2026-09-18' }],
+    ['propuesta_crear', { p_tipo: 'reserva', p_perro: id('perros', 'Canela'), p_servicio: id('servicios', 'Paseo de barrio'), p_grupo: null, p_fecha: '2026-09-21' }],
+  ])
+  await cierra(page)
+})
+
+test('the phone starts on the day; the seven days and the whole month fit in it', async () => {
+  const page = await entra('paseador', 'telefono', 'Agenda')
+  assert.equal(await vista(page, 'Día').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.dd-cal-dh').count(), 1)
+  await vista(page, 'Semana').click()
+  const dias = await page.locator('.dd-cal-dh').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().right))
+  assert.ok(dias.length === 7 && dias.every((x) => x <= 391), dias.join())
+  await vista(page, 'Mes').click()
+  const mes = await page.locator('.dd-cal-mcell').evaluateAll((l) => l.map((e) => e.getBoundingClientRect()).map((r) => [r.height, r.bottom]))
+  const barra = (await page.locator('.dd-tabbar').boundingBox()).y
+  assert.ok(mes.length >= 28 && mes.every(([alto, fin]) => alto < 96 && fin <= barra), mes.join(' '))
+  await vista(page, 'Día').click()
+  await page.locator('.dd-cal-ev').first().click(); assert.equal(await titulo(page), 'Usaquén')
+  await page.goBack(); assert.equal(await page.det.count(), 0)
+  await cierra(page)
+})
+
+test('Z-5, Z-6 and V-6: the agenda at every size, with an event and its windows open', async () => {
+  const page = await entra('independiente', 'escritorio', 'Agenda')
+  for (const v of ['Día', 'Semana', 'Mes']) { await vista(page, v).click(); await revisa(page, v) }
+  await vista(page, 'Semana').click()
+  for (const b of ['Agregar descanso', 'Proponer servicio']) { await boton(page, b).click(); await revisa(page, b); await page.keyboard.press('Escape') }
+  await page.locator('.dd-cal-ev').first().click(); await revisa(page, 'the event')
+  await boton(page.det, 'Ver ficha de Mora').click(); await revisa(page, 'the dog')
+  await cierra(page)
+})
+
+test('Z-9: a week that could not be read is said, not drawn as empty', async () => {
+  const page = await entra('paseador', 'escritorio', null)
+  delete page.tablas.prestaciones
+  await ir(page, 'Agenda'); await boton(page, 'Siguiente').click()
+  await boton(page.locator('.dd-cal-main'), 'Reintentar').waitFor()
+  assert.equal(await page.locator('.dd-cal-sitem .cnt').count(), 0, 'no count of what was not read')
+  await page.context().close()
+})
+})

@@ -62,7 +62,7 @@ function montar(pagina, loader, { inputs = {}, filas = {} } = {}) {
     __ddSesion: async () => ({ uid: 'u1', negocioId: 'A' }), __ddUid: () => 'u1',
     __ddUtils: {
       ...local, pad, iso, today: () => HOY, addDays: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), colorFor: () => 'purple',
-      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, perrosDe: (f) => perrosDe(f, () => ''), toast() {},
+      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, lista: (l) => l.join(', '), estadoGrupo: () => 'programado', perrosDe: (f) => perrosDe(f, () => ''), toast() {},
     },
   }
   const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, addEventListener() {}, set innerHTML(_) {} })

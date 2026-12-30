@@ -19,7 +19,7 @@ const cierre = (capa) => capa.querySelector(".dd-cal-scrimbg, .pm-x, .dd-cal-she
 let fila = null, paso = false, callado = false; // paso: the detail left a step in the history; callado: this Back is ours
 
 function tocar(e) {
-  const tocada = e.target.closest?.(".dd-fila, .dd-alert-dog, .dd-rel-open");
+  const tocada = e.target.closest?.(".dd-fila:not(.dd-detalle .dd-fila), .dd-alert-dog, .dd-rel-open, .dd-cal-ev");
   requestAnimationFrame(() => {
     if (tocada) document.querySelector(".dd-zonas > .dd-detalle")?.scrollTo(0, 0);
     const x = detalle()?.querySelector(".dd-det-x");
@@ -78,7 +78,8 @@ function atras(e) {
 
 function escape(e) {
   const capa = encima();
-  if (!capa && detalle()) { e.preventDefault(); return detalle().querySelector(".dd-det-x").click(); }
+  const abierto = !capa && (detalle() ?? document.querySelector(".dd-agenda > .dd-detalle")); // the event of the agenda closes on the computer too
+  if (abierto) { e.preventDefault(); return abierto.querySelector(".dd-det-x").click(); }
   const x = capa && cierre(capa);
   if (!x) return;
   e.preventDefault(); // a search field would empty itself

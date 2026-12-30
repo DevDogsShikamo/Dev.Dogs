@@ -347,5 +347,16 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
   });
 }
 
+// "Nala, Coco y Oreo".
+function lista(l: string[]): string {
+  return l.length > 1 ? l.slice(0, -1).join(", ") + (g.__lang === "en" ? " and " : " y ") + l[l.length - 1] : l[0] || "";
+}
+// How an outing is, from its dogs: the ones that did not come do not count.
+function estadoGrupo(estados: string[]): string {
+  const activos = estados.filter((e) => e !== "no_asistio");
+  if (activos.every((e) => e === "finalizado")) return "finalizado";
+  return activos.some((e) => e === "en_curso" || e === "recibido") ? "en_curso" : "programado";
+}
+
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
+g.__ddUtils = { iso, today, pad, addDays, colorFor, lista, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

@@ -26,19 +26,8 @@ function mount(el, inputs, on) {
   function nowNum() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function timeNum(t) { if (!t) return 8; var a = String(t).split(":"); return (+a[0]) + (+a[1] || 0) / 60; }
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-  // Estado del grupo derivado de sus perros: finalizado si todos terminaron/no salieron;
-  // en_curso si alguno arrancó; si no, programado.
-  function grupoEstado(estados) {
-    var activos = estados.filter(function (e) { return e !== "no_asistio"; });
-    if (activos.length === 0) return "finalizado";
-    if (activos.every(function (e) { return e === "finalizado"; })) return "finalizado";
-    if (activos.some(function (e) { return e === "en_curso" || e === "recibido"; })) return "en_curso";
-    return "programado";
-  }
-  // "Nala, Coco y Oreo".
-  function lista(l) { return l.length > 1 ? l.slice(0, -1).join(", ") + (EN() ? " and " : " y ") + l[l.length - 1] : l[0] || ""; }
   // Where it goes; a bath or a daycare has no area.
-  function tituloDe(g) { return lista(g.zonas) || g.svc || cap(g.tipo); }
+  function tituloDe(g) { return globalThis.__ddUtils.lista(g.zonas) || g.svc || cap(g.tipo); }
   function fechaLabel() {
     var d = new Date(), dias = EN() ? DIAS_EN : DIAS_ES, mesc = EN() ? MESC_EN : MESC_ES;
     return EN() ? (dias[(d.getDay() + 6) % 7] + ", " + mesc[d.getMonth()] + " " + d.getDate())
@@ -168,9 +157,9 @@ function mount(el, inputs, on) {
             var g = groups[k], start = timeNum(g.hora), durH = Math.max(1, (g.dur || 60) / 60);
             var endN = start + durH, hh = Math.floor(endN), mm = Math.round((endN - hh) * 60), count = g.dogs.length;
             return {
-              id: k, titulo: tituloDe(g), servicio: g.svc || cap(g.tipo), nombres: lista(g.dogs.map(function (d) { return d.nombre; })), desde: g.hora, hasta: p(hh) + ":" + p(mm),
+              id: k, titulo: tituloDe(g), servicio: g.svc || cap(g.tipo), nombres: globalThis.__ddUtils.lista(g.dogs.map(function (d) { return d.nombre; })), desde: g.hora, hasta: p(hh) + ":" + p(mm),
               mins: Math.round(durH * 60), count: count,
-              extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? grupoEstado(g.estados) : "programado", gkey: k,
+              extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? globalThis.__ddUtils.estadoGrupo(g.estados) : "programado", gkey: k,
               presIds: g.presIds.join(","), recibido: g.recibido, entrega: g.entrega, tarde: endN < now
             };
           }).sort(function (a, b) { return a.desde < b.desde ? -1 : 1; });

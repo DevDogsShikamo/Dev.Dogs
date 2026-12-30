@@ -1032,36 +1032,22 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 /* ===================== AGENDA — calendario semanal (scheduler) =====================
    Portado del artifact. Prefijo dd-cal-, scopeado a .dd-app (gana a .mu-stack flex-column
    y a .dd-app button{background:none}). Filas => flex-direction:row explícito. Todo en rem. */
-.dd-app .dd-cal-wrap{display:flex;flex-direction:column;gap:1.4rem;min-width:0}
-.dd-app .dd-cal-side{display:flex;flex-direction:column;order:2;min-width:0}
-.dd-app .dd-cal-main{display:flex;flex-direction:column;order:1;min-width:0}
 
-.dd-app .dd-cal-allcal{display:flex;flex-direction:row;align-items:center;gap:0.7rem;border:0.0625rem solid var(--line);border-radius:0.9rem;padding:0.7rem 0.8rem;margin-bottom:1.2rem;background:var(--panel)}
-.dd-app .dd-cal-allcal .ic{width:2.3rem;height:2.3rem;border-radius:0.7rem;background:var(--purple-soft);color:var(--purple);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
-.dd-app .dd-cal-allcal .ic svg{width:1.2rem;height:1.2rem}
-.dd-app .dd-cal-allcal .t{display:flex;flex-direction:column;min-width:0}
-.dd-app .dd-cal-allcal .t .b{font-size:0.9rem;font-weight:800}
-.dd-app .dd-cal-allcal .t .s{font-size:0.72rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dd-app .dd-cal-allcal .chev{margin-left:auto;color:var(--dim);width:1rem;height:1rem;flex:0 0 auto}
 
-.dd-app .dd-cal-mini{margin-bottom:1.2rem}
 .dd-app .dd-cal-mini-head{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1rem;margin-bottom:0.7rem}
 .dd-app .dd-cal-mini-head span{font-size:0.9rem;font-weight:800}
-.dd-app .dd-cal-mininav{width:1.5rem;height:1.5rem;border-radius:0.5rem;display:flex;align-items:center;justify-content:center;color:var(--dim);background:var(--panel);border:0.0625rem solid var(--line)}
+.dd-app .dd-cal-mininav{width:2.5rem;height:2.5rem;border-radius:0.5rem;display:flex;align-items:center;justify-content:center;color:var(--dim);background:var(--panel);border:0.0625rem solid var(--line)}
 .dd-app .dd-cal-mininav svg{width:0.9rem;height:0.9rem}
-.dd-app .dd-cal-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem;text-align:center}
+.dd-app .dd-cal-mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.15rem 0;text-align:center}
 .dd-app .dd-cal-mini-grid .wd{font-size:0.64rem;color:var(--dim);font-weight:700;padding:0.2rem 0}
-.dd-app .dd-cal-dy{font-size:0.74rem;font-weight:600;padding:0.34rem 0;border-radius:999px;color:var(--ink);background:none}
+.dd-app .dd-cal-dy{min-height:2.5rem;font-size:0.85rem;font-weight:600;padding:0;border-radius:999px;color:var(--ink);background:none}
 .dd-app .dd-cal-dy.mut{color:var(--dim);opacity:.4}
 .dd-app .dd-cal-dy.wk{background:var(--purple-soft)}
 .dd-app .dd-cal-dy.wk.first{border-top-left-radius:999px;border-bottom-left-radius:999px}
 .dd-app .dd-cal-dy.wk.last{border-top-right-radius:999px;border-bottom-right-radius:999px}
 .dd-app .dd-cal-dy.hoy{box-shadow:inset 0 0 0 0.11rem var(--purple)}
-.dd-app .dd-cal-dy.sel{background:var(--purple);color:#fff;font-weight:800;box-shadow:none}
+.dd-app .dd-cal-dy.sel{background:var(--color-accion);color:#fff;font-weight:800;box-shadow:none}
 
-.dd-app .dd-cal-sched-head{display:flex;flex-direction:row;align-items:center;justify-content:space-between;margin:0 0 0.6rem}
-.dd-app .dd-cal-sched-head .b{font-size:0.85rem;font-weight:800}
-.dd-app .dd-cal-sched-head svg{width:1rem;height:1rem;color:var(--dim)}
 .dd-app .dd-cal-sched{display:flex;flex-direction:column;gap:0.1rem;margin-bottom:1.3rem}
 .dd-app .dd-cal-sitem{display:flex;flex-direction:row;align-items:center;gap:0.7rem;width:100%;padding:0.42rem 0.3rem;font-size:0.85rem;font-weight:600;color:var(--ink);background:none;text-align:left;cursor:pointer;border-radius:0.5rem}
 .dd-app .dd-cal-sitem:hover{background:var(--purple-soft)}
@@ -1075,15 +1061,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-cal-sbox.sb-yel{background:var(--color-yellow)}
 .dd-app .dd-cal-sbox.sb-gray{background:#a9a4b6}
 
-.dd-app .dd-cal-cat-head{font-size:0.85rem;font-weight:800;margin-bottom:0.7rem;display:block}
-.dd-app .dd-cal-cat{display:flex;flex-direction:row;align-items:center;gap:0.6rem;font-size:0.85rem;font-weight:600;padding:0.3rem 0}
-.dd-app .dd-cal-cat .cdot{width:0.55rem;height:0.55rem;border-radius:999px;flex:0 0 auto}
-.dd-app .dd-cal-cat .cd-purple{background:var(--purple)}
-.dd-app .dd-cal-cat .cd-blue{background:var(--color-blue)}
-.dd-app .dd-cal-cat .cnt{margin-left:auto;font-size:0.7rem;font-weight:800;color:var(--dim);background:var(--panel);border:0.0625rem solid var(--line);border-radius:999px;padding:0.1rem 0.5rem}
 
-.dd-app .dd-cal-bar{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.1rem}
-.dd-app .dd-cal-bar-l{display:flex;flex-direction:row;align-items:center;gap:1rem}
 .dd-app .dd-cal-nav{display:flex;flex-direction:row;align-items:center;gap:0.3rem}
 .dd-app .dd-cal-navbtn{width:2.1rem;height:2.1rem;display:flex;align-items:center;justify-content:center}
 .dd-app .dd-cal-navbtn svg{width:1rem;height:1rem}
@@ -1093,41 +1071,36 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-cal-seg button{padding:0.4rem 0.95rem;border-radius:0.55rem;font-size:0.82rem;font-weight:700;color:var(--dim);background:none}
 .dd-app .dd-cal-seg button.dd-on,.dd-app .dd-cal-seg button.on{background:var(--purple-soft);color:var(--color-accioncanto)}
 
-.dd-app .dd-cal-wk-scroll{overflow-x:auto;min-width:0;max-width:100%;border:0.0625rem solid var(--line);border-radius:1rem;background:var(--panel)}
-.dd-app .dd-cal-wk{display:flex;flex-direction:column;width:max-content;min-width:100%}
-.dd-app .dd-cal-wk-head{display:grid;border-bottom:0.0625rem solid var(--line)}
-.dd-app .dd-cal-wk-body{display:grid}
-.dd-app .dd-cal-wk.v-semana .dd-cal-wk-head,.dd-app .dd-cal-wk.v-semana .dd-cal-wk-body{grid-template-columns:3.2rem repeat(7,minmax(6.6rem,1fr))}
-@media (min-width:64rem){ .dd-app .dd-cal-wk.v-semana .dd-cal-wk-head,.dd-app .dd-cal-wk.v-semana .dd-cal-wk-body{grid-template-columns:3.2rem repeat(7,minmax(6rem,1fr))} }
-.dd-app .dd-cal-wk.v-dia .dd-cal-wk-head,.dd-app .dd-cal-wk.v-dia .dd-cal-wk-body{grid-template-columns:3.2rem minmax(14rem,1fr)}
+.dd-app .dd-cal-wk{--ancho-horas:3.2rem;display:flex;flex-direction:column;border:0.0625rem solid var(--line);border-radius:1rem;background:var(--panel);overflow:clip}
+.dd-app .dd-cal-wk-head,.dd-app .dd-cal-wk-body{display:grid;grid-template-columns:var(--ancho-horas) minmax(0,1fr)}
+.dd-app .dd-cal-wk.v-semana :is(.dd-cal-wk-head,.dd-cal-wk-body){grid-template-columns:var(--ancho-horas) repeat(7,minmax(0,1fr))}
+.dd-app .dd-cal-wk-head{border-bottom:0.0625rem solid var(--line)}
 .dd-app .dd-cal-tzh{display:flex;align-items:center;justify-content:center;font-size:0.6rem;color:var(--dim);font-weight:700;border-right:0.0625rem solid var(--line)}
 .dd-app .dd-cal-dh{display:flex;flex-direction:column;align-items:center;padding:0.8rem 0;border-right:0.0625rem solid var(--line)}
 .dd-app .dd-cal-dh:last-child{border-right:0}
 .dd-app .dd-cal-dh .dn{font-size:1.15rem;font-weight:800}
 .dd-app .dd-cal-dh .dw{font-size:0.7rem;color:var(--dim);font-weight:700}
 .dd-app .dd-cal-dh.today{background:var(--purple-soft)}
-.dd-app .dd-cal-dh.today .dn{color:var(--purple)}
+.dd-app .dd-cal-dh.today .dn{color:var(--color-accioncanto)}
 .dd-app .dd-cal-times{display:flex;flex-direction:column;border-right:0.0625rem solid var(--line)}
-.dd-app .dd-cal-times span{height:3.5rem;font-size:0.6rem;color:var(--dim);font-weight:700;text-align:center;padding-top:0.3rem}
-.dd-app .dd-cal-col{position:relative;border-right:0.0625rem solid var(--line);min-height:35rem;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(3.5rem - 0.0625rem),var(--line) calc(3.5rem - 0.0625rem),var(--line) 3.5rem)}
+.dd-app .dd-cal-times span{height:3rem;font-size:0.65rem;color:var(--dim);font-weight:700;text-align:center;padding-top:0.3rem;white-space:nowrap}
+.dd-app .dd-cal-col{position:relative;border-right:0.0625rem solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(3rem - 0.0625rem),var(--line) calc(3rem - 0.0625rem),var(--line) 3rem)}
 .dd-app .dd-cal-col:last-child{border-right:0}
-.dd-app .dd-cal-ev{position:absolute;left:0.3rem;right:0.3rem;top:var(--top);height:var(--alto);border-radius:0.6rem;padding:0.45rem 0.5rem 0.5rem;overflow:hidden;display:flex;flex-direction:column;gap:0.22rem}
-/* The hours stay in sight while the days scroll sideways on a phone. */
-.dd-app .dd-cal-tzh,.dd-app .dd-cal-times{position:sticky;left:0;z-index:6;background:var(--panel)}
+.dd-app .dd-cal-ev{position:absolute;left:calc(var(--izq) + 0.15rem);width:calc(var(--ancho) - 0.3rem);top:var(--top);height:var(--alto);border-radius:0.6rem;padding:0.35rem 0.1rem 0 0.45rem;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0.1rem;container-type:size}
+.dd-app .dd-cal-ev.on{outline:0.125rem solid var(--color-accion);z-index:3}
+.dd-app .dd-cal-ev > *{flex:none;max-width:100%}
 .dd-app .dd-cal-ev.is-past{opacity:.6}
 .dd-app .dd-cal-ev::before{content:"";position:absolute;left:0;top:0.45rem;bottom:0.45rem;width:0.2rem;border-radius:999px}
-.dd-app .dd-cal-et{font-size:0.76rem;font-weight:800;line-height:1.12;padding-left:0.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dd-app .dd-cal-etime{display:flex;flex-direction:row;align-items:center;gap:0.25rem;font-size:0.64rem;color:var(--dim);font-weight:700;padding-left:0.35rem;white-space:nowrap}
-.dd-app .dd-cal-etime svg{width:0.7rem;height:0.7rem}
-.dd-app .dd-cal-eav{display:flex;flex-direction:row;align-items:center;padding-left:0.35rem;margin-top:auto}
-.dd-app .dd-cal-eav span{width:1.2rem;height:1.2rem;border-radius:999px;border:0.12rem solid var(--panel);margin-left:-0.3rem;display:flex;align-items:center;justify-content:center;font-size:0.62rem;background:var(--bg)}
-.dd-app .dd-cal-eav span:first-child{margin-left:0}
-.dd-app .dd-cal-eav .more{width:auto;height:auto;border:0;background:none;margin-left:0.3rem;font-size:0.62rem;color:var(--dim);font-weight:700}
-/* A one-hour block fits its title and its hours; the dogs show from about 75 minutes on (they used to push the title out). */
-.dd-app .dd-cal-ev{container-type:size}
-.dd-app .dd-cal-et,.dd-app .dd-cal-etime{flex:0 0 auto}
-@container (max-height:3.3rem){ .dd-app .dd-cal-eav{display:none} }
-@container (max-width:4.9rem){ .dd-app .dd-cal-etime svg{display:none} }
+.dd-app .dd-cal-et{font-size:0.8rem;font-weight:800;line-height:1.12;overflow-wrap:anywhere;hyphens:auto;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.dd-app :is(.dd-cal-etime,.dd-cal-eav){font-size:0.68rem;font-weight:700;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* One hour of the week holds the title and the hours; the dogs come in what is longer. */
+@container (max-height:3.3rem){ .dd-app .dd-cal-wk.v-semana .dd-cal-eav{display:none} }
+.dd-app .dd-cal-wk.v-semana .dd-cal-ev{padding-top:0.2rem;gap:0}
+.dd-app .dd-cal-wk.v-semana .dd-cal-etime{letter-spacing:-.025em}
+/* On the day there is room for all of it in two lines. */
+.dd-app .dd-cal-wk.v-dia .dd-cal-et{font-size:0.95rem}
+.dd-app .dd-cal-wk.v-dia .dd-cal-eav{font-size:0.8rem}
+.dd-app .dd-cal-wk.v-dia .dd-cal-etime{position:absolute;right:0.6rem;top:0.45rem;font-size:0.8rem}
 .dd-app .dd-cal-ev-purple{background:var(--purple-soft)}.dd-app .dd-cal-ev-purple::before{background:var(--purple)}
 .dd-app .dd-cal-ev-blue{background:#e9f0fe}.dd-app .dd-cal-ev-blue::before{background:var(--color-blue)}
 .dd-app .dd-cal-ev-green{background:#e7f6ec}.dd-app .dd-cal-ev-green::before{background:var(--color-green)}
@@ -1139,58 +1112,26 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 /* Vista MES */
 .dd-app .dd-cal-mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:0.4rem}
 .dd-app .dd-cal-mgrid .wd{font-size:0.72rem;color:var(--dim);font-weight:700;text-align:center;padding:0.2rem 0}
-.dd-app .dd-cal-mcell{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:4.5rem;padding:0.4rem;border-radius:0.7rem;background:var(--panel);border:0.0625rem solid var(--line);color:var(--ink)}
+.dd-app .dd-cal-mcell{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;min-height:3.75rem;padding:0.4rem;border-radius:0.7rem;background:var(--panel);border:0.0625rem solid var(--line);color:var(--ink)}
 .dd-app .dd-cal-mcell .mnum{font-size:0.85rem;font-weight:700}
 .dd-app .dd-cal-mcell.mut{opacity:.4}
 .dd-app .dd-cal-mcell.hoy{border-color:var(--purple)}
-.dd-app .dd-cal-mcell.sel{background:var(--purple);color:#fff;border-color:var(--purple)}
-.dd-app .dd-cal-mcell .mcount{margin-top:auto;font-size:0.62rem;font-weight:800;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:0.05rem 0.4rem}
-.dd-app .dd-cal-mcell.sel .mcount{color:#fff;background:rgba(255,255,255,.25)}
+.dd-app .dd-cal-mcell.sel{background:var(--color-accion);color:#fff;border-color:var(--color-accion)}
+.dd-app .dd-cal-mcell .mcount{margin-top:auto;font-size:0.75rem;font-weight:800;color:var(--color-accioncanto);background:var(--purple-soft);border-radius:999px;padding:0.05rem 0.45rem}
+.dd-app .dd-cal-mcell.sel .mcount{color:#fff;background:rgba(30,20,60,.28)}
 
 /* Bloque tappable */
 .dd-app .dd-cal-ev{cursor:pointer;text-align:left;transition:transform .12s,box-shadow .12s}
 .dd-app .dd-cal-ev:hover{transform:translateY(-0.05rem);box-shadow:0 0.4rem 0.9rem -0.4rem rgba(30,20,60,.3);z-index:5}
 
-.dd-app .dd-cal-sheet-top{display:flex;flex-direction:row;align-items:flex-start;gap:0.7rem}
-.dd-app .dd-cal-sheet-dot{width:0.7rem;height:0.7rem;border-radius:999px;flex:0 0 auto;margin-top:0.5rem}
-.dd-app .dd-cal-dot-purple{background:var(--purple)}
-.dd-app .dd-cal-dot-blue{background:var(--color-blue)}
-.dd-app .dd-cal-dot-green{background:var(--color-green)}
-.dd-app .dd-cal-dot-yellow{background:var(--color-yellow)}
-.dd-app .dd-cal-dot-teal{background:#0e9488}
-.dd-app .dd-cal-dot-orange{background:#e07a1b}
-.dd-app .dd-cal-dot-pink{background:#d6428f}
-.dd-app .dd-cal-sheet-h{display:flex;flex-direction:column;gap:0.15rem;flex:1 1 auto;min-width:0}
-.dd-app .dd-cal-sheet-h h3{margin:0}
-.dd-app .dd-cal-sheet-sub{font-size:0.8rem;color:var(--dim);font-weight:600}
 .dd-app .dd-cal-sheet-x{flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .dd-app .dd-cal-sheet-x svg{width:1.4rem;height:1.4rem}
-.dd-app .dd-cal-sheet-meta{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.1rem}
-.dd-app .dd-cal-chip{font-size:0.72rem;font-weight:800;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:0.28rem 0.7rem}
-.dd-app .dd-cal-chip.est{color:var(--dim);background:var(--bg);border:0.0625rem solid var(--line)}
-.dd-app .dd-cal-sheet-lbl{font-size:0.72rem;font-weight:800;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;display:block;margin-bottom:0.6rem}
-.dd-app .dd-cal-fperros{display:flex;flex-direction:column;gap:0.5rem}
-.dd-app .dd-cal-fperro{display:flex;flex-direction:row;align-items:flex-start;gap:0.8rem;background:var(--bg);border:0.0625rem solid var(--line);border-radius:1rem;padding:0.7rem 0.85rem}
-.dd-app .dd-cal-fperro .av{width:3.2rem;height:3.2rem;border-radius:0.9rem;overflow:hidden;background:var(--panel);border:0.0625rem solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex:0 0 auto}
-.dd-app .dd-cal-fperro .av img{width:100%;height:100%;object-fit:cover}
-.dd-app .dd-cal-fperro .nmwrap{display:flex;flex-direction:column;gap:0.2rem;flex:1 1 auto;min-width:0}
-.dd-app .dd-cal-fperro .nmline{display:flex;flex-direction:row;align-items:center;gap:0.5rem;flex-wrap:wrap}
-.dd-app .dd-cal-fperro .nm{font-weight:800;font-size:1rem}
-.dd-app .dd-cal-fperro .cd{font-size:0.66rem;font-weight:800;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:0.12rem 0.5rem}
-.dd-app .dd-cal-fperro .meta{font-size:0.78rem;color:var(--dim);font-weight:600}
-.dd-app .dd-cal-fperro .obs{font-size:0.78rem;color:var(--dim);line-height:1.35}
-/* Fila de perro como botón (abre la ficha individual). */
-.dd-app .dd-cal-fperro-btn{width:100%;text-align:left;align-items:center;transition:border-color .15s ease,background .15s ease}
-.dd-app .dd-cal-fperro-btn:hover{border-color:var(--purple);background:var(--purple-soft)}
-.dd-app .dd-cal-fperro-btn .chev{width:1.1rem;height:1.1rem;color:var(--dim);flex:0 0 auto;margin-left:auto}
 
 /* ===================== FICHA INDIVIDUAL DEL PERRO ===================== */
 .dd-app .dd-perro-hero{display:flex;flex-direction:row;align-items:center;gap:1rem;margin-top:0.4rem}
-.dd-app .dd-perro-av{width:4.5rem;height:4.5rem;border-radius:1.2rem;overflow:hidden;background:var(--panel);border:0.0625rem solid var(--line);display:flex;align-items:center;justify-content:center;font-size:2rem;flex:0 0 auto}
-.dd-app .dd-perro-av img{width:100%;height:100%;object-fit:cover}
 .dd-app .dd-perro-id{display:flex;flex-direction:column;gap:0.35rem;min-width:0}
 .dd-app .dd-perro-id .nm{font-weight:800;font-size:1.25rem;line-height:1.1}
-.dd-app .dd-perro-id .cd{align-self:flex-start;font-size:0.68rem;font-weight:800;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:0.15rem 0.6rem}
+.dd-app .dd-perro-id .cd{align-self:flex-start;font-size:0.68rem;font-weight:800;color:var(--color-accioncanto);background:var(--purple-soft);border-radius:999px;padding:0.15rem 0.6rem}
 .dd-app .dd-perro-facts{display:flex;flex-direction:column;gap:0.55rem;margin-top:1.1rem}
 .dd-app .dd-perro-fact{display:flex;flex-direction:column;gap:0.15rem;background:var(--bg);border:0.0625rem solid var(--line);border-radius:0.85rem;padding:0.6rem 0.8rem}
 .dd-app .dd-perro-fact .k{font-size:0.66rem;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:var(--dim)}
@@ -1201,9 +1142,6 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-dt-empty{font-size:0.9rem;color:var(--dim);font-weight:600}
 
 @media (min-width:760px){
-  .dd-app .dd-cal-wrap{flex-direction:row;align-items:flex-start;gap:1.6rem}
-  .dd-app .dd-cal-side{order:0;width:15rem;flex:0 0 auto}
-  .dd-app .dd-cal-main{order:0;flex:1 1 auto}
 }
 
 /* ===================== GRUPOS — timeline de hoy ===================== */
@@ -1274,7 +1212,7 @@ select.gfield-input option{ color:var(--color-ink); background:#fff; }
 .dd-app .dd-cat-item .cd{font-size:0.66rem;font-weight:800;color:var(--purple);background:var(--purple-soft);border-radius:999px;padding:0.12rem 0.5rem}
 .dd-app .dd-cat-item .meta{font-size:0.78rem;color:var(--dim);font-weight:600}
 /* Only the first letter: Spanish does not capitalize every word of a sentence or a date. */
-.dd-app .dd-cat-item .cd::first-letter,.dd-app .dd-perro-fact.cap .v::first-letter,.dd-app .dd-cat-item .meta::first-letter,.dd-app .dd-cal-fperro .meta::first-letter,.dd-app .dd-agrp-h::first-letter,.dd-app .dd-gr-date::first-letter{text-transform:uppercase}
+.dd-app .dd-cat-item .cd::first-letter,.dd-app .dd-perro-fact.cap .v::first-letter,.dd-app .dd-cat-item .meta::first-letter,.dd-app .dd-agrp-h::first-letter,.dd-app .dd-gr-date::first-letter{text-transform:uppercase}
 .dd-app .dd-cat-item .obs{font-size:0.78rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dd-app .dd-cat-item .acts{display:flex;flex-direction:row;gap:0.4rem;flex:0 0 auto}
 /* On a phone the buttons that do not fit beside the text of a card go below it (they used to cover it). */
@@ -1408,7 +1346,7 @@ body.dd-org-grabbing{cursor:grabbing}
 
 /* Drag sobre el calendario */
 .dd-app .dd-ev-meta,.dd-app .dd-col-meta{display:none}
-.dd-app .dd-cal-ev{touch-action:none}
+.dd-app .dd-cal-wk.mueve .dd-cal-ev{touch-action:none}
 .dd-app .dd-cal-col.dd-col-over{background-color:var(--purple-soft)}
 .dd-cal-ghost{border-radius:0.6rem;overflow:hidden}
 
@@ -1716,9 +1654,9 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 
 /* Muten's base .mu-button centers its content (justify-content:center), so a full-width list row shifted its icon
    and text by the label's length. List-row buttons start at the left edge instead. */
-.rolecard, .dd-side .dd-lnk, .dd-app .dd-notif, .dd-app .dd-saldo, .dd-app .dd-cal-sitem, .dd-app .dd-cal-fperro-btn,
+.rolecard, .dd-side .dd-lnk, .dd-app .dd-notif, .dd-app .dd-saldo, .dd-app .dd-cal-sitem,
 .dd-app .dd-pf-opt, .dd-app .dd-cat-open, .dd-app .dd-rel-open, .dd-app .dd-org-chip, .dd-org-pop button{justify-content:flex-start}
-.dd-app .dd-cal-sitem{min-height:2.25rem}
+.dd-app .dd-cal-sitem{min-height:2.75rem}
 .dd-app .dd-cal-sitem > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Identity document on the account forms: a narrow type picker beside the number, both inside the column. */
@@ -2014,14 +1952,14 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   background:var(--panel);border-radius:1.5rem 1.5rem 0 0;box-shadow:0 1.5rem 4rem -1rem rgba(18,16,28,.6);animation:dd-sube .24s cubic-bezier(.2,.8,.2,1)}
 .dd-app .dd-cal-sheet:focus{outline:none}
 .dd-app .dd-cal-sheet > *{flex-shrink:0} /* it scrolls: nothing inside gets thinner */
-.dd-app .dd-cal-sheet:not(:has(> .dd-cat-formhead,> .dd-cal-sheet-top)){padding-top:var(--aire)}
+.dd-app .dd-cal-sheet:not(:has(> .dd-cat-formhead)){padding-top:var(--aire)}
 .dd-app .dd-cal-sheet.corta{max-width:30rem}
 .dd-app .dd-cal-sheet.ancha{max-width:60rem}
 @keyframes dd-sube{from{transform:translateY(3rem);opacity:0}to{transform:none;opacity:1}}
 @keyframes dd-abre{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
 /* Head: title, one line under it, X. */
-.dd-app .dd-cal-sheet > :is(.dd-cat-formhead,.dd-cal-sheet-top){position:sticky;top:0;z-index:3;align-items:flex-start;margin:0 calc(var(--aire) * -1);padding:1.15rem var(--aire) 0.9rem;background:var(--panel)}
-.dd-app .dd-cal-sheet :is(.dd-cat-formhead,.dd-cal-sheet-top) h3{font-size:1.35rem;font-weight:800;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere;padding-top:0.45rem}
+.dd-app .dd-cal-sheet > .dd-cat-formhead{position:sticky;top:0;z-index:3;align-items:flex-start;margin:0 calc(var(--aire) * -1);padding:1.15rem var(--aire) 0.9rem;background:var(--panel)}
+.dd-app .dd-cal-sheet .dd-cat-formhead h3{font-size:1.35rem;font-weight:800;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere;padding-top:0.45rem}
 .dd-app .dd-cat-formhead > .mu-stack{display:flex;flex-direction:column;gap:0.25rem;min-width:0}
 .dd-app .dd-cat-formhead > .mu-stack > .mu-text{font-size:0.95rem;line-height:1.4;color:var(--dim)}
 .dd-app .dd-cal-sheet-x{width:2.75rem;height:2.75rem;margin:0 -0.6rem 0 auto;border-radius:0.75rem;color:var(--dim);background:var(--panel);cursor:pointer;transition:background .12s,color .12s}
@@ -2081,7 +2019,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 @media (min-width:48rem){
   .dd-app .dd-cal-scrim{justify-content:center;padding:1.5rem}
   .dd-app .dd-cal-sheet{--aire:1.75rem;max-height:86vh;border-radius:1.5rem;animation:dd-abre .2s cubic-bezier(.2,.8,.2,1)}
-  .dd-app .dd-cal-sheet > :is(.dd-cat-formhead,.dd-cal-sheet-top){padding-top:1.4rem;padding-bottom:1.1rem}
+  .dd-app .dd-cal-sheet > .dd-cat-formhead{padding-top:1.4rem;padding-bottom:1.1rem}
   .dd-app .dd-cal-sheet form{row-gap:1.35rem}
   .dd-app .dd-cal-sheet:not(.corta) form{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dd-app .dd-cal-sheet form .mu-field-group:is(:has(textarea),:nth-last-child(2):nth-child(even)){grid-column:1/-1} /* the last one alone (the hidden title counts) */
@@ -2166,6 +2104,63 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 @media (max-width:40rem){ .dd-app .dd-cal-sheet > .dd-cal-seg:has(> :nth-child(4)) button{flex-direction:column;gap:0.15rem;padding:0.4rem 0.1rem;font-size:0.8rem} }
 .dd-app .dd-foto-parte{display:flex;flex-direction:column;align-items:center;gap:1.25rem}
 .dd-app .dd-foto-parte .dd-paseo-fotos-head{flex-direction:column;margin:0}
+/* The agenda: the calendar, and beside it the month with what is shown, or the event that is open. */
+.dd-app .dd-cal-bar{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:0.75rem 1rem;margin-bottom:1rem}
+.dd-app .dd-cal-bar .dd-cal-month{margin:0 auto 0 0}
+.dd-app .dd-cal-acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0.6rem}
+.dd-app .dd-cal-bar .dd-cal-seg button{min-height:2.5rem}
+.dd-app .dd-cal-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1.75rem 2.5rem;align-content:start;min-width:0}
+.dd-app .dd-cal-side h3{margin:0 0 0.5rem;font-size:1.05rem;font-weight:800}
+.dd-app .dd-cal-sitem .cnt{margin-left:auto;font-size:0.8rem;font-weight:800;color:var(--dim)}
+.dd-app .dd-cal-env{display:flex;flex-direction:column;gap:0.6rem}
+.dd-app .dd-cal-env-item{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:0.4rem 0.8rem}
+.dd-app .dd-cal-env-item .dd-fila-txt{flex-basis:9rem}
+.dd-app .dd-cal-env-item .dd-fila-txt > *,.dd-app .dd-agenda .dd-det-cuerpo .dd-fila .meta{white-space:normal}
+@media (max-width:63.99rem){
+  .dd-app .dd-cal-side{margin-top:1.75rem}
+  .dd-app .dd-cal-bar .dd-cal-month{order:-1;flex:1 1 100%}
+  .dd-app .dd-cal-bar .dd-cal-seg{flex:1 1 0}
+  .dd-app .dd-cal-bar .dd-cal-seg button{flex:1 1 auto;padding-inline:0.3rem;white-space:nowrap}
+  .dd-app .dd-agenda:has(.dd-cal-mgrid) .dd-cal-mini{display:none}
+  .dd-app .dd-cal-acts{flex:1 1 100%}
+  .dd-app .dd-cal-acts > *{flex:1 1 0;justify-content:center;white-space:nowrap}
+}
+@media (max-width:40rem){
+  /* Seven days on a phone: from side to side, and in each one the hour and where it goes. */
+  .dd-app .dd-cal-wk.v-semana{--ancho-horas:2.15rem;margin-inline:calc(var(--dd-pad) * -1);border-inline:0;border-radius:0}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-ev{left:calc(var(--izq) + 0.05rem);width:calc(var(--ancho) - 0.1rem);padding:0.25rem 0.05rem 0 0.35rem;border-radius:0.4rem}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-times span{font-size:0.6rem}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-tzh,.dd-app .dd-cal-wk.v-semana .dd-cal-descanso .nota{visibility:hidden}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-et{font-size:0.65rem;-webkit-line-clamp:3}
+  .dd-app .dd-cal-wk.v-semana :is(.dd-cal-etime,.dd-cal-eav){display:none}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-descanso .t{writing-mode:vertical-rl}
+}
+@media (max-width:24rem){
+  .dd-app .dd-cal-mgrid{gap:0.15rem}
+  .dd-app .dd-cal-wk.v-semana{--ancho-horas:1.8rem}
+  .dd-app .dd-cal-wk.v-semana .dd-cal-ev{left:var(--izq);width:var(--ancho)}
+}
+@media (min-width:64rem){
+  .dd-app .dd-zonas.dd-agenda{grid-template-columns:minmax(0,1fr) clamp(20.5rem,25vw,24rem)}
+  .dd-app .dd-agenda > .dd-cal-side{overflow-y:auto;overscroll-behavior:contain;padding:var(--dd-pad) 1.25rem;background:var(--panel);border-left:0.0625rem solid var(--line)}
+  .dd-app .dd-agenda:has(> .dd-detalle) > .dd-cal-side{display:none}
+  .dd-app .dd-agenda > .dd-detalle{padding-inline:1.25rem}
+  .dd-app .dd-cal-mcell{min-height:clamp(4.5rem,11vh,6.5rem)}
+  .dd-app .dd-agenda .dd-det-head{align-items:flex-start}
+  .dd-app .dd-agenda .dd-det-x{display:flex;order:1;color:var(--dim)}
+  .dd-app .dd-agenda .dd-det-x:hover{background:var(--bg);color:var(--ink)}
+  .dd-app .dd-agenda .dd-agrp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:0.6rem}
+  .dd-app .dd-agenda .dd-agrp-h{grid-column:1/-1;margin:0}
+  .dd-app .dd-agenda .dd-agrp-item{margin:0}
+}
+/* A narrow calendar keeps the width for its seven days: what goes beside it goes under it, until an event is open. */
+@media (min-width:64rem) and (max-width:79.99rem){
+  .dd-app .dd-zonas.dd-agenda{grid-template-columns:minmax(0,1fr) 18rem}
+  .dd-app .dd-agenda > .dd-detalle{padding-inline:0.75rem}
+  .dd-app .dd-zonas.dd-agenda:not(:has(> .dd-detalle)){display:block;overflow-y:auto}
+  .dd-app .dd-agenda:not(:has(> .dd-detalle)) > .dd-lista{overflow:visible}
+  .dd-app .dd-agenda > .dd-cal-side{overflow:visible;padding:0 clamp(1rem,1.6vw,1.75rem) var(--dd-pad);background:none;border:0}
+}
 
 /* ===================== BOTONES (docs/sdd/TASK-035.md) =====================
    The one place for the look of a button: a flat face on a solid lower edge that sinks when pressed.

@@ -3,7 +3,7 @@ use grupoAgregarPerro, perroCrear, perroActualizar, perroEliminar, perroFotoQuit
 use politicaEditable, politicaError from "~/lib/politicaNegocio.js"
 use copiarCodigo, copiarLink from "~/lib/share.ts"
 use cop from "~/lib/money.ts"
-use semanaEnHoy, todayISO from "~/lib/cal.ts"
+use todayISO from "~/lib/cal.ts"
 use formularioLegible, dobleToque from "~/lib/campos.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
@@ -117,8 +117,8 @@ state {
   contacto = [] : list<NegocioLegal>
 }
 # Going to another row or section forgets every question that was open (TASK-047, A3).
-action abrir(id: text) mutates abierto, conf, noSalId, incPres, fotoSin { abierto.set(id)  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset()  ficha.cerrar() }
-action go(s: text) mutates section, abierto, conf, noSalId, incPres, fotoSin { section.set(s)  abierto.set("")  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset()  ficha.cerrar() }
+action abrir(id: text) mutates abierto, conf, noSalId, incPres, fotoSin { abierto.set(id)  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset()  ficha.cerrar()  calendario.cerrar() }
+action go(s: text) mutates section, abierto, conf, noSalId, incPres, fotoSin { section.set(s)  abierto.set("")  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset()  ficha.cerrar()  calendario.cerrar() }
 action pedir(k: text, id: text) mutates conf, confId { conf.set(k)  confId.set(id) }
 action confNo mutates conf { conf.set("") }
 get confInv = conf == "inv" ? confId : ""
@@ -237,7 +237,6 @@ action hguardar mutates hsaved { if hValido { horarioGuardar(hdias, hf1d, hf1h, 
 
 # La agenda abre siempre en hoy (la vista y los servicios ocultos sí se recuerdan).
 effect { calendario.init() }
-effect { semanaEnHoy(section, calendario.view, calendario.anchor) }
 effect { formularioLegible((pform and pparte == "datos") or sform) }
 
 # ---- Catálogo de perros: alta / edición / borrado (persisten a Supabase) ----
@@ -613,60 +612,141 @@ Stack class("dd-app") {
 
       # ==== AGENDA / GRUPOS / PERFIL (placeholders) ====
       when section == "agenda" {
-        Stack class("dd-sec") {
+        # The calendar and, beside it, the month with what is shown, or the event that is open.
+        Stack class("dd-sec dd-zonas dd-agenda") {
           # Drag de bloques sobre la grilla (delegación en document; sin fetch). Owner only: the server refuses it to a
           # company walker.
           when auth.isOwner { Custom CalendarioDnD on(reprogramar: reprogramarBloqueAction) }
 
-          # Bookings without a group that nobody runs yet (the owner's business): take them.
-          when auth.isOwner and grupos.sinAsignar.length > 0 {
-            Stack class("dd-agrp") {
-              Span "Servicios sin asignar" class("dd-agrp-h")
-              each grupos.sinAsignar as b {
-                Stack class("dd-agrp-item") {
-                  Span "{diaCorto(b.fecha)}" class("dd-agrp-hora")
-                  Stack class("dd-agrp-info") {
-                    Span "{b.servicio}" class("nm")
-                    Span "{b.perro} {b.hora}" class("meta")
+          Stack class("dd-lista dd-cal-main") {
+            # Bookings without a group that nobody runs yet (the owner's business): take them.
+            when auth.isOwner and grupos.sinAsignar.length > 0 {
+              Stack class("dd-agrp") {
+                Span "Servicios sin asignar" class("dd-agrp-h")
+                each grupos.sinAsignar as b {
+                  Stack class("dd-agrp-item") {
+                    Span "{diaCorto(b.fecha)}" class("dd-agrp-hora")
+                    Stack class("dd-agrp-info") {
+                      Span "{b.servicio}" class("nm")
+                      Span "{b.perro} {b.hora}" class("meta")
+                    }
+                    Button "Tomar" -> tomar(b.id) class("dd-gchip")
                   }
-                  Button "Tomar" -> tomar(b.id) class("dd-gchip")
+                }
+              }
+            }
+
+            Stack class("dd-cal-bar") {
+              Stack class("dd-cal-nav") {
+                Button -> calendario.prev class("dd-cal-navbtn") aria(label: "Anterior") { Icon "lucide:chevron-left" }
+                Button "{i18n.d.ag.hoy}" -> calendario.irHoy class("dd-cal-hoy")
+                Button -> calendario.sig class("dd-cal-navbtn") aria(label: "Siguiente") { Icon "lucide:chevron-right" }
+              }
+              Title "{calendario.label}" h2 class("dd-cal-month")
+              Stack class("dd-cal-seg") aria(role: "group", label: "Vista de la agenda") {
+                Button "{i18n.d.ag.dia}" -> calendario.setView("dia") class("on" when calendario.view == "dia") aria(pressed: calendario.view == "dia")
+                Button "{i18n.d.ag.semana}" -> calendario.setView("semana") class("on" when calendario.view == "semana") aria(pressed: calendario.view == "semana")
+                Button "{i18n.d.ag.mes}" -> calendario.setView("mes") class("on" when calendario.view == "mes") aria(pressed: calendario.view == "mes")
+              }
+              # Days off are the business's closures, and only the owner proposes a service to a client (TASK-030 D3).
+              when auth.isOwner {
+                Stack class("dd-cal-acts") {
+                  Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" }
+                  Button -> propuestas.abrir class("dd-cat-add") { Icon "lucide:send"  Span "Proponer servicio" }
+                }
+              }
+            }
+
+            when lecturas.fallidas contains "calendario" { SinLeer() }
+            # ---- Vista MES ----
+            when calendario.view == "mes" {
+              Stack class("dd-cal-mgrid") {
+                Span "{i18n.d.day.lun}" class("wd")  Span "{i18n.d.day.mar}" class("wd")  Span "{i18n.d.day.mie}" class("wd")  Span "{i18n.d.day.jue}" class("wd")  Span "{i18n.d.day.vie}" class("wd")  Span "{i18n.d.day.sab}" class("wd")  Span "{i18n.d.day.dom}" class("wd")
+                each calendario.month as mc {
+                  Button -> calendario.pickDay(mc.dia) class("dd-cal-mcell") class("mut" when mc.mut) class("hoy" when mc.hoy) class("sel" when mc.sel) {
+                    Span "{mc.n}" class("mnum")
+                    when mc.count > 0 { Span "{mc.count}" class("mcount") }
+                  }
+                }
+              }
+            }
+
+            # ---- Vista DÍA / SEMANA (grilla por horas): the seven days always fit ----
+            when calendario.view != "mes" {
+              Stack class("dd-cal-wk v-{calendario.view}") class("mueve" when auth.isOwner) {
+                Stack class("dd-cal-wk-head") {
+                  Span "GMT-5" class("dd-cal-tzh")
+                  each calendario.cols as col {
+                    Stack class("dd-cal-dh") class("today" when col.hoy) {
+                      Span "{col.n}" class("dn")
+                      Span "{col.wd}" class("dw")
+                    }
+                  }
+                }
+                Stack class("dd-cal-wk-body") {
+                  Stack class("dd-cal-times") { each calendario.horas as h { Span "{h.h}" } }
+                  each calendario.cols as col {
+                    Stack class("dd-cal-col") {
+                      Span "{col.dia}" class("dd-col-meta")
+                      each calendario.noDisp as nd where nd.dia == col.dia {
+                        Stack class("dd-cal-off") style(top: "{nd.top}rem", alto: "{nd.alto}rem")
+                      }
+                      each calendario.descansos as dv where dv.dia == col.dia and not (calendario.ocultos contains "descanso") {
+                        Stack class("dd-cal-descanso") {
+                          Icon "lucide:palmtree"
+                          Span "{i18n.d.va.descanso}" class("t")
+                          when dv.nota { Span "{dv.nota}" class("nota") }
+                        }
+                      }
+                      each calendario.eventos as e where e.dia == col.dia and not (calendario.ocultos contains e.svcKey) {
+                        Button -> calendario.abrir(e.id) class("dd-cal-ev dd-cal-ev-{e.color}") class("is-past" when e.past) class("on" when e.id == calendario.abierta) style(top: "{e.top}rem", alto: "{e.alto}rem", izq: "{e.izq}%", ancho: "{e.ancho}%") aria(label: "Abrir " + e.titulo + ", " + e.diaLabel + ", " + e.desde, current: e.id == calendario.abierta) {
+                          Span "{e.grupoId}~{e.dia}" class("dd-ev-meta")
+                          Span "{e.titulo}" class("dd-cal-et")
+                          Span "{e.desde} – {e.hasta}" class("dd-cal-etime")
+                          Span "{e.nombres}" class("dd-cal-eav")
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
           }
 
-          # Modal: agregar / gestionar descansos (vacaciones)
-          when vform {
-            Stack class("dd-cal-scrim") {
-              Stack class("dd-cal-scrimbg") on(click: vacaCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
-                Stack class("dd-cat-formhead") {
-                  Title "{i18n.d.va.titulo}" h3
-                  Button -> vacaCerrar class("dd-cal-sheet-x") aria(label: "Cerrar / Close") { Icon "lucide:x" }
+          # ---------- PANEL LATERAL ----------
+          Sidebar class("dd-cal-side") {
+            Stack class("dd-cal-mini") {
+              Stack class("dd-cal-mini-head") {
+                Button -> calendario.prevMes class("dd-cal-mininav") aria(label: "Mes anterior") { Icon "lucide:chevron-left" }
+                Span "{calendario.mesLabel}"
+                Button -> calendario.sigMes class("dd-cal-mininav") aria(label: "Mes siguiente") { Icon "lucide:chevron-right" }
+              }
+              Stack class("dd-cal-mini-grid") {
+                Span "{i18n.d.d2.lun}" class("wd")  Span "{i18n.d.d2.mar}" class("wd")  Span "{i18n.d.d2.mie}" class("wd")  Span "{i18n.d.d2.jue}" class("wd")  Span "{i18n.d.d2.vie}" class("wd")  Span "{i18n.d.d2.sab}" class("wd")  Span "{i18n.d.d2.dom}" class("wd")
+                each calendario.mini as m {
+                  Button "{m.n}" -> calendario.pickDay(m.dia) class("dd-cal-dy") class("mut" when m.mut) class("wk" when m.wk) class("first" when m.first) class("last" when m.last) class("hoy" when m.hoy) class("sel" when m.sel)
                 }
-                Stack class("dd-gform") {
-                  Stack class("dd-grow") {
-                    Stack class("dd-gcol") { Span "{i18n.d.va.desde}" class("dd-hor-lbl")  Date bind(vdesde) class("dd-in") }
-                    Stack class("dd-gcol") { Span "{i18n.d.va.hasta}" class("dd-hor-lbl")  Date bind(vhasta) class("dd-in") }
-                  }
-                  Span "{i18n.d.va.nota}" class("dd-hor-lbl")
-                  SearchField bind(vnota) "{i18n.d.va.notaPh}" class("dd-in") aria(label: i18n.d.va.notaPh)
-                  Text "Los paseos de esos días se cancelan y nadie puede reservarlos." class("dd-cli-hint")
-                  Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save") disabled when vdesde == "" or vhasta == "" or vhasta < vdesde
-                }
-                when calendario.vacas.length > 0 {
-                  Span "{i18n.d.va.actuales}" class("dd-hor-lbl")
-                  Stack class("dd-va-list") {
-                    each calendario.vacas as v {
-                      Stack class("dd-cli-paseo") {
-                        Stack class("dd-va-item") {
-                          Icon "lucide:palmtree"
-                          Stack class("info") { Span "{diaCorto(v.desde)} → {diaCorto(v.hasta)}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
-                          Button -> pedir("vaca", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar / Remove") { Icon "lucide:trash-2" }
-                        }
-                        when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible y los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
-                      }
-                    }
+              }
+            }
+
+            Stack {
+              Title "{i18n.d.ag.misServicios}" h3
+              Stack class("dd-cal-sched") {
+                Button -> calendario.toggleSvc("paseo") class("dd-cal-sitem") aria(pressed: not (calendario.ocultos contains "paseo")) { Stack class("dd-cal-sbox sb-purple") class("on" when not (calendario.ocultos contains "paseo")) { Icon "lucide:check" }  Span "{i18n.d.svc.paseos}"  when calendario.view != "mes" and lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "paseo"}" class("cnt") } }
+                Button -> calendario.toggleSvc("guarderia") class("dd-cal-sitem") aria(pressed: not (calendario.ocultos contains "guarderia")) { Stack class("dd-cal-sbox sb-blue") class("on" when not (calendario.ocultos contains "guarderia")) { Icon "lucide:check" }  Span "{i18n.d.svc.guarderia}"  when calendario.view != "mes" and lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "guarderia"}" class("cnt") } }
+                Button -> calendario.toggleSvc("veterinaria") class("dd-cal-sitem") aria(pressed: not (calendario.ocultos contains "veterinaria")) { Stack class("dd-cal-sbox sb-green") class("on" when not (calendario.ocultos contains "veterinaria")) { Icon "lucide:check" }  Span "{i18n.d.svc.veterinaria}"  when calendario.view != "mes" and lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "veterinaria"}" class("cnt") } }
+                Button -> calendario.toggleSvc("descanso") class("dd-cal-sitem") aria(pressed: not (calendario.ocultos contains "descanso")) { Stack class("dd-cal-sbox sb-yel") class("on" when not (calendario.ocultos contains "descanso")) { Icon "lucide:check" }  Span "{i18n.d.svc.descanso}"  when calendario.view != "mes" and lecturas.leidas contains "calendario" { Span "{calendario.descansos.length}" class("cnt") } }
+                Button -> calendario.toggleSvc("adiestramiento") class("dd-cal-sitem") aria(pressed: not (calendario.ocultos contains "adiestramiento")) { Stack class("dd-cal-sbox sb-gray") class("on" when not (calendario.ocultos contains "adiestramiento")) { Icon "lucide:check" }  Span "{i18n.d.svc.adiestramiento}"  when calendario.view != "mes" and lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "adiestramiento"}" class("cnt") } }
+              }
+            }
+
+            when auth.isOwner and propuestas.enviadas.length > 0 {
+              Stack class("dd-cal-env") {
+                Title "Programar para un cliente" h3
+                each propuestas.enviadas as pe {
+                  Stack class("dd-cal-env-item") {
+                    Stack class("dd-fila-txt") { Span "{pe.texto}" class("nm")  Span "{diaCorto(pe.cuando)}" class("meta") }
+                    Span "{estadoLabel(pe.estado)}" class("dd-est e-cancelado")
                   }
                 }
               }
@@ -674,62 +754,51 @@ Stack class("dd-app") {
           }
 
           # ---------- FICHA DEL GRUPO (se abre al tocar un bloque) ----------
-          when calendario.abierta != "" {
-            Stack class("dd-cal-scrim") {
-              Stack class("dd-cal-scrimbg") on(click: calendario.cerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
-                each calendario.eventos as e where e.id == calendario.abierta {
-                  Stack class("dd-cal-sheet-top") {
-                    Span "" class("dd-cal-sheet-dot") class("dd-cal-dot-{e.color}")
-                    Stack class("dd-cal-sheet-h") {
-                      Title "{e.titulo}" h3
-                      Span "{e.diaLabel} · {e.desde} – {e.hasta} · GMT-5" class("dd-cal-sheet-sub")
+          when (calendario.eventos.count where id == calendario.abierta) > 0 {
+            Stack class("dd-detalle abierta") aria(role: "region", label: "Ficha del evento") {
+              each calendario.eventos as e where e.id == calendario.abierta {
+                Stack class("dd-det-cuerpo") {
+                  Stack class("dd-det-head") {
+                    Button -> calendario.cerrar class("dd-det-x") aria(label: "Cerrar ficha") { Icon "lucide:x" }
+                    Stack class("dd-det-tit") {
+                      Title "{e.titulo}" h2
+                      Span "{e.servicio} · {e.diaLabel} · {e.desde} – {e.hasta}" class("meta")
+                      Span "{estadoLabel(e.estado)}" class("dd-est e-{e.estado}")
                     }
-                    Button -> calendario.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar ficha") { Icon "lucide:x" }
                   }
-                  Stack class("dd-cal-sheet-meta") {
-                    Span "{e.count} {plural(e.count, i18n.d.ficha.perro, i18n.d.ficha.perros)}" class("dd-cal-chip")
-                    Span "{estadoLabel(e.estado)}" class("dd-cal-chip est")
-                  }
-                }
-                Span "{i18n.d.ficha.perrosGrupo}" class("dd-cal-sheet-lbl")
-                List class("dd-cal-fperros") {
-                  each calendario.detalle as d where d.gid == calendario.abierta {
-                    Button -> calendario.abrirPerro(d.perro, d.conducta, d.obs, d.raza, d.tamano, d.foto) class("dd-cal-fperro dd-cal-fperro-btn") aria(label: "Ver ficha de " + d.perro) {
-                      Stack class("av") {
-                        when d.foto { Image "{d.foto}" alt("Foto de {d.perro}") }
-                        when d.foto == "" { Span "🐕" }
-                      }
-                      Stack class("nmwrap") {
-                        Stack class("nmline") {
-                          Span "{d.perro}" class("nm")
-                          when d.conducta { Span "{rasgoLabel(d.conducta)}" class("cd") }
+                  Stack class("dd-det-sec") {
+                    Title "{i18n.d.ficha.perrosGrupo}" h3
+                    Stack class("dd-filas") {
+                      each calendario.detalle as d where d.gid == calendario.abierta {
+                        Button -> calendario.abrirPerro(d.perro, d.conducta, d.obs, d.raza, d.tamano, d.foto) class("dd-fila") aria(label: "Ver ficha de " + d.perro) {
+                          Cara(nombre: d.perro, foto: d.foto)
+                          Stack class("dd-fila-txt") {
+                            Span "{d.perro}" class("nm")
+                            when d.raza { Span "{d.raza} · {rasgoLabel(d.tamano)}" class("meta") }
+                            when d.obs { Span "{d.obs}" class("meta") }
+                          }
+                          when d.estado == "no_asistio" { Span "No salió" class("dd-est e-no_asistio") }
                         }
-                        when d.raza { Span "{d.raza} · {rasgoLabel(d.tamano)}" class("meta") }
-                        when d.obs { Span "{d.obs}" class("obs") }
                       }
-                      Icon "lucide:chevron-right" class("chev")
                     }
                   }
                 }
               }
             }
           }
-
-          # ---------- FICHA INDIVIDUAL DEL PERRO (se abre al tocar un perro) ----------
+        }
+        Stack class("dd-suelto") {
+          # ---- The dog of an event, over it ----
           when calendario.perroOpen {
-            Stack class("dd-cal-scrim dd-perro-scrim") {
+            Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: calendario.cerrarPerro)
-              Stack class("dd-cal-sheet dd-perro-sheet") aria(role: "dialog", modal: true) {
+              Stack class("dd-cal-sheet corta dd-perro-sheet") aria(role: "dialog", modal: true) {
                 Stack class("dd-cat-formhead") {
                   Title "{i18n.d.fp.titulo}" h3
                   Button -> calendario.cerrarPerro class("dd-cal-sheet-x") aria(label: "Cerrar / Close") { Icon "lucide:x" }
                 }
                 Stack class("dd-perro-hero") {
-                  Stack class("dd-perro-av") {
-                    when calendario.pfFoto { Image "{calendario.pfFoto}" alt("{calendario.pfNombre}") }
-                    when calendario.pfFoto == "" { Span "🐕" }
-                  }
+                  Cara(nombre: calendario.pfNombre, foto: calendario.pfFoto) class("grande")
                   Stack class("dd-perro-id") {
                     Span "{calendario.pfNombre}" class("nm")
                     when calendario.pfConducta { Span "{rasgoLabel(calendario.pfConducta)}" class("cd") }
@@ -745,128 +814,88 @@ Stack class("dd-app") {
             }
           }
 
-          Stack class("dd-cal-wrap") {
-
-            # ---------- PANEL LATERAL ----------
-            Sidebar class("dd-cal-side") {
-              Stack class("dd-cal-allcal") {
-                Stack class("ic") { Icon "lucide:calendar-days" }
-                Stack class("t") { Span "{i18n.d.ag.titulo}" class("b")  Span "{auth.userName}" class("s") }
-              }
-
-              Stack class("dd-cal-mini") {
-                Stack class("dd-cal-mini-head") {
-                  Button -> calendario.prevMes class("dd-cal-mininav") aria(label: "Mes anterior") { Icon "lucide:chevron-left" }
-                  Span "{calendario.mesLabel}"
-                  Button -> calendario.sigMes class("dd-cal-mininav") aria(label: "Mes siguiente") { Icon "lucide:chevron-right" }
+          # ---- Days off: add one and take away the ones there are ----
+          when vform {
+            Stack class("dd-cal-scrim") {
+              Stack class("dd-cal-scrimbg") on(click: vacaCerrar)
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+                Stack class("dd-cat-formhead") {
+                  Stack { Title "{i18n.d.va.titulo}" h3  Text "Los paseos de esos días se cancelan y nadie puede reservarlos." }
+                  Button -> vacaCerrar class("dd-cal-sheet-x") aria(label: "Cerrar / Close") { Icon "lucide:x" }
                 }
-                Stack class("dd-cal-mini-grid") {
-                  Span "{i18n.d.d2.lun}" class("wd")  Span "{i18n.d.d2.mar}" class("wd")  Span "{i18n.d.d2.mie}" class("wd")  Span "{i18n.d.d2.jue}" class("wd")  Span "{i18n.d.d2.vie}" class("wd")  Span "{i18n.d.d2.sab}" class("wd")  Span "{i18n.d.d2.dom}" class("wd")
-                  each calendario.mini as m {
-                    Button "{m.n}" -> calendario.pickDay(m.dia) class("dd-cal-dy") class("mut" when m.mut) class("wk" when m.wk) class("first" when m.first) class("last" when m.last) class("hoy" when m.hoy) class("sel" when m.sel)
+                Stack class("dd-gform") {
+                  Stack class("dd-grow") {
+                    Stack class("dd-gcol") { Span "{i18n.d.va.desde}" class("dd-hor-lbl")  Date bind(vdesde) class("dd-in") aria(label: i18n.d.va.desde) }
+                    Stack class("dd-gcol") { Span "{i18n.d.va.hasta}" class("dd-hor-lbl")  Date bind(vhasta) class("dd-in") aria(label: i18n.d.va.hasta) }
                   }
+                  Span "{i18n.d.va.nota}" class("dd-hor-lbl")
+                  SearchField bind(vnota) "{i18n.d.va.notaPh}" class("dd-in") aria(label: i18n.d.va.notaPh)
                 }
-              }
-
-              Stack class("dd-cal-sched-head") { Span "{i18n.d.ag.misServicios}" class("b") }
-              Stack class("dd-cal-sched") {
-                Button -> calendario.toggleSvc("paseo") class("dd-cal-sitem") { Stack class("dd-cal-sbox sb-purple") class("on" when not (calendario.ocultos contains "paseo")) { Icon "lucide:check" }  Span "{i18n.d.svc.paseos}" }
-                Button -> calendario.toggleSvc("guarderia") class("dd-cal-sitem") { Stack class("dd-cal-sbox sb-blue") class("on" when not (calendario.ocultos contains "guarderia")) { Icon "lucide:check" }  Span "{i18n.d.svc.guarderia}" }
-                Button -> calendario.toggleSvc("veterinaria") class("dd-cal-sitem") { Stack class("dd-cal-sbox sb-green") class("on" when not (calendario.ocultos contains "veterinaria")) { Icon "lucide:check" }  Span "{i18n.d.svc.veterinaria}" }
-                Button -> calendario.toggleSvc("descanso") class("dd-cal-sitem") { Stack class("dd-cal-sbox sb-yel") class("on" when not (calendario.ocultos contains "descanso")) { Icon "lucide:check" }  Span "{i18n.d.svc.descanso}" }
-                Button -> calendario.toggleSvc("adiestramiento") class("dd-cal-sitem") { Stack class("dd-cal-sbox sb-gray") class("on" when not (calendario.ocultos contains "adiestramiento")) { Icon "lucide:check" }  Span "{i18n.d.svc.adiestramiento}" }
-              }
-
-              Span "{i18n.d.ag.categorias}" class("dd-cal-cat-head")
-              Stack class("dd-cal-cat") { Span "" class("cdot cd-purple")  Span "{i18n.d.svc.paseos}"  when lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "paseo"}" class("cnt") } }
-              Stack class("dd-cal-cat") { Span "" class("cdot cd-blue")  Span "{i18n.d.svc.guarderia}"  when lecturas.leidas contains "calendario" { Span "{calendario.eventos.count where svcKey == "guarderia"}" class("cnt") } }
-            }
-
-            # ---------- ÁREA PRINCIPAL ----------
-            Stack class("dd-cal-main") {
-              Stack class("dd-cal-bar") {
-                Stack class("dd-cal-bar-l") {
-                  Stack class("dd-cal-nav") {
-                    Button -> calendario.prev class("dd-cal-navbtn") aria(label: "Anterior") { Icon "lucide:chevron-left" }
-                    Button "{i18n.d.ag.hoy}" -> calendario.irHoy class("dd-cal-hoy")
-                    Button -> calendario.sig class("dd-cal-navbtn") aria(label: "Siguiente") { Icon "lucide:chevron-right" }
-                  }
-                  Span "{calendario.label}" class("dd-cal-month")
-                }
-                Stack class("dd-cal-seg") {
-                  Button "{i18n.d.ag.dia}" -> calendario.setView("dia") class("on" when calendario.view == "dia")
-                  Button "{i18n.d.ag.semana}" -> calendario.setView("semana") class("on" when calendario.view == "semana")
-                  Button "{i18n.d.ag.mes}" -> calendario.setView("mes") class("on" when calendario.view == "mes")
-                }
-                # Days off are the business's closures: only the independent walker (the owner) sets his own.
-                when auth.isOwner { Button -> vacaNueva class("dd-cal-descbtn") aria(label: "Agregar descanso") { Icon "lucide:palmtree"  Span "{i18n.d.va.boton}" } }
-              }
-
-              when lecturas.fallidas contains "calendario" { SinLeer() }
-              # ---- Vista MES ----
-              when calendario.view == "mes" {
-                Stack class("dd-cal-mgrid") {
-                  Span "{i18n.d.day.lun}" class("wd")  Span "{i18n.d.day.mar}" class("wd")  Span "{i18n.d.day.mie}" class("wd")  Span "{i18n.d.day.jue}" class("wd")  Span "{i18n.d.day.vie}" class("wd")  Span "{i18n.d.day.sab}" class("wd")  Span "{i18n.d.day.dom}" class("wd")
-                  each calendario.month as mc {
-                    Button -> calendario.pickDay(mc.dia) class("dd-cal-mcell") class("mut" when mc.mut) class("hoy" when mc.hoy) class("sel" when mc.sel) {
-                      Span "{mc.n}" class("mnum")
-                      when mc.count > 0 { Span "{mc.count}" class("mcount") }
-                    }
-                  }
-                }
-              }
-
-              # ---- Vista DÍA / SEMANA (grilla por horas) ----
-              when calendario.view != "mes" {
-                Stack class("dd-cal-wk-scroll") {
-                  Stack class("dd-cal-wk") class("v-{calendario.view}") {
-                    Stack class("dd-cal-wk-head") {
-                      Span "GMT-5" class("dd-cal-tzh")
-                      each calendario.cols as col {
-                        Stack class("dd-cal-dh") class("today" when col.hoy) {
-                          Span "{col.n}" class("dn")
-                          Span "{col.wd}" class("dw")
+                when calendario.vacas.length > 0 {
+                  Stack class("dd-va-list") {
+                    Span "{i18n.d.va.actuales}" class("dd-hor-lbl")
+                    each calendario.vacas as v {
+                      Stack class("dd-cli-paseo") {
+                        Stack class("dd-va-item") {
+                          Icon "lucide:palmtree"
+                          Stack class("info") { Span "{diaCorto(v.desde)} → {diaCorto(v.hasta)}" class("r")  when v.nota { Span "{v.nota}" class("n") } }
+                          Button -> pedir("vaca", v.desde) class("dd-cat-icon dd-danger") aria(label: "Quitar / Remove") { Icon "lucide:trash-2" }
                         }
-                      }
-                    }
-                    Stack class("dd-cal-wk-body") {
-                      Stack class("dd-cal-times") { each calendario.horas as h { Span "{h.h}" } }
-                      each calendario.cols as col {
-                        Stack class("dd-cal-col") {
-                          Span "{col.dia}" class("dd-col-meta")
-                          each calendario.noDisp as nd where nd.dia == col.dia {
-                            Stack class("dd-cal-off") style(top: "{nd.top}rem", alto: "{nd.alto}rem")
-                          }
-                          each calendario.descansos as dv where dv.dia == col.dia {
-                            Stack class("dd-cal-descanso") {
-                              Icon "lucide:palmtree"
-                              Span "{i18n.d.va.descanso}" class("t")
-                              when dv.nota { Span "{dv.nota}" class("nota") }
-                            }
-                          }
-                          each calendario.eventos as e where e.dia == col.dia and not (calendario.ocultos contains e.svcKey) {
-                            Button -> calendario.abrir(e.id) class("dd-cal-ev") class("dd-cal-ev-{e.color}") class("is-past" when e.past) style(top: "{e.top}rem", alto: "{e.alto}rem") aria(label: "Abrir " + e.titulo) {
-                              Span "{e.grupoId}~{e.dia}" class("dd-ev-meta")
-                              Span "{e.titulo}" class("dd-cal-et")
-                              Stack class("dd-cal-etime") { Icon "lucide:clock"  Span "{e.desde} – {e.hasta}" }
-                              Stack class("dd-cal-eav") {
-                                when e.count >= 1 { Span "🐕" }
-                                when e.count >= 2 { Span "🐩" }
-                                when e.count >= 3 { Span "🦮" }
-                                when e.extra > 0 { Span "+{e.extra}" class("more") }
-                              }
-                            }
-                          }
-                        }
+                        when conf == "vaca" and confId == v.desde { Confirmar(texto: "¿Quitar este descanso? Vuelves a estar disponible y los paseos que se cancelaron vuelven.", si: "Sí, quitar", onSi: vacaDel, onNo: confNo) }
                       }
                     }
                   }
+                }
+                Stack class("dd-hoja-pie") {
+                  Stack class("dd-hoja-res") aria(live: "polite") {
+                    when vdesde == "" or vhasta == "" { Span "Elige desde y hasta" }
+                    when vdesde != "" and vhasta != "" { Span "{diaCorto(vdesde)} → {diaCorto(vhasta)}" class("nm") }
+                    when vdesde != "" and vhasta != "" and vhasta < vdesde { Span "Hasta va después de Desde" class("meta") }
+                  }
+                  Button "{i18n.d.va.agregar}" -> vacaAdd class("dd-cat-add dd-hor-save") disabled when vdesde == "" or vhasta == "" or vhasta < vdesde
                 }
               }
             }
           }
-          # The independent walker proposes a service to a client, who approves it (TASK-030 D3).
-          when auth.isOwner { ProponerServicio() }
+
+          # ---- The independent walker proposes a service to a client, who approves it (TASK-030 D3) ----
+          when propuestas.abierto {
+            Stack class("dd-cal-scrim") {
+              Stack class("dd-cal-scrimbg") on(click: propuestas.cerrar)
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: "Programar para un cliente") {
+                Stack class("dd-cat-formhead") {
+                  Stack { Title "Programar para un cliente" h3  Text "El cliente recibe la propuesta en su portal y el servicio se agenda solo cuando la aprueba." }
+                  Button -> propuestas.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+                }
+                Stack class("dd-gform") {
+                  Span "Perro" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    each catalogo.perros as p { Button -> propuestas.pickPerro(p.id) class("dd-gchip") class("on" when propuestas.perro == p.id) aria(pressed: propuestas.perro == p.id) { Cara(nombre: p.nombre, foto: p.foto)  Span "{p.nombre}" } }
+                  }
+                  Span "Servicio" class("dd-hor-lbl")
+                  Stack class("dd-gsvc") {
+                    each servicios.servicios as sv where sv.modelo != "mensual" {
+                      Button "{sv.nombre}" -> propuestas.pickServicio(sv.id) class("dd-gchip") class("on" when propuestas.servicio == sv.id) aria(pressed: propuestas.servicio == sv.id)
+                    }
+                  }
+                  Span "Fecha" class("dd-hor-lbl")
+                  Date bind(propuestas.fecha) class("dd-in") aria(label: "Fecha")
+                }
+                Stack class("dd-hoja-pie") {
+                  Stack class("dd-hoja-res") aria(live: "polite") {
+                    when propuestas.perro == "" { Span "Elige un perro" }
+                    each catalogo.perros as p where p.id == propuestas.perro { Span "{p.nombre}" class("nm") }
+                    when propuestas.perro != "" and propuestas.servicio == "" { Span "Elige el servicio" class("meta") }
+                    each servicios.servicios as sv where sv.id == propuestas.servicio { Span "{sv.nombre}" class("meta") }
+                    when propuestas.perro != "" and propuestas.servicio != "" and propuestas.fecha == "" { Span "Elige la fecha" class("meta") }
+                    when propuestas.fecha != "" { Span "{diaCorto(propuestas.fecha)}" class("meta") }
+                  }
+                  Button "Cancelar" -> propuestas.cerrar class("dd-cat-add dd-alt")
+                  Button "Enviar al cliente" -> propuestas.enviar class("dd-cat-add dd-hor-save") disabled when propuestas.perro == "" or propuestas.servicio == "" or propuestas.fecha == ""
+                }
+              }
+            }
+          }
         }
       }
       when section == "perfil" {
