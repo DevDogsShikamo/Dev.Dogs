@@ -263,7 +263,7 @@ Page class("dd-app") {
                   Span "Cancelado" class("dd-est e-cancelado")
                   Icon "lucide:chevron-right" class("chev")
                 }
-                Button -> elegir("cinco") class("dd-fila dd-salida ahora") class("on" when elegido == "cinco") aria(current: elegido == "cinco") {
+                Button -> elegir("cinco") class("dd-fila dd-fila-salida ahora") class("on" when elegido == "cinco") aria(current: elegido == "cinco") {
                   Span "08:00" class("dd-ic hora")
                   Stack class("dd-fila-txt") { Span "Usaquén" class("nm")  Span "Rocky, Max y Toby" class("meta") }
                   Span "En curso" class("dd-est e-en_curso")

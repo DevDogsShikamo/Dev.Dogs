@@ -2056,11 +2056,11 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 }
 /* The hour of an outing, where another row has its icon. */
 .dd-app .dd-ic.hora{width:3.6rem;font-size:0.95rem;font-weight:800;font-variant-numeric:tabular-nums}
-.dd-app .dd-salida.ahora{border-color:var(--color-yellow)}
-.dd-app .dd-salida.ahora .hora{background:var(--color-cuidadosoft);color:var(--color-cuidado)}
-.dd-app .dd-salida.apagada .hora{background:var(--bg);color:var(--dim)}
+.dd-app .dd-fila-salida.ahora{border-color:var(--color-yellow)}
+.dd-app .dd-fila-salida.ahora .hora{background:var(--color-cuidadosoft);color:var(--color-cuidado)}
+.dd-app .dd-fila-salida.apagada .hora{background:var(--bg);color:var(--dim)}
 .dd-app .dd-est.e-hora{padding-inline:0;background:none;color:var(--dim)}
-.dd-app .dd-salida .meta{white-space:normal}
+.dd-app .dd-fila-salida .meta{white-space:normal}
 /* The outing: each dog with what to know about it and what can happen to it. */
 .dd-app .dd-paseo-dogs{display:flex;flex-direction:column}
 .dd-app .dd-paseo-dog{display:flex;flex-direction:column;gap:0.9rem;padding:0.9rem 0;border-top:0.0625rem solid var(--line)}
