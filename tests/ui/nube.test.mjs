@@ -112,6 +112,25 @@ test('N-4, N-5: after an update the new texts are here before the page; a correc
   await t.context.close()
 })
 
+test('N-9: the program hears its language and whether Byte is there also when the texts come after the page has loaded', async () => {
+  const t = await abre('fr-FR', { app: true, idioma: async (r) => {
+    await t.page.waitForFunction(() => document.readyState === 'complete')
+    return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(join(web, 'idiomas/fr.json')) })
+  } })
+  await t.page.addInitScript(() => {
+    delete window.Capacitor
+    window.isTauri = true
+    window.dichos = []
+    localStorage.setItem('dd_byte', 'vista')
+    new MutationObserver(() => window.dichos.push(document.title)).observe(document, { childList: true, subtree: true, characterData: true })
+  })
+  await t.ir()
+  await t.listo('fr')
+  const dicho = 'DevDogs: byte vista|' + ['Abrir DevDogs', 'Byte a la vista', 'No mostrar a Byte', 'Salir'].map((k) => t.texto('fr', k)).join('|')
+  await t.page.waitForFunction((d) => window.dichos.includes(d), dicho, { timeout: 5_000 })
+  await t.context.close()
+})
+
 test('N-6: whatever the site answers, the app opens', { timeout: 60_000 }, async () => {
   await Promise.all(Object.entries({
     'a page': (r) => r.fulfill({ contentType: 'text/html', body: '<script>window.malo = 1</script>' }),

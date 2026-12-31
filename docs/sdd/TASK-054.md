@@ -36,6 +36,7 @@ Why the app waits outside and not inside its modules: a `await` at the top of a 
 | N-6 | Attacks: a page instead of the file, an error in JSON, a tag, a quote, other data, a file that never comes, a full or broken storage, a language that is not in the list: the app starts, and in Spanish what cannot be trusted |
 | N-7 | The packages carry neither the files nor the source maps; the policy of the page allows the address of its site, and the site lets the apps read the files |
 | N-8 | The seven languages have every text (L-2), and nothing is cut in any (L-8, M-2). Dates as each one writes them: "15. Sept. 2026", "2026年9月15日", "2026년 9월 15일" |
+| N-9 | The program puts its menu in the language, and Byte where he was, also when the texts come after the page has loaded (seen on GitHub's Windows, 2026-12-30) |
 
 Tests: `tests/client/idiomas.test.mjs`, `tests/client/csp-build.test.mjs`, `tests/ui/idiomas.test.mjs`, `tests/ui/letra.test.mjs`, `tests/ui/nube.test.mjs` (the built page, as the web and as an app).
 

@@ -74,7 +74,8 @@ function pasos(el, { seccion }, on) {
 if (programa) {
   globalThis.__ddPasos = pasos;
   globalThis.__ddByte = elegirByte; // the menus of the program
-  window.addEventListener("load", decirByte);
+  // The app starts after the page has loaded when the texts of its language take longer (public/boot.js).
+  if (document.readyState === "complete") decirByte(); else window.addEventListener("load", decirByte);
   // Before Muten hears it, which would draw the whole portal again.
   window.addEventListener("popstate", (e) => {
     if (!enPortal() || !portal.el.isConnected || !e.state?.seccion || e.state.visita !== visita) return;
