@@ -4,7 +4,7 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir } from './_fotos.mjs'
-import { ANCHOS, HOY, defectos, entrar, ir, llamado, refrescar } from './_portales.mjs'
+import { ANCHOS, HOY, defectos, entrar, ir, llamado, refrescar, toca } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -391,11 +391,11 @@ test('Paseadores, Z-1: the owner writes, pays, verifies, invites and removes; th
   await bien(oficina)
 })
 
-test('Clientes, Z-1: the owner has the detail and the dogs; the office the names alone', async () => {
+test('Clientes, Z-1: the owner has the detail and the dogs; the office the names and the dogs', async () => {
   const page = await en('escritorio', 'empresa', 'Clientes', (t) => { t.invitaciones[0].rol = 'cliente' }), d = detalle(page)
   await espiaVentana(page)
   await fila(page, 'Ana Torres').click()
-  assert.match(await fila(page, 'Ana Torres').innerText(), /2 perros/)
+  assert.match(await fila(page, 'Ana Torres').innerText(), /Rocky, Nala|Nala, Rocky/)
   await pulsa(d, 'Escribir por WhatsApp a Ana Torres')
   assert.match((await ventanas(page))[0], /573000000020/)
   await pulsa(d, 'Dar de baja')
@@ -408,13 +408,13 @@ test('Clientes, Z-1: the owner has the detail and the dogs; the office the names
   await pulsa(page, 'Invitar')
   assert.equal(await hoja(page).isVisible(), true)
   await page.keyboard.press('Escape')
-  await d.getByRole('button', { name: /Kira/ }).click()
+  await d.locator('.dd-emp-dos .dd-fila', { hasText: 'Kira' }).click()
   assert.equal(await seccion(page), 'Perros')
   await ir(page, 'Clientes'); await fila(page, 'Ana Torres').click()
   assert.deepEqual(await d.locator('.dd-emp-dos .nm').allInnerTexts(), ['Nala', 'Rocky'], 'every dog of the person')
   await bien(page)
   const oficina = await en('escritorio', 'oficina', 'Clientes')
-  assert.deepEqual([await oficina.locator('.dd-lista .dd-cat-item .nm').count(), await detalle(oficina).count(), await oficina.getByText('+57').count(), await oficina.locator('.dd-lista button').count(), await oficina.getByText('nuevo.paseador@example.com').count()], [8, 0, 0, 0, 0])
+  assert.deepEqual([await oficina.locator('.dd-lista .dd-fila .nm').count(), await detalle(oficina).count(), await oficina.getByText('+57').count(), await hay(oficina, /^(Invitar|Dar de baja|Escribir)/), await oficina.getByText('nuevo.paseador@example.com').count()], [8, 1, 0, false, 0])
   await bien(oficina)
 })
 
@@ -452,7 +452,7 @@ test('Paseadores and Clientes, Z-6: nothing wrong at any width', async () => {
 // ---------------------------------------------------------------------------------------------------- Perros
 test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always the dog on screen', async () => {
   const page = await en('escritorio', 'empresa', 'Perros'), d = detalle(page)
-  await fila(page, 'Toby').click()
+  await toca(page, 'Toby')
   assert.match(await d.innerText(), /Schnauzer · Pequeño[^]*Reactivo[^]*Salida Usaquén[^]*Isabel Cano[^]*Con cuidado/i)
   await pulsa(d, /^Editar (?!relación)/)
   const v = hoja(page)
@@ -481,7 +481,7 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
   assert.match(JSON.stringify(await guardado(page)), new RegExp(`${id(3, 4)}.*${id(2, 20)}|${id(2, 20)}.*${id(3, 4)}`))
   await page.keyboard.press('Escape')
   await pulsa(d, 'Eliminar perro')
-  await fila(page, 'Luna').click()
+  await toca(page, 'Luna')
   assert.equal(await hay(d, 'Sí, eliminar'), false, 'the question was about another')
   await pulsa(page, 'Agregar perro')
   assert.deepEqual([await hoja(page).locator('.dd-cal-seg').count(), await hoja(page).locator('form input').first().inputValue()], [0, ''])
@@ -495,8 +495,8 @@ test('Perros, Z-1: the owner edits, relates, gives an owner and removes, always 
 
 test('Perros, Z-1: the office keeps the photo and the pickup point, and nothing else', async () => {
   const page = await en('escritorio', 'oficina', 'Perros'), d = detalle(page)
-  await fila(page, 'Rocky').click()
-  assert.deepEqual([await hay(page, 'Agregar perro'), await hay(d, 'Eliminar perro'), await hay(d, 'Agregar relación'), await d.getByText('Dueños').count(), await d.getByText('Ana Torres').count()], [false, false, false, 0, 0])
+  await toca(page, 'Rocky')
+  assert.deepEqual([await hay(page, 'Agregar perro'), await hay(d, 'Eliminar perro'), await hay(d, 'Agregar relación'), await d.getByText('Dueños').count(), await d.getByText('Ana Torres').count()], [false, false, false, 1, 1]) // whose it is: TASK-058
   await pulsa(d, /^Editar (?!relación)/)
   const v = hoja(page)
   assert.deepEqual([await v.locator('.dd-cal-seg button').allInnerTexts(), await v.locator('form').count(), await v.getByText('Cambiar foto').isVisible()], [['Foto', 'Recogida'], 0, true])
@@ -537,11 +537,11 @@ test('Perros, Z-3, Z-5 and Z-9: the search, the one that leaves and what did not
 
 test('Perros, Z-6: nothing wrong at any width, with 300 dogs and its windows', async () => {
   const page = await en('escritorio', 'empresa', 'Perros', (t) => { grande(t); t.perros = t.perros.slice(0, 12).concat(t.perros.slice(-60)) })
-  const abre = (nombre, parte) => async (p) => { await fila(p, 'Toby').click(); if (nombre) await detalle(p).getByRole('button', { name: nombre }).first().click(); if (parte) await pulsa(hoja(p), parte) }
+  const abre = (nombre, parte) => async (p) => { await toca(p, 'Toby'); if (nombre) await detalle(p).getByRole('button', { name: nombre }).first().click(); if (parte) await pulsa(hoja(p), parte) }
   await mide(page, { detalle: abre(), eliminar: abre('Eliminar perro'), relacion: abre('Agregar relación'), datos: abre(/^Editar (?!relación)/), foto: abre(/^Editar (?!relación)/, 'Foto') })
   await bien(page)
   const otra = await en('escritorio', 'empresa', 'Perros', (t) => { grande(t); t.perros = t.perros.slice(0, 17) })
-  await mide(otra, { largo: async (p) => fila(p, LARGO).click(), recogida: abre(/^Editar (?!relación)/, 'Recogida'), duenos: abre(/^Editar (?!relación)/, 'Dueños') })
+  await mide(otra, { largo: (p) => toca(p, LARGO), recogida: abre(/^Editar (?!relación)/, 'Recogida'), duenos: abre(/^Editar (?!relación)/, 'Dueños') })
   await bien(otra)
 })
 
@@ -651,7 +651,7 @@ test('Servicios, Reseñas and Incidentes, Z-6: nothing wrong at any width', asyn
 // ---------------------------------------------------------------------------------------------------- Reportes
 const mesDe = (page) => page.getByRole('group', { name: 'Mes del reporte' })
 
-test('Reportes, Z-1: another month, its files and what is still to charge', async () => {
+test('Reportes, Z-1: another month, its files and who still owes', async () => {
   const page = await en('escritorio', 'empresa', 'Reportes')
   assert.equal(await mesDe(page).locator('.dd-cal-month').innerText(), 'Septiembre 2026')
   assert.equal(await boton(page, 'Mes siguiente').isDisabled(), true)
@@ -667,14 +667,10 @@ test('Reportes, Z-1: another month, its files and what is still to charge', asyn
   }
   for (let i = 0; i < 10; i++) await pulsa(page, 'Mes anterior')
   assert.deepEqual([await mesDe(page).locator('.dd-cal-month').innerText(), await boton(page, 'Mes anterior').isDisabled()], ['Octubre 2025', true])
-  const deben = page.locator('.dd-bloque').filter({ hasText: 'Pendientes de cobro' }).locator('.dd-cat-item')
-  assert.equal(await deben.count(), 8)
-  await page.getByRole('button', { name: /^Ver los \d+$/ }).click()
-  assert.equal(await deben.count(), 59)
-  const primero = await deben.first().innerText()
-  await pulsa(deben.first(), 'Cobrado')
-  const [uno, ...mas] = await guardado(page)
-  assert.deepEqual([uno.rpc, page.tablas.prestaciones.find((p) => p.id === uno.datos.p_prestacion).perros.nombre, mas.length], ['cobro_marcar', primero.split(' · ')[0], 0])
+  // One row for each client; what each owes is in the record (tests/ui/cuenta.test.mjs, TASK-058).
+  const deben = page.locator('.dd-bloque').filter({ hasText: 'Pendientes de cobro' }).locator('.dd-fila'), quien = await deben.first().locator('.nm').innerText()
+  await deben.first().click()
+  assert.deepEqual([await seccion(page), await titulo(page)], ['Clientes', quien])
   await bien(page)
 })
 

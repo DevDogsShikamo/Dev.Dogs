@@ -9,6 +9,7 @@ part PlanesMensuales() {
         PlanItem(pl: pl, cancelId: planes.cancela, onPedir: planes.cancelarPedir, onSi: planes.cancelarSi, onNo: planes.cancelarNo)
       }
     }
+    Custom Paginas
     when planes.form {
       Stack class("dd-cal-scrim") {
         Stack class("dd-cal-scrimbg") on(click: planes.cerrar)

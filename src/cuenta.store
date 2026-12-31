@@ -1,0 +1,40 @@
+# The account of a client or of a dog (part Cuenta, docs/sdd/TASK-058.md): the tab on screen and the eight rows of the
+# history or of the payments CuentaBridge read for it. What is to be charged is in empresa.pendientes, already read.
+# Nothing is kept in the device (data-protection P8).
+use recargarDatos from "~/lib/data.ts"
+use descargarEstadoCuentaCSV, descargarEstadoCuentaExcel from "~/lib/export.ts"
+
+entity CuentaFila { id text  fecha text  servicio text  perro text  quien text  estado text  monto number  pago text }
+
+state {
+  # Whose account it is (a client or a dog); any other record is on "cobrar". perros = the ids asked for.
+  id     = "" : text
+  perros = "" : text
+  vista  = "cobrar" : text
+  pagina = 0 : number
+  total  = 0 : number
+  filas  = [] : list<CuentaFila>
+  # "" while it reads, "listo" or "fallo".
+  estado = "" : text
+  # Part CuentaHoja: who owes and has no record left.
+  sola       = "" : text
+  solaNombre = "" : text
+}
+action solaAbrir(quien: text, nombre: text) mutates sola, solaNombre { sola.set(quien)  solaNombre.set(nombre) }
+action solaCerrar mutates sola { sola.set("") }
+# What CuentaBridge reads ("" = nothing), and what its answer has to say to be drawn.
+get pide = perros == "" or vista == "cobrar" ? "" : vista + "|" + perros + "|" + pagina
+
+action ver(quien: text, parte: text, ids: text) mutates id, perros, vista, pagina, total, filas, estado {
+  if id != quien or vista != parte {
+    filas.reset()  total.set(0)  pagina.set(0)  estado.set("")
+    id.set(quien)  perros.set(ids)  vista.set(parte)
+  }
+}
+action irPagina(n: number) mutates pagina, estado { estado.set("")  pagina.set(n) }
+action llegar(de: text, n: number, rows: list<CuentaFila>) mutates total, filas, estado { if de == pide { total.set(n)  filas.set(rows)  estado.set("listo") } }
+action fallar(de: text) mutates estado { if de == pide { estado.set("fallo") } }
+action reintentar mutates estado { estado.set("")  recargarDatos() }
+action csv(ids: text, nombre: text) { descargarEstadoCuentaCSV(ids, nombre) }
+action excel(ids: text, nombre: text) { descargarEstadoCuentaExcel(ids, nombre) }
+action limpiar mutates sola, solaNombre, id, perros, vista, pagina, total, filas, estado { sola.set("")  solaNombre.set("")  id.set("")  perros.set("")  vista.set("cobrar")  pagina.set(0)  total.set(0)  filas.reset()  estado.set("") }

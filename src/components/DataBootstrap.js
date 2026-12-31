@@ -249,10 +249,10 @@ function mount(el, inputs, on) {
         on.clientes((cr.data || []).map(function (c) { return { id: c.id, nombre: c.nombre || "", telefono: "" }; }));
       });
       if (!on.duenos) return;
-      U.pageAll(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
+      U.pageAll(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre),perros(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
         if (!U.leida(on, "duenos", dr)) return;
         on.duenos((dr.data || []).map(function (d) {
-          return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "" };
+          return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "", perro: (d.perros && d.perros.nombre) || "" };
         }));
       });
     });

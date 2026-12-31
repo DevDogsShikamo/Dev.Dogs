@@ -1,0 +1,82 @@
+# The account in the record of a client (every dog whose principal owner they are) or of a dog (its own): what is to be
+# charged, the services and the payments (docs/sdd/TASK-058.md). Both portals of a business. Money only for who sees
+# finances; the others have the services, with a button. The page mounts CuentaBridge once and has the gets cuentaTotal
+# and cuentaPagina (a Custom takes names of the page).
+part Cuenta(id: text, nombre: text) {
+  Stack class("dd-det-sec dd-cuenta") {
+    Stack class("dd-emp-cab") {
+      Title "{tx("Estado de cuenta")}" h3
+      when auth.verFinanzas and (lecturas.leidas contains "pendientes") { Span "{tx("Por cobrar: %1", cop(debe(empresa.pendientes, $id)))}" class("dd-emp-monto") }
+    }
+    when (empresa.duenos.count where id == $id and rol == "co") > 0 and (empresa.duenos.count where id == $id and rol == "principal") == 0 {
+      Text "{tx("Es co-dueño: la cuenta la lleva el dueño principal. Tócalo en el perro.")}" class("dd-cli-hint")
+    }
+    when auth.verFinanzas {
+      Stack class("dd-cal-seg") aria(role: "group", label: tx("Partes de la cuenta")) {
+        Button "{tx("Por cobrar")}" -> cuenta.ver($id, "cobrar", perrosDeCuenta(empresa.duenos, $id)) class("on" when cuenta.id != $id or cuenta.vista == "cobrar") aria(pressed: cuenta.id != $id or cuenta.vista == "cobrar")
+        Button "{tx("Historial")}" -> cuenta.ver($id, "historial", perrosDeCuenta(empresa.duenos, $id)) class("on" when cuenta.id == $id and cuenta.vista == "historial") aria(pressed: cuenta.id == $id and cuenta.vista == "historial")
+        Button "{tx("Pagos")}" -> cuenta.ver($id, "pagos", perrosDeCuenta(empresa.duenos, $id)) class("on" when cuenta.id == $id and cuenta.vista == "pagos") aria(pressed: cuenta.id == $id and cuenta.vista == "pagos")
+      }
+    }
+    when not auth.verFinanzas and cuenta.id != $id {
+      Button -> cuenta.ver($id, "historial", perrosDeCuenta(empresa.duenos, $id)) class("dd-cat-add dd-alt") { Icon "material-symbols:history"  Span "{tx("Ver historial")}" }
+    }
+    # Por cobrar: empresa.pendientes, already read.
+    when auth.verFinanzas and (cuenta.id != $id or cuenta.vista == "cobrar") {
+      Stack class("dd-cuenta-hoja") {
+        Lectura(lista: "pendientes")
+        when (lecturas.leidas contains "pendientes") and debe(empresa.pendientes, $id) == 0 { Text "{tx("Todo al día — nada por cobrar.")}" class("dd-cli-empty") }
+        Stack class("dd-cat-list") {
+          # A part cannot use its argument in the `where` of an each.
+          each empresa.pendientes as pe {
+            when pe.duenoId == $id or pe.perroId == $id {
+              Stack class("dd-cat-item") {
+                Stack class("dd-fila-txt") {
+                  Span "{pe.servicio}" class("nm")
+                  Span "{pe.perro} · {diaCorto(pe.fecha)}" class("meta")
+                }
+                Span "{cop(pe.monto)}" class("dd-emp-monto")
+                Button "{tx("Cobrado")}" -> empresa.cobrar(pe.id) class("dd-cat-add dd-cobrar-btn") aria(label: tx("Cobrado") + ", " + pe.perro + ", " + pe.servicio + ", " + diaLargo(pe.fecha) + (pe.hora == "" ? "" : ", " + pe.hora))
+              }
+            }
+          }
+        }
+        Custom Paginas
+      }
+    }
+    # Historial and Pagos: eight rows each time, from the server.
+    when cuenta.id == $id and cuenta.vista != "cobrar" {
+      Stack class("dd-cuenta-hoja") aria(busy: cuenta.estado == "") {
+        when cuenta.estado == "" and cuenta.filas.length == 0 {
+          Stack class("skel-col") aria(role: "status", label: tx("Cargando")) { Stack class("skel-b skel-line")  Stack class("skel-b skel-line") }
+        }
+        when cuenta.estado == "fallo" {
+          Stack class("dd-cuenta-hoja") aria(role: "alert") {
+            Text "{tx("No pudimos cargar esta información")}. {tx("Revisa tu conexión e inténtalo de nuevo.")}" class("dd-cli-hint")
+            Button "{tx("Reintentar")}" -> cuenta.reintentar class("dd-cat-add dd-alt")
+          }
+        }
+        when cuenta.estado == "listo" and cuenta.total == 0 { Text "{cuenta.vista == "pagos" ? tx("Aún no hay pagos.") : tx("Aún no hay servicios.")}" class("dd-cli-empty") }
+        Stack class("dd-cat-list") {
+          each cuenta.filas as f {
+            Stack class("dd-cat-item") {
+              Stack class("dd-fila-txt") {
+                Span "{f.servicio}" class("nm")
+                Span "{f.pago == "" or cuenta.vista != "pagos" ? "" : tx("Pagado el %1", diaCorto(f.pago)) + " · "}{f.perro} · {diaCorto(f.fecha)}{f.quien == "" ? "" : " · " + f.quien}" class("meta")
+              }
+              when cuenta.vista == "historial" { Span "{estadoLabel(f.estado)}" class("dd-est e-{f.estado}") }
+              when f.monto > 0 { Span "{cop(f.monto)}" class("dd-emp-monto") }
+            }
+          }
+        }
+        Custom Paginas inputs(total: @cuentaTotal, pagina: @cuentaPagina) on(ir: cuenta.irPagina)
+      }
+    }
+    when auth.verFinanzas {
+      Stack class("dd-fac-actions") aria(role: "group", label: tx("Descargar el estado de cuenta")) {
+        Button -> cuenta.csv(perrosDeCuenta(empresa.duenos, $id), $nombre) class("dd-cat-add dd-alt") { Icon "material-symbols:download"  Span "CSV" }
+        Button -> cuenta.excel(perrosDeCuenta(empresa.duenos, $id), $nombre) class("dd-cat-add dd-alt") { Icon "material-symbols:download"  Span "Excel" }
+      }
+    }
+  }
+}

@@ -1038,7 +1038,7 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
   .dd-brandname{font-weight:800;font-size:1.125rem;letter-spacing:-.02em}
   .dd-navlbl{font-size:0.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--dim);padding:0.5rem 0.625rem 0.25rem}
   /* Fixed-size rows: icon column and text start at the same x whatever the label length. */
-  .dd-side .dd-lnk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:2.75rem;flex:0 0 auto;gap:0.75rem;padding:0.6875rem 0.75rem;border:0.125rem solid transparent;border-radius:0.9rem;color:var(--dim);font-weight:700;font-size:0.9063rem}
+  .dd-side .dd-lnk{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;width:100%;min-height:2.5rem;flex:0 1 2.75rem;gap:0.75rem;padding:0 0.75rem;border:0.125rem solid transparent;border-radius:0.9rem;color:var(--dim);font-weight:700;font-size:0.9063rem}
   .dd-side .dd-lnk svg{width:1.25rem;height:1.25rem;flex:0 0 1.25rem}
   .dd-side .dd-lnk span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .dd-side .dd-lnk:hover{background:var(--bg);color:var(--ink)}
@@ -1853,7 +1853,8 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .muten-outlet:has(> .dd-app > .dd-side){min-height:0}
   .muten-outlet > .dd-app:has(> .dd-side){flex:1 1 0;min-height:0}
   .dd-app:has(> .dd-side) > .dd-side{position:static;max-height:none}
-  .dd-app:has(> .dd-side) > .dd-content{overflow-y:auto;overscroll-behavior:contain}
+  /* relative: what is only for the screen reader (.dd-oculto) hangs from the box that scrolls, or it makes the window longer (TASK-058). */
+  .dd-app:has(> .dd-side) > .dd-content{position:relative;overflow-y:auto;overscroll-behavior:contain}
   /* A section without zones is as tall as what it holds, and the frame scrolls it. */
   .dd-app:has(> .dd-side) > .dd-content > .dd-screen:not(:has(> .dd-zonas)){flex:none}
   .dd-app > .dd-content:has(> .dd-screen > .dd-zonas){overflow:hidden}
@@ -1861,6 +1862,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-zonas{display:grid;grid-template-columns:clamp(19rem,32vw,28rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1 1 0;min-height:0}
   /* Nothing in the list: it takes the whole width. */
   .dd-app .dd-zonas:not(:has(> .dd-detalle)){grid-template-columns:minmax(0,1fr)}
+  .dd-app .dd-zonas > :is(.dd-lista,.dd-detalle){position:relative}
   .dd-app .dd-zonas > .dd-lista{overflow-y:auto;overscroll-behavior:contain;padding:var(--dd-pad) clamp(1rem,1.6vw,1.75rem)}
   .dd-app .dd-zonas > .dd-detalle{overflow-y:auto;overscroll-behavior:contain;padding:var(--dd-pad) clamp(1.25rem,3vw,3rem);background:var(--panel);border-left:0.0625rem solid var(--line)}
   .dd-app .dd-det-cuerpo{width:100%;max-width:56rem;margin:0 auto}
@@ -1868,6 +1870,19 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-lista .dd-fila.on{background:var(--purple-soft);border-color:var(--purple)}
   .dd-app .dd-lista .dd-fila.on .dd-ic{background:var(--panel)}
 }
+
+/* ---- The pages of a list and the account of a client or a dog (docs/sdd/TASK-058.md) ---- */
+.dd-app [hidden]{display:none!important}
+.dd-app .dd-pags{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.9rem;margin-top:0.75rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dim)}
+.dd-app .dd-pags button::before{content:"";width:0.6rem;height:0.6rem;border:solid;border-width:0.15rem 0.15rem 0 0;transform:translateX(-0.12rem) rotate(45deg)}
+.dd-app .dd-pags button:first-child::before{transform:translateX(0.12rem) rotate(-135deg)}
+.dd-app .dd-hojas{display:flex;flex-direction:column;gap:inherit}
+.dd-app .dd-cli-rato:not([data-primera]) > .dd-repite{display:none}
+.dd-app .dd-cuenta{max-width:40rem}
+.dd-app .dd-cuenta-hoja{display:flex;flex-direction:column;gap:0.75rem;margin-top:0.75rem}
+.dd-app .dd-cuenta .dd-cal-seg{margin-top:0.75rem}
+.dd-app .dd-cuenta .dd-cal-seg button{flex:1 1 0;min-height:2.5rem;padding-inline:0.3rem}
+.dd-app .dd-cuenta .dd-fac-actions{margin-top:0.9rem}
 
 /* Who asks for less motion gets none, in any section. */
 @media (prefers-reduced-motion:reduce){ .dd-app *,.dd-app *::before,.dd-app *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important} }
@@ -2267,7 +2282,7 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 /* ---- Paseador (TASK-047) ---- */
 .dd-app .dd-dia-zonas .dd-lista{container-type:inline-size}
 /* A list that scrolls does not squeeze what it holds. */
-.dd-app .dd-zonas > .dd-lista > *{flex:none}
+.dd-app .dd-zonas > .dd-lista > *,.dd-app .dd-zonas > .dd-lista > .dd-suelto > *{flex:none}
 .dd-app .dd-dia-zonas .dd-cat-head{margin:0}
 /* Organizar: the dogs in no group stay beside the hours. */
 .dd-app .dd-org :is(.dd-org-chip .e),.dd-org-ghost .e{background:var(--purple-soft);color:var(--color-accioncanto);font-weight:800;text-transform:uppercase}
@@ -2316,9 +2331,6 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-app .dd-lista > .dd-cat-search{margin:0.9rem 0}
 .dd-app .dd-det-sec > .dd-rel-list{margin-top:0}
 .dd-app .dd-det-sec > .dd-rel-add{margin-top:0}
-.dd-app .dd-dueno{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:0.6rem;min-height:2.75rem}
-.dd-app .dd-dueno svg{width:1.2rem;height:1.2rem;flex:none;color:var(--dim)}
-.dd-app .dd-dueno .nm{min-width:0;font-weight:700;overflow-wrap:anywhere}
 /* Windows with a note before the form, lists as wide as they are and four parts on a phone. */
 .dd-app .dd-cat-formhead > .mu-stack{overflow-wrap:anywhere}
 .dd-app .dd-cal-sheet > .dd-suelto > *{flex-shrink:0}
@@ -2377,6 +2389,7 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
   .dd-app .dd-agenda .dd-det-x:hover{background:var(--bg);color:var(--ink)}
   .dd-app .dd-agenda .dd-agrp{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:0.6rem}
   .dd-app .dd-agenda .dd-agrp-h{grid-column:1/-1;margin:0}
+  .dd-app .dd-agenda .dd-agrp > .dd-hojas{grid-column:1/-1;display:grid;grid-template-columns:inherit}
   .dd-app .dd-agenda .dd-agrp-item{margin:0}
 }
 /* A narrow calendar keeps the width for its seven days: what goes beside it goes under it, until an event is open. */
@@ -2552,7 +2565,14 @@ html[data-letra] .dd-cli-n:lang(de) > span + span{display:none}
 .dd-app > .dd-side > .dd-ayuda-ir{margin-top:auto;flex:none;justify-content:flex-start;gap:0.7rem;padding-left:0.875rem}
 .dd-pas > .dd-side > .dd-ayuda-ir{gap:1.4rem;padding-inline:1.25rem 0.25rem}
 .dd-side > .dd-ayuda-ir + .dd-foot{margin-top:0;flex:none}
-@media (max-height:52rem){ .dd-side:has(.dd-lnk:nth-of-type(10)){gap:0.125rem} } /* the ten places of a business and the help, without scrolling */
+/* The ten places of a business and the help, without scrolling: the rows get down to 2.5rem, and what is not a row, closer (TASK-058, S-2). */
+@media (max-height:52rem){ .dd-side:has(.dd-lnk:nth-of-type(10)){gap:0.125rem} }
+@media (max-height:46rem){
+  .dd-side:has(.dd-lnk:nth-of-type(10)){padding-block:0.625rem}
+  .dd-side:has(.dd-lnk:nth-of-type(10)) > .dd-brand{padding-block:0 0.25rem}
+  .dd-side:has(.dd-lnk:nth-of-type(10)) > .dd-navlbl{padding-block:0.125rem}
+  .dd-side:has(.dd-lnk:nth-of-type(10)) > .dd-foot{padding-block:0.375rem 0}
+}
 @media (max-width:63.99rem){ .dd-content:has(> .dd-ayuda-ir) > .dd-screen{padding-bottom:var(--dd-gap)} } /* the room for the bar goes under it */
 @media (min-width:64rem){ .dd-app .dd-content > .dd-ayuda-ir{display:none} }
 .dd-ayuda-l{list-style:none;margin:0;gap:0.9rem;font-size:1.05rem;line-height:1.5}
@@ -2688,6 +2708,13 @@ html[data-letra] .dd-app .dd-lema h1{overflow-wrap:break-word}
   .dd-app .dd-cat-item:has(> .dd-cobrar-btn){display:grid;grid-template:auto auto/minmax(0,1fr) auto;gap:0.35rem 0.9rem;height:5.75rem}
   .dd-app .dd-cat-item:has(> .dd-cobrar-btn) > .dd-fila-txt{grid-row:1/span 2}
   .dd-app .dd-cat-item:has(> .dd-cobrar-btn) > :is(.dd-emp-monto,.dd-sv-price){justify-self:end}
+  /* The history of an account: who did it has the whole second line. */
+  .dd-app .dd-cuenta .dd-cat-item:has(> .dd-est){display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-content:center;gap:0.1rem 0.9rem}
+  .dd-app .dd-cuenta .dd-cat-item:has(> .dd-est) > .dd-fila-txt{display:contents}
+  .dd-app .dd-cuenta .dd-cat-item:has(> .dd-est) .nm{grid-area:1/1}
+  .dd-app .dd-cuenta .dd-cat-item > .dd-est{grid-area:1/2}
+  .dd-app .dd-cuenta .dd-cat-item > .dd-est:last-child{grid-column:2/-1}
+  .dd-app .dd-cuenta .dd-cat-item:has(> .dd-est) .meta{grid-area:2/1/auto/-1}
 }
 @media (max-width:40rem){ .dd-app .dd-cat-item:has(> .dd-sv-ic ~ .dd-cat-add) .dd-cat-info{flex-basis:13rem} }
 @container (max-width:22rem){

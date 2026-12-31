@@ -40,7 +40,7 @@ Web, Android and the desktop app load the same `dist/`: change `src/`, never `an
    `docs/sdd/TASK-036.md`. `{…}` is not filled inside `aria()` nor in the arguments of an action: `"Editar " + p.nombre`.
 5. The look is the one the owner had before 2026-12-28 and changes only when they ask, one step at a time (`docs/sdd/TASK-042.md`): propose nothing
    on your own. Dates with `diaCorto`. A size never depends on the text (TASK-055, `tests/ui/estatico.test.mjs`): fixed height, one line that ends in dots, the detail says it whole;
-   what asks for a decision, an indication or an amount is never cut.
+   what asks for a decision, an indication or an amount is never cut. A list that grows shows eight rows: `Custom Paginas` right after it (TASK-058).
 6. What could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only
    `when lecturas.leidas contains "…"` (TASK-039).
 7. For everybody (TASK-050 to 054): a text goes through `tx("…")` with its translations in every `public/idiomas/*.json` (the site serves them, the apps

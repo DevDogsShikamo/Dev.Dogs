@@ -49,7 +49,7 @@ const FUERA = {
   'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only a mark for the tests',
   'dd-cuerpo': 'frame of the page', 'dd-inicio': 'frame of the home', 'dd-inicio-main': 'frame of the home', 'dd-inicio-lado': 'frame of the home', 'dd-bloque': 'a title and what goes under it',
   'dd-abre': 'draws nothing: what opens a detail, for the Back of the phone (src/lib/teclado.js)',
-  'dd-suelto': 'draws nothing: it only joins its rows', abierta: 'only which detail covers the list on the phone (tests/ui/zonas.test.mjs)',
+  'dd-suelto': 'draws nothing: it only joins its rows', 'dd-hojas': 'draws nothing: it joins the blocks that Paginas counts (docs/sdd/TASK-058.md)', abierta: 'only which detail covers the list on the phone (tests/ui/zonas.test.mjs)',
   'dd-oculto': 'only for a screen reader (docs/sdd/TASK-051.md)',
   'gback-wm': 'decoration', 'gconsent-ok': 'needs the document read to the end (tests/e2e/consent.test.mjs)',
   cnt: 'two different pieces with one name',

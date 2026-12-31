@@ -234,7 +234,7 @@ const LECTURAS = {
   'AgendaEmpresaBridge.js': [3, ['agenda', 'sinAsignar', 'tablero']], // names fall back to "Paseador"
   'ClienteBridge.js': [10, ['identidad', 'paseos', 'perros', 'resena', 'salidas', 'servicios']], // photos (WP-7a), plan, name, proposals
   'DataBootstrap.js': [12, ['clientes', 'contacto', 'duenos', 'hoy', 'identidad', 'invitaciones', 'paradas', 'perros', 'salidas', 'servicios', 'zonas']], // bookings without a walker
-  'EmpresaBridge.js': [12, ['clientes', 'duenos', 'gestion', 'hoy', 'identidad', 'invitaciones', 'paseadores', 'perros', 'resenas', 'servicios', 'zonas']], // proposals
+  'EmpresaBridge.js': [13, ['clientes', 'duenos', 'gestion', 'hoy', 'identidad', 'invitaciones', 'paseadores', 'perros', 'resenas', 'servicios', 'zonas']], // proposals
   'HorarioBridge.js': [1, ['horario']],
   'IncidentesBridge.js': [1, ['incidentes']],
   'IslaEmpresaBridge.js': [1, []], // the bubble says nothing until a read of today
@@ -244,7 +244,8 @@ const LECTURAS = {
   'PlanesBridge.js': [3, ['planes']],
   'PoliticaBridge.js': [1, ['politica']],
   'RecogidaBridge.js': [1, ['recogida']],
-  'ReportesBridge.js': [7, []], // its own state, reportes.estado
+  'CuentaBridge.js': [2, []], // its own state, cuenta.estado
+  'ReportesBridge.js': [7, ['pendientes']], // the rest, its own state, reportes.estado
   'ResenasBridge.js': [1, []], // the landing hides its reviews
   'RutaBridge.js': [2, []], // says it itself
   'SalidasBridge.js': [2, ['salidas']], // names fall back to "Paseador"

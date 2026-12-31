@@ -45,7 +45,7 @@ test('B1: cancelling does not look like removing', async () => {
 test('B2, B3: the text can be read and the button can be touched', async () => {
   const mal = await page.locator(BOTONES).evaluateAll((botones) => {
     const luz = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
-    return botones.filter((b) => !b.disabled).flatMap((b) => {
+    return botones.filter((b) => !b.disabled && b.checkVisibility()).flatMap((b) => {
       const c = getComputedStyle(b)
       const nombre = b.textContent.trim() || b.getAttribute('aria-label')
       const [x, y] = [luz(c.color), luz(c.backgroundColor)].sort((m, n) => n - m)

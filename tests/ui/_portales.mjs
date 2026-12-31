@@ -48,7 +48,7 @@ const grupos = GRUPOS.map(([nombre, zona, hora, color, quien, miembros, dias, ne
   grupo_membresias: miembros.map((p) => ({ perro_id: id(3, p), activo: true, recurrencia: { tipo: 'semanal', dias: dias.map((d) => LETRAS[d]) }, perros: { id: id(3, p), nombre: PERROS[p][0], foto_at: perros[p].foto_at } })) }))
 const prestaciones = []
 const prestacion = (neg, n, fecha, estado, tipo, detalle, svc, quien, grupo) => prestaciones.push({ id: id(6, prestaciones.length), negocio_id: NEG[neg].id, perro_id: id(3, n), fecha, estado, tipo, detalle, servicio_id: svc.id, cuidador_id: quien ? id(2, quien) : null, grupo_id: grupo ?? null, grupos: grupos.find((g) => g.id === grupo) ?? null,
-  perros: perros[n], servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
+  perros: perros[n], profiles: quien ? { nombre: profiles.find((p) => p.id === id(2, quien)).nombre } : null, servicios: { nombre: svc.nombre, duracion_min: svc.duracion_min }, cobros: { precio_aplicado: svc.tarifas.precio, cobrable: estado !== 'cancelado', cobrado: fecha < dia(-6) } })
 for (let d = -34; d <= 21; d++) GRUPOS.forEach(([, zona, hora, , quien, miembros, dias, neg = 1], g) => {
   if (!dias.includes(new Date(`${dia(d)}T12:00:00Z`).getUTCDay())) return
   miembros.forEach((n, i) => {
@@ -68,7 +68,7 @@ const T = {
   negocio_identidad: [1].map((n) => ({ negocio_id: NEG[n].id, razon_social: n === 1 ? 'Patas al Parque SAS' : 'Camilo Rojas', doc_tipo: 'NIT', doc_numero: '900000000-0', direccion: 'Calle 100 # 10-10, Bogotá', telefono: '+57 300 000 0000', correo: 'hola@example.com' })),
   negocio_politicas: [],
   paseo_foto_perros: conFoto.map((p, i) => ({ foto_id: id(7, i), prestacion_id: p.id, perro_id: p.perro_id })),
-  cobros: prestaciones.map((p) => ({ prestacion_id: p.id, negocio_id: p.negocio_id, ...p.cobros, prestaciones: p })),
+  cobros: prestaciones.map((p) => ({ prestacion_id: p.id, negocio_id: p.negocio_id, ...p.cobros, confirmado_at: p.cobros.cobrado ? `${p.fecha}T20:00:00Z` : null, prestaciones: p })),
   suscripciones: [{ id: id(10, 1), negocio_id: NEG[1].id, perro_id: id(3, 4), servicio_id: servicios[0].id, estado: 'activa', inicio: '2026-07-01', fin: null, precio_mensual: 320000, perros: { nombre: 'Max' }, servicios: { nombre: 'Paseo grupal', tarifas: [{ precio_mensual: 320000 }] } }],
   resenas: [[5, 'Rocky llega feliz y cansado. Siempre avisan a la hora.', 'pendiente', 20], [4, 'Muy cumplidos con los horarios.', 'aprobada', 21], [5, 'Nos mandan fotos en cada salida.', 'aprobada', 23]].map(([rating, texto, estado, autor], i) => ({ id: id(11, i), negocio_id: NEG[1].id, autor_id: id(2, autor), rating, texto, publicar_nombre: true, estado, motivo_rechazo: null, created_at: hace(20 + i * 50), profiles: { nombre: profiles.find((p) => p.id === id(2, autor)).nombre } })),
   invitaciones: [{ id: id(12, 1), negocio_id: NEG[1].id, rol: 'paseador', email: 'nuevo.paseador@example.com', estado: 'pendiente', expires_at: '2026-09-20T12:00:00Z', created_at: hace(30) }],
@@ -79,13 +79,13 @@ const punto = (perro) => { const n = +perro.slice(-3); return { perro_id: perro,
 
 // ---- Who signs in. ----
 export const QUIEN = { empresa: 1, oficina: 5, paseador: 2, independiente: 9, cliente: 20 }
-const rpc = (yo, negocio) => ({
+const rpc = (yo, negocio, tablas) => ({
   mi_verificacion: { estado: 'aprobado', gracia_hasta: null }, consentimiento_pendiente: '', aceptacion_pendiente: null, cuenta_reactivar: false,
   is_owner: NEG[1].owner_id === yo.id || NEG[2].owner_id === yo.id, has_finanzas: NEG[1].owner_id === yo.id || NEG[2].owner_id === yo.id,
   notificaciones_sin_leer: 2, notificaciones_mias: notifs, propuestas_mias: yo.id !== id(2, 20) ? [] : [{ id: id(15, 1), tipo: 'reserva', perro: 'Nala', servicio: 'Baño y cepillado', fecha: dia(4), hora: '11:00' }],
   propuestas_negocio: [{ id: id(15, 1), tipo: 'reserva', perro: 'Nala', servicio: 'Baño y cepillado', fecha: dia(4), estado: 'pendiente', created_at: hace(5) }],
   negocio_identidad_publica: T.negocio_identidad.filter((n) => n.negocio_id === negocio),
-  perro_duenos_nombres: perro_duenos.map((d) => ({ perro_id: d.perro_id, nombre: d.profiles.nombre })),
+  perro_duenos_nombres: tablas.perro_duenos?.filter((d) => d.rol === 'principal' && d.perros.negocio_id === negocio).map((d) => ({ perro_id: d.perro_id, nombre: d.profiles.nombre, dueno_id: d.dueno_id, perro: d.perros.nombre })),
   recogida_mis_paseos: perros.filter((p, i) => i % 4 !== 3).map((p) => punto(p.id)), recogida_de: (b) => [punto(b.p_perro)],
 })
 
@@ -104,7 +104,15 @@ function filtrar(filas, params) {
   const orden = (params.get('order') || '').split(',').filter(Boolean).map((o) => o.split('.'))
   filas = [...filas].sort((a, b) => { for (const [c, d] of orden) { const x = valor(a, c), y = valor(b, c); if (x !== y) return (x < y ? -1 : 1) * (d === 'desc' ? -1 : 1) } return 0 })
   const desde = +(params.get('offset') || 0)
-  return filas.slice(desde, desde + +(params.get('limit') || 1000))
+  return Object.assign(filas.slice(desde, desde + +(params.get('limit') || 1000)), { total: filas.length })
+}
+
+// Touches a row of a list, going to its page as a person would (TASK-058).
+export async function toca(page, texto) {
+  const fila = page.locator('.dd-lista .dd-fila').filter({ hasText: texto }).first()
+  await fila.waitFor({ state: 'attached' })
+  for (const flecha of await page.locator('.dd-lista > .dd-pags button').all()) while (!(await fila.isVisible()) && await flecha.isVisible() && await flecha.isEnabled()) await flecha.click()
+  await fila.click()
 }
 
 // A page signed in as `quien`, on its home. `cambia(tablas)` may edit the rows for one test, and `page.tablas` is what the
@@ -129,13 +137,16 @@ export async function entrar(ui, tamano, quien, { cambia, responde, app = false,
     if (u.pathname.startsWith('/auth/v1/')) return da(user)
     const nombre = u.pathname.replace(/^\/rest\/v1\/(rpc\/)?/, '')
     if (u.pathname.includes('/rpc/')) {
-      const respuestas = { ...rpc(yo, yo.negocio_id), ...tablas.rpc }
+      const respuestas = { ...rpc(yo, yo.negocio_id, tablas), ...tablas.rpc }
       if (!(nombre in respuestas)) { escrituras.push({ rpc: nombre, datos: q.postDataJSON() }); return da(responde?.(nombre, q.postDataJSON(), tablas) ?? null) }
       return da(typeof respuestas[nombre] === 'function' ? respuestas[nombre](q.postDataJSON()) : respuestas[nombre])
     }
     if (q.method() !== 'GET') { escrituras.push({ tabla: nombre, metodo: q.method(), datos: q.postDataJSON() }); return da([], 201) }
     try {
-      const filas = filtrar(tablas[nombre], u.searchParams)
+      // RLS: whose a dog is, the phones and the money are not for everybody.
+      const ve = nombre === 'perro_duenos' && quien === 'oficina' ? [] : nombre === 'profiles' && quien === 'oficina' ? tablas.profiles.map((p) => (p.rol === 'cliente' ? { ...p, contactos: null } : p)) : nombre === 'prestaciones' && ['oficina', 'paseador'].includes(quien) && !tablas.rpc?.has_finanzas ? tablas[nombre].map((p) => ({ ...p, cobros: null })) : tablas[nombre]
+      const filas = filtrar(ve, u.searchParams)
+      if ((q.headers().prefer || '').includes('count=exact')) return r.fulfill({ status: 200, headers: { ...cors, 'content-range': `0-${filas.length}/${filas.total}` }, json: filas })
       return da((q.headers().accept || '').includes('vnd.pgrst.object') ? filas[0] ?? null : filas)
     } catch (e) { errores.push(`${nombre}${u.search}: ${e.message}`); return da({ message: e.message }, 500) }
   })
@@ -212,7 +223,7 @@ export const SECCIONES = {
   empresa: ['Inicio', 'Paseadores', 'Clientes', 'Salidas', 'Agenda', 'Servicios', 'Perros', 'Reseñas', 'Incidentes', 'Reportes', 'Perfil'],
   oficina: ['Inicio', 'Paseadores', 'Clientes', 'Salidas', 'Agenda', 'Perros', 'Incidentes', 'Perfil'],
   paseador: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario'],
-  independiente: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario', 'Perfil/Invitar', 'Perfil/Datos legales', 'Perfil/Políticas', 'Perfil/Incidentes', 'Perfil/Planes', 'Perfil/Reportes', 'Perfil/Reseñas'],
+  independiente: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario', 'Perfil/Clientes', 'Perfil/Datos legales', 'Perfil/Políticas', 'Perfil/Incidentes', 'Perfil/Planes', 'Perfil/Reportes', 'Perfil/Reseñas'],
   cliente: ['Inicio', 'Mis perros', 'Reservar', 'Tienda', 'Agenda', 'Perfil'],
 }
 export const lista = (page) => page.locator('.dd-app .dd-sec:not(.skel-col)').first().waitFor({ timeout: 20_000 })

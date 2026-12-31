@@ -32,7 +32,7 @@ test('M-1, M-3: the window makes the letters bigger at once; it stays after load
 })
 
 // The entries of the walker's Perfil by their whole name: the shorter one of SECCIONES is not a text to translate.
-const OPCIONES = ['Servicios y precios', 'Mis grupos', 'Mi horario', 'Invitar clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas']
+const OPCIONES = ['Servicios y precios', 'Mis grupos', 'Mi horario', 'Clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas']
 const pagina = async (quien, idioma) => { const page = await entrar(ui, 'escritorio', quien); if (idioma !== 'es') await hablar(ui, page, idioma); await agranda(page); return page }
 for (const idioma of ['es', 'en', 'pt', 'fr', 'de', 'ja', 'ko']) test(`M-2: with the biggest letters nothing is cut nor goes sideways in any section (${idioma})`, { timeout: 180_000 }, async () => {
   const mal = []

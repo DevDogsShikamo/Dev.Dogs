@@ -97,12 +97,13 @@ test('contacto_set: every signed-in profile sets only its own phone', async () =
 })
 
 // ---- perro_duenos_nombres (RV-3a) ----
-test('perro_duenos_nombres: gestors get the principal name of their own tenant dogs, nothing else', async () => {
+// + TASK-058: the id of that owner and the name of the dog.
+test('perro_duenos_nombres: gestors get the principal owner of their own tenant dogs, nothing else', async () => {
   const names = async (neg) => {
-    const dogs = (await db().from('perros').select('id').eq('negocio_id', neg)).data.map((d) => d.id)
-    const links = (await db().from('perro_duenos').select('perro_id,dueno_id').in('perro_id', dogs).eq('rol', 'principal').eq('estado', 'activo')).data
+    const dogs = (await db().from('perros').select('id,nombre').eq('negocio_id', neg)).data
+    const links = (await db().from('perro_duenos').select('perro_id,dueno_id').in('perro_id', dogs.map((d) => d.id)).eq('rol', 'principal').eq('estado', 'activo')).data
     const prof = (await db().from('profiles').select('id,nombre').in('id', links.map((l) => l.dueno_id))).data
-    return links.map((l) => ({ perro_id: l.perro_id, nombre: prof.find((p) => p.id === l.dueno_id).nombre })).sort((a, b) => (a.perro_id < b.perro_id ? -1 : 1))
+    return links.map((l) => ({ perro_id: l.perro_id, nombre: prof.find((p) => p.id === l.dueno_id).nombre, dueno_id: l.dueno_id, perro: dogs.find((d) => d.id === l.perro_id).nombre })).sort((a, b) => (a.perro_id < b.perro_id ? -1 : 1))
   }
   const A_ = await names(A)
   assert.ok(A_.length >= 2 && A_.some((r) => r.perro_id === d1 && r.nombre === 'Client'), 'fixture precondition')
@@ -111,7 +112,7 @@ test('perro_duenos_nombres: gestors get the principal name of their own tenant d
     const res = await call(actor, 'perro_duenos_nombres')
     ok(res, actor)
     rows[actor] = res.data
-    assert.ok(res.data.every((r) => Object.keys(r).sort().join() === 'nombre,perro_id'), `${actor} columns`)
+    assert.ok(res.data.every((r) => Object.keys(r).sort().join() === 'dueno_id,nombre,perro,perro_id'), `${actor} columns`)
   }
   for (const a of ['OWNER', 'OFFICE', 'OFFICE_FIN']) assert.deepEqual([...rows[a]].sort((x, y) => (x.perro_id < y.perro_id ? -1 : 1)), A_, a)
   assert.deepEqual(rows.OTHER, await names(ids.negocios.B))

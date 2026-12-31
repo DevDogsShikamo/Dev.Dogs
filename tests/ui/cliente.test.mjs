@@ -366,7 +366,7 @@ describe('client: reserve and buy', { concurrency: 3 }, () => {
 describe('client: the agenda', { concurrency: 3 }, () => {
   test('the coming walks by day and the past ones apart, the latest first', MISMOS, async () => {
     const page = await en('escritorio', 'Agenda')
-    const dias = page.locator('.dd-lista h3')
+    const dias = page.locator('.dd-lista h3:visible')
     assert.deepEqual((await dias.allInnerTexts()).slice(0, 4), ['Hoy', 'Mañana', 'Jue 17 sep', 'Vie 18 sep'])
     assert.equal(await page.ficha.locator('h2').innerText(), 'Hoy 15:00', 'the next one, without touching')
     assert.equal(await page.filas.filter({ hasText: 'Finalizado' }).count(), 0)

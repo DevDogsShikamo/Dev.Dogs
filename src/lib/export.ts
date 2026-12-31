@@ -1,5 +1,5 @@
-// Exportar el estado de cuenta/registro de un perro a CSV y Excel. Llamadas como side-effect
-// desde acciones Muten. Toma la verdad de Supabase (todas las prestaciones del perro),
+// Exportar el estado de cuenta/registro de un perro, or of every dog of a client ("id id"), a CSV y Excel. Llamadas como side-effect
+// desde acciones Muten. Toma la verdad de Supabase (todas las prestaciones),
 // arma la tabla y dispara una descarga del navegador (app real; no en artifacts).
 // El separador es ";" porque en Colombia la coma es decimal (Excel lo parsea bien).
 import { mesLabel, resolveSesion, supa, telefono, toast } from "./authActions";
@@ -7,7 +7,7 @@ import { pageAll } from "./localData.js";
 import { estadoLabel } from "./estados.js";
 import { tx } from "./t.js";
 
-type Fila = { fecha: string; servicio: string; estado: string; precio: number; cobrable: boolean; cobrado: boolean };
+type Fila = { fecha: string; perro: string; servicio: string; estado: string; precio: number; cobrable: boolean; cobrado: boolean };
 
 function slug(s: string): string {
   return (s || "perro").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "perro";
@@ -39,12 +39,12 @@ export function servicioLabel(servicio: string, detalle: unknown): string {
 // A failed read downloads nothing: the file would say TOTAL 0.
 function sinLeer(): void { toast(tx("No se pudo descargar. Revisa tu conexión e inténtalo de nuevo")); }
 
-// Trae todas las prestaciones del perro (RLS: el dueño ve las de su perro), past the 1000-row cap.
-function traerFilas(perroId: string): Promise<Fila[]> {
+// Trae todas las prestaciones (RLS: el dueño ve las de su perro), past the 1000-row cap.
+function traerFilas(perros: string): Promise<Fila[]> {
   return pageAll(() => supa
     .from("prestaciones")
-    .select("fecha,estado,tipo,detalle,cobros(precio_aplicado,cobrable,cobrado),servicios(nombre)")
-    .eq("perro_id", perroId)
+    .select("fecha,estado,tipo,detalle,perros(nombre),cobros(precio_aplicado,cobrable,cobrado),servicios(nombre)")
+    .in("perro_id", perros.split(" "))
     .order("fecha")
     .order("id"))
     .then((res: { data?: unknown[] | null; error?: unknown }) => {
@@ -56,6 +56,7 @@ function traerFilas(perroId: string): Promise<Fila[]> {
         const svc = (r.servicios as { nombre?: string } | null) || {};
         return {
           fecha: (r.fecha as string) || "",
+          perro: ((r.perros as { nombre?: string } | null) || {}).nombre || "",
           servicio: servicioLabel(svc.nombre || (r.tipo as string) || "", r.detalle),
           estado: (r.estado as string) || "",
           precio: cobrable ? (cb.precio_aplicado || 0) : 0,
@@ -66,18 +67,19 @@ function traerFilas(perroId: string): Promise<Fila[]> {
     });
 }
 
-const CABECERA = [tx("Fecha"), tx("Servicio"), tx("Estado"), tx("Precio"), tx("Cobrado")];
+const CABECERA = [tx("Fecha"), tx("Perro"), tx("Servicio"), tx("Estado"), tx("Precio"), tx("Cobrado")];
 // No es una factura electrónica DIAN: la leyenda va en cada archivo exportado.
 const LEYENDA = tx("Este documento no es una factura electrónica.");
 
 function valores(f: Fila): (string | number)[] {
-  return [f.fecha, f.servicio, estadoLabel(f.estado), f.cobrable ? f.precio : 0, f.cobrado ? tx("Sí") : tx("No")];
+  return [f.fecha, f.perro, f.servicio, estadoLabel(f.estado), f.cobrable ? f.precio : 0, f.cobrado ? tx("Sí") : tx("No")];
 }
 
 // Total = solo paseos realizados (finalizados) y cobrables — es lo que se cobra.
 function total(filas: Fila[]): number {
   return filas.reduce((acc, f) => acc + (f.cobrable && f.estado === "finalizado" ? f.precio : 0), 0);
 }
+const totales = (filas: Fila[]) => [["TOTAL", "", "", "", total(filas), ""], [tx("Pendiente de pago"), "", "", "", total(filas.filter((f) => !f.cobrado)), ""]];
 
 function csvEscape(v: string | number): string {
   // A cell starting with = + - @ tab or CR runs as a formula in Excel/Sheets (CSV injection); the quote makes it text.
@@ -85,42 +87,42 @@ function csvEscape(v: string | number): string {
   return /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 
-export function descargarEstadoCuentaCSV(perroId: string, perroNombre: string): void {
-  if (!perroId) return;
-  traerFilas(perroId).then((filas) => {
+export function descargarEstadoCuentaCSV(perros: string, nombre: string): void {
+  if (!perros) return;
+  traerFilas(perros).then((filas) => {
     const lineas = [CABECERA.join(";")];
     filas.forEach((f) => lineas.push(valores(f).map(csvEscape).join(";")));
     lineas.push("");
-    lineas.push(["TOTAL", "", "", total(filas), ""].map(csvEscape).join(";"));
+    totales(filas).forEach((t) => lineas.push(t.map(csvEscape).join(";")));
     lineas.push("");
     lineas.push(csvEscape(LEYENDA));
     // BOM para que Excel lea bien los acentos.
-    bajar("estado-de-cuenta-" + slug(perroNombre) + ".csv", "text/csv;charset=utf-8", "﻿" + lineas.join("\r\n"));
+    bajar("estado-de-cuenta-" + slug(nombre) + ".csv", "text/csv;charset=utf-8", "﻿" + lineas.join("\r\n"));
     toast(tx("Estado de cuenta CSV descargado"));
   }).catch(sinLeer);
 }
 
-export function descargarEstadoCuentaExcel(perroId: string, perroNombre: string): void {
-  if (!perroId) return;
-  traerFilas(perroId).then((filas) => {
+export function descargarEstadoCuentaExcel(perros: string, nombre: string): void {
+  if (!perros) return;
+  traerFilas(perros).then((filas) => {
     // xlsx se carga sólo al exportar (chunk aparte, no infla el bundle inicial).
     import("xlsx")
       .then((XLSX) => {
         const aoa: (string | number)[][] = [
-          [tx("Estado de cuenta — %1", perroNombre || tx("Perro"))],
+          [tx("Estado de cuenta — %1", nombre || tx("Perro"))],
           [LEYENDA],
           [],
           CABECERA,
           ...filas.map(valores),
           [],
-          ["TOTAL", "", "", total(filas), ""],
+          ...totales(filas),
         ];
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, tx("Estado de cuenta"));
         const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
         bajar(
-          "estado-de-cuenta-" + slug(perroNombre) + ".xlsx",
+          "estado-de-cuenta-" + slug(nombre) + ".xlsx",
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
           out,
         );

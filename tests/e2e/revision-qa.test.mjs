@@ -5,7 +5,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
-import { iniciar, startApp } from './_app.mjs'
+import { confirmByCode, iniciar, startApp } from './_app.mjs'
 import { diaCorto, diaLargo } from '../../src/lib/isla.js'
 
 const PORTAL = { OWNER: 'empresa', WALKER_CO: 'app', WALKER_IND: 'app', CLIENT: 'cliente' }
@@ -84,6 +84,27 @@ test('QA-1: the 30-day report by walker counts only finished walks', async () =>
   const d = await dog('QA reporte programado')
   await writePrestaciones([walk(d, day(0), '23:58', { cuidador_id: u.WALKER_CO2, precio_aplicado: 777000 })])
   assert.equal(await read(), before, 'a scheduled walk was counted as income in the 30-day report')
+})
+
+test('TASK-058: by the name of the dog to the account of its owner: it is charged there, and then it is in the payments', async () => {
+  const d = await dog('QA cuenta', ids.users.CLIENT3), page = await loginAs('OWNER')
+  const [cobro] = (await writePrestaciones([walk(d, day(-2), '08:00', { estado: 'finalizado', precio_aplicado: 23000, cuidador_id: ids.users.WALKER_CO })])).data
+  await page.reload()
+  await go(page, 'Clientes')
+  await page.getByLabel('Buscar clientes').fill('qa cuenta')
+  const cuenta = page.locator('.dd-detalle .dd-cuenta'), suya = cuenta.locator('.dd-cat-item').filter({ hasText: 'QA cuenta' })
+  assert.equal(await page.locator('.dd-lista .dd-fila').count(), 1)
+  await suya.getByRole('button', { name: /^Cobrado, QA cuenta/ }).click()
+  await confirmByCode(page, credentials('OWNER').email) // money asks for the emailed code
+  assert.ok(await until(async () => (await admin().from('cobros').select('cobrado').eq('prestacion_id', cobro.id).single()).data.cobrado))
+  assert.ok(await until(async () => await suya.count() === 0), 'it is no longer to be charged')
+  await cuenta.getByRole('button', { name: 'Pagos', exact: true }).click()
+  await suya.filter({ hasText: /23\.000/ }).waitFor()
+  assert.match(await suya.innerText(), /Pagado el/)
+  await cuenta.getByRole('button', { name: 'Historial', exact: true }).click()
+  await suya.filter({ hasText: /Finalizado/i }).waitFor()
+  assert.match(await suya.innerText(), /Walker Co/)
+  await page.close()
 })
 
 test('QA-1: a report that cannot be read says so, without amounts, and "Reintentar" brings it', async () => {

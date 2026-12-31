@@ -20,6 +20,11 @@ state {
   sale     = true : bool
   muestra  = { nombre: "Nala", raza: "Criolla", peso: 12, castrado: true } : MuestraPerro
   invitaciones = [ { id: "i1", rol: "cliente", email: "correo@example.com", vence: "31 dic" } ] : list
+  cobrosDemo = [
+    { id: "c0", servicio: "Baño y cepillado", perro: "Nala", dia: "10 sep", monto: 45000 }  { id: "c1", servicio: "Paseo de 1 hora", perro: "Toby", dia: "11 sep", monto: 15000 }  { id: "c2", servicio: "Paseo de 1 hora", perro: "Nala", dia: "12 sep", monto: 15000 }  { id: "c3", servicio: "Baño y cepillado", perro: "Toby", dia: "13 sep", monto: 45000 }
+    { id: "c4", servicio: "Paseo de 1 hora", perro: "Nala", dia: "14 sep", monto: 15000 }  { id: "c5", servicio: "Paseo de 1 hora", perro: "Toby", dia: "15 sep", monto: 15000 }  { id: "c6", servicio: "Baño y cepillado", perro: "Nala", dia: "16 sep", monto: 45000 }
+    { id: "c7", servicio: "Paseo de 1 hora", perro: "Toby", dia: "17 sep", monto: 15000 }  { id: "c8", servicio: "Paseo de 1 hora", perro: "Nala", dia: "18 sep", monto: 15000 }  { id: "c9", servicio: "Baño y cepillado", perro: "Toby", dia: "19 sep", monto: 45000 }
+  ] : list
   planesDemo   = [ { id: "p1", perro: "Nala", servicio: "Paseo de 1 hora", precio: 320000, desde: "2025-12-01", fin: "", activo: true } ] : list
   dias = [
     { id: "lu", sem: "lun", num: "14", cuanto: "4", hoy: false }  { id: "ma", sem: "mar", num: "15", cuanto: "5", hoy: true }  { id: "mi", sem: "mié", num: "16", cuanto: "4", hoy: false }
@@ -292,6 +297,36 @@ Page class("dd-app") {
                 }
                 Stack class("dd-det-fin") { Button -> nada class("dd-cat-add dd-alt dd-danger") { Icon "material-symbols:delete-outline"  Span "Retirar" } }
               }
+            }
+          }
+        }
+
+        # ---- Lists of eight and the account in the record (docs/sdd/TASK-058.md) ----
+        Stack id("ui-cuenta") class("ui-pieza") {
+          Title "Cuenta y páginas" h2
+          Text "Ninguna lista estira la página: ocho filas y dos flechas (Custom Paginas, justo después de la lista). La cuenta va en la ficha de cada cliente y de cada perro." class("dd-rel-hint")
+          Stack class("dd-det-sec dd-cuenta") {
+            Stack class("dd-emp-cab") { Title "Estado de cuenta" h3  Span "Por cobrar: {cop(270000)}" class("dd-emp-monto") }
+            Stack class("dd-cal-seg") aria(role: "group", label: "Partes de la cuenta") {
+              Button "Por cobrar" -> nada class("on") aria(pressed: true)
+              Button "Historial" -> nada aria(pressed: false)
+              Button "Pagos" -> nada aria(pressed: false)
+            }
+            Stack class("dd-cuenta-hoja") {
+              Stack class("dd-cat-list") {
+                each cobrosDemo as co {
+                  Stack class("dd-cat-item") {
+                    Stack class("dd-fila-txt") { Span "{co.servicio}" class("nm")  Span "{co.perro} · {co.dia}" class("meta") }
+                    Span "{cop(co.monto)}" class("dd-emp-monto")
+                    Button "Cobrado" -> nada class("dd-cat-add dd-cobrar-btn") aria(label: "Cobrado, " + co.perro + ", " + co.servicio + ", " + co.dia)
+                  }
+                }
+              }
+              Custom Paginas
+            }
+            Stack class("dd-fac-actions") {
+              Button -> nada class("dd-cat-add dd-alt") { Icon "material-symbols:download"  Span "CSV" }
+              Button -> nada class("dd-cat-add dd-alt") { Icon "material-symbols:download"  Span "Excel" }
             }
           }
         }

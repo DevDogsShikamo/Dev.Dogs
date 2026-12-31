@@ -102,13 +102,16 @@ function mount(el, inputs, on) {
         });
       }
 
-      // Dueños de cada perro (principal y co-dueños) para el control de co-dueños del jefe.
-      // RLS: solo el jefe lee perro_duenos del negocio; para los demás vuelve vacío.
+      // Dueños de cada perro (principal y co-dueños). RLS: solo el jefe lee perro_duenos; for the office it comes
+      // empty, and the RPC gives it the principal owner of each dog (TASK-058).
       if (on.duenos) {
-        todas(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
+        todas(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre),perros(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
+          if (dr.error || dr.data.length) return dr;
+          return todas(function () { return supa.rpc("perro_duenos_nombres").order("perro_id"); });
+        }).then(function (dr) {
           if (!U.leida(on, "duenos", dr)) return;
           on.duenos((dr.data || []).map(function (d) {
-            return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "" };
+            return { id: d.dueno_id || "", perroId: d.perro_id, nombre: d.nombre || (d.profiles && d.profiles.nombre) || "", rol: d.rol || "principal", perro: d.perro || (d.perros && d.perros.nombre) || "" };
           }));
         });
       }

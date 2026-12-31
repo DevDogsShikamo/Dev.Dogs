@@ -464,7 +464,7 @@ test('Z-1: a co-owner and a photo are taken away, a dog is removed and another o
     t.perro_duenos.push({ id: 'co', perro_id: canela.id, dueno_id: sofia.id, rol: 'co', estado: 'activo', profiles: { nombre: sofia.nombre }, perros: canela })
   } }), hoja = page.getByRole('dialog')
   const canela = id(page, 'Canela'), sofia = page.tablas.profiles.find((p) => p.nombre === 'Sofía León').id
-  assert.match(await page.det.innerText(), /Dueños\s+Tomás Gil\s+Principal\s+Sofía León\s+Co-dueño/)
+  assert.match(await page.det.innerText(), /Dueños\s+T\s+Tomás Gil\s+Dueño principal\s+S\s+Sofía León\s+Co-dueño/)
   await boton(page, 'Editar Canela').click()
   await boton(hoja, 'Dueños').click()
   await boton(hoja, 'Quitar co-dueño').click()
@@ -693,7 +693,7 @@ const lleno = (t) => {
   t.servicios.push({ ...t.servicios.find((s) => s.negocio_id === NEG), id: '0000001d-0000-4000-8000-000000000001', nombre: 'Barrio al mes', modelo_cobro: 'mensual', tarifas: { precio: 0, precio_mensual: 280000 } })
   t.incidentes = Array.from({ length: 52 }, (_, i) => ({ ...t.incidentes[0], id: `0000001e-0000-4000-8000-0000000000${10 + i}`, negocio_id: NEG, descripcion: `Raspón número ${i}`, created_at: new Date(Date.parse('2026-09-10T12:00:00Z') - i * 36e5).toISOString(), perros: { nombre: 'Thor' } }))
 }
-const OPCIONES = { independiente: ['Servicios y precios', 'Mis grupos', 'Invitar clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'], paseador: ['Servicios y precios', 'Mis grupos', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'] }
+const OPCIONES = { independiente: ['Servicios y precios', 'Mis grupos', 'Clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'], paseador: ['Servicios y precios', 'Mis grupos', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'] }
 
 test('Z-1: each walker has his options, the language at every size, and the help with who to contact', async () => {
   for (const [quien, tamano] of [['independiente', 'escritorio'], ['paseador', 'telefono']]) {
@@ -718,7 +718,7 @@ test('Z-1: the company\'s walker reads services and groups without prices nor bu
   await fila(page, 'Baño y cepillado').click()
   assert.deepEqual((await page.det.innerText()).split('\n').filter(Boolean), ['Baño y cepillado', 'Baño', 'DURACIÓN', '90 min'])
   await ir(page, 'Perfil/Mis grupos')
-  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content button:not(.dd-fila, .dd-hor-back, .dd-det-x, .dd-ayuda-ir)').count()], [5, 0])
+  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content button:not(.dd-fila, .dd-hor-back, .dd-det-x, .dd-ayuda-ir):visible').count()], [5, 0])
   await ir(page, 'Perfil')
   await boton(page, 'Salir del negocio').click(); await boton(page, 'Cancelar').click()
   assert.equal(page.escrituras.length, 0)
@@ -800,8 +800,9 @@ test('Z-1 and V-4: a group is made, edited and removed, and its dogs with their 
 })
 
 test('Z-1: a client is invited, an invitation withdrawn and a client removed; no phone is shown', async () => {
-  const page = await entra('independiente', 'escritorio', 'Perfil/Invitar', { cambia: lleno, responde: (rpc) => rpc === 'invitacion_crear' ? 'ABCD-EFGH-JKLM-NP' : null })
+  const page = await entra('independiente', 'escritorio', 'Perfil/Clientes', { cambia: lleno, responde: (rpc) => rpc === 'invitacion_crear' ? 'ABCD-EFGH-JKLM-NP' : null })
   await page.evaluate(() => { window.copiado = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => (window.copiado.push(t), Promise.resolve()) } }) })
+  await boton(page, 'Invitar').click()
   assert.equal(await boton(page, 'Crear invitación').isDisabled(), true)
   await page.getByLabel('Correo del cliente').fill('Otro@example.com'); await boton(page, 'Crear invitación').click()
   await page.getByText('ABCD-EFGH-JKLM-NP').waitFor()
@@ -905,9 +906,8 @@ test('Z-1 and V-4: a monthly plan is activated and another cancelled; months, fi
     const [archivo] = await Promise.all([page.waitForEvent('download'), boton(page, b).click()])
     assert.match(archivo.suggestedFilename(), ext)
   }
-  const cobros = page.locator('.dd-cobrar-btn'), antes = await cobros.count()
-  assert.ok(antes > 0)
-  await cobros.first().click(); await escrito(page, 3)
+  await page.locator('.dd-bloque').filter({ hasText: 'Pendientes de cobro' }).locator('.dd-fila').first().click()
+  await page.det.locator('.dd-cobrar-btn').first().click(); await escrito(page, 3)
   assert.equal(page.escrituras.at(-1).rpc, 'cobro_marcar')
   await cierra(page)
 })
@@ -944,7 +944,7 @@ test('Z-1: legal data, policies and the name of the business are saved; signing 
 
 test('Z-7: on the phone each option opens its row over the list, and Back returns one step at a time', async () => {
   const page = await entra('independiente', 'telefono', null, { cambia: lleno })
-  for (const [op, nombre] of [['Servicios', 'Paseo de barrio'], ['Mis grupos', 'Mañana Teusaquillo'], ['Invitar', 'Sofía León'], ['Reseñas', 'Tomás Gil'], ['Incidentes', 'Raspón número 3']]) {
+  for (const [op, nombre] of [['Servicios', 'Paseo de barrio'], ['Mis grupos', 'Mañana Teusaquillo'], ['Clientes', 'Sofía León'], ['Reseñas', 'Tomás Gil'], ['Incidentes', 'Raspón número 3']]) {
     await ir(page, `Perfil/${op}`)
     assert.equal(await page.locator('.dd-detalle.abierta').count(), 0, op)
     await fila(page, nombre).first().click()
@@ -958,16 +958,16 @@ test('Z-7: on the phone each option opens its row over the list, and Back return
   await cierra(page)
 })
 
-const TODAS = ['', '/Servicios', '/Mis grupos', '/Invitar', '/Datos legales', '/Políticas', '/Incidentes', '/Planes', '/Reportes', '/Reseñas', '/Mi horario']
+const TODAS = ['', '/Servicios', '/Mis grupos', '/Clientes', '/Datos legales', '/Políticas', '/Incidentes', '/Planes', '/Reportes', '/Reseñas', '/Mi horario']
 for (const [nombre, lista] of [['first half', TODAS.slice(0, 5)], ['second half', TODAS.slice(5)]]) test(`Z-5 and Z-6: the profile and its options at every size, ${nombre}`, async () => {
   const page = await entra('independiente', 'escritorio', null, { cambia: (t) => { lleno(t); t.profiles.find((p) => p.nombre === 'Tomás Gil').nombre = 'Maximiliano'.repeat(10); t.grupos.at(-1).nombre = 'Teusaquillo'.repeat(10) } })
-  for (const op of lista) { await ir(page, `Perfil${op}`); if (await page.filas.count()) await page.filas.last().click(); await revisa(page, op || 'profile') }
+  for (const op of lista) { await ir(page, `Perfil${op}`); if (await page.filas.count()) await page.filas.filter({ visible: true }).last().click(); await revisa(page, op || 'profile') }
   await cierra(page)
 })
 
 test('V-6: the windows of the profile at every size', async () => {
   const page = await entra('independiente', 'escritorio', null, { cambia: lleno })
-  for (const [op, b] of [['', 'Ayuda y soporte'], ['/Servicios', 'Editar Paseo de barrio'], ['/Mis grupos', 'Editar Mañana Teusaquillo'], ['/Mis grupos', 'Agregar perro'], ['/Mis grupos', 'Cambiar días de Canela'], ['/Incidentes', 'Reportar un incidente'], ['/Planes', 'Activar plan mensual']]) {
+  for (const [op, b] of [['', 'Ayuda y soporte'], ['/Servicios', 'Editar Paseo de barrio'], ['/Mis grupos', 'Editar Mañana Teusaquillo'], ['/Mis grupos', 'Agregar perro'], ['/Mis grupos', 'Cambiar días de Canela'], ['/Clientes', 'Invitar'], ['/Incidentes', 'Reportar un incidente'], ['/Planes', 'Activar plan mensual']]) {
     await page.setViewportSize({ width: 1280, height: 800 })
     await ir(page, `Perfil${op}`); await boton(page, b).click(); await page.getByRole('dialog').waitFor()
     await revisa(page, b); await page.keyboard.press('Escape')
@@ -978,7 +978,7 @@ test('V-6: the windows of the profile at every size', async () => {
 
 test('Z-9: what an option could not read is said, and nothing can be saved over it', async () => {
   const page = await entra('independiente', 'escritorio', null, { cambia: (t) => { for (const x of ['servicios', 'invitaciones', 'resenas', 'incidentes', 'suscripciones', 'negocio_identidad']) delete t[x] } })
-  for (const op of ['Servicios', 'Invitar', 'Reseñas', 'Incidentes', 'Planes', 'Datos legales']) {
+  for (const op of ['Servicios', 'Clientes', 'Reseñas', 'Incidentes', 'Planes', 'Datos legales']) {
     await ir(page, `Perfil/${op}`)
     await boton(page.locator('.dd-content'), 'Reintentar').first().waitFor()
     assert.equal(await page.locator('.dd-content').getByText(/^(Sin |Aún no|No tienes|Ningún)/).count(), 0, op)

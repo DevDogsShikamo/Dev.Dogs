@@ -36,6 +36,7 @@ part NotifPanel(onIr: action) {
           }
         }
       }
+      Custom Paginas
       when notif.mas { Button "{tx("Ver más")}" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
       when notif.sinLeer > 0 {
         Stack class("dd-hoja-pie") {

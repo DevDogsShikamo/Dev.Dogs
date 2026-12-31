@@ -106,7 +106,8 @@
         { tipo: 'filas', items: [
           { t: 'Ficha del perro', d: 'La raza, el tamaño, cómo se porta y las notas de su dueño.' },
           { t: 'Tus cuentas', d: 'Si el negocio es tuyo, en «Reportes y cobros» ves cada mes los paseos hechos, lo que falta por cobrar y lo que ya te pagaron.' },
-          { t: 'Exportar', d: 'Descarga el mes en CSV o Excel.' },
+          { t: 'La cuenta de cada cliente', d: 'En «Clientes», busca por el nombre de la persona o del perro: ves lo que debe, sus paseos y sus pagos. Ahí marcas lo cobrado.' },
+          { t: 'Exportar', d: 'Descarga el mes, o la cuenta de un cliente, en CSV o Excel.' },
           { t: 'Si trabajas para una empresa', d: 'No ves los teléfonos ni los cobros de los clientes: eso queda con el dueño del negocio.' } ] } ] },
 
       { seccion: 'pagos', rol: 'todos', kicker: '5 · Pagos', marca: '6', titulo: 'Pagas directo a tu paseador.', bloques: [

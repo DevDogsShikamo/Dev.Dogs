@@ -403,6 +403,7 @@ Stack class("dd-app dd-cli") {
                 }
               }
             }
+            Custom Paginas
           }
           when cliente.nPerros > 0 {
             Stack class("dd-detalle") class("abierta" when abierto == verPerro) aria(label: tx("Ficha del perro")) {
@@ -535,6 +536,7 @@ Stack class("dd-app dd-cli") {
                     }
                   }
                 }
+                Custom Paginas
               }
             }
             # Otros servicios (baño, guardería, corte, vet…) — pedir un turno directo. Comida y snacks: la Tienda.
@@ -555,6 +557,7 @@ Stack class("dd-app dd-cli") {
                     }
                   }
                 }
+                Custom Paginas
               }
             }
           }
@@ -628,6 +631,7 @@ Stack class("dd-app dd-cli") {
                 }
               }
             }
+            Custom Paginas
           }
           when cliente.nProductos > 0 {
             Stack class("dd-detalle") class("abierta" when abierto == verProducto) aria(role: "group", label: tx("Detalle del producto")) {
@@ -671,22 +675,22 @@ Stack class("dd-app dd-cli") {
                 when verPasados and cliente.pasados.length == 0 { Nada(dibujo: "1", titulo: "{tx("Sin paseos")}", texto: "{tx("Todavía no hay paseos registrados.")}") }
               }
             }
-            when not verPasados { Stack class("dd-filas") { each cliente.futuros as p {
+            when not verPasados { Stack class("dd-suelto") { Stack class("dd-filas") { each cliente.futuros as p {
               Stack class("dd-cli-rato") {
-                when p.primero { Title "{diaCorto(p.fecha)}" h3 aria(level: "2") }
+                Title "{diaCorto(p.fecha)}" h3 class("dd-repite" when not p.primero) aria(level: "2")
                 FilaPaseo(p: p, titulo: "{p.hora ? p.hora + " · " : ""}{p.perro}", detalle: p.servicio, abierto: verPaseo, onAbrir: abrir) {
                   each cliente.misPerros as d where d.id == p.perroId { Cara(nombre: d.nombre, foto: d.foto) }
                 }
               }
-            } } }
-            when verPasados { Stack class("dd-filas") { each cliente.pasados as p {
+            } }  Custom Paginas } }
+            when verPasados { Stack class("dd-suelto") { Stack class("dd-filas") { each cliente.pasados as p {
               Stack class("dd-cli-rato") {
-                when p.primero { Title "{diaCorto(p.fecha)}" h3 aria(level: "2") }
+                Title "{diaCorto(p.fecha)}" h3 class("dd-repite" when not p.primero) aria(level: "2")
                 FilaPaseo(p: p, titulo: "{p.hora ? p.hora + " · " : ""}{p.perro}", detalle: p.servicio, abierto: verPaseo, onAbrir: abrir) {
                   each cliente.misPerros as d where d.id == p.perroId { Cara(nombre: d.nombre, foto: d.foto) }
                 }
               }
-            } } }
+            } }  Custom Paginas } }
           }
           when (verPasados and cliente.pasados.length > 0) or (not verPasados and cliente.futuros.length > 0) {
             Stack class("dd-detalle") class("abierta" when abierto == verPaseo) aria(role: "group", label: tx("Detalle del paseo")) {
@@ -1044,6 +1048,7 @@ Stack class("dd-app dd-cli") {
               }
               when (lecturas.leidas contains "paseos") and cliente.facturaCount == 0 { Text "{tx("Sin servicios registrados para este perro.")}" class("dd-cli-empty") }
             }
+            Custom Paginas
             Text "{tx("Este documento no es una factura electrónica.")}" class("dd-fac-legal")
             Stack class("dd-hoja-pie") {
               Stack class("dd-hoja-res") {
@@ -1105,6 +1110,7 @@ Stack class("dd-app dd-cli") {
                 }
               }
             }
+            Custom Paginas
           }
         }
       }

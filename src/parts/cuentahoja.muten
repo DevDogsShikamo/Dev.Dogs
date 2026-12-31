@@ -1,0 +1,13 @@
+# The account of who has no record left, because they are no longer a client: it opens from Reportes (docs/sdd/TASK-058.md).
+part CuentaHoja() {
+  Stack class("dd-cal-scrim") {
+    Stack class("dd-cal-scrimbg") on(click: cuenta.solaCerrar)
+    Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Estado de cuenta — %1", cuenta.solaNombre)) {
+      Stack class("dd-cat-formhead") {
+        Stack { Title "{tx("Estado de cuenta — %1", cuenta.solaNombre)}" h3  Text "{tx("Ya no está en tu negocio.")}" }
+        Button -> cuenta.solaCerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
+      }
+      Cuenta(id: cuenta.sola, nombre: cuenta.solaNombre)
+    }
+  }
+}
