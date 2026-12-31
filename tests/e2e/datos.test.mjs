@@ -167,8 +167,12 @@ test('the business sees 50 incidents and "Ver más" brings the next page', { tim
   await items.filter({ hasText: `${MARK} 00` }).waitFor({ timeout: 30_000 })
   assert.equal(await items.count(), 50, 'first page')
   assert.equal(await page.getByText(`${MARK} 54`).count(), 0, 'the oldest is not on the first page')
+  // Eight on screen each time; "Ver más" is under the last page (TASK-058).
+  const sigue = page.getByRole('button', { name: 'Página siguiente de Incidentes' }), ultimo = items.filter({ hasText: `${MARK} 54` })
+  while (await sigue.isEnabled()) await sigue.click()
   await page.getByRole('button', { name: 'Ver más', exact: true }).click()
-  await items.filter({ hasText: `${MARK} 54` }).waitFor({ timeout: 30_000 })
+  await ultimo.waitFor({ state: 'attached', timeout: 30_000 })
+  while (!(await ultimo.isVisible())) await sigue.click()
   assert.equal(await items.count(), Math.min(count, 100))
   if (count <= 100) assert.equal(await page.getByRole('button', { name: 'Ver más', exact: true }).count(), 0, 'no more pages')
   await page.close()

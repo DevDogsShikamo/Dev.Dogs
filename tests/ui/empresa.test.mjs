@@ -4,7 +4,7 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir } from './_fotos.mjs'
-import { ANCHOS, HOY, defectos, entrar, ir, llamado, refrescar, toca } from './_portales.mjs'
+import { ANCHOS, HOY, alFinal, defectos, entrar, ir, llamado, refrescar, toca } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -615,7 +615,8 @@ test('Incidentes, Z-1: Reportar says what is missing and saves what was chosen, 
   }
   const muchos = await en('escritorio', 'empresa', 'Incidentes', (t) => { for (let i = 0; i < 70; i++) t.incidentes.push({ ...t.incidentes[0], id: id(13, 10 + i), descripcion: `Otro ${i}` }) })
   const antes = await muchos.locator('.dd-lista .dd-fila').count()
-  await pulsa(muchos, 'Ver más')
+  assert.equal(await hay(muchos, 'Ver más'), false, 'not before the last page')
+  await alFinal(muchos); await pulsa(muchos, 'Ver más')
   await muchos.waitForTimeout(400)
   assert.ok(await muchos.locator('.dd-lista .dd-fila').count() > antes)
   await bien(muchos)

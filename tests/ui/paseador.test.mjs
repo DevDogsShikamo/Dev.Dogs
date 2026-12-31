@@ -3,7 +3,7 @@
 import { describe, test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { abrir } from './_fotos.mjs'
-import { ANCHOS, defectos, entrar, HOY, ir, llamado, refrescar } from './_portales.mjs'
+import { ANCHOS, alFinal, defectos, entrar, HOY, ir, llamado, refrescar } from './_portales.mjs'
 
 let ui
 before(async () => { ui = await abrir() }, { timeout: 60_000 })
@@ -863,7 +863,7 @@ test('Z-1 and V-4: an incident is reported from its window, and the older ones a
   assert.equal(await page.filas.count(), 50)
   await fila(page, 'Raspón número 7').click()
   assert.match(await page.det.innerText(), /Raspón número 7/)
-  await boton(page, 'Ver más').click(); await hasta(page, async () => await page.filas.count() > 50)
+  await alFinal(page); await boton(page, 'Ver más').click(); await hasta(page, async () => await page.filas.count() > 50)
   assert.deepEqual([await page.filas.count(), await boton(page, 'Ver más').count()], [52, 0])
   assert.match(await page.det.innerText(), /Raspón número 7/, 'the one on screen stays')
   await boton(page, 'Reportar un incidente').click()

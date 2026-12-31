@@ -1201,7 +1201,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
               }
             }
             Custom Paginas
-            when incidentes.hayMas { Button "{tx("Ver más")}" -> incMas class("dd-cat-add dd-alt") }
+            when incidentes.hayMas { Button "{tx("Ver más")}" -> incMas class("dd-cat-add dd-alt dd-ver-mas") }
           }
           when incidentes.total > 0 {
             Stack class("dd-detalle") class("abierta" when abierto == verIncidente) aria(role: "region", label: tx("Detalle del incidente")) {

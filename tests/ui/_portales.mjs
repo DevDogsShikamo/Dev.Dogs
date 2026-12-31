@@ -115,6 +115,9 @@ export async function toca(page, texto) {
   await fila.click()
 }
 
+// To the last page of the list, where "Ver más" is.
+export async function alFinal(page) { const sigue = page.locator('.dd-lista > .dd-pags button').last(); while (await sigue.isEnabled()) await sigue.click() }
+
 // A page signed in as `quien`, on its home. `cambia(tablas)` may edit the rows for one test, and `page.tablas` is what the
 // server answers from then on (`refrescar(page)` reads it again); `responde(rpc, datos, tablas)` may change them and answer. `escrituras` = what the app tried to save, `pedidos` = all it
 // asked for, `errores` = what broke. `movimiento: true` leaves the motion of the app.

@@ -46,7 +46,7 @@ test('U2: nothing changed without being approved (npm run ui:aceptar)', async ()
 
 // Shared and not a piece: with the reason.
 const FUERA = {
-  'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only a mark for the tests',
+  'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only where it is shown (docs/sdd/TASK-058.md)',
   'dd-cuerpo': 'frame of the page', 'dd-inicio': 'frame of the home', 'dd-inicio-main': 'frame of the home', 'dd-inicio-lado': 'frame of the home', 'dd-bloque': 'a title and what goes under it',
   'dd-abre': 'draws nothing: what opens a detail, for the Back of the phone (src/lib/teclado.js)',
   'dd-suelto': 'draws nothing: it only joins its rows', 'dd-hojas': 'draws nothing: it joins the blocks that Paginas counts (docs/sdd/TASK-058.md)', abierta: 'only which detail covers the list on the phone (tests/ui/zonas.test.mjs)',

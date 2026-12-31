@@ -18,7 +18,7 @@ perro cuál es el historial de paseos, historial de cobro, historial de pagos".
 | S-1 | On the computer the window never scrolls, in any section of any portal, with a notice above or without it. One bar for each zone |
 | S-2 | The menu fits whole from 690 tall (a 1080 screen at 125 %), with the rows still 2.5rem tall |
 | P-1 | A list that grows with the business shows eight rows, and under it "9–16 de 34" with an arrow at each side. With eight or fewer there is no arrow. It is the same in the three portals and on the phone |
-| P-2 | A search starts again at the first page. A row opened from another section is in the page on screen. A page that empties (the last charge paid) goes back one. The arrows never leave the keyboard without focus |
+| P-2 | A search starts again at the first page. A row opened from another section is in the page on screen. A page that empties (the last charge paid) goes back one. "Ver más" (incidents and notices, fifty at a time from the server) is under the last page. The arrows never leave the keyboard without focus |
 | C-1 | The record of a client has **Cuenta**: what is to be charged, **Por cobrar** (each with Cobrado), **Historial** (every service up to today, with who did it, its state and its price) and **Pagos** (when each was paid). The record of a dog has the same, only its own |
 | C-2 | Clientes is searched by the client or by the dog; Perros, by the dog, the breed or the owner. The row of a client says what is owed |
 | C-3 | Reportes keeps the figures, and says who owes and how much, one row for each client, the largest first; the row opens the record. A dog without an owner opens the one of the dog |

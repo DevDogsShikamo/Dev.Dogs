@@ -1876,6 +1876,8 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-pags{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:0.9rem;margin-top:0.75rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--dim)}
 .dd-app .dd-pags button::before{content:"";width:0.6rem;height:0.6rem;border:solid;border-width:0.15rem 0.15rem 0 0;transform:translateX(-0.12rem) rotate(45deg)}
 .dd-app .dd-pags button:first-child::before{transform:translateX(0.12rem) rotate(-135deg)}
+/* "Ver más" (the next fifty of the server) is on the last page, where its rows are seen. */
+.dd-app .dd-pags:has(> button:last-child:enabled) + .dd-ver-mas{display:none}
 .dd-app .dd-hojas{display:flex;flex-direction:column;gap:inherit}
 .dd-app .dd-cli-rato:not([data-primera]) > .dd-repite{display:none}
 .dd-app .dd-cuenta{max-width:40rem}
