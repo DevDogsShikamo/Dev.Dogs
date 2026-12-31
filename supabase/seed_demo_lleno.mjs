@@ -4,7 +4,8 @@
 // independent walker, and one just opened, with nothing yet. Every person and place is invented.
 // Run it again any day: it repeats nothing, keeps what was edited in the app, and leaves as done what has already passed.
 //
-//   DEMO_PASSWORD='…' node supabase/seed_demo_lleno.mjs     (only for the accounts it creates; the others keep theirs)
+//   DEMO_PASSWORD='…' FOTOS_URL='https://…' node supabase/seed_demo_lleno.mjs
+//   (the password is only for the accounts it creates, the others keep theirs; FOTOS_URL is the staging photo Worker)
 import { createClient } from '@supabase/supabase-js'
 import { loadConfig } from '../tests/security/_env.mjs'
 import { aprobar } from '../tests/security/_actors.mjs'
@@ -304,3 +305,4 @@ for (const { id: neg, nombre } of ok(await db.from('negocios').select('id, nombr
   if (!estados.programado || !estados.finalizado) throw new Error(`${nombre}: sin historia o sin agenda`)
 }
 console.log(gente.filter((p) => p.tag !== 'cliente').map((p) => `${p.tag.padEnd(9)} ${p.nombre.padEnd(16)} ${p.email}`).join('\n'))
+await import('./seed_demo_fotos.mjs') // with FOTOS_URL, a photo for the dogs that have none
