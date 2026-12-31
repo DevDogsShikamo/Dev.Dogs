@@ -1599,5 +1599,18 @@
  "Toca un cliente para abrir su cuenta y cobrarle.": "Tap a client to open their statement and mark what they pay.",
  "Toca un cliente para ver sus perros y sus paseos.": "Tap a client to see their dogs and their walks.",
  "Pendiente de pago": "Still to be paid",
- "En «Invitar» también están las invitaciones sin usar.": "The unused invitations are also in “Invite”."
+ "En «Invitar» también están las invitaciones sin usar.": "The unused invitations are also in “Invite”.",
+ "Selecciona un cliente": "Select a client",
+ "Tócalo en la lista de la derecha y aquí verás su información completa.": "Tap them in the list on the right and you will see all their information here.",
+ "Sus datos": "Their details",
+ "Su teléfono, con un botón para escribirle por WhatsApp.": "Their phone number, with a button to message them on WhatsApp.",
+ "Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.": "Tap one to open its record, with its breed, its care and its walks.",
+ "Su estado de cuenta": "Their statement",
+ "Lo que te debe, su historial de paseos y sus pagos. Se descarga en CSV o en Excel.": "What they owe you, their walk history and their payments. You can download it as CSV or Excel.",
+ "Su historial": "Their history",
+ "Los servicios de sus perros, con la fecha y quién los hizo.": "The services of their dogs, with the date and who did them.",
+ "¿No lo ves en la lista?": "Not in the list?",
+ "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "Search by their name or their dog’s, or change page with the arrows.",
+ "¿Es un cliente nuevo?": "A new client?",
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "Tap “Invite” to create the code they use to join DevDogs."
 }

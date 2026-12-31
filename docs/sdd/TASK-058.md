@@ -37,6 +37,19 @@ Only this section, only from 64rem wide. The other sections and the phone stay a
 | D-4 | Who is not on screen is found by the arrows or by the search, which is there from five clients. It does not move when nobody is called that |
 | D-5 | The unused invitations took the height of the list: they are in the window of "Invitar", also on the phone |
 | D-6 | So low that not one fits (300 tall): one row, and the zone scrolls so nothing is out of reach |
+| D-7 | It starts with nobody open: what to do ("Selecciona un cliente") and what is found there, only what the role can see and do. Going back to Clientes in the menu, or removing the client that is open, leads to it again. A search does not close the record that is open. On the phone it starts with the list, as always |
+
+### The parts of an account do not wait (owner, 2026-12-31: "cada vez que cambio de consulta […] me toca esperar hasta que responda […] y se ve el espacio en blanco")
+Measured on staging with 67,000 charges (invented, undone at the end): the database takes 11 to 16 ms, since it looks for the dogs of the record by their index and not for the whole table; more clients do not make it slower.
+What was waited for is the way there and back, once for each touch, with the rows of before already deleted.
+
+| | |
+|---|---|
+| E-1 | Opening a record reads its history and its payments at once, before they are touched. This replaces Z-2 of [TASK-047](TASK-047.md) for the account: two reads for each record opened, by the index |
+| E-2 | What was read stays in memory while the page is open, never in the device: going back to a part, or to a record, draws it at once. If it was read more than ten seconds ago it is read again behind it, since what others do (a walk that ends) sends no notice to the account |
+| E-3 | It reads three pages at a time, and the next three when the last one is looked at |
+| E-4 | Marking a charge, or anything else the person saves, reads it again with the rows of before on screen, until the new ones come. An answer from before the change is not drawn |
+| E-5 | Who loses the permission of finances, or signs out, loses what was in memory. What failed ahead is not said until it is touched, and then it is asked for again |
 
 ## 3. Who sees what (the database decides, nothing is opened)
 | | Por cobrar, Pagos, prices | Historial |
@@ -49,10 +62,10 @@ Only this section, only from 64rem wide. The other sections and the phone stay a
 `perro_duenos_nombres()` also gives the id of the principal owner and the name of the dog (migration 20261230100004): the office already read both names and the ids of the clients, and without the id two clients with the same
 name would share an account. Who may call it does not change.
 
-History and payments are read when they are touched, eight at a time and counted by the server; opening a record still asks for nothing (Z-2 of [TASK-047](TASK-047.md)).
+History and payments are counted by the server and read as E-1 to E-5 say, each role with what the table above allows.
 
 ## 4. Attack tests
 - `tests/security/finanzas-rpc.test.mjs`: the columns, that each business gets only its own, and that the walker of a company, a client and nobody are refused.
 - `tests/security/cuenta.test.mjs`: the very reads of the record, as another business, the office without finances, the walker of a company and a client: no charge nor walk that is not theirs, nor counted.
-- `tests/client/cuenta.test.mjs`: an answer that comes late does not fall in another record; what could not be read is said; `=1+1` as the name of a dog is text in the file.
-- `tests/ui/cuenta.test.mjs`: S-1, S-2, P-1, P-2, C-1 to C-6 and D-1 to D-6, in every section and by role; 300 dogs; `<img onerror>` as a name.
+- `tests/client/cuenta.test.mjs`: E-1 to E-5; an answer that comes late does not fall in another record; what could not be read is said; `=1+1` as the name of a dog is text in the file.
+- `tests/ui/cuenta.test.mjs`: S-1, S-2, P-1, P-2, C-1 to C-6, D-1 to D-7 and E-1 to E-4 with a slow network, in every section and by role; 300 dogs; `<img onerror>` as a name.

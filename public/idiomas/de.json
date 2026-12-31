@@ -1599,5 +1599,18 @@
  "Toca un cliente para abrir su cuenta y cobrarle.": "Tippe auf einen Kunden, um seinen Kontoauszug zu öffnen und Zahlungen einzutragen.",
  "Toca un cliente para ver sus perros y sus paseos.": "Tippe auf einen Kunden, um seine Hunde und seine Spaziergänge zu sehen.",
  "Pendiente de pago": "Noch offen",
- "En «Invitar» también están las invitaciones sin usar.": "Unter „Einladen“ findest du auch die unbenutzten Einladungen."
+ "En «Invitar» también están las invitaciones sin usar.": "Unter „Einladen“ findest du auch die unbenutzten Einladungen.",
+ "Selecciona un cliente": "Wähle einen Kunden aus",
+ "Tócalo en la lista de la derecha y aquí verás su información completa.": "Tippe in der Liste rechts auf einen Namen, dann siehst du hier alle Angaben.",
+ "Sus datos": "Kontaktdaten",
+ "Su teléfono, con un botón para escribirle por WhatsApp.": "Die Telefonnummer, mit einer Taste für eine Nachricht über WhatsApp.",
+ "Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.": "Tippe auf einen Hund, um seine Rasse, seine Pflege und seine Spaziergänge zu sehen.",
+ "Su estado de cuenta": "Kontoauszug",
+ "Lo que te debe, su historial de paseos y sus pagos. Se descarga en CSV o en Excel.": "Was offen ist, die bisherigen Spaziergänge und die Zahlungen. Als CSV oder Excel zum Herunterladen.",
+ "Su historial": "Verlauf",
+ "Los servicios de sus perros, con la fecha y quién los hizo.": "Die Leistungen für die Hunde, mit Datum und wer sie gemacht hat.",
+ "¿No lo ves en la lista?": "Nicht in der Liste?",
+ "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "Suche nach dem Namen der Person oder des Hundes, oder blättere mit den Pfeilen.",
+ "¿Es un cliente nuevo?": "Ein neuer Kunde?",
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "Tippe auf „Einladen“, um den Code für den Zugang zu DevDogs zu erstellen."
 }

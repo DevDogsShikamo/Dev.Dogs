@@ -347,6 +347,13 @@ Page class("dd-app") {
           Nada(dibujo: "2", titulo: "Sin perros", texto: "Registra tu perro para reservar sus salidas y servicios.") {
             Button -> nada class("dd-cat-add") { Icon "material-symbols:add"  Span "Registrar perro" }
           }
+          # A section that starts with nothing open says what to do and what is found (docs/sdd/TASK-058.md, D-7).
+          Nada(dibujo: "1", titulo: "Selecciona un cliente", texto: "Tócalo en la lista de la derecha y aquí verás su información completa.") {
+            Stack class("dd-guia") {
+              PuntoGuia(titulo: "Sus perros", texto: "Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.") { Icon "material-symbols:sound-detection-dog-barking-outline" }
+              PuntoGuia(titulo: "¿No lo ves en la lista?", texto: "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.") { Icon "material-symbols:search" }
+            }
+          }
         }
 
         # ---- What comes next: the top of each home ----

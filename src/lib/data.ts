@@ -526,7 +526,7 @@ export function grupoAsignar(grupoId: string, cuidadorId: string): void {
 // RPC cobro_marcar: solo el dueño; el server fija quién y cuándo (auth.uid() / now()).
 export function cobroMarcar(id: string): void {
   if (!id) return;
-  conConfirmacion(() => supa.rpc("cobro_marcar", { p_prestacion: id }), done(tx("No se pudo marcar cobrado")));
+  conConfirmacion(() => supa.rpc("cobro_marcar", { p_prestacion: id }), done(tx("No se pudo marcar cobrado"), () => window.dispatchEvent(new CustomEvent("cuenta:refresh"))));
 }
 
 // ---- Monthly plans (owner or finance office; RPCs in 20261029110001_mensualidades.sql) -----------------

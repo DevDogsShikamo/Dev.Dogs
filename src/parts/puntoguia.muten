@@ -1,0 +1,7 @@
+# One line of a start screen (inside Nada): what is found there, or what to do. The icon goes in the slot.
+part PuntoGuia(titulo: text, texto: text) {
+  Stack class("dd-guia-p") {
+    Stack class("dd-ic") { slot }
+    Stack class("dd-guia-t") { Span "{$titulo}" class("nm")  Span "{$texto}" class("meta") }
+  }
+}

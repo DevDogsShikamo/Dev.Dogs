@@ -20,6 +20,7 @@ const en = async (tamano, quien, seccion, cambia) => {
 const cierra = async (page) => { assert.deepEqual(page.errores, []); await page.context().close() }
 const hasta = async (page, f) => { for (let i = 0; i < 100 && !(await f()); i++) await page.waitForTimeout(50) }
 const vistas = (lista) => lista.evaluateAll((l) => l.filter((f) => f.checkVisibility()).map((f) => f.querySelector('.nm').textContent))
+const leidas = (page) => page.pedidos.filter((p) => p.includes('perro_id=in')) // the reads of an account, not the ones of the start that are still coming
 const abre = (page, nombre) => page.filas.filter({ hasText: nombre }).first().click()
 
 // Thirty of each thing, for both businesses.
@@ -177,7 +178,9 @@ test('D-4: the search finds anybody from any page, and does not move when nobody
   await caja.fill('Ana Torres')
   assert.equal((await vistas(page.filas))[0], 'Ana Torres')
   await cabe(page, 'a search')
+  await abre(page, 'Ana Torres')
   await caja.fill('zzz')
+  assert.equal(await page.det.locator('h2').innerText(), 'Ana Torres', 'the record that is open stays')
   assert.deepEqual([(await vistas(page.filas)).length, await page.getByText('Ningún cliente ni perro se llama así.').isVisible(), await caja.boundingBox()], [0, true, sitio])
   await caja.fill('')
   assert.ok((await cabe(page, 'all again')).n > 1)
@@ -211,6 +214,87 @@ test('D-5: the unused invitations are in the window that invites, on the compute
   await cierra(page)
 })
 
+test('D-7: it starts with nobody open and says what to do, by role; the menu and a client that leaves lead to it again', async () => {
+  const page = await en({ width: 1533, height: 693 }, 'empresa', null, mucho)
+  page.pedidos.splice(0)
+  await ir(page, 'Clientes')
+  const inicio = page.det.getByRole('heading', { name: 'Selecciona un cliente' }), marcadas = page.locator('.dd-lista [aria-current=true]')
+  assert.deepEqual([await inicio.isVisible(), await marcadas.count(), leidas(page), await page.det.locator('.dd-guia-p').count()], [true, 0, [], 5])
+  assert.doesNotMatch(await page.det.innerText(), /\+57|\$/)
+  for (const [width, height] of [[1533, 693], [1024, 600], [1920, 950]]) {
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(100)
+    assert.ok(await page.det.evaluate((d) => d.scrollHeight <= d.clientHeight), `it scrolls at ${width}x${height}`)
+    assert.deepEqual(await defectos(page), [])
+  }
+  await abre(page, 'Carlos Medina')
+  assert.deepEqual([await inicio.count(), await page.det.locator('h2').innerText(), await marcadas.count()], [0, 'Carlos Medina', 1])
+  await ir(page, 'Clientes')
+  assert.equal(await inicio.isVisible(), true)
+  await abre(page, 'Carlos Medina')
+  page.tablas.profiles = page.tablas.profiles.filter((p) => p.nombre !== 'Carlos Medina')
+  await refrescar(page)
+  await inicio.waitFor()
+  await cierra(page)
+  const oficina = await en('escritorio', 'oficina', 'Clientes')
+  assert.doesNotMatch(await oficina.det.innerText(), /Invitar|WhatsApp|estado de cuenta|te debe/i)
+  assert.match(await oficina.det.innerText(), /Su historial/)
+  await cierra(oficina)
+  const telefono = await en('telefono', 'empresa', 'Clientes')
+  assert.deepEqual([await telefono.getByText('Selecciona un cliente').isVisible(), (await vistas(telefono.filas)).length], [false, 8])
+  await abre(telefono, 'Ana Torres')
+  assert.equal(await telefono.det.locator('h2').innerText(), 'Ana Torres')
+  await cierra(telefono)
+})
+
+test('E-1 to E-4: with a slow network each part of the account is there in the next frame, and a change never leaves it blank', async () => {
+  const page = await en('escritorio', 'empresa', 'Clientes'), cuenta = page.det.locator('.dd-cuenta'), pie = cuenta.locator('.dd-pags')
+  await page.route(/\/(cobros|prestaciones)\?/, async (r) => { await new Promise((s) => setTimeout(s, 700)); await r.fallback() })
+  page.pedidos.splice(0)
+  // Touches a button and says what the next frame has: rows and places of rows that are still to come.
+  const toque = (nombre) => boton(cuenta, nombre).evaluate(async (b) => {
+    const c = b.closest('.dd-cuenta')
+    b.click(); await new Promise(requestAnimationFrame)
+    return [[...c.querySelectorAll('.dd-cat-item')].filter((f) => f.checkVisibility()).length, c.querySelectorAll('.skel-b').length]
+  })
+  await abre(page, 'Ana Torres')
+  assert.deepEqual(await toque('Historial'), [0, 4], 'before it could come: the places of the rows, not a blank')
+  await cuenta.locator('.dd-cat-item').first().waitFor()
+  await hasta(page, () => leidas(page).length === 2)
+  await page.waitForTimeout(200)
+  for (const b of ['Pagos', 'Historial', 'Página siguiente de Estado de cuenta', 'Por cobrar', 'Pagos', 'Página siguiente de Estado de cuenta']) assert.deepEqual(await toque(b), [8, 0], b)
+  assert.equal(leidas(page).length, 2, page.pedidos.join('\n'))
+  // The third page reads the ones after it, before the arrow is touched again.
+  await toque('Página siguiente de Estado de cuenta')
+  await hasta(page, () => leidas(page).length === 3)
+  await page.waitForTimeout(200)
+  assert.deepEqual([await toque('Página siguiente de Estado de cuenta'), (await pie.innerText()).slice(0, 5)], [[8, 0], '25–32'])
+  // Somebody else changes something: it is never blank, and the new one comes.
+  await toque('Historial')
+  const antes = await pie.innerText()
+  await page.evaluate(() => { const c = document.querySelector('.dd-cuenta'); window.menos = 99; new MutationObserver(() => { window.menos = Math.min(window.menos, c.querySelectorAll('.dd-cat-item').length) }).observe(c, { childList: true, subtree: true }) })
+  const suya = page.tablas.prestaciones.find((p) => p.estado === 'finalizado' && p.perro_id === page.tablas.perro_duenos.find((d) => d.dueno_id === id(2, 20)).perro_id)
+  page.tablas.prestaciones = page.tablas.prestaciones.filter((p) => p !== suya)
+  await refrescar(page)
+  await hasta(page, async () => await pie.innerText() !== antes)
+  assert.notEqual(await pie.innerText(), antes)
+  assert.ok(await page.evaluate(() => window.menos) >= 7, 'the list was emptied')
+  await cierra(page)
+})
+
+test('E-4: what was just charged is the first of the payments, with the payments already read', async () => {
+  const page = await entrar(ui, 'escritorio', 'empresa', { responde: (rpc, d, t) => { if (rpc === 'cobro_marcar') Object.assign(t.cobros.find((c) => c.prestacion_id === d.p_prestacion), { cobrado: true, confirmado_at: '2026-09-15T15:00:00Z' }) } })
+  const cuenta = page.locator('.dd-detalle .dd-cuenta'), pie = cuenta.locator('.dd-pags'), total = async () => +(await pie.innerText()).match(/de (\d+)$/)[1]
+  await ir(page, 'Clientes'); await page.locator('.dd-lista .dd-fila').first().click()
+  await boton(cuenta, 'Pagos').click(); await pie.waitFor()
+  const antes = await total()
+  await boton(cuenta, 'Por cobrar').click()
+  await cuenta.locator('.dd-cobrar-btn').first().click()
+  await boton(cuenta, 'Pagos').click()
+  await hasta(page, async () => await total() === antes + 1)
+  assert.equal(await total(), antes + 1)
+  await cierra(page)
+})
+
 // Laura looks up who owes by the dog, charges, and sees it in the payments.
 test('C-1, C-2 and C-3: by the name of the dog to the account of its owner, in both portals', async () => {
   for (const [quien, clientes, perro, cliente] of [['empresa', 'Clientes', 'Coco', 'Marta Lucía Rincón'], ['independiente', 'Perfil/Clientes', 'Thor', 'Tomás Gil']]) {
@@ -218,17 +302,19 @@ test('C-1, C-2 and C-3: by the name of the dog to the account of its owner, in b
     await page.getByLabel('Buscar clientes').fill(perro)
     assert.deepEqual(await vistas(page.filas), [cliente])
     assert.match(await page.filas.first().innerText(), /\$/)
+    await page.filas.first().click()
     const dueno = page.tablas.profiles.find((p) => p.nombre === cliente).id, suyos = page.tablas.perro_duenos.filter((d) => d.dueno_id === dueno).map((d) => d.perro_id)
     const de = (f) => page.tablas.cobros.filter((c) => suyos.includes(c.prestaciones.perro_id) && c.cobrable && f(c))
     const debe = de((c) => !c.cobrado && c.prestaciones.estado === 'finalizado'), cuenta = page.det.locator('.dd-cuenta'), items = cuenta.locator('.dd-cat-item')
     assert.match(await cuenta.innerText(), new RegExp(`Por cobrar: \\$\\s?${String(debe.reduce((t, c) => t + c.precio_aplicado, 0)).replace(/\B(?=(\d{3})+$)/g, '.')}`))
     assert.equal(await items.count(), debe.length)
-    // Nothing was asked to show the record; the history and the payments are asked when they are touched, eight at a time.
-    page.pedidos.splice(0)
+    // The history and the payments are read as the record opens; touching them asks for nothing.
+    await hasta(page, () => leidas(page).some((p) => p.includes('/cobros') && suyos.every((s) => p.includes(s))))
+    const yaLeidas = leidas(page).length
     await boton(cuenta, 'Pagos').click()
     await items.first().waitFor()
     const pagados = de((c) => c.cobrado).length
-    assert.deepEqual([page.pedidos.length, await items.count(), await cuenta.locator('.dd-pags').innerText()], [1, Math.min(8, pagados), `1–8 de ${pagados}`])
+    assert.deepEqual([leidas(page).length - yaLeidas, await items.count(), await cuenta.locator('.dd-pags').innerText()], [0, Math.min(8, pagados), `1–8 de ${pagados}`])
     assert.match(await items.first().innerText(), /Pagado el/)
     await boton(cuenta, 'Página siguiente de Estado de cuenta').click()
     await hasta(page, async () => (await cuenta.locator('[aria-busy=true]').count()) === 0)
@@ -309,6 +395,7 @@ test('who sees what: the office without finances, with them, and the walker of a
 test('what could not be read is said, and an account is not drawn as paid', async () => {
   const page = await en('escritorio', 'empresa', 'Clientes', (t) => { t.cobros = undefined; t.prestaciones_ = t.prestaciones })
   const cuenta = page.det.locator('.dd-cuenta')
+  await abre(page, 'Ana Torres')
   assert.doesNotMatch(await cuenta.innerText(), /Todo al día|\$/)
   assert.equal(await boton(cuenta, 'Reintentar').count(), 1)
   await boton(cuenta, 'Pagos').click()

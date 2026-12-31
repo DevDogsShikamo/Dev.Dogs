@@ -11,7 +11,7 @@ use estadoLabel, rasgoLabel, motivoLabel, plural from "~/lib/estados.js"
 use estadoCertificado, certificadoVigente from "~/lib/kiara.js"
 use mapaCentrar, mapaPreparar, comoLlegar from "~/lib/mapa.ts"
 use islaPuede, islaFijar, diaCorto, diaLargo from "~/lib/isla.js"
-use debe, perrosDeCuenta, nombresPerros, duenosPorPerro, perrosPorDueno from "~/lib/cuenta.js"
+use debe, perrosDeCuenta, perrosAbiertos, nombresPerros, duenosPorPerro, perrosPorDueno from "~/lib/cuenta.js"
 
 # Panel del paseador — portado FIEL del artifact "Panel DevDogs".
 # Navegación responsive (píldora en móvil, sidebar en escritorio) con cambio de sección.
@@ -274,6 +274,9 @@ effect { formularioLegible((pform and pparte == "datos") or sform) }
 get porDueno = perrosPorDueno(empresa.duenos, pquery)
 get perrosVis = catalogo.perros where nombre contains pquery or raza contains pquery or porDueno contains id
 get verPerro = (catalogo.perros.count where id == abierto and (nombre contains pquery or raza contains pquery or porDueno contains id)) > 0 ? abierto : perrosVis.at(0).id
+# What CuentaBridge reads as a record opens (it needs the two above it, so it is not with the rest of the account).
+get cuentaPerros = perrosAbiertos(empresa.duenos, section, verCliente, verPerro)
+get cuentaFinanzas = auth.verFinanzas
 get sinPerrosTxt = auth.isOwner ? tx("Agrega tu primer perro con el botón de arriba.") : tx("Aquí aparecen los perros que paseas.")
 action pparteSet(p: text) mutates pparte, conf { pparte.set(p)  conf.set("") }
 action perroNuevo mutates pdraft, pedit, pform, pparte { pdraft.reset()  pedit.set("")  pparte.set("datos")  pform.set(true) }
@@ -362,7 +365,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
   # Monthly plans of his business (only the owner reads them; a company walker fetches nothing).
   Custom PlanesBridge on(planes: planes.setPlanes, lectura: lecturas.anotar)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, pendientes: empresa.setPendientes, lectura: lecturas.anotar)
-  Custom CuentaBridge inputs(pide: @cuentaPide) on(llegar: cuenta.llegar, fallar: cuenta.fallar)
+  Custom CuentaBridge inputs(pide: @cuentaPide, perros: @cuentaPerros, finanzas: @cuentaFinanzas) on(llegar: cuenta.llegar, fallar: cuenta.fallar)
   when auth.isOwner { Custom EmpresaBridge on(resenas: empresa.setResenas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, lectura: lecturas.anotar) }
   when auth.isOwner { Custom NotificacionesBridge on(items: notif.setItems, mas: notif.setMas, sinLeer: notif.setSinLeer, lectura: lecturas.anotar) }
   # Toast de avisos (errores de escritura optimista).

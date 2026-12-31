@@ -1861,8 +1861,8 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
   .dd-app .dd-screen:has(> .dd-zonas){display:flex;flex-direction:column;max-width:none;height:100%;padding:0}
   .dd-app .dd-zonas{display:grid;grid-template-columns:clamp(19rem,32vw,28rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);flex:1 1 0;min-height:0}
   /* The list at the right, as tall as the screen: Paginas gives it the rows that fit, and the arrows stay at the bottom (TASK-058, D-1 and D-2). */
-  .dd-app .dd-zonas.dd-der:has(> .dd-detalle,.dd-cat-search){grid-template-columns:minmax(0,1fr) clamp(19rem,32vw,28rem)}
-  .dd-app .dd-der > .dd-lista{order:1;grid-column:-2;display:flex;flex-direction:column}
+  .dd-app .dd-zonas.dd-der{grid-template-columns:minmax(0,1fr) clamp(19rem,32vw,28rem)}
+  .dd-app .dd-der > .dd-lista{order:1;display:flex;flex-direction:column}
   .dd-app .dd-der > .dd-lista > .dd-pags{margin-top:auto;padding-top:0.75rem}
   /* Nothing in the list: it takes the whole width. */
   .dd-app .dd-zonas:not(:has(> .dd-detalle)){grid-template-columns:minmax(0,1fr)}
@@ -1887,6 +1887,7 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cli-rato:not([data-primera]) > .dd-repite{display:none}
 .dd-app .dd-cuenta{max-width:40rem}
 .dd-app .dd-cuenta-hoja{display:flex;flex-direction:column;gap:0.75rem;margin-top:0.75rem}
+.dd-app .dd-cuenta .skel-line{height:4.25rem}
 .dd-app .dd-cuenta .dd-cal-seg{margin-top:0.75rem}
 .dd-app .dd-cuenta .dd-cal-seg button{flex:1 1 0;min-height:2.5rem;padding-inline:0.3rem}
 .dd-app .dd-cuenta .dd-fac-actions{margin-top:0.9rem}
@@ -1913,6 +1914,16 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-nada h2{margin:0;font-size:1.35rem;font-weight:800}
 .dd-app .dd-nada p{margin:0;max-width:26rem;color:var(--dim);font-size:0.95rem;line-height:1.45}
 .dd-app .dd-nada .dd-cat-add{margin-top:0.75rem}
+/* A start screen: what is found when something is opened, and what to do if it is not seen (part PuntoGuia). */
+.dd-app .dd-detalle > .dd-nada{min-height:100%;padding-block:0}
+.dd-app .dd-detalle > .dd-nada img{height:clamp(6rem,17vh,12rem)}
+.dd-app .dd-detalle > .dd-nada p{text-wrap:balance}
+@media (max-height:42rem){ .dd-app .dd-detalle > .dd-nada img{display:none} }
+.dd-app .dd-guia{display:flex;flex-direction:column;gap:0.9rem;margin-top:1rem;width:100%;max-width:34rem;text-align:left}
+.dd-app .dd-guia-p{display:flex;flex-direction:row;align-items:center;gap:0.9rem}
+.dd-app .dd-guia-t{display:flex;flex-direction:column;gap:0.1rem;min-width:0}
+.dd-app .dd-guia-t .nm{font-weight:800;font-size:0.95rem;line-height:1.3}
+.dd-app .dd-guia-t .meta{text-wrap:pretty;color:var(--dim);font-size:0.9rem;line-height:1.4}
 
 /* ---- What comes next: the card of each home, with how much of the day is done and one button. ---- */
 .dd-app .dd-lema{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0.9rem 1rem;padding:1.15rem 1.25rem 1.3rem;border-radius:1.2rem;background:var(--color-accion);color:var(--color-surface);box-shadow:0 0.3rem 0 0 var(--color-accioncanto)}

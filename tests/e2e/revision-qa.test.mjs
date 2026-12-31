@@ -94,6 +94,7 @@ test('TASK-058: by the name of the dog to the account of its owner: it is charge
   await page.getByLabel('Buscar clientes').fill('qa cuenta')
   const cuenta = page.locator('.dd-detalle .dd-cuenta'), suya = cuenta.locator('.dd-cat-item').filter({ hasText: 'QA cuenta' })
   assert.equal(await page.locator('.dd-lista .dd-fila').count(), 1)
+  await page.locator('.dd-lista .dd-fila').click()
   await suya.getByRole('button', { name: /^Cobrado, QA cuenta/ }).click()
   await confirmByCode(page, credentials('OWNER').email) // money asks for the emailed code
   assert.ok(await until(async () => (await admin().from('cobros').select('cobrado').eq('prestacion_id', cobro.id).single()).data.cobrado))

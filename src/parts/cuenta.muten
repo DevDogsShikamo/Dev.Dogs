@@ -44,11 +44,11 @@ part Cuenta(id: text, nombre: text) {
         Custom Paginas
       }
     }
-    # Historial and Pagos: eight rows each time, from the server.
+    # Historial and Pagos, from the server: CuentaBridge has read them before they are touched.
     when cuenta.id == $id and cuenta.vista != "cobrar" {
       Stack class("dd-cuenta-hoja") aria(busy: cuenta.estado == "") {
         when cuenta.estado == "" and cuenta.filas.length == 0 {
-          Stack class("skel-col") aria(role: "status", label: tx("Cargando")) { Stack class("skel-b skel-line")  Stack class("skel-b skel-line") }
+          Stack class("skel-col") aria(role: "status", label: tx("Cargando")) { Stack class("skel-b skel-line")  Stack class("skel-b skel-line")  Stack class("skel-b skel-line")  Stack class("skel-b skel-line") }
         }
         when cuenta.estado == "fallo" {
           Stack class("dd-cuenta-hoja") aria(role: "alert") {

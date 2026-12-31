@@ -430,6 +430,7 @@ test('Paseadores and Clientes, Z-5 and Z-9: none, one, a search and what did not
   assert.deepEqual([await muchos.locator('.dd-lista .dd-fila').count(), await detalle(muchos).count(), await muchos.getByText('Nadie se llama así.').isVisible()], [0, 0, true])
   await bien(muchos)
   const roto = await en('escritorio', 'empresa', 'Clientes', (t) => { delete t.perro_duenos })
+  await fila(roto, 'Ana Torres').click()
   assert.equal(await hay(detalle(roto), 'Reintentar'), true, 'whose dogs are is not known')
   assert.equal(await roto.getByText('No tiene perros en el negocio').count(), 0)
   await roto.context().close()

@@ -1599,5 +1599,18 @@
  "Toca un cliente para abrir su cuenta y cobrarle.": "Touchez un client pour ouvrir son relevé et noter ce qu’il paie.",
  "Toca un cliente para ver sus perros y sus paseos.": "Touchez un client pour voir ses chiens et ses promenades.",
  "Pendiente de pago": "Reste à payer",
- "En «Invitar» también están las invitaciones sin usar.": "Les invitations non utilisées sont aussi dans «Inviter »."
+ "En «Invitar» también están las invitaciones sin usar.": "Les invitations non utilisées sont aussi dans «Inviter ».",
+ "Selecciona un cliente": "Sélectionnez un client",
+ "Tócalo en la lista de la derecha y aquí verás su información completa.": "Touchez-le dans la liste de droite et vous verrez ici toutes ses informations.",
+ "Sus datos": "Ses coordonnées",
+ "Su teléfono, con un botón para escribirle por WhatsApp.": "Son téléphone, avec un bouton pour lui écrire sur WhatsApp.",
+ "Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.": "Touchez-en un pour ouvrir sa fiche, avec sa race, ses soins et ses promenades.",
+ "Su estado de cuenta": "Son relevé",
+ "Lo que te debe, su historial de paseos y sus pagos. Se descarga en CSV o en Excel.": "Ce qu’il vous doit, l’historique de ses promenades et ses paiements. À télécharger en CSV ou en Excel.",
+ "Su historial": "Son historique",
+ "Los servicios de sus perros, con la fecha y quién los hizo.": "Les services de ses chiens, avec la date et la personne qui les a faits.",
+ "¿No lo ves en la lista?": "Vous ne le voyez pas dans la liste ?",
+ "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "Cherchez-le par son nom ou celui de son chien, ou changez de page avec les flèches.",
+ "¿Es un cliente nuevo?": "C’est un nouveau client ?",
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "Touchez «Inviter » pour créer le code avec lequel il rejoint DevDogs."
 }

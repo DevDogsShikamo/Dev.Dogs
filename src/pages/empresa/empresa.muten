@@ -8,7 +8,7 @@ use copiarCodigo, copiarLink from "~/lib/share.ts"
 use tipoLabel from "~/lib/svc.ts"
 use estadoLabel, rasgoLabel, plural from "~/lib/estados.js"
 use estadoCertificado from "~/lib/kiara.js"
-use debe, perrosDeCuenta, nombresPerros, duenosPorPerro, perrosPorDueno from "~/lib/cuenta.js"
+use debe, perrosDeCuenta, perrosAbiertos, nombresPerros, duenosPorPerro, perrosPorDueno from "~/lib/cuenta.js"
 use comoLlegar from "~/lib/mapa.ts"
 use whatsappAbrir from "~/lib/whatsapp.js"
 use islaPuede, islaFijar, islaEmpresa, diaCorto, diaLargo from "~/lib/isla.js"
@@ -167,7 +167,8 @@ get pasLista = empresa.paseadores where nombre contains busca
 get verPas = (empresa.paseadores.count where id == abierto) > 0 ? abierto : pasLista.at(0).id
 get porPerro = duenosPorPerro(empresa.duenos, busca)
 get cliLista = empresa.clientes where nombre contains busca or porPerro contains id
-get verCli = (empresa.clientes.count where id == abierto) > 0 ? abierto : cliLista.at(0).id
+# "" = none: the start screen. The others open the first one.
+get verCli = (empresa.clientes.count where id == abierto) > 0 ? abierto : ""
 get porDueno = perrosPorDueno(empresa.duenos, busca)
 get perroLista = catalogo.perros where nombre contains busca or raza contains busca or porDueno contains id
 get verPerro = (catalogo.perros.count where id == abierto) > 0 ? abierto : perroLista.at(0).id
@@ -333,6 +334,8 @@ action presElegir(cid: text) mutates presAsig { empresa.sinAsignarDel(presAsig) 
 get cuentaPide = cuenta.pide
 get cuentaTotal = cuenta.total
 get cuentaPagina = cuenta.pagina
+get cuentaPerros = perrosAbiertos(empresa.duenos, section, verCli, verPerro)
+get cuentaFinanzas = auth.verFinanzas
 action cuentaIr(quien: text, nombre: text) mutates section, abierto, busca {
   if (empresa.clientes.count where id == quien) > 0 { section.set("clientes")  abierto.set(quien)  busca.set("") }
   else { if (catalogo.perros.count where id == quien) > 0 { section.set("perros")  abierto.set(quien)  busca.set("") } else { cuenta.solaAbrir(quien, nombre) } }
@@ -362,7 +365,7 @@ Stack class("dd-app") {
   Custom Toast
   Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: identidad.cargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, lectura: lecturas.anotar)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas, lectura: lecturas.anotar)
-  Custom CuentaBridge inputs(pide: @cuentaPide) on(llegar: cuenta.llegar, fallar: cuenta.fallar)
+  Custom CuentaBridge inputs(pide: @cuentaPide, perros: @cuentaPerros, finanzas: @cuentaFinanzas) on(llegar: cuenta.llegar, fallar: cuenta.fallar)
   Custom PlanesBridge on(planes: planes.setPlanes, lectura: lecturas.anotar)
   Custom SalidasBridge on(salidas: empresa.setSalidas, miembros: miembro.setMiembros, lectura: lecturas.anotar)
   Custom IncidentesBridge on(items: incidentes.setItems, mas: incidentes.setMas, lectura: lecturas.anotar)
@@ -676,8 +679,20 @@ Stack class("dd-app") {
             Custom Paginas
             when busca != "" and cliLista.length == 0 { Text "{tx("Ningún cliente ni perro se llama así.")}" class("dd-cli-hint") }
           }
-          when cliLista.length > 0 {
+          when empresa.nClientes > 0 {
             Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verCli) aria(label: tx("Detalle del cliente")) {
+              when verCli == "" {
+                Nada(dibujo: "1", titulo: "{tx("Selecciona un cliente")}", texto: "{tx("Tócalo en la lista de la derecha y aquí verás su información completa.")}") {
+                  Stack class("dd-guia") {
+                    when auth.isOwner { PuntoGuia(titulo: "{tx("Sus datos")}", texto: "{tx("Su teléfono, con un botón para escribirle por WhatsApp.")}") { Icon "material-symbols:person-outline" } }
+                    PuntoGuia(titulo: "{tx("Sus perros")}", texto: "{tx("Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.")}") { Icon "material-symbols:sound-detection-dog-barking-outline" }
+                    when auth.verFinanzas { PuntoGuia(titulo: "{tx("Su estado de cuenta")}", texto: "{tx("Lo que te debe, su historial de paseos y sus pagos. Se descarga en CSV o en Excel.")}") { Icon "material-symbols:account-balance-wallet-outline" } }
+                    when not auth.verFinanzas { PuntoGuia(titulo: "{tx("Su historial")}", texto: "{tx("Los servicios de sus perros, con la fecha y quién los hizo.")}") { Icon "material-symbols:history" } }
+                    PuntoGuia(titulo: "{tx("¿No lo ves en la lista?")}", texto: "{tx("Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.")}") { Icon "material-symbols:search" }
+                    when auth.isOwner { PuntoGuia(titulo: "{tx("¿Es un cliente nuevo?")}", texto: "{tx("Toca «Invitar» para crear el código con el que entra a DevDogs.")}") { Icon "material-symbols:person-add-outline" } }
+                  }
+                }
+              }
               each empresa.clientes as c where c.id == verCli {
                 Stack class("dd-det-cuerpo") {
                   Stack class("dd-det-head") {

@@ -18,6 +18,8 @@ export function deudores(pendientes) {
 export const debe = (pendientes, id) => pendientes.reduce((t, p) => t + (p.duenoId === id || p.perroId === id ? p.monto : 0), 0);
 // The dogs whose account a client has, as "id id"; anything else is a dog, and its account is its own.
 export const perrosDeCuenta = (duenos, id) => duenos.filter((d) => d.id === id && d.rol === "principal").map((d) => d.perroId).join(" ") || id;
+// The dogs of the account that is open in a page, "" = none: what CuentaBridge reads before it is touched.
+export const perrosAbiertos = (duenos, seccion, cliente, perro) => (seccion === "perros" ? perro : seccion === "clientes" && cliente ? perrosDeCuenta(duenos, cliente).replace(cliente, "") : "") || "";
 export const nombresPerros = (duenos, id) => duenos.filter((d) => d.id === id).map((d) => d.perro).join(", ");
 // The two searches: the clients by the name of a dog and the dogs by the name of an owner, as "id id".
 export const duenosPorPerro = (duenos, q) => (q ? duenos.filter((d) => tiene(d.perro, q)).map((d) => d.id).join(" ") : "");

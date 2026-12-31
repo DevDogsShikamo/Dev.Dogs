@@ -1599,5 +1599,18 @@
  "Toca un cliente para abrir su cuenta y cobrarle.": "고객을 누르면 내역서를 열고 결제를 기록할 수 있어요.",
  "Toca un cliente para ver sus perros y sus paseos.": "고객을 누르면 강아지와 산책을 볼 수 있어요.",
  "Pendiente de pago": "미결제",
- "En «Invitar» también están las invitaciones sin usar.": "“초대”에는 사용하지 않은 초대도 있어요."
+ "En «Invitar» también están las invitaciones sin usar.": "“초대”에는 사용하지 않은 초대도 있어요.",
+ "Selecciona un cliente": "고객을 선택하세요",
+ "Tócalo en la lista de la derecha y aquí verás su información completa.": "오른쪽 목록에서 누르면 여기에 모든 정보가 표시됩니다.",
+ "Sus datos": "연락처",
+ "Su teléfono, con un botón para escribirle por WhatsApp.": "전화번호와 WhatsApp으로 메시지를 보내는 버튼.",
+ "Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.": "누르면 견종, 돌볼 때 주의할 점, 산책이 있는 정보가 열립니다.",
+ "Su estado de cuenta": "내역서",
+ "Lo que te debe, su historial de paseos y sus pagos. Se descarga en CSV o en Excel.": "받을 금액, 지난 산책, 결제. CSV나 Excel로 내려받을 수 있습니다.",
+ "Su historial": "이용 내역",
+ "Los servicios de sus perros, con la fecha y quién los hizo.": "강아지가 받은 서비스와 날짜, 담당자.",
+ "¿No lo ves en la lista?": "목록에 없나요?",
+ "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "고객이나 강아지 이름으로 검색하거나 화살표로 페이지를 넘기세요.",
+ "¿Es un cliente nuevo?": "새 고객인가요?",
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "“초대”를 누르면 DevDogs에 들어올 때 쓰는 코드가 만들어집니다."
 }

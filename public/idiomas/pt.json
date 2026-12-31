@@ -1599,5 +1599,18 @@
  "Toca un cliente para abrir su cuenta y cobrarle.": "Toque em um cliente para abrir o extrato e marcar o que ele pagar.",
  "Toca un cliente para ver sus perros y sus paseos.": "Toque em um cliente para ver os cachorros e os passeios.",
  "Pendiente de pago": "Falta pagar",
- "En «Invitar» también están las invitaciones sin usar.": "Em “Convidar” também estão os convites não usados."
+ "En «Invitar» también están las invitaciones sin usar.": "Em “Convidar” também estão os convites não usados.",
+ "Selecciona un cliente": "Selecione um cliente",
+ "Tócalo en la lista de la derecha y aquí verás su información completa.": "Toque nele na lista da direita e aqui você verá todas as informações.",
+ "Sus datos": "Os dados",
+ "Su teléfono, con un botón para escribirle por WhatsApp.": "O telefone, com um botão para escrever pelo WhatsApp.",
+ "Toca uno para abrir su ficha, con su raza, sus cuidados y sus paseos.": "Toque em um para abrir a ficha, com a raça, os cuidados e os passeios.",
+ "Su estado de cuenta": "O extrato",
+ "Lo que te debe, su historial de paseos y sus pagos. Se descarga en CSV o en Excel.": "O que ele deve, o histórico de passeios e os pagamentos. Dá para baixar em CSV ou Excel.",
+ "Su historial": "O histórico",
+ "Los servicios de sus perros, con la fecha y quién los hizo.": "Os serviços dos cachorros, com a data e quem os fez.",
+ "¿No lo ves en la lista?": "Não está na lista?",
+ "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "Procure pelo nome dele ou do cachorro, ou mude de página com as setas.",
+ "¿Es un cliente nuevo?": "É um cliente novo?",
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "Toque em “Convidar” para criar o código com que ele entra no DevDogs."
 }
