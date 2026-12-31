@@ -26,6 +26,18 @@ perro cuál es el historial de paseos, historial de cobro, historial de pagos".
 | C-5 | CSV and Excel of the account from the record, with the dog of each line and what is still to charge |
 | C-6 | The independent walker has a section Clientes instead of "Invitar clientes", with the same record; inviting is a button of it |
 
+### Clientes of the business on the computer (owner, 2026-12-31: "que la lista de clientes esté a la derecha y se ajuste al largo de la pantalla, para que no se tenga que hacer un scroll")
+Only this section, only from 64rem wide. The other sections and the phone stay as P-1 says.
+
+| | |
+|---|---|
+| D-1 | Menu, record, list: the list is at the right of the record |
+| D-2 | The list shows the rows that fit in the height of the screen, not eight, and never scrolls. All of them if they fit, without arrows. The arrows are always at the same place, at the bottom |
+| D-3 | When the height changes (the window, a notice above) the rows are counted again and the client looked at is still on screen |
+| D-4 | Who is not on screen is found by the arrows or by the search, which is there from five clients. It does not move when nobody is called that |
+| D-5 | The unused invitations took the height of the list: they are in the window of "Invitar", also on the phone |
+| D-6 | So low that not one fits (300 tall): one row, and the zone scrolls so nothing is out of reach |
+
 ## 3. Who sees what (the database decides, nothing is opened)
 | | Por cobrar, Pagos, prices | Historial |
 |---|---|---|
@@ -43,4 +55,4 @@ History and payments are read when they are touched, eight at a time and counted
 - `tests/security/finanzas-rpc.test.mjs`: the columns, that each business gets only its own, and that the walker of a company, a client and nobody are refused.
 - `tests/security/cuenta.test.mjs`: the very reads of the record, as another business, the office without finances, the walker of a company and a client: no charge nor walk that is not theirs, nor counted.
 - `tests/client/cuenta.test.mjs`: an answer that comes late does not fall in another record; what could not be read is said; `=1+1` as the name of a dog is text in the file.
-- `tests/ui/cuenta.test.mjs`: S-1, S-2, P-1, P-2 and C-1 to C-6, in every section and by role; 300 dogs; `<img onerror>` as a name.
+- `tests/ui/cuenta.test.mjs`: S-1, S-2, P-1, P-2, C-1 to C-6 and D-1 to D-6, in every section and by role; 300 dogs; `<img onerror>` as a name.

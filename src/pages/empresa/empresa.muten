@@ -298,7 +298,7 @@ action salCerrar mutates salForm { salForm.set(false) }
 action salGuardar mutates salForm { empresa.salarioSet(salEdit, salVal)  paseadorSalario(salEdit, salVal)  salForm.set(false) }
 
 # ---- Invitar paseador / cliente ----
-action invAbrir(rol: text) mutates invRol, invEmail, invForm { invRol.set(rol)  invEmail.set("")  invForm.set(true) }
+action invAbrir(rol: text) mutates invRol, invEmail, invForm, conf { invRol.set(rol)  invEmail.set("")  conf.set("")  invForm.set(true) }
 get invValido = invEmail.length > 4
 action invCerrar mutates invForm { invForm.set(false) }
 action invGuardar mutates invForm { invitarCrear(invRol, invEmail)  invForm.set(false) }
@@ -645,13 +645,13 @@ Stack class("dd-app") {
 
       # ==== CLIENTES: each one with their dogs and their account; the office sees no phone and removes nobody ====
       when section == "clientes" {
-        Stack class("dd-sec dd-zonas") {
+        Stack class("dd-sec dd-zonas dd-der") {
           Stack class("dd-lista") {
             Stack class("dd-cat-head") {
               Title "{tx("Clientes")}" h2 aria(level: "1")
               when auth.isOwner { Button -> invAbrir("cliente") class("dd-cat-add") { Icon "material-symbols:person-add-outline"  Span "{tx("Invitar")}" } }
             }
-            when empresa.nClientes > 8 { Stack class("dd-cat-search") { Icon "material-symbols:search" class("ic")  SearchField bind(busca) "{tx("Buscar por cliente o perro")}" aria(label: tx("Buscar clientes")) } }
+            when empresa.nClientes > 4 { Stack class("dd-cat-search") { Icon "material-symbols:search" class("ic")  SearchField bind(busca) "{tx("Buscar por cliente o perro")}" aria(label: tx("Buscar clientes")) } }
             Lectura(lista: "clientes")
             when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 {
               Stack class("dd-suelto") {
@@ -675,15 +675,6 @@ Stack class("dd-app") {
             }
             Custom Paginas
             when busca != "" and cliLista.length == 0 { Text "{tx("Ningún cliente ni perro se llama así.")}" class("dd-cli-hint") }
-            when auth.isOwner and (empresa.invitaciones.count where rol == "cliente") > 0 {
-              Stack class("dd-det-sec") {
-                Title "{tx("Invitaciones sin usar")}" h3 aria(level: "2")
-                Stack class("dd-cat-list") {
-                  each empresa.invitaciones as iv where iv.rol == "cliente" { InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo) }
-                }
-                Custom Paginas
-              }
-            }
           }
           when cliLista.length > 0 {
             Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verCli) aria(label: tx("Detalle del cliente")) {
@@ -1843,6 +1834,16 @@ Stack class("dd-app") {
             Stack class("dd-gform") {
               Span "{tx("Correo del invitado")}" class("dd-hor-lbl")
               SearchField bind(invEmail) "{tx("correo@ejemplo.com")}" aria(label: tx("Correo del invitado"))
+            }
+            # Here and not under the list of clients, which has the height of the screen.
+            when invRol == "cliente" and (empresa.invitaciones.count where rol == "cliente") > 0 {
+              Stack class("dd-det-sec") {
+                Title "{tx("Invitaciones sin usar")}" h3 aria(level: "4")
+                Stack class("dd-cat-list") {
+                  each empresa.invitaciones as iv where iv.rol == "cliente" { InviteItem(iv: iv, confId: confInv, onPedir: invPedir, onSi: invBorrar, onNo: confNo) }
+                }
+                Custom Paginas
+              }
             }
             Stack class("dd-hoja-pie") {
               Stack class("dd-hoja-res") aria(live: "polite") {

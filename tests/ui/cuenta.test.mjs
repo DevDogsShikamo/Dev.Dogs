@@ -103,6 +103,114 @@ test('P-1: the phone has the same pages, and nothing is out of its box', async (
   await cierra(page)
 })
 
+// The list of clients of the business at the right, with the rows that fit (D-1 to D-6).
+const lista = (page) => page.evaluate(() => {
+  const l = document.querySelector('.dd-lista'), d = document.querySelector('.dd-detalle'), caja = (x) => x.getBoundingClientRect()
+  const filas = [...l.querySelectorAll('.dd-fila')].filter((f) => f.checkVisibility()), pie = l.querySelector('.dd-pags')
+  return {
+    derecha: !!d && caja(l).left >= caja(d).right - 1 && caja(l).right >= innerWidth - 1, sobra: l.scrollHeight - l.clientHeight, ventana: document.scrollingElement.scrollHeight - innerHeight,
+    n: filas.length, alto: filas.length && caja(filas[0]).height, hueco: pie.checkVisibility() && filas.length ? caja(pie).top - caja(filas.at(-1)).bottom : 0,
+  }
+})
+const cabe = async (page, donde) => {
+  await page.waitForTimeout(150) // the size is told to the page in its next frame
+  const m = await lista(page)
+  assert.ok(m.derecha && m.n > 0 && m.sobra <= 0 && m.ventana <= 0, `${donde}: ${JSON.stringify(m)}`)
+  return m
+}
+const invitados = (t) => { for (const i of t.invitaciones) i.rol = 'cliente' }
+
+test('D-1 and D-2: at any height the list is at the right, does not scroll, has no room for one more, and its pages have everybody', async () => {
+  const page = await en({ width: 1533, height: 693 }, 'empresa', 'Clientes', (t) => { mucho(t); invitados(t) }), sigue = page.getByRole('button', { name: 'Página siguiente de Clientes' })
+  const todos = await page.filas.count(), cuantas = []
+  for (const [width, height] of [[1024, 560], [1366, 625], [1533, 693], [1920, 950], [2560, 1300]]) {
+    await page.setViewportSize({ width, height })
+    const { n, alto, hueco } = await cabe(page, `${width}x${height}`)
+    assert.ok(hueco < alto + 16, `${width}x${height}: room for another row, ${hueco}`)
+    assert.deepEqual(await defectos(page), [])
+    cuantas.push(n)
+  }
+  assert.deepEqual([cuantas, cuantas.at(-1) > 8], [[...cuantas].sort((a, b) => a - b), true])
+  await page.setViewportSize({ width: 1533, height: 693 })
+  await cabe(page, 'again')
+  const antes = page.getByRole('button', { name: 'Página anterior de Clientes' })
+  while (await antes.isEnabled()) await antes.click()
+  const vistos = await vistas(page.filas)
+  while (await sigue.isEnabled()) { await sigue.click(); await cabe(page, 'a page'); vistos.push(...await vistas(page.filas)) }
+  assert.deepEqual([vistos.length, new Set(vistos).size], [todos, todos])
+  // With so little height that not even one fits, there is one, and the zone scrolls.
+  await page.setViewportSize({ width: 1100, height: 300 })
+  await page.waitForTimeout(150)
+  assert.equal((await lista(page)).n, 1)
+  await cierra(page)
+})
+
+test('D-3: the window changes, a notice comes, the last page is emptied: the client looked at is on screen and nothing scrolls', async () => {
+  const page = await en({ width: 1533, height: 693 }, 'empresa', 'Clientes', mucho), sigue = page.getByRole('button', { name: 'Página siguiente de Clientes' })
+  await sigue.click(); await sigue.click()
+  const nombre = (await vistas(page.filas))[1]
+  await page.filas.filter({ hasText: nombre }).filter({ visible: true }).first().click()
+  for (const height of [700, 1100, 560, 900, 620, 1300, 580, 760, 693]) {
+    await page.setViewportSize({ width: 1533, height })
+    await cabe(page, `at ${height}`)
+    assert.ok((await vistas(page.filas)).includes(nombre), `${nombre} is gone at ${height}`)
+  }
+  await page.setViewportSize({ width: 900, height: 693 }); await page.waitForTimeout(150)
+  assert.deepEqual([(await vistas(page.filas)).length, (await vistas(page.filas)).includes(nombre)], [8, true], 'without room for two zones, eight as always')
+  await page.setViewportSize({ width: 1533, height: 693 })
+  await page.context().setOffline(true); await page.locator('.dd-netbar').first().waitFor()
+  await cabe(page, 'with a notice')
+  await page.context().setOffline(false); await page.locator('.dd-netbar').first().waitFor({ state: 'hidden' })
+  while (await sigue.isEnabled()) await sigue.click()
+  const fuera = await vistas(page.filas), quedan = await page.filas.count() - fuera.length
+  page.tablas.profiles = page.tablas.profiles.filter((p) => !fuera.includes(p.nombre))
+  await refrescar(page)
+  await hasta(page, async () => await page.filas.count() === quedan)
+  assert.deepEqual([await page.filas.count(), (await cabe(page, 'emptied')).n > 0], [quedan, true])
+  await cierra(page)
+})
+
+test('D-4: the search finds anybody from any page, and does not move when nobody is called that', async () => {
+  const page = await en({ width: 1533, height: 693 }, 'empresa', 'Clientes', mucho), caja = page.getByLabel('Buscar clientes'), sigue = page.getByRole('button', { name: 'Página siguiente de Clientes' })
+  while (await sigue.isEnabled()) await sigue.click()
+  const sitio = await caja.boundingBox()
+  await caja.fill('Ana Torres')
+  assert.equal((await vistas(page.filas))[0], 'Ana Torres')
+  await cabe(page, 'a search')
+  await caja.fill('zzz')
+  assert.deepEqual([(await vistas(page.filas)).length, await page.getByText('Ningún cliente ni perro se llama así.').isVisible(), await caja.boundingBox()], [0, true, sitio])
+  await caja.fill('')
+  assert.ok((await cabe(page, 'all again')).n > 1)
+  // Five clients already have it: a page can have fewer than that.
+  const pocos = await en({ width: 1920, height: 1080 }, 'empresa', 'Clientes')
+  assert.deepEqual([await pocos.getByLabel('Buscar clientes').isVisible(), (await vistas(pocos.filas)).length, await pocos.locator('.dd-lista > .dd-pags').isVisible()], [true, await pocos.filas.count(), false])
+  await cabe(pocos, 'all of them')
+  await cierra(pocos); await cierra(page)
+})
+
+test('D-5: the unused invitations are in the window that invites, on the computer and on the phone, and only for the owner', async () => {
+  for (const tamano of ['escritorio', 'telefono']) {
+    const page = await en(tamano, 'empresa', 'Clientes', (t) => { mucho(t); invitados(t); t.invitaciones[0].email = `${'x'.repeat(80)}@example.com` }), hoja = page.getByRole('dialog')
+    assert.equal(await page.getByText('Invitaciones sin usar').count(), 0)
+    await boton(page, 'Invitar').click()
+    const items = hoja.locator('.dd-cat-list > *').filter({ visible: true })
+    assert.equal(await items.count(), 8)
+    await boton(hoja, 'Página siguiente de Invitaciones sin usar').click()
+    await hoja.getByRole('button', { name: 'Revocar invitación' }).filter({ visible: true }).first().click()
+    assert.equal(await boton(hoja, 'Sí, revocar').count(), 1)
+    assert.deepEqual(await defectos(page), [])
+    await page.keyboard.press('Escape')
+    await boton(page, 'Invitar').click()
+    assert.equal(await boton(hoja, 'Sí, revocar').count(), 0, 'the question of before is not there')
+    assert.equal(page.escrituras.length, 0)
+    await cierra(page)
+  }
+  const page = await en('escritorio', 'empresa', 'Paseadores', invitados)
+  await boton(page, 'Invitar').click()
+  assert.equal(await page.getByRole('dialog').getByText('Invitaciones sin usar').count(), 0, 'whoever invites a walker does not see those of clients')
+  await cierra(page)
+})
+
 // Laura looks up who owes by the dog, charges, and sees it in the payments.
 test('C-1, C-2 and C-3: by the name of the dog to the account of its owner, in both portals', async () => {
   for (const [quien, clientes, perro, cliente] of [['empresa', 'Clientes', 'Coco', 'Marta Lucía Rincón'], ['independiente', 'Perfil/Clientes', 'Thor', 'Tomás Gil']]) {

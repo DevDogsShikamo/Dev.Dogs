@@ -403,10 +403,9 @@ test('Clientes, Z-1: the owner has the detail and the dogs; the office the names
   assert.equal(await hay(d, 'Sí, dar de baja'), false, 'the question was about another')
   await pulsa(d, 'Dar de baja'); await pulsa(d, 'Sí, dar de baja')
   assert.deepEqual((await guardado(page)).map((e) => [e.rpc, Object.values(e.datos)]), [['miembro_dar_de_baja', [id(2, 21)]]])
-  await pulsa(page, 'Revocar invitación'); await pulsa(page, 'Sí, revocar')
-  assert.equal((await guardado(page)).length, 1)
   await pulsa(page, 'Invitar')
-  assert.equal(await hoja(page).isVisible(), true)
+  await pulsa(hoja(page), 'Revocar invitación'); await pulsa(hoja(page), 'Sí, revocar')
+  assert.equal((await guardado(page)).length, 1)
   await page.keyboard.press('Escape')
   await d.locator('.dd-emp-dos .dd-fila', { hasText: 'Kira' }).click()
   assert.equal(await seccion(page), 'Perros')
@@ -439,7 +438,7 @@ test('Paseadores and Clientes, Z-5 and Z-9: none, one, a search and what did not
 test('Paseadores and Clientes, Z-6: nothing wrong at any width', async () => {
   const page = await en('escritorio', 'empresa', 'Paseadores', grande)
   const abre = (nombre) => async (p) => { await p.locator('.dd-lista .dd-fila').nth(3).click(); if (nombre) await detalle(p).getByRole('button', { name: nombre }).first().click() }
-  const largo = async (p) => fila(p, LARGO).click()
+  const largo = (p) => toca(p, LARGO)
   await mide(page, { largo, salario: abre(/^Editar salario/), baja: abre('Dar de baja'), invitar: (p) => pulsa(p, 'Invitar') })
   await ir(page, 'Clientes')
   await mide(page, { largo, baja: abre('Dar de baja') })
