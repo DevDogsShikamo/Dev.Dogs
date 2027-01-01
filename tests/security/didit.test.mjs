@@ -242,12 +242,12 @@ test('AP-4: the Android app gets the person back through its own scheme, with no
   assert.equal(r.calls.created[0].callback, 'devdogs://mis-datos')
 })
 
-test('the Windows app opens Didit in its own window, so the person comes back to its address', async () => {
-  const h = { origin: 'https://tauri.localhost', authorization: 'Bearer ok', 'content-type': 'application/json' }
+for (const [app, origin] of [['Windows', 'https://tauri.localhost'], ['Mac', 'tauri://localhost']]) test(`the ${app} app opens Didit in its own window, so the person comes back to its address`, async () => {
+  const h = { origin, authorization: 'Bearer ok', 'content-type': 'application/json' }
   assert.equal((await sesion(req(h), deps())).status, 403, 'only once its address is in ALLOWED_ORIGINS')
-  const d = deps({ origins: [APP, 'https://tauri.localhost'] })
+  const d = deps({ origins: [APP, origin] })
   assert.equal((await sesion(req(h), d)).status, 200)
-  assert.equal(d.calls.created[0].callback, 'https://tauri.localhost/verificar-documento')
+  assert.equal(d.calls.created[0].callback, `${origin}/verificar-documento`)
 })
 
 test('only POST', async () => {

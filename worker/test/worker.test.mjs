@@ -2,6 +2,7 @@
 // WP-2a/2b, WP-3a/3b/3c/3f, WP-5a/5b and the CORS allow-list; the deployed twin is tests/security/s5-photos.test.mjs.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { handle } from '../src/index.js'
 import { APP0, COMMENT, EXIF, jpeg } from './_jpeg.mjs'
 
@@ -183,6 +184,12 @@ test('origins: allowed and localhost get CORS headers, others get 403 before Sup
   // Without ALLOW_LOCALHOST localhost is out; a request with no Origin (not a browser) is judged by its token alone.
   assert.equal((await call('GET', `/f/${ID}`, { origin: 'http://localhost:5173', r2: bucket({ [KEY]: CLEAN }) })).res.status, 403)
   assert.equal((await call('GET', `/f/${ID}`, { r2: bucket({ [KEY]: CLEAN }) })).res.status, 200)
+})
+test('origins: staging lets in its site and the apps of Android, Windows and Mac, and no address that looks like them', async () => {
+  const env = { ALLOWED_ORIGINS: /^ALLOWED_ORIGINS = "([^"]+)"/m.exec(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8').split('[env.staging.vars]')[1])[1] }
+  const pide = async (origin) => (await call('OPTIONS', `/u/${ID}`, { token: null, origin, env })).res.status
+  for (const o of ['https://devdogs-pruebas.devdogsco.workers.dev', 'https://localhost', 'https://tauri.localhost', 'tauri://localhost']) assert.equal(await pide(o), 204, o)
+  for (const o of ['tauri://localhost.evil.example', 'tauri://otra', 'http://tauri.localhost', 'http://localhost', 'null']) assert.equal(await pide(o), 403, o)
 })
 test('preflight: allowed origins get the method and header list, others 403', async () => {
   const ok = await call('OPTIONS', `/f/${ID}`, { token: null, origin: 'https://app.example' })
