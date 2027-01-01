@@ -53,8 +53,9 @@ test('PG-2: at any width, with any text, the headline stays in its panel and not
   const raros = { corto: { titular: 'Mimos', ciudad: '', frase: '', zonas: [] }, largo: { titular: 'Supercalifragilístico espialidoso y perro', frase: 'W'.repeat(60), ciudad: 'San Andrés de Sotavento Córdoba Colombia', nombre: 'N'.repeat(60), zonas: ['Z'.repeat(60), 'b', 'c', 'd'], instagram: 'a'.repeat(30) }, auto: { titular: '' } }
   for (const mas of Object.values(raros)) {
     const page = await pagina({ width: 1440, height: 900 }, mas)
-    for (const [w, h] of [[320, 640], [390, 844], [768, 1024], [1024, 600], [1280, 720], [1920, 1080]]) {
+    for (const [w, h, letra] of [[320, 640], [390, 844], [768, 1024], [1024, 600], [1280, 720], [1920, 1080], [390, 844, 'muy-grande'], [1280, 720, 'muy-grande']]) {
       await page.setViewportSize({ width: w, height: h })
+      if (letra) await page.evaluate((l) => { document.documentElement.dataset.letra = l }, letra)
       const mal = await page.evaluate(() => {
         const m = [], p = document.querySelector('.mg-hero').getBoundingClientRect(), rg = document.createRange()
         rg.selectNodeContents(document.querySelector('.mg-titular'))
@@ -64,7 +65,7 @@ test('PG-2: at any width, with any text, the headline stays in its panel and not
         for (const s of ['.mg-lugar', '.mg-lado']) { const b = document.querySelector(s).getBoundingClientRect(); if (b.bottom > p.bottom + 1 || b.right > p.right + 1) m.push(`${s} out of the panel`) }
         return m
       })
-      assert.deepEqual(mal, [], `${w}×${h} ${mas.titular}`)
+      assert.deepEqual(mal, [], `${w}×${h} ${letra ?? ''} ${mas.titular}`)
     }
     await page.context().close()
   }
