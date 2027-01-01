@@ -49,8 +49,8 @@ test('a store publishes its products, a visitor explores them and its client buy
   const jpg = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: '#c58f4a' } }).jpeg().toBuffer()
   await tienda.locator('.dd-fotosv input[type=file]').setInputFiles({ name: 'galletas.jpg', mimeType: 'image/jpeg', buffer: jpg })
   await tienda.getByText('Foto actualizada').first().waitFor({ timeout: 60_000 })
-  const { data: [prod] } = await admin().from('servicios').select('id,tipo,precio,descripcion,foto_at').eq('nombre', NOMBRE)
-  assert.deepEqual([prod.tipo, Number(prod.precio), prod.descripcion, prod.foto_at !== null], ['comida', 18000, 'Bolsa de 300 gramos.', true])
+  const { data: [prod] } = await admin().from('servicios').select('id,tipo,descripcion,foto_at,tarifas(precio)').eq('nombre', NOMBRE)
+  assert.deepEqual([prod.tipo, Number([prod.tarifas].flat()[0].precio), prod.descripcion, prod.foto_at !== null], ['comida', 18000, 'Bolsa de 300 gramos.', true])
 
   // Not published yet: nobody finds it, and its photo is not public.
   const publica = `${FOTOS}/publico/s/${prod.id}?v=1`
@@ -92,8 +92,13 @@ test('a store publishes its products, a visitor explores them and its client buy
   await compra.getByRole('button', { name: 'Confirmar compra' }).click()
   await compra.waitFor({ state: 'detached' })
   let fila
-  for (let i = 0; !fila && i < 40; i++) { fila = (await admin().from('prestaciones').select('precio_aplicado,fecha,perro_id,negocio_id').eq('servicio_id', prod.id)).data[0]; if (!fila) await cliente.waitForTimeout(250) }
-  assert.deepEqual([Number(fila?.precio_aplicado), fila?.fecha, fila?.perro_id, fila?.negocio_id], [36000, day(), ids.perros.d1, A])
+  for (let i = 0; !fila && i < 40; i++) {
+    const { data, error } = await admin().from('prestaciones').select('fecha,perro_id,negocio_id,cobros(precio_aplicado)').eq('servicio_id', prod.id)
+    assert.equal(error, null)
+    fila = data[0]
+    if (!fila) await cliente.waitForTimeout(250)
+  }
+  assert.deepEqual([Number([fila?.cobros].flat()[0]?.precio_aplicado), fila?.fecha, fila?.perro_id, fila?.negocio_id], [36000, day(), ids.perros.d1, A])
 
   // Taken down: the page and its photo stop being public at once.
   await caja.getByRole('button', { name: 'Dejar de publicar', exact: true }).click()
