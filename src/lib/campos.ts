@@ -64,8 +64,9 @@ const ROTULOS: Record<string, string> = {
   duracion: tx("Duración (minutos)"),
   precio: tx("Precio (COP)"),
   modelo: tx("Cómo se cobra"),
+  descripcion: tx("Descripción (opcional)"),
 };
-const BOTONES: Record<string, string> = { "Guardar perro": tx("Guardar perro"), "Guardar servicio": tx("Guardar servicio") };
+const BOTONES: Record<string, string> = { "Guardar perro": tx("Guardar perro"), "Guardar servicio": tx("Guardar servicio"), "Guardar producto": tx("Guardar producto") };
 const OPCIONES: Record<string, (codigo: string) => string> = {
   tamano: rasgoLabel,
   conducta: rasgoLabel,

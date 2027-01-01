@@ -115,6 +115,10 @@ Page class("glogin") {
       when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
 
       Stack class("gsignup") {
+        Text "{tx("¿Todavía no tienes negocio?")}" class("muted t-sm")
+        Link "{tx("Explorar negocios")}" -> "/negocios" class("glink t-sm")
+      }
+      Stack class("gsignup") {
         Text "{tx("¿Tienes un negocio de cuidado de perros?")}" class("muted t-sm")
         Link "{tx("Regístralo")}" -> "/signup" class("glink t-sm")
       }

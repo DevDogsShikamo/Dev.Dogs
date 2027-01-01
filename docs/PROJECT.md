@@ -9,7 +9,7 @@
 DevDogs is a **dog-centric operations platform** ("centralizador del perro"): a vertical
 SaaS where everything revolves around the dog — walks, daycare, and later food, accessories,
 and (tangentially) veterinary. It is **not** a scheduling app and **not** a public link-in-bio
-tool. Scheduling is one module; the product is the operation and the information around each dog.
+tool: a business may publish a page with its catalogue and be listed in `/negocios` (TASK-060), and its clients still come in by invitation. Scheduling is one module; the product is the operation and the information around each dog.
 
 ## 2. Product goals
 

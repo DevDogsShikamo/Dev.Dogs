@@ -246,10 +246,10 @@ function mount(el, inputs, on) {
       }
       // Catálogo de servicios del negocio (para pedir baño/guardería/corte/etc.).
       if (on.servicios && s.negocioId) {
-        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,tarifas(precio)").eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id"); }).then(function (svr) {
+        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,descripcion,tarifas(precio)").eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id"); }).then(function (svr) {
           if (!U.leida(on, "servicios", svr)) return;
           var svs = (svr.data || []).map(function (r) {
-            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", minutos: r.duracion_min || 0, precio: precioDe(r), modelo: r.modelo_cobro || "" };
+            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", minutos: r.duracion_min || 0, precio: precioDe(r), modelo: r.modelo_cobro || "", descripcion: r.descripcion || "" };
           });
           on.servicios(svs);
         });

@@ -526,7 +526,7 @@ describe('client: profile', { concurrency: 3 }, () => {
     await pulsar(page, 'Ver las políticas')
     assert.ok(await hoja(page).getByText('Con dos horas de aviso.').isVisible())
     await pulsar(hoja(page), 'Cerrar las políticas')
-    assert.deepEqual(await page.locator('.dd-content a').evaluateAll((l) => l.map((a) => a.getAttribute('href'))), ['/mis-datos', '/manual'])
+    assert.deepEqual(await page.locator('.dd-content a').evaluateAll((l) => l.map((a) => a.getAttribute('href'))), ['/mis-datos', '/negocios', '/manual'])
     await pulsar(page, 'Salir del negocio')
     await pulsar(page.getByRole('group', { name: 'Confirmar la salida del negocio' }), 'Cancelar')
     await pulsar(page, 'Salir del negocio')

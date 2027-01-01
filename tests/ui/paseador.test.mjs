@@ -693,7 +693,7 @@ const lleno = (t) => {
   t.servicios.push({ ...t.servicios.find((s) => s.negocio_id === NEG), id: '0000001d-0000-4000-8000-000000000001', nombre: 'Barrio al mes', modelo_cobro: 'mensual', tarifas: { precio: 0, precio_mensual: 280000 } })
   t.incidentes = Array.from({ length: 52 }, (_, i) => ({ ...t.incidentes[0], id: `0000001e-0000-4000-8000-0000000000${10 + i}`, negocio_id: NEG, descripcion: `Raspón número ${i}`, created_at: new Date(Date.parse('2026-09-10T12:00:00Z') - i * 36e5).toISOString(), perros: { nombre: 'Thor' } }))
 }
-const OPCIONES = { independiente: ['Servicios y precios', 'Mis grupos', 'Clientes', 'Datos legales del negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'], paseador: ['Servicios y precios', 'Mis grupos', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'] }
+const OPCIONES = { independiente: ['Servicios y precios', 'Mis grupos', 'Clientes', 'Datos legales del negocio', 'Página de tu negocio', 'Políticas de tu negocio', 'Incidentes', 'Planes mensuales', 'Reportes y cobros', 'Reseñas', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'], paseador: ['Servicios y precios', 'Mis grupos', 'Mis datos', 'Mi horario', 'Editar perfil', 'Manual de uso', 'Idioma y letra', 'Ayuda y soporte'] }
 
 test('Z-1: each walker has his options, the language at every size, and the help with who to contact', async () => {
   for (const [quien, tamano] of [['independiente', 'escritorio'], ['paseador', 'telefono']]) {
@@ -714,9 +714,12 @@ test('Z-1: each walker has his options, the language at every size, and the help
 
 test('Z-1: the company\'s walker reads services and groups without prices nor buttons to change them, and leaves the business after a question', async () => {
   const page = await entra('paseador', 'escritorio', 'Perfil/Servicios')
-  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content .dd-sv-price').count(), await page.getByText('$').count()], [4, 0, 0])
+  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content .dd-sv-price').count(), await page.getByText('$').count()], [3, 0, 0])
+  await boton(page, 'Ver productos').click()
+  assert.deepEqual([await page.filas.count(), await page.locator('.dd-content .dd-sv-price').count(), await page.getByText('$').count()], [1, 0, 0])
+  await boton(page, 'Ver servicios').click()
   await fila(page, 'Baño y cepillado').click()
-  assert.deepEqual((await page.det.innerText()).split('\n').filter(Boolean), ['Baño y cepillado', 'Baño', 'DURACIÓN', '90 min'])
+  assert.deepEqual((await page.det.innerText()).split('\n').filter(Boolean), ['Baño y cepillado', 'Baño', 'DURACIÓN', '90 min', 'Con champú para piel sensible.'])
   await ir(page, 'Perfil/Mis grupos')
   assert.deepEqual([await page.filas.count(), await page.locator('.dd-content button:not(.dd-fila, .dd-hor-back, .dd-det-x, .dd-ayuda-ir):visible').count()], [5, 0])
   await ir(page, 'Perfil')
@@ -749,8 +752,8 @@ test('Z-1 and V-4: a service is added, edited and removed; an area with the butt
   await boton(page, 'Eliminar Paseo de barrio').click(); await boton(page, 'Sí, eliminar').click()
   await escrito(page, 6)
   assert.deepEqual(pedido(page), [
-    ['servicio_guardar', { p_id: null, p_nombre: 'Baño en casa', p_tipo: 'bano', p_duracion: 0, p_precio: 40000, p_modelo: 'por_uso' }],
-    ['servicio_guardar', { p_id: s, p_nombre: 'Paseo de barrio', p_tipo: 'paseo', p_duracion: 60, p_precio: 19000, p_modelo: 'por_uso' }],
+    ['servicio_guardar', { p_id: null, p_nombre: 'Baño en casa', p_tipo: 'bano', p_duracion: 0, p_precio: 40000, p_modelo: 'por_uso', p_descripcion: '' }],
+    ['servicio_guardar', { p_id: s, p_nombre: 'Paseo de barrio', p_tipo: 'paseo', p_duracion: 60, p_precio: 19000, p_modelo: 'por_uso', p_descripcion: '' }],
     ['PATCH negocios', { zonas: ['Teusaquillo', 'Galerías'] }], ['PATCH negocios', { zonas: ['Teusaquillo', 'Palermo'] }], ['PATCH negocios', { zonas: [] }],
     ['PATCH servicios', { activo: false }]])
   await cierra(page)

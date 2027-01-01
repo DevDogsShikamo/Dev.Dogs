@@ -1,0 +1,12 @@
+# The photo of a service or a product in the owner's record (docs/sdd/TASK-060.md): put it, change it, take it away. The page that
+# draws it has `verServicio`, the one on screen, and `use fotoDe`.
+part FotoServicio(id: text, nombre: text) {
+  Stack class("dd-fotosv") {
+    when fotoDe(fotos.lista, $id) != "" { Image "{fotoDe(fotos.lista, $id)}" alt("{$nombre}") }
+    Stack class("acts") {
+      Custom FotoUpload inputs(servicio: @verServicio)
+      when fotoDe(fotos.lista, $id) != "" and fotos.quitar != "s" { Button "{tx("Quitar foto")}" -> fotos.pedirDe($id) class("dd-cat-add dd-alt dd-danger") }
+    }
+    when fotos.quitar == "s" and fotos.servicio == $id { Confirmar(texto: "{tx("¿Quitar la foto? El archivo se elimina.")}", si: "{tx("Sí, quitar")}", onSi: fotos.quitarSi, onNo: fotos.quitarNo) }
+  }
+}

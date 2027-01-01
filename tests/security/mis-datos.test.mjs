@@ -166,11 +166,11 @@ test('export (client): own email, phone, dogs and services; nothing of another c
     const d = await exportar('CLIENT')
     assert.deepEqual(Object.keys(d).sort(),
       ['aceptaciones', 'consentimientos', 'cuenta', 'datos_legales', 'documento', 'fotos_reportadas', 'generado_at', 'incidentes_reportados', 'negocio',
-        'perfil', 'perros', 'planes', 'resenas', 'salario_fijo', 'servicios', 'solicitudes', 'telefono', 'whatsapp'])
+        'pagina_publica', 'perfil', 'perros', 'planes', 'resenas', 'salario_fijo', 'servicios', 'solicitudes', 'telefono', 'whatsapp'])
     assert.equal(d.cuenta.email, credentials('CLIENT').email)
     assert.deepEqual([d.perfil.nombre, d.perfil.rol, d.telefono], ['Client', 'cliente', '+57 300 111 2233'])
     assert.deepEqual(d.negocio, { nombre: 'Tenant A', tipo: 'empresa', soy_dueno: false, logo_at: null })
-    assert.equal(d.salario_fijo, null)
+    assert.deepEqual([d.salario_fijo, d.pagina_publica], [null, null])
     assert.deepEqual(d.perros.map((p) => [p.nombre, p.mi_rol]), [['Luna', 'principal'], ['Rex', 'principal']])
     const fixture = (await admin().from('prestaciones').select('id').in('perro_id', [ids.perros.d1, ids.perros.d2])).data.length
     assert.ok(fixture > 0)
@@ -292,7 +292,7 @@ test('name correction: the own-row update works within 1..100 characters; out of
   }
 })
 
-test('catalog: both functions are definer with an empty search_path, authenticated-only; anon set unchanged; table locked down', () => {
+test('catalog: both functions are definer with an empty search_path, authenticated-only; anon set as in TI-6b; table locked down', () => {
   const fns = sql(`select p.proname, p.prosecdef as definer, p.proconfig @> array['search_path=""'] as pinned,
       has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('mis_datos_exportar', 'solicitud_datos_crear') order by 1`)
@@ -300,7 +300,7 @@ test('catalog: both functions are definer with an empty search_path, authenticat
     { proname: 'mis_datos_exportar', definer: true, pinned: true, anon: false, auth: true },
     { proname: 'solicitud_datos_crear', definer: true, pinned: true, anon: false, auth: true },
   ])
-  assert.deepEqual(sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`).map((r) => r.proname), ['auditoria_sello_publico', 'r2_por_borrar_hecho', 'r2_por_borrar_tomar', 'resenas_publicas'])
+  assert.deepEqual(sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`).map((r) => r.proname), ['auditoria_sello_publico', 'foto_publica', 'negocio_publico', 'negocios_publicos', 'r2_por_borrar_hecho', 'r2_por_borrar_tomar', 'resenas_publicas'])
   const [t] = sql(`select c.relrowsecurity as rls,
       has_table_privilege('anon', c.oid, 'select,insert,update,delete') as anon,
       has_table_privilege('authenticated', c.oid, 'select') as sel,

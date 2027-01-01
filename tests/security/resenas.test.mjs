@@ -24,11 +24,14 @@ const publicas = async (actor = 'ANON') => {
   return res.data
 }
 
+// The reviews of the demo businesses are public too: out of the sum meanwhile, as in tests/e2e/resenas.test.mjs.
+let ajenas = []
 before(async () => {
   await seed()
   ok(await clean(), 'clean resenas')
+  ajenas = (await admin().from('resenas').update({ publicar_nombre: false }).eq('estado', 'aprobada').eq('publicar_nombre', true).select('id')).data.map((r) => r.id)
 })
-after(clean)
+after(async () => { await clean(); ok(await admin().from('resenas').update({ publicar_nombre: true }).in('id', ajenas), 'demo reviews') })
 
 test('precondition: d1 (CLIENT principal, COOWNER co) has a finished service; d3/d4/d5 have none', async () => {
   const fin = async (perro) => (await admin().from('prestaciones').select('id').eq('perro_id', perro).eq('estado', 'finalizado')).data.length
@@ -223,8 +226,6 @@ const review = (t, rating, texto, extra = {}) =>
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
 
 test('resenas_publicas (anon): nothing below 3, then exact aggregate and items; pending, rejected and non-consented never count', async () => {
-  const pub = (await admin().from('resenas').select('id', { count: 'exact', head: true }).eq('estado', 'aprobada').eq('publicar_nombre', true)).count
-  assert.equal(pub, 0, 'precondition: staging holds no other public review (delete leftovers outside the fixture tenants)')
   const people = []
   try {
     for (const n of ['Ana Restrepo', 'Juan Carlos Pérez Gómez', 'Kira', 'Pedro Pendiente', 'Rita Rechazada', 'Nadia Anónima']) people.push(await author(n))
@@ -268,7 +269,7 @@ test('resenas_publicas: at most the 6 most recent items, while total and the one
   }
 })
 
-test('catalog: the three functions are definer with an empty search_path; anon executes only resenas_publicas; the table has RLS and only SELECT for authenticated', () => {
+test('catalog: the three functions are definer with an empty search_path; anon executes only what is public (the landing, the pages of the businesses) and the daily jobs; the table has RLS and only SELECT for authenticated', () => {
   const fns = sql(`select p.proname, p.prosecdef as definer, p.proconfig @> array['search_path=""'] as pinned,
       has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in ('resena_guardar', 'resena_moderar', 'resenas_publicas') order by 1`)
@@ -277,7 +278,7 @@ test('catalog: the three functions are definer with an empty search_path; anon e
     { proname: 'resena_moderar', definer: true, pinned: true, anon: false, auth: true },
     { proname: 'resenas_publicas', definer: true, pinned: true, anon: true, auth: true },
   ])
-  assert.deepEqual(sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`).map((r) => r.proname), ['auditoria_sello_publico', 'r2_por_borrar_hecho', 'r2_por_borrar_tomar', 'resenas_publicas'])
+  assert.deepEqual(sql(`select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`).map((r) => r.proname), ['auditoria_sello_publico', 'foto_publica', 'negocio_publico', 'negocios_publicos', 'r2_por_borrar_hecho', 'r2_por_borrar_tomar', 'resenas_publicas'])
   const [t] = sql(`select c.relrowsecurity as rls,
       has_table_privilege('anon', c.oid, 'select,insert,update,delete') as anon,
       has_table_privilege('authenticated', c.oid, 'select') as sel,

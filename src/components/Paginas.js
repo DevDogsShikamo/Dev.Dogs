@@ -62,7 +62,7 @@ function mount(el, inputs, on) {
   }
   queueMicrotask(function () { // the page is drawn whole, and then it is in it
     lista = el.previousElementSibling;
-    var zona = el.closest(".dd-bloque,.dd-det-sec,.dd-lista,.dd-cal-sheet,.dd-sec");
+    var zona = el.closest(".dd-bloque,.dd-det-sec,.dd-lista,.dd-cal-sheet,.dd-sec,.mg-sec");
     titulo = zona && zona.querySelector("h1,h2,h3");
     if (on.ir) { total = inputs.total; pag = inputs.pagina; return pinta(); }
     var cambios = new MutationObserver(mira);

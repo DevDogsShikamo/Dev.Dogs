@@ -19,7 +19,7 @@ test('M-4: every section has its help for each role, and each button it names is
   const mal = []
   await Promise.all(Object.keys(QUIEN).map(async (quien) => {
     const page = await entrar(ui, 'escritorio', quien)
-    const nombres = () => page.locator('.dd-content :is(button, a, [role=checkbox]):visible, .dd-app [role=dialog] button:visible, .dd-ajustes button:visible, .dd-top button:visible').evaluateAll((bs) => bs.map((b) => (b.getAttribute('aria-label') || b.innerText).trim()))
+    const nombres = () => page.locator('.dd-content :is(button, a, [role=checkbox]):visible, .dd-app [role=dialog] button:visible, .dd-ajustes button:visible, .dd-top button:visible').evaluateAll((bs) => bs.map((b) => ((b.getAttribute('aria-label') || '') + '\n' + b.innerText).trim())) // what is seen and what is heard
     for (const s of SECCIONES[quien]) {
       if (s === 'Inicio' && ['paseador', 'independiente'].includes(quien)) { assert.equal(await page.locator('.dd-ayuda-ir').count(), 0, 'the published home (TASK-049)'); continue }
       await ir(page, s)

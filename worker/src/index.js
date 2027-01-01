@@ -7,8 +7,10 @@
 //   PUT /p/{perro_id}  dog profile photo: perro_foto_autorizar -> validate -> BUCKET.put (replaces) -> perro_foto_confirmar
 //   GET /p/{perro_id}  perros row with foto_at visible to the caller? -> BUCKET.get p/{negocio}/{perro}.jpg
 //   DELETE /p/{perro_id}  perro_foto_autorizar -> BUCKET.delete -> perro_foto_quitar (no photo is a success)
-//   PUT|GET|DELETE /u/{person_id} and /n/{negocio_id}  photo of a person and logo of a business, the same way with
-//                      foto_cuenta_autorizar / foto_cuenta_marcar; GET reads perfil_fotos or negocios with the caller's token
+//   PUT|GET|DELETE /u/{person_id}, /n/{negocio_id} and /s/{servicio_id}  photo of a person, logo of a business and photo of
+//                      a service or product, the same way with foto_cuenta_autorizar / foto_cuenta_marcar; GET reads
+//                      perfil_fotos, negocios or servicios with the caller's token
+//   GET /publico/{n|s}/{id}  a logo or a product of a published page (TASK-060), without a session: foto_publica decides
 //   GET|HEAD /m/{name}.pmtiles  offline basemap for the walker's map: any active member (my_negocio not null) reads
 //                      the archive m/{name}.pmtiles with single byte ranges (206), as the pmtiles client asks for them
 // Vars: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (public), ALLOWED_ORIGINS (comma list), ALLOW_LOCALHOST ("1" in staging).
@@ -22,6 +24,7 @@ const FILA = {
   p: (id) => `perros?id=eq.${id}&select=id,negocio_id,foto_at`,
   u: (id) => `perfil_fotos?user_id=eq.${id}&select=id:user_id,foto_at`,
   n: (id) => `negocios?id=eq.${id}&select=id,foto_at:logo_at`,
+  s: (id) => `servicios?id=eq.${id}&select=id,foto_at`,
 }
 
 // 'ok' | 'exif' | 'invalid'. Walks the segments up to SOS (start of scan) and refuses any APP1 (Exif/XMP, where
@@ -102,6 +105,20 @@ async function serveMap(request, env, fetchImpl, key, reply, fail) {
   return reply(206, object.body, { ...meta, 'content-length': String(range.length), 'content-range': `bytes ${range.offset}-${last}/${head.size}` })
 }
 
+// The pages of the businesses are public, so their pictures are too, for as long as the page is. An <img> sends no token.
+// shortcut: a page that is taken down may leave its pictures ten minutes in a browser that already saw them.
+async function servePublic(request, env, fetchImpl, ruta, id, reply, fail) {
+  if (request.method !== 'GET') return fail(405, 'metodo_no_permitido')
+  const up = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/foto_publica`, {
+    method: 'POST', body: JSON.stringify({ p_ruta: ruta, p_id: id }), headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+  })
+  if (!up.ok) return fail(502, 'proveedor_no_disponible')
+  const key = `${ruta}/${id}.jpg`
+  const object = (await up.json()) === key ? await env.BUCKET.get(key) : null
+  if (!object) return fail(404, 'no_encontrado')
+  return reply(200, object.body, { 'content-type': 'image/jpeg', 'content-length': String(object.size), 'cache-control': 'public, max-age=600' })
+}
+
 export async function handle(request, env, fetchImpl = fetch) {
   const origin = request.headers.get('origin')
   const allowed = !origin || env.ALLOWED_ORIGINS?.split(',').map((o) => o.trim()).includes(origin) || (env.ALLOW_LOCALHOST === '1' && LOCALHOST.test(origin))
@@ -123,11 +140,13 @@ export async function handle(request, env, fetchImpl = fetch) {
   if (mapa) return serveMap(request, env, fetchImpl, `m/${mapa}`, reply, fail)
   const dia = /^\/respaldo\/(\d{4}-\d{2}-\d{2})$/.exec(new URL(request.url).pathname)?.[1]
   if (dia) return guardarRespaldo(request, env, dia, reply, fail)
-  const [, tipo, raw] = new RegExp(`^/(f|p|u|n|retener)/(${UUID})$`, 'i').exec(new URL(request.url).pathname) ?? []
+  const [, publica, deQuien] = new RegExp(`^/publico/([ns])/(${UUID})$`).exec(new URL(request.url).pathname) ?? []
+  if (publica) return servePublic(request, env, fetchImpl, publica, deQuien, reply, fail)
+  const [, tipo, raw] = new RegExp(`^/(f|p|u|n|s|retener)/(${UUID})$`, 'i').exec(new URL(request.url).pathname) ?? []
   const ruta = tipo?.toLowerCase(), id = raw?.toLowerCase()
   if (!id) return fail(404, 'no_encontrado')
   if (!({ retener: ['POST'], f: ['GET', 'PUT'] }[ruta] ?? ['GET', 'PUT', 'DELETE']).includes(request.method)) return fail(405, 'metodo_no_permitido')
-  const cuenta = ruta === 'u' || ruta === 'n'
+  const cuenta = ['u', 'n', 's'].includes(ruta)
   const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
   if (!token) return fail(401, 'no_autenticado')
 
@@ -232,10 +251,10 @@ async function guardarRespaldo(request, env, dia, reply, fail) {
   return put === null ? fail(409, 'ya_existe') : reply(201)
 }
 
-// Daily drain of r2_por_borrar (20261215100001, 20270101100001): photos of dogs, people and businesses that are gone.
-// Only keys shaped p/<negocio>/<perro>.jpg, u/<person>.jpg or n/<negocio>.jpg are deleted, so a forged queue row
-// cannot touch r/ evidence or sellos/.
-const CLAVE_BORRABLE = /^(p\/[0-9a-f-]{36}|u|n)\/[0-9a-f-]{36}\.jpg$/
+// Daily drain of r2_por_borrar (20261215100001, 20270101100001, 20270101100003): photos of dogs, people, businesses and
+// products that are gone. Only keys shaped p/<negocio>/<perro>.jpg, u/<person>.jpg, n/<negocio>.jpg or s/<servicio>.jpg are
+// deleted, so a forged queue row cannot touch r/ evidence or sellos/.
+const CLAVE_BORRABLE = /^(p\/[0-9a-f-]{36}|u|n|s)\/[0-9a-f-]{36}\.jpg$/
 export async function drenar(env, fetchImpl = fetch) {
   if (!env.R2_DRENAR_SECRETO) return { omitido: true }
   const rpc = async (fn, body) => {

@@ -1,7 +1,7 @@
 // Businesses full of life for looking at the app on STAGING (never production: loadConfig refuses it). It adds, over
 // seed_demo.mjs, more people, dogs, outings, services, products, a month of history with its charges, plans, reviews,
-// incidents, proposals and notices, and three businesses: one that sells no walks (baths, daycare, haircuts), a second
-// independent walker, and one just opened, with nothing yet. Every person and place is invented.
+// incidents, proposals and notices, and four businesses: one that sells no walks (baths, daycare, haircuts), a second
+// independent walker, one just opened, with nothing yet, and a shop that is also a vet. All but the new one publish their page. Every person and place is invented.
 // Run it again any day: it repeats nothing, keeps what was edited in the app, and leaves as done what has already passed.
 //
 //   DEMO_PASSWORD='…' FOTOS_URL='https://…' node supabase/seed_demo_lleno.mjs
@@ -23,8 +23,8 @@ const ok = ({ error, data }, what) => {
 const uuid = (kind, n) => `dede00${kind}-0000-4000-8000-${String(n).padStart(12, '0')}` // from 101 on: seed_demo.mjs has the first ones
 const dia = (n) => new Date(Date.now() - 5 * 36e5 + n * 864e5).toISOString().slice(0, 10) // Bogotá day
 const prox = (dow, desde = 2) => { for (let n = desde; ; n++) if (new Date(dia(n)).getUTCDay() === dow) return dia(n) } // the next Monday (1), Saturday (6)…
-const NORTE = uuid('02', 1), SUR = uuid('02', 2), CENTRO = uuid('02', 3), FREE = uuid('02', 4), SPA = uuid('02', 101), MANU = uuid('02', 102), NUEVA = uuid('02', 103)
-const LLENAS = [NORTE, SUR, CENTRO, FREE, SPA, MANU], EN = `('${LLENAS.join("', '")}')`
+const NORTE = uuid('02', 1), SUR = uuid('02', 2), CENTRO = uuid('02', 3), FREE = uuid('02', 4), SPA = uuid('02', 101), MANU = uuid('02', 102), NUEVA = uuid('02', 103), VET = uuid('02', 104)
+const LLENAS = [NORTE, SUR, CENTRO, FREE, SPA, MANU, VET], EN = `('${LLENAS.join("', '")}')`
 const [LAURA, ANDRES, MARIANA, SANTIAGO, VALENTINA, JULIAN_C, DANIELA_O, FELIPE, CAMILO] = Array.from({ length: 9 }, (_, i) => uuid('01', i + 1))
 const DESDE = '2026-12-01', HASTA = '2027-03-31', CIERRES = { [NORTE]: ['2027-01-01', 'Año Nuevo'], [SUR]: ['2027-01-11', 'Día de los Reyes Magos'] } // nothing can be booked those days
 
@@ -41,14 +41,16 @@ const gente = [
   ...['Rafael Nieto', 'Pilar Acosta', 'Mauricio Barrera'].map((n) => ['cliente', n, CENTRO]),
   ...['Jimena Toro', 'Rubén Franco', 'Alicia Marín', 'Álvaro Ochoa', 'Tatiana Gaviria'].map((n) => ['cliente', n, SPA]), // Tatiana has no dog yet
   ...['Cristina Vélez', 'Julio Arbeláez', 'Renata Bravo'].map((n) => ['cliente', n, MANU]),
+  ['empresa', 'Natalia Uribe', VET], ...['Samuel Restrepo', 'Lucía Hoyos', 'Fernando Cuartas', 'Inés Zuluaga'].map((n) => ['cliente', n, VET]),
 ].map(([tag, nombre, neg], i) => ({ id: uuid('01', 101 + i), tag, rol: { oficina: 'empresa', freelance: 'paseador' }[tag] ?? tag, nombre, neg, email: `demo.${tag}.${slug(nombre)}@example.com`, telefono: `+57 300 000 00${10 + i}` }))
 const quien = (nombre) => gente.find((p) => p.nombre === nombre).id
 const [DANIELA, JULIAN, ANDREA] = gente.map((p) => p.id)
 const ESTEBAN = quien('Esteban Cruz'), LORENA = quien('Lorena Vidal'), BEATRIZ = quien('Beatriz Londoño'), OSCAR = quien('Óscar Henao'), CAROLINA = quien('Carolina Mesa'), MANUELA = quien('Manuela Zapata')
-const DUENO = { [NORTE]: LAURA, [SUR]: ANDRES, [CENTRO]: MARIANA, [FREE]: CAMILO, [SPA]: BEATRIZ, [MANU]: MANUELA }
+const DUENO = { [NORTE]: LAURA, [SUR]: ANDRES, [CENTRO]: MARIANA, [FREE]: CAMILO, [SPA]: BEATRIZ, [MANU]: MANUELA, [VET]: quien('Natalia Uribe') }
 const negocios = [ // id, owner, name, kind, address, areas
   [SPA, BEATRIZ, 'Guau Spa y Guardería', 'empresa', 'Circular 73 # 39-20, Medellín', ['Laureles', 'Estadio']], [MANU, MANUELA, 'Manuela Paseos', 'independiente', 'Calle 30A # 76-10, Medellín', ['Belén', 'La Mota']],
   [NUEVA, quien('Ignacio Rendón'), 'Huellas Nuevas', 'empresa', 'Carrera 70 # 44-15, Medellín', []],
+  [VET, quien('Natalia Uribe'), 'Mundo Mascota', 'empresa', 'Carrera 43A # 7-50, Medellín', ['El Poblado', 'Envigado', 'Manila']],
 ].map(([id, owner_id, nombre, tipo, direccion, zonas], i) => ({ fila: { id, owner_id, nombre, tipo, zonas, slug: `demo-${slug(nombre).split('.')[0]}` }, legal: { negocio_id: id, razon_social: tipo === 'empresa' ? `${nombre} SAS` : gente.find((p) => p.id === owner_id).nombre, doc_tipo: tipo === 'empresa' ? 'NIT' : 'CC', doc_numero: tipo === 'empresa' ? `90110050${i}-${i + 4}` : '1000000001', direccion, telefono: gente.find((p) => p.id === owner_id).telefono, correo: gente.find((p) => p.id === owner_id).email } }))
 const cliente = (n) => gente.filter((p) => p.tag === 'cliente')[n].id
 const ANA = uuid('01', 10)
@@ -92,6 +94,10 @@ const perros = [
   ['Candela', 'Criollo', 'mediano', 'tranquilo', 'bueno', quien('Julio Arbeláez'), 65, 'Vive en un tercer piso sin ascensor.', { neg: MANU }],
   ['Duna', 'Galgo', 'grande', 'tranquilo', 'excelente', quien('Renata Bravo'), 20, 'Con abrigo si hace frío.', { neg: MANU }],
   ['Zoe', 'Poodle', 'pequeno', 'tranquilo', 'excelente', quien('Renata Bravo'), 20, '', { neg: MANU }],
+  ['Pacho', 'Labrador', 'grande', 'tranquilo', 'excelente', quien('Samuel Restrepo'), 25, '', { neg: VET }],
+  ['Niebla', 'Samoyedo', 'grande', 'tranquilo', 'bueno', quien('Lucía Hoyos'), 18, 'Dieta renal.', { neg: VET }],
+  ['Canelo', 'Beagle', 'mediano', 'energico', 'bueno', quien('Fernando Cuartas'), 50, '', { neg: VET }],
+  ['Perlita', 'Poodle', 'pequeno', 'tranquilo', 'excelente', quien('Inés Zuluaga'), 33, '', { neg: VET }],
 ].map(([nombre, raza, tamano, conducta, sociabilidad, dueno, certificado, tips, { neg = NORTE, ...mas } = {}], i) => ({ dueno, fila: { id: uuid('03', 101 + i), negocio_id: neg, nombre, raza, tamano, conducta, sociabilidad, compatible: conducta !== 'reactivo', tips: tips || null, certificado_salud: certificado === null ? null : dia(-certificado), activo: true, en_celo: false, enfermedad_contagiosa: false, ...mas } }))
 const LOS_DE_ANTES = [[NORTE, 'Rocky', 'Luna', 'Max', 'Kira', 'Toby', 'Nala'], [SUR, 'Bruno', 'Mía', 'Zeus', 'Lola', 'Thor', 'Canela'], [CENTRO, 'Simón', 'Maya', 'Oreo', 'Coco'], [FREE, 'Bella', 'Pancho', 'Milo', 'Sasha']]
   .flatMap(([negocio_id, ...nombres]) => nombres.map((nombre) => ({ negocio_id, nombre }))).map((p, i) => ({ id: uuid('03', i + 1), ...p }))
@@ -109,6 +115,9 @@ const servicios = [
   [SPA, 'Baño y cepillado', 'bano', 75, 50000], [SPA, 'Baño medicado', 'bano', 90, 65000], [SPA, 'Corte de uñas', 'corte', 30, 25000], [SPA, 'Guardería de día', 'guarderia', 540, 60000], [SPA, 'Adiestramiento en grupo', 'adiestramiento', 60, 45000],
   [SPA, 'Control veterinario', 'veterinaria', 30, 70000], [SPA, 'Shampoo de avena', 'accesorio', 0, 32000], [SPA, 'Concentrado cachorro 2 kg', 'comida', 0, 56000], [SPA, 'Cama mediana', 'accesorio', 0, 120000],
   [MANU, 'Paseo grupal', 'paseo', 60, 20000], [MANU, 'Paseo largo', 'paseo', 120, 36000], [MANU, 'Plan mensual', 'paseo', 60, 0, 290000],
+  [VET, 'Consulta general', 'veterinaria', 30, 80000], [VET, 'Vacunación', 'veterinaria', 20, 95000], [VET, 'Limpieza dental', 'veterinaria', 90, 220000], [VET, 'Baño medicado', 'bano', 60, 60000], [VET, 'Corte de uñas', 'corte', 15, 20000],
+  [VET, 'Concentrado renal 2 kg', 'comida', 0, 98000], [VET, 'Concentrado cachorro 2 kg', 'comida', 0, 54000], [VET, 'Galletas de pollo', 'comida', 0, 14000], [VET, 'Snack de salmón', 'comida', 0, 19000], [VET, 'Shampoo hipoalergénico', 'accesorio', 0, 36000],
+  [VET, 'Arnés acolchado', 'accesorio', 0, 62000], [VET, 'Correa reflectiva', 'accesorio', 0, 44000], [VET, 'Cama grande', 'accesorio', 0, 150000], [VET, 'Pelota de caucho', 'accesorio', 0, 17000], [VET, 'Plato de acero', 'accesorio', 0, 28000],
 ].map(([neg, nombre, tipo, duracion_min, precio, mensual = 0], i) => ({ fila: { id: uuid('05', 101 + i), negocio_id: neg, nombre, tipo, duracion_min, modelo_cobro: mensual ? 'mensual' : 'por_uso', activo: true }, tarifa: { servicio_id: uuid('05', 101 + i), negocio_id: neg, precio, precio_mensual: mensual } }))
 const servicio = (nombre, neg = NORTE) => servicios.find((s) => s.fila.nombre === nombre && s.fila.negocio_id === neg).fila
 
@@ -136,6 +145,7 @@ const membresias = salidas.flatMap(([grupo, , , , , , , dias, nombres]) => nombr
   .map(([grupo_id, perro_id, dias], i) => ({ id: uuid('07', 101 + i), grupo_id, perro_id, activo: true, recurrencia: { tipo: 'semanal', dias }, fecha_desde: DESDE, fecha_hasta: HASTA }))
 
 // ---- Apart from the outings: baths, daycare, haircuts and purchases. Days from the first time this runs. ----
+const suelta = ([p, s, n, hora, cuidador_id, cantidad], id) => { const sv = servicio(s, ficha(p).negocio_id); return { id: uuid('06', id), negocio_id: sv.negocio_id, perro_id: perro(p), servicio_id: sv.id, tipo: sv.tipo, cuidador_id, fecha: dia(n), estado: cantidad ? 'finalizado' : 'programado', detalle: cantidad ? { cantidad } : { hora, duracion: sv.duracion_min } } }
 const sueltas = [
   ['Nina', 'Baño y cepillado', 2, '10:00', JULIAN], ['Bimba', 'Guardería de día', 1, '08:00', null], ['Trufa', 'Corte de uñas', 3, '14:00', ANDREA], ['Kiwi', 'Baño y cepillado', 1, '11:30', null],
   ['Balto', 'Paseo individual', 1, '18:00', JULIAN], ['Lupe', 'Baño y cepillado', 7, '09:30', ANDREA], ['Simba', 'Guardería de día', 8, '08:00', null], ['Duque', 'Paseo individual', 6, '07:30', SANTIAGO],
@@ -151,7 +161,12 @@ const sueltas = [
     const turno = (lista, salto = 0) => lista[(n + 210 + salto) % lista.length], suyos = ['Algodón', 'Blanca', 'Cacao', 'Frodo', 'Moka', 'Nico']
     return [[turno(suyos), turno(['Baño y cepillado', 'Corte de uñas', 'Baño medicado']), n, '09:00', OSCAR], [turno(suyos, 1), 'Guardería de día', n, '08:00', CAROLINA], [turno(suyos, 2), turno(['Control veterinario', 'Adiestramiento en grupo']), n, '14:00', n > 0 ? null : CAROLINA], [turno(suyos, 3), 'Baño y cepillado', n, '16:00', OSCAR]]
   }),
-].map(([p, s, n, hora, cuidador_id, cantidad], i) => { const sv = servicio(s, ficha(p).negocio_id); return { id: uuid('06', 101 + i), negocio_id: sv.negocio_id, perro_id: perro(p), servicio_id: sv.id, tipo: sv.tipo, cuidador_id, fecha: dia(n), estado: cantidad ? 'finalizado' : 'programado', detalle: cantidad ? { cantidad } : { hora, duracion: sv.duracion_min } } })
+].map((s, i) => suelta(s, 101 + i))
+// The shop and vet, apart: the list above has a different length each day.
+sueltas.push(...[
+  ['Pacho', 'Vacunación', -12, '09:00', null], ['Niebla', 'Consulta general', -9, '10:00', null], ['Canelo', 'Limpieza dental', -6, '08:30', null], ['Perlita', 'Baño medicado', -4, '11:00', null], ['Niebla', 'Consulta general', 3, '10:00', null],
+  ['Perlita', 'Corte de uñas', 4, '15:00', null], ['Canelo', 'Vacunación', 7, '09:00', null], ['Niebla', 'Concentrado renal 2 kg', -8, '', null, 2], ['Pacho', 'Pelota de caucho', -5, '', null, 1], ['Perlita', 'Shampoo hipoalergénico', -2, '', null, 1],
+].map((s, i) => suelta(s, 901 + i)))
 
 const resenas = [ // author, stars, text, state
   [NORTE, cliente(0), 5, 'Bimba llega feliz y cansada. Siempre avisan a la hora.', 'aprobada'], [NORTE, cliente(1), 4, 'Muy cumplidos con los horarios y con el calor de Duque.', 'aprobada'],
@@ -161,13 +176,34 @@ const resenas = [ // author, stars, text, state
   [SUR, quien('Adriana Cely'), 2, 'Una tarde nadie avisó que el paseo se corría una hora.', 'pendiente'], [CENTRO, quien('Rafael Nieto'), 5, 'Arequipe duerme como un bebé después del paseo.', 'aprobada'], [CENTRO, quien('Pilar Acosta'), 1, 'Compren seguidores en mi página, muy barato.', 'rechazada'],
   [SPA, quien('Jimena Toro'), 5, 'Algodón quedó hermoso y sin una sola irritación.', 'aprobada'], [SPA, quien('Alicia Marín'), 5, 'A Frodo le dedican el tiempo que necesita un perro de ese tamaño.', 'aprobada'], [SPA, quien('Rubén Franco'), 4, 'Buena guardería. Me gustaría recibir más fotos del día.', 'pendiente'],
   [MANU, quien('Cristina Vélez'), 5, 'Manuela siempre llega puntual y nos cuenta cómo le fue a Bono.', 'aprobada'],
-].map(([negocio_id, autor_id, rating, texto, estado], i) => ({ negocio_id, autor_id, rating, texto, estado, publicar_nombre: i % 2 === 0, ...(estado !== 'pendiente' && { moderated_at: `${dia(-3)}T15:00:00Z`, moderated_by: DUENO[negocio_id], motivo_rechazo: estado === 'rechazada' ? 'falsa_o_spam' : null }) }))
+  // The page of a business shows its reviews from three on whose authors let their name be seen.
+  [NORTE, cliente(2), 5, 'Simba espera el arnés desde temprano. Lo conocen muy bien.', 'aprobada'], [NORTE, cliente(7), 4, 'Lupe vuelve tranquila y con las patas limpias.', 'aprobada'],
+  [VET, quien('Samuel Restrepo'), 5, 'Vacunaron a Pacho sin que se diera cuenta y salimos con todo de la tienda.', 'aprobada'], [VET, quien('Lucía Hoyos'), 5, 'Explican cada examen con calma. Niebla mejoró mucho con la dieta.', 'aprobada'],
+  [VET, quien('Fernando Cuartas'), 4, 'Muy buena atención; los sábados hay que llegar temprano.', 'aprobada'],
+].map(([negocio_id, autor_id, rating, texto, estado], i) => ({ negocio_id, autor_id, rating, texto, estado, publicar_nombre: i % 2 === 0 || i > 15, ...(estado !== 'pendiente' && { moderated_at: `${dia(-3)}T15:00:00Z`, moderated_by: DUENO[negocio_id], motivo_rechazo: estado === 'rechazada' ? 'falsa_o_spam' : null }) }))
 const incidentes = [
   [NORTE, 'Lupe', 'lesion', 'Se cortó una almohadilla con un vidrio en el parque. Se limpió, se vendó y se avisó a su familia.', -9, ANDREA], [NORTE, 'Pepa', 'pelea', 'Gruñó a otro perro en la esquina de la 60. Se separaron a tiempo; sin heridas.', -4, JULIAN],
   [FREE, 'Tango', 'salud', 'Vomitó al final del paseo. Descansó y tomó agua; se avisó a su familia.', -6, CAMILO],
   [SUR, 'Thor', 'pelea', 'Se trenzó con otro perro por un palo. Un rasguño en la oreja, limpiado en el momento.', -5, JULIAN_C], [CENTRO, 'Coco', 'otro', 'Se soltó del collar en la plaza y volvió solo al llamarlo. Se cambió el collar por un arnés.', -8, FELIPE],
   [SPA, 'Nico', 'lesion', 'Una uña quedó corta y sangró un poco. Se puso polvo cicatrizante y se avisó a su familia.', -7, OSCAR],
 ].map(([negocio_id, p, tipo, descripcion, n, reportado_por], i) => ({ id: uuid('08', 101 + i), negocio_id, perro_id: perro(p), tipo, descripcion, reportado_por, created_at: `${dia(n)}T16:20:00Z` }))
+// What the public page of each business says; "Huellas Nuevas" has none yet.
+const paginas = [ // business, headline, phrase, who they are, city, address of the shop
+  [NORTE, 'Paseos que dan gusto', 'Siempre a tiempo', 'Somos un equipo de paseadores de Bogotá. Salimos en grupos pequeños, avisamos al recoger y al entregar, y mandamos fotos de cada salida.', 'Bogotá', ''],
+  [SUR, 'Paseos y guardería', 'Al aire libre', 'Paseos en El Poblado, Envigado y Laureles, guardería de día y adiestramiento básico.', 'Medellín', ''],
+  [CENTRO, 'Cola feliz, perro feliz', 'Cerca de ti', 'Paseos cortos por el centro, con grupos de máximo cinco perros.', 'Bogotá', ''],
+  [FREE, 'Tu perro, mi paseo', 'Uno a uno', 'Paseo perros del barrio desde hace seis años. Los conozco por su nombre.', 'Bogotá', ''],
+  [SPA, 'Spa y guardería', 'Patas limpias', 'Baños, cortes y guardería con patio. También consulta veterinaria con cita.', 'Medellín', 'Circular 73 # 39-20'],
+  [MANU, 'Paseos largos', 'Sin afán', 'Paseos por Belén y La Mota, también los domingos.', 'Medellín', ''],
+  [VET, 'Tienda y veterinaria', 'Todo en un lugar', 'Consulta, vacunas y una tienda con lo que tu perro necesita cada día. Atendemos de lunes a sábado en El Poblado.', 'Medellín', 'Carrera 43A # 7-50'],
+].map(([negocio_id, titular, frase, presentacion, ciudad, direccion]) => ({ negocio_id, publicada: true, titular, frase, presentacion, ciudad, direccion, whatsapp: '573000000000', instagram: '' }))
+const DESCRIPCIONES = {
+  'Paseo grupal': 'Salida en grupo pequeño, con recogida en la puerta.', 'Paseo individual': 'Un paseador solo para tu perro, a su ritmo.', 'Paseo largo': 'Dos horas, con parada para tomar agua.', 'Plan mensual': 'Las salidas fijas del mes en un solo pago.', 'Plan mensual de paseos': 'Las salidas fijas del mes en un solo pago.',
+  'Baño y cepillado': 'Baño, secado, cepillado y limpieza de orejas.', 'Baño con secado': 'Baño con agua tibia y secado a mano.', 'Baño en seco': 'Espuma sin enjuague, para perros que le temen al agua.', 'Baño en casa': 'Llevo todo lo necesario a tu casa.', 'Baño medicado': 'Con el shampoo que indique el veterinario.', 'Corte de uñas': 'Corte y limado, sin dolor.',
+  'Guardería de día': 'Juego, siesta y dos salidas al patio.', 'Adiestramiento básico': 'Sentado, quieto y caminar sin jalar.', 'Adiestramiento en grupo': 'Una hora con otros perros y un entrenador.', 'Control veterinario': 'Revisión general y peso.', 'Consulta general': 'Revisión completa con historia clínica.', 'Vacunación': 'Vacuna y carné al día.', 'Limpieza dental': 'Con valoración previa.',
+  'Concentrado adulto 3 kg': 'Pollo y arroz, para perros de más de un año.', 'Concentrado cachorro 2 kg': 'Croqueta pequeña, hasta los doce meses.', 'Concentrado renal 2 kg': 'Para perros con dieta renal. Pregunta antes a tu veterinario.', 'Galletas de avena': 'Horneadas, sin sal ni azúcar. Bolsa de 300 g.', 'Galletas de pollo': 'Crujientes, para premiar. Bolsa de 250 g.', 'Snack de salmón': 'Tiras deshidratadas de salmón. 100 g.',
+  'Arnés acolchado': 'Pecho acolchado y dos puntos para la correa. Tallas S a XL.', 'Correa reflectiva': 'Dos metros, se ve de noche.', 'Shampoo de avena': 'Para piel sensible. 500 ml.', 'Shampoo hipoalergénico': 'Sin perfume ni colorantes. 400 ml.', 'Cama mediana': 'Funda lavable. 70 × 50 cm.', 'Cama grande': 'Espuma firme y funda lavable. 100 × 70 cm.', 'Pelota de caucho': 'Rebota y flota. 7 cm.', 'Plato de acero': 'Base antideslizante. 1 litro.',
+}
 const PAREJAS = [['Pepa', 'Mostaza', 'cuidado', 'reactividad', 'Se gruñen por la pelota.'], ['Balto', 'Rocky', 'no_tolera', 'agresion', 'Nunca juntos en el ascensor.'], ['Trufa', 'Bimba', 'tolera', '', 'Juegan bien si hay espacio.'], ['Thor', 'Zeus', 'cuidado', 'reactividad', 'Uno adelante y el otro atrás.'], ['Dante', 'Tito', 'no_tolera', 'agresion', 'Tito lo provoca. En salidas distintas.']]
 
 async function personas() {
@@ -196,13 +232,14 @@ async function catalogo() {
   ok(await db.from('grupo_membresias').upsert(membresias, { onConflict: 'grupo_id,perro_id', ignoreDuplicates: true }), 'grupo_membresias')
   ok(await db.from('prestaciones').upsert(sueltas.filter((s) => s.fecha !== CIERRES[s.negocio_id]?.[0]), { ignoreDuplicates: true }), 'prestaciones')
   ok(await db.from('resenas').upsert(resenas, { onConflict: 'negocio_id,autor_id', ignoreDuplicates: true }), 'resenas')
+  ok(await db.from('negocio_paginas').upsert(paginas, { ignoreDuplicates: true }), 'negocio_paginas')
   ok(await db.from('incidentes').upsert(incidentes, { ignoreDuplicates: true }), 'incidentes')
   ok(await db.from('propuestas').upsert([
     { id: uuid('09', 101), negocio_id: NORTE, perro_id: perro('Nina'), tipo: 'reserva', servicio_id: servicio('Corte de uñas').id, fecha: dia(9), creado_por: LAURA },
     { id: uuid('09', 102), negocio_id: NORTE, perro_id: perro('Lupe'), tipo: 'reserva', servicio_id: servicio('Guardería de día').id, fecha: dia(10), creado_por: LAURA },
   ], { ignoreDuplicates: true }), 'propuestas')
   // Pickup points on streets and parks of each area, not on anybody's door.
-  const BASE = { [SUR]: [6.178, -75.592], [CENTRO]: [4.596, -74.076], [SPA]: [6.238, -75.606], [MANU]: [6.222, -75.614] }
+  const BASE = { [SUR]: [6.178, -75.592], [CENTRO]: [4.596, -74.076], [SPA]: [6.238, -75.606], [MANU]: [6.222, -75.614], [VET]: [6.209, -75.571] }
   const punto = (id, negocio_id, i, nota) => { const [lat, lng] = BASE[negocio_id] ?? [4.665, -74.055], k = BASE[negocio_id] ? 0.4 : 1; return { perro_id: id, negocio_id, lat: lat + (i % 6) * 0.0085 * k, lng: lng + (i % 5) * 0.0055 * k, nota } }
   ok(await db.from('perro_recogida').upsert([...LOS_DE_ANTES.map((p, i) => punto(p.id, p.negocio_id, i + 3, 'Portería')), ...perros.filter((p, i) => i % 5 !== 4).map((p, i) => punto(p.fila.id, p.fila.negocio_id, i, i % 2 ? 'Portería, torre 2' : ''))], { ignoreDuplicates: true }), 'perro_recogida')
 }
@@ -218,6 +255,8 @@ begin
   update public.negocios set zonas = '["Teusaquillo","Palermo","Galerías"]' where id = '${FREE}' and zonas = '[]';
   update public.negocios set zonas = '["El Poblado","Envigado","Laureles","Parque Arví"]' where id = '${SUR}' and zonas = '[]';
   update public.negocios set zonas = '["La Candelaria","La Macarena"]' where id = '${CENTRO}' and zonas = '[]';
+  update public.servicios s set descripcion = v.d from (values ${Object.entries(DESCRIPCIONES).map(([n, d]) => `('${n}', '${d}')`).join(', ')}) v(n, d)
+   where s.nombre = v.n and s.negocio_id::text like 'dede0002-%' and coalesce(s.descripcion, '') = '';
   update public.grupo_membresias m set fecha_hasta = '${HASTA}' from public.grupos g
    where g.id = m.grupo_id and g.negocio_id::text like 'dede0002-%' and m.fecha_hasta < '${HASTA}' and m.activo;
   ${PAREJAS.map(([a, b, nivel, motivo, nota]) => [[a, b], [b, a]].map(([x, y]) => { const [i, j] = [x, y].map(perro); return `update public.perros set incompatibles = incompatibles || '${JSON.stringify([{ id: j, nivel, motivo, nota }])}'::jsonb where id = '${i}' and not incompatibles @> '[{"id":"${j}"}]';` }).join('\n  ')).join('\n  ')}

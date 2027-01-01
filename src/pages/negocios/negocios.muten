@@ -1,0 +1,74 @@
+screen negocios
+use tx from "~/lib/t.js"
+use tipoLabel from "~/lib/svc.ts"
+use paginaReintentar from "~/lib/data.ts"
+
+# The directory of the businesses that published their page (docs/sdd/TASK-060.md). Anybody opens it, without a session.
+entity Tarjeta { id text  slug text  nombre text  logo text  ciudad text  frase text  ofrece text  total number  promedio text }
+
+state {
+  estado   = "" : text
+  negocios = [] : list<Tarjeta>
+  total    = 0 : number
+  q        = "" : text
+  tipo     = "" : text
+  pagina   = 0 : number
+  tipos    = ["paseo", "guarderia", "bano", "corte", "adiestramiento", "veterinaria", "comida", "accesorio"] : list<text>
+  dicho    = "" : text
+}
+# A search starts again from the first page.
+get desde = dicho == q + "|" + tipo ? pagina : 0
+action setEstado(e: text) mutates estado { estado.set(e) }
+action setNegocios(rows: list<Tarjeta>) mutates negocios { negocios.set(rows) }
+action setTotal(n: number) mutates total { total.set(n) }
+action elegir(t: text) mutates tipo { tipo.set(t) }
+action irPagina(n: number) mutates pagina, dicho { dicho.set(q + "|" + tipo)  pagina.set(n) }
+action reintentar mutates estado { estado.set("")  paginaReintentar() }
+
+Page class("dd-app dir") {
+  Custom DirectorioBridge inputs(q: @q, tipo: @tipo, pagina: @desde) on(estado: setEstado, negocios: setNegocios, total: setTotal)
+  Header class("dir-barra") {
+    Link "" -> "/" aria(label: tx("Ir al inicio de DevDogs")) { Image "/devdogs-wordmark.png" alt("DevDogs") }
+    when not auth.loggedIn { Link "{tx("Entrar")}" -> "/login" class("dd-cat-add dd-alt") }
+    when auth.loggedIn { Link "{tx("Volver a la app")}" -> "/app" class("dd-cat-add dd-alt") }
+  }
+  Title "{tx("Explorar negocios")}" h1
+  Text "{tx("Paseadores, guarderías, spas, tiendas y veterinarias que publicaron su página.")}" class("dir-sub")
+  SearchField bind(q) "{tx("Busca por nombre, ciudad, zona o producto")}" class("dir-busca") aria(label: tx("Busca por nombre, ciudad, zona o producto"))
+  Stack class("dd-gsvc") aria(role: "group", label: tx("Qué ofrece")) {
+    Button "{tx("Todo")}" -> elegir("") class("dd-gchip") class("on" when tipo == "") aria(pressed: tipo == "")
+    each tipos as t { Button "{tipoLabel(t)}" -> elegir(t) class("dd-gchip") class("on" when tipo == t) aria(pressed: tipo == t) }
+  }
+  when estado == "" { Text "{tx("Cargando…")}" class("dir-sub") }
+  when estado == "fallo" {
+    Stack class("dd-nada") aria(role: "alert") {
+      Text "{tx("No se pudo cargar.")}"
+      Button "{tx("Reintentar")}" -> reintentar class("dd-cat-add")
+    }
+  }
+  when estado == "listo" {
+    when total == 0 { Nada(dibujo: "1", titulo: "{tx("Sin resultados")}", texto: "{tx("Ningún negocio publicado coincide con tu búsqueda.")}") }
+    Stack class("dir-lista") {
+      each negocios as n {
+        Link "" -> "/negocio/{n.slug}" class("dir-tarjeta") {
+          Stack class("dir-cab") {
+            Stack class("dd-persona dir-logo") aria(hidden: true) { Span "{initial(n.nombre)}"  when n.logo != "" { Image "{n.logo}" alt("") } }
+            Stack class("dir-txt") {
+              Span "{n.nombre}" class("nm")
+              when n.ciudad != "" { Span "{n.ciudad}" class("meta") }
+            }
+          }
+          when n.frase != "" { Text "{n.frase}" class("dir-frase") }
+          when n.ofrece != "" { Span "{n.ofrece}" class("dir-ofrece") }
+          when n.total > 0 { Stack class("dir-nota") { Icon "material-symbols:star"  Span "{tx("%1 de 5", n.promedio)} {tx("· %1 reseñas", n.total)}" } }
+        }
+      }
+    }
+    Custom Paginas inputs(total: @total, pagina: @desde) on(ir: irPagina)
+    Text "{tx("Van en orden alfabético. Nadie paga por aparecer primero.")}" class("dir-sub")
+  }
+  Footer class("dir-pie") {
+    Link "{tx("¿Tienes un negocio? Crea tu cuenta")}" -> "/signup"
+    Link "{tx("Unirme con código")}" -> "/unirse"
+  }
+}

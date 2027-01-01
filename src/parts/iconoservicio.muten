@@ -13,3 +13,11 @@ part IconoServicio(tipo: text) {
     }
   }
 }
+
+# The same with its photo over it, if its owner put one (docs/sdd/TASK-060.md). The page has `use fotoDe`.
+part VistaServicio(id: text, tipo: text) {
+  Stack class("dd-ic dd-mini") aria(hidden: true) {
+    IconoServicio(tipo: $tipo)
+    when fotoDe(fotos.lista, $id) != "" { Image "{fotoDe(fotos.lista, $id)}" alt("") }
+  }
+}

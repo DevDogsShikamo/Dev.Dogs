@@ -7,6 +7,7 @@
 // perro_foto_autorizar), then "supa:refresh" so the bridges read the new perros.foto_at.
 // Photo of the account: inputs(cuenta: "u") the person's own, "n" the logo of its business (PUT /u/{person}, /n/{negocio}).
 // It is kept small: a person fills the square, a logo goes whole on white.
+// Photo of a service or a product: inputs(servicio: @id), only its owner (PUT /s/{servicio}).
 function mount(el, inputs, on) {
   var tx = globalThis.__ddUtils.tx;
   el.className = "dd-fotoup";
@@ -18,6 +19,7 @@ function mount(el, inputs, on) {
   var para = null;           // the dogs ticked when the picker opened: the outing on screen may change under it
   var perro = (inputs && inputs.perro) || "";
   var cuenta = (inputs && inputs.cuenta) || "";
+  var servicio = (inputs && inputs.servicio) || "";
   var pending = null;        // { id, blob, preview } tras un fallo reintentable
   var busy = false;
 
@@ -36,14 +38,14 @@ function mount(el, inputs, on) {
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function paint() {
     btn.disabled = busy;
-    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("Reintentar subida") : cuenta === "n" ? tx("Cambiar logo") : perro || cuenta ? tx("Cambiar foto") : tx("Agregar foto");
+    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("Reintentar subida") : servicio ? tx("Subir foto") : cuenta === "n" ? tx("Cambiar logo") : perro || cuenta ? tx("Cambiar foto") : tx("Agregar foto");
   }
   function setBusy(v) { busy = v; paint(); }
 
   function jpeg(canvas, q) { return new Promise(function (ok) { canvas.toBlob(ok, "image/jpeg", q); }); }
   function encode(file) {
     return createImageBitmap(file, { imageOrientation: "from-image" }).then(function (bmp) {
-      var k = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
+      var k = Math.min(1, (servicio ? 1024 : MAX_EDGE) / Math.max(bmp.width, bmp.height));
       var c = document.createElement("canvas"), g = c.getContext("2d");
       if (cuenta) {
         k = Math[cuenta === "n" ? "min" : "max"](LADO / bmp.width, LADO / bmp.height);
@@ -117,19 +119,19 @@ function mount(el, inputs, on) {
     var file = input.files && input.files[0];
     input.value = "";
     if (!file) return;
-    var dog = perro, marcados = para || tags; // the ones on screen may change while the picture is prepared
+    var dog = perro, cosa = servicio, marcados = para || tags; // the ones on screen may change while the picture is prepared
     para = null;
-    if (!dog && !cuenta && !marcados.length) { toast(tx("Marca al menos un perro en la foto")); return; }
+    if (!dog && !cuenta && !cosa && !marcados.length) { toast(tx("Marca al menos un perro en la foto")); return; }
     setBusy(true);
     encode(file)
       .then(function (blob) {
         if (!blob) throw tx("No se pudo preparar la foto");
-        var de = cuenta ? globalThis.__ddSesion().then(function (s) { return cuenta === "n" ? s.negocioId : s.uid; }) : dog ? Promise.resolve(dog) : registrar(marcados);
-        return de.then(function (id) { return { id: id, ruta: cuenta || (dog ? "p" : "f"), pres: marcados[0], blob: blob, preview: URL.createObjectURL(blob) }; });
+        var de = cuenta ? globalThis.__ddSesion().then(function (s) { return cuenta === "n" ? s.negocioId : s.uid; }) : cosa ? Promise.resolve(cosa) : dog ? Promise.resolve(dog) : registrar(marcados);
+        return de.then(function (id) { return { id: id, ruta: cuenta || (cosa ? "s" : dog ? "p" : "f"), pres: marcados[0], blob: blob, preview: URL.createObjectURL(blob) }; });
       })
       .then(function (p) { setBusy(false); return send(p); })
       .catch(function (e) { setBusy(false); toast(typeof e === "string" ? e : tx("No se pudo preparar la foto")); });
   });
 
-  return function (next) { tags = ids(next); perro = (next && next.perro) || ""; paint(); };
+  return function (next) { tags = ids(next); perro = (next && next.perro) || ""; servicio = (next && next.servicio) || ""; paint(); };
 }

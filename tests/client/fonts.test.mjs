@@ -16,6 +16,15 @@ test('index.html, src/styles.css, csp.config.mjs and the service worker referenc
   assert.match(CSP, /font-src 'self'( data:)?(;|$)/) // data: only for the manual's embedded brush font
 })
 
+test('TASK-060: the letters of the theme Margarita are here too, with their license', () => {
+  const css = read('src/styles.css')
+  for (const [family, archivo, licencia] of [['Afacad Flux', 'afacad-flux-1000-latin.woff2', 'afacad-flux-OFL.txt'], ['Poppins', 'poppins-600-latin.woff2', 'poppins-OFL.txt']]) {
+    assert.match(css, new RegExp(`@font-face\\{ font-family:"${family}";[^}]*font-display:swap; src:url\\("/fonts/${archivo}"\\)`))
+    assert.ok(existsSync(path(`public/fonts/${archivo}`)))
+    assert.match(read(`public/fonts/${licencia}`), /SIL Open Font License/i)
+  }
+})
+
 test('Fraunces and Plus Jakarta Sans are declared with @font-face on local files that exist, with their license', () => {
   const css = read('src/styles.css')
   for (const family of ['Fraunces', 'Plus Jakarta Sans']) {

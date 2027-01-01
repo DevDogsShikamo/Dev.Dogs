@@ -20,10 +20,17 @@ entity SalidaIsla { fecha text  hora text  tipo text  estado text  perro text  p
 # Draft del servicio (alta/edición) — el Form de Muten necesita page-state.
 entity ServicioDraft {
   nombre   text required
-  tipo     paseo | guarderia | bano | corte | adiestramiento | veterinaria | comida | accesorio
+  tipo     paseo | guarderia | bano | corte | adiestramiento | veterinaria
   duracion number
   precio   number
   modelo   por_uso | mensual
+  descripcion textarea max:300
+}
+entity ProductoDraft {
+  nombre   text required
+  tipo     comida | accesorio
+  precio   number
+  descripcion textarea max:300
 }
 # Draft del perro (alta/edición).
 entity PerroDraft {
@@ -72,8 +79,9 @@ state {
   # The booking without an assignee whose walker or staff member is being chosen.
   presAsig  = "" : text
   sdraft   = {} : ServicioDraft
+  vdraft   = {} : ProductoDraft
   sedit    = "" : text
-  sform    = false : bool
+  sform    = "" : text  # the open form: "s" a service, "p" a product
   pdraft   = {} : PerroDraft
   pedit    = "" : text
   pform    = false : bool
@@ -173,7 +181,7 @@ get verCli = (empresa.clientes.count where id == abierto) > 0 ? abierto : ""
 get porDueno = perrosPorDueno(empresa.duenos, busca)
 get perroLista = catalogo.perros where nombre contains busca or raza contains busca or porDueno contains id
 get verPerro = (catalogo.perros.count where id == abierto) > 0 ? abierto : perroLista.at(0).id
-get verServicio = (servicios.servicios.count where id == abierto) > 0 ? abierto : servicios.servicios.at(0).id
+get verServicio = (servicios.servicios.count where id == abierto and (tipo == "comida" or tipo == "accesorio") == (servicios.lista == "p")) > 0 ? abierto : servicios.enLista.at(0).id
 get resPend = empresa.resenas where estado == "pendiente"
 # The first one that waits for an answer.
 get verResena = (empresa.resenas.count where id == abierto) > 0 ? abierto : (resPend.length > 0 ? resPend.at(0).id : empresa.resenas.at(0).id)
@@ -232,16 +240,22 @@ get polError = politicaError(pol)
 action polPublicar { negocioPoliticaPublicar(pol) }
 
 # ---- Catálogo de servicios (ABM del jefe) ----
-action servicioNuevo mutates sdraft, sedit, sform { sdraft.reset()  sedit.set("")  sform.set(true) }
-action servicioEditar(id: text, nombre: text, tipo: text, duracion: number, precio: number, modelo: text) mutates sdraft, sedit, sform {
-  sdraft.set({ nombre: nombre, tipo: tipo, duracion: duracion, precio: precio, modelo: modelo })
-  sedit.set(id)  sform.set(true)
+action servicioNuevo mutates sdraft, vdraft, sedit, sform { sdraft.reset()  vdraft.set({ tipo: "comida" })  sedit.set("")  sform.set(servicios.lista) }
+action servicioEditar(id: text, nombre: text, tipo: text, duracion: number, precio: number, modelo: text, descripcion: text) mutates sdraft, vdraft, sedit, sform {
+  if servicios.lista == "p" { vdraft.set({ nombre: nombre, tipo: tipo, precio: precio, descripcion: descripcion }) }
+  else { sdraft.set({ nombre: nombre, tipo: tipo, duracion: duracion, precio: precio, modelo: modelo, descripcion: descripcion }) }
+  sedit.set(id)  sform.set(servicios.lista)
 }
-action servicioCerrar mutates sform { sform.set(false) }
+action servicioCerrar mutates sform { sform.set("") }
 action servicioGuardar(s: ServicioDraft) mutates sform {
   if sedit == "" { servicioCrear(s) }
-  else { servicios.servicioUpd(sedit, s.nombre, s.tipo, s.duracion, s.precio, s.modelo)  servicioActualizar(sedit, s) }
-  sform.set(false)
+  else { servicios.servicioUpd(sedit, s.nombre, s.tipo, s.duracion, s.precio, s.modelo, s.descripcion)  servicioActualizar(sedit, s) }
+  sform.set("")
+}
+action productoGuardar(p: ProductoDraft) mutates sform {
+  if sedit == "" { servicioCrear(p) }
+  else { servicios.servicioUpd(sedit, p.nombre, p.tipo, 0, p.precio, "por_uso", p.descripcion)  servicioActualizar(sedit, p) }
+  sform.set("")
 }
 action servicioBorrar mutates conf { servicios.servicioDel(confId)  servicioEliminar(confId)  conf.set("") }
 action zonaAdd mutates znueva { zonaAgregar(znueva)  znueva.set("") }
@@ -250,7 +264,7 @@ action cierreAdd mutates cdesde, chasta, cnota { calendario.vacaAddLocal(cdesde,
 action cierreDel mutates conf { calendario.vacaDelLocal(confId)  vacacionQuitar(confId)  conf.set("") }
 
 # ---- Catálogo de perros (ABM del jefe) ----
-effect { formularioLegible(pform or sform) }
+effect { formularioLegible(pform or sform != "") }
 action parteVer(cual: text) mutates parte { parte.set(cual) }
 action perroNuevo mutates pdraft, pedit, pform, parte { pdraft.reset()  pedit.set("")  parte.set("datos")  pform.set(true) }
 action perroEditar(id: text, nombre: text, raza: text, tamano: text, conducta: text, soc: text, tips: text, celo: bool, contagio: bool, cert: text) mutates pdraft, pedit, pform, parte {
@@ -1625,25 +1639,16 @@ Stack class("dd-app") {
           Stack class("dd-lista") {
             Stack class("dd-cat-head") {
               Title "{tx("Servicios")}" h2 aria(level: "1")
-              Button -> servicioNuevo class("dd-cat-add") aria(label: tx("Agregar servicio")) { Icon "material-symbols:add"  Span "{tx("Agregar")}" }
+              Button -> servicioNuevo class("dd-cat-add") aria(label: servicios.lista == "p" ? tx("Agregar producto") : tx("Agregar servicio")) { Icon "material-symbols:add"  Span "{tx("Agregar")}" }
             }
             Lectura(lista: "servicios")
-            when (lecturas.leidas contains "servicios") and servicios.total == 0 { Nada(dibujo: "3", titulo: "{tx("Sin servicios")}", texto: "{tx("Crea tu oferta: paseo, guardería, baño, corte de garras…")}") }
+            DosVentas()
+            when (lecturas.leidas contains "servicios") and servicios.lista == "s" and servicios.deServicio.length == 0 { Nada(dibujo: "3", titulo: "{tx("Sin servicios")}", texto: "{tx("Crea tu oferta: paseo, guardería, baño, corte de garras…")}") }
+            when servicios.lista == "p" and servicios.productos.length == 0 { Nada(dibujo: "2", titulo: "{tx("Sin productos")}", texto: "{tx("Agrega comida, snacks o accesorios: tus clientes los ven en su Tienda.")}") }
             Stack class("dd-filas") {
-              each servicios.servicios as s {
+              each servicios.enLista as s {
                 Button -> abrir(s.id) class("dd-fila") class("on" when s.id == verServicio) aria(current: s.id == verServicio) {
-                  Stack class("dd-ic") {
-                    match s.tipo {
-                      paseo          -> Icon "material-symbols:steps"
-                      guarderia      -> Icon "material-symbols:home-outline"
-                      bano           -> Icon "material-symbols:bathtub-outline"
-                      corte          -> Icon "material-symbols:content-cut"
-                      adiestramiento -> Icon "material-symbols:school-outline"
-                      veterinaria    -> Icon "material-symbols:stethoscope-outline"
-                      comida         -> Icon "material-symbols:pet-supplies-outline"
-                      accesorio      -> Icon "material-symbols:local-mall-outline"
-                    }
-                  }
+                  VistaServicio(id: s.id, tipo: s.tipo)
                   Stack class("dd-fila-txt") {
                     Span "{s.nombre}" class("nm")
                     Span "{tipoLabel(s.tipo)}{s.duracion > 0 ? " · " + tx("%1 min", s.duracion) : ""}" class("meta")
@@ -1673,9 +1678,9 @@ Stack class("dd-app") {
               }
             }
           }
-          when servicios.total > 0 {
-            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verServicio) aria(label: tx("Detalle del servicio")) {
-              each servicios.servicios as s where s.id == verServicio {
+          when servicios.enLista.length > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto != "" and abierto == verServicio) aria(label: servicios.lista == "p" ? tx("Detalle del producto") : tx("Detalle del servicio")) {
+              each servicios.enLista as s where s.id == verServicio {
                 Stack class("dd-det-cuerpo") {
                   Stack class("dd-det-head") {
                     Button -> abrir("") class("dd-det-x") aria(label: tx("Volver a la lista")) { Icon "material-symbols:arrow-back" }
@@ -1685,12 +1690,14 @@ Stack class("dd-app") {
                     }
                   }
                   Stack class("dd-det-acts") {
-                    Button -> servicioEditar(s.id, s.nombre, s.tipo, s.duracion, s.precio, s.modelo) class("dd-cat-add") aria(label: tx("Editar %1", s.nombre)) { Icon "material-symbols:edit-outline"  Span "{tx("Editar")}" }
+                    Button -> servicioEditar(s.id, s.nombre, s.tipo, s.duracion, s.precio, s.modelo, s.descripcion) class("dd-cat-add") aria(label: tx("Editar %1", s.nombre)) { Icon "material-symbols:edit-outline"  Span "{tx("Editar")}" }
                   }
                   Stack class("dd-perro-facts") {
-                    Stack class("dd-perro-fact") { Span "{tx("Precio")}" class("k")  Span "{cop(s.precio)}{s.modelo == "mensual" ? tx(" al mes") : tx(" por servicio")}" class("v") }
+                    Stack class("dd-perro-fact") { Span "{tx("Precio")}" class("k")  Span "{cop(s.precio)}{s.modelo == "mensual" ? tx(" al mes") : servicios.lista == "p" ? "" : tx(" por servicio")}" class("v") }
                     when s.duracion > 0 { Stack class("dd-perro-fact") { Span "{tx("Duración")}" class("k")  Span "{tx("%1 min", s.duracion)}" class("v") } }
                   }
+                  when s.descripcion != "" { Text "{s.descripcion}" class("dd-sv-desc") }
+                  FotoServicio(id: s.id, nombre: s.nombre)
                   when (empresa.salidas.count where servicioId == s.id) > 0 {
                     Stack class("dd-det-sec") {
                       Title "{tx("Salidas con este servicio")}" h3
@@ -1705,22 +1712,23 @@ Stack class("dd-app") {
                     }
                   }
                   Stack class("dd-det-fin") {
-                    when conf != "servicio" { Button "{tx("Eliminar servicio")}" -> pedir("servicio", s.id) class("dd-cat-add dd-alt dd-danger") }
-                    when conf == "servicio" and confId == s.id { Confirmar(texto: "{tx("¿Eliminar el servicio %1? Ya no se podrá reservar; lo ya reservado se conserva.", s.nombre)}", si: "{tx("Sí, eliminar")}", onSi: servicioBorrar, onNo: confNo) }
+                    when conf != "servicio" { Button "{servicios.lista == "p" ? tx("Eliminar producto") : tx("Eliminar servicio")}" -> pedir("servicio", s.id) class("dd-cat-add dd-alt dd-danger") }
+                    when conf == "servicio" and confId == s.id { Confirmar(texto: "{servicios.lista == "p" ? tx("¿Eliminar el producto %1? Ya no se podrá comprar; lo ya comprado se conserva.", s.nombre) : tx("¿Eliminar el servicio %1? Ya no se podrá reservar; lo ya reservado se conserva.", s.nombre)}", si: "{tx("Sí, eliminar")}", onSi: servicioBorrar, onNo: confNo) }
                   }
                 }
               }
             }
           }
-          when sform {
+          when sform != "" {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: servicioCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Datos del servicio")) {
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: sform == "p" ? tx("Datos del producto") : tx("Datos del servicio")) {
                 Stack class("dd-cat-formhead") {
-                  Title "{tx("Datos del servicio")}" h3
+                  Title "{sform == "p" ? tx("Datos del producto") : tx("Datos del servicio")}" h3
                   Button -> servicioCerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
                 }
-                Form bind(sdraft) submit(servicioGuardar) "Guardar servicio"
+                when sform == "s" { Form bind(sdraft) submit(servicioGuardar) "Guardar servicio" }
+                when sform == "p" { Form bind(vdraft) submit(productoGuardar) "Guardar producto" }
               }
             }
           }
@@ -1794,6 +1802,7 @@ Stack class("dd-app") {
             Stack class("dd-inicio-lado") {
               # ---- Datos legales del negocio (Ley 1480 art. 50 and 53) ----
               IdentidadNegocio()
+              PaginaNegocio()
               # ---- Políticas de tu negocio: its clients accept each version ----
               when not (lecturas.leidas contains "politica") { Stack class("dd-pf-team") { Lectura(lista: "politica") } }
               when lecturas.leidas contains "politica" {

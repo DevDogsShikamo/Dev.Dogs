@@ -33,7 +33,7 @@ const sinMarca = (page) => page.evaluate(() => {
 const palabras = (s) => s.toLowerCase().split(/[^\p{L}]+/u)
 const FECHAS = ['long', 'short'].flatMap((f) => [...Array(12)].map((_, i) => new Date(2024, i, 1).toLocaleDateString('en-US', { month: f })).concat([...Array(7)].map((_, i) => new Date(2024, 0, i + 1).toLocaleDateString('en-US', { weekday: f }))))
 // The names of the brands, what the phone's own words say (Intl) and the business policies, which stay in Spanish.
-const FIJAS = palabras(`DevDogs Byte WhatsApp COP CSV Excel EN GMT and ago hour hours minutes day days yesterday Servicios que prestamos Recogida y entrega Cancelaciones y reprogramaciones Precios y pagos
+const FIJAS = palabras(`DevDogs Byte WhatsApp Instagram Margarita COP CSV Excel EN GMT and ago hour hours minutes day days yesterday Servicios que prestamos Recogida y entrega Cancelaciones y reprogramaciones Precios y pagos
   Requisitos para tu perro Responsabilidad, incidentes y emergencias Fotos del servicio Derecho de retracto Otras condiciones CC CE PPT PAS NIT`)
 
 test('L-3: in a made-up language every section and window of the three portals has only marked texts and data', { timeout: 300_000 }, async () => {

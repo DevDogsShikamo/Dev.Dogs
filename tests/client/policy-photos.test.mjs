@@ -41,6 +41,14 @@ test('F-6: the photo of a person is optional, seen by the person and the owner, 
   assert.match(section(9), /de las personas y los logos no se guardan en el dispositivo/)
 })
 
+// TASK-060: what anybody may see of a business that published its page (20270101100003_paginas_de_negocio.sql).
+test('N-10: the policy says what is public in the page of a business, that it is optional and when it stops', () => {
+  assert.match(section(4), /Página pública del negocio \(opcional\)/)
+  assert.match(section(5), /Página pública del negocio: mientras esté publicada, la ve cualquier persona[^"]*nunca el número del documento de una persona/)
+  assert.match(section(6), /Página pública del negocio: deja de verse en cuanto/)
+  assert.match(section(8), /se entregan a cualquiera mientras siga publicada/)
+})
+
 test('PC-3b: the text keeps its placeholders, makes no compliance claim and uses no voseo', () => {
   assert.ok((page.match(/\[COMPLETAR/g) ?? []).length >= 12, 'placeholders kept')
   // "certificado de salud" is the term the Ley 2480 uses for the dog record; any other "certificad..." is a claim.

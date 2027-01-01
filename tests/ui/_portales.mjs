@@ -36,8 +36,8 @@ const PERROS = [ // name, breed, size, behaviour, owner, photo, business
 const perros = PERROS.map(([nombre, raza, tamano, conducta, , foto, neg = 1], i) => ({ id: id(3, i), negocio_id: NEG[neg].id, activo: true, nombre, raza, tamano, conducta, tips: i % 4 ? null : 'Pasa primero el portón y luego se le pone la correa.', foto_at: foto ? '2026-08-01T12:00:00Z' : null,
   sociabilidad: i % 3 ? 'bueno' : 'excelente', en_celo: false, enfermedad_contagiosa: false, certificado_salud: i % 5 ? '2026-06-20' : null, incompatibles: nombre === 'Toby' ? [{ id: id(3, 4), nivel: 'cuidado', motivo: 'reactividad', nota: 'Se gruñen por la pelota' }] : [] }))
 const perro_duenos = PERROS.map(([, , , , dueno], i) => ({ id: id(8, i), perro_id: id(3, i), dueno_id: id(2, dueno), rol: 'principal', estado: 'activo', profiles: { nombre: profiles.find((p) => p.id === id(2, dueno)).nombre }, perros: perros[i] }))
-const servicio = (n, neg, nombre, tipo, duracion_min, precio, mensual) => ({ id: id(5, n), negocio_id: NEG[neg].id, activo: true, nombre, tipo, duracion_min, modelo_cobro: 'por_uso', tarifas: { precio, precio_mensual: mensual } })
-const servicios = [servicio(1, 1, 'Paseo grupal', 'paseo', 60, 20000, 320000), servicio(2, 1, 'Baño y cepillado', 'bano', 90, 45000, null), servicio(3, 1, 'Guardería de día', 'guarderia', 480, 60000, null), servicio(5, 1, 'Concentrado adulto 3 kg', 'comida', 0, 72000, null), servicio(4, 2, 'Paseo de barrio', 'paseo', 60, 18000, 280000)]
+const servicio = (n, neg, nombre, tipo, duracion_min, precio, mensual, descripcion = null, foto_at = null) => ({ id: id(5, n), negocio_id: NEG[neg].id, activo: true, nombre, tipo, duracion_min, descripcion, foto_at, modelo_cobro: 'por_uso', tarifas: { precio, precio_mensual: mensual } })
+const servicios = [servicio(1, 1, 'Paseo grupal', 'paseo', 60, 20000, 320000), servicio(2, 1, 'Baño y cepillado', 'bano', 90, 45000, null, 'Con champú para piel sensible.'), servicio(3, 1, 'Guardería de día', 'guarderia', 480, 60000, null), servicio(5, 1, 'Concentrado adulto 3 kg', 'comida', 0, 72000, null, 'Pollo y arroz, para perros de más de un año.', '2026-08-01T12:00:00Z'), servicio(4, 2, 'Paseo de barrio', 'paseo', 60, 18000, 280000)]
 const GRUPOS = [ // name, area, hour, colour, walker, dogs, days
   ['Salida Usaquén', 'Usaquén', '08:00', 'purple', 2, [0, 4, 5, 6], [1, 2, 3, 4, 5]], ['Salida Chicó', 'Chicó', '10:00', 'blue', 3, [2, 3, 8, 9], [1, 2, 3, 4, 5]], ['Salida Chapinero', 'Chapinero', '10:00', 'green', 4, [7, 10, 11], [1, 2, 4, 5]],
   ['Tarde Cedritos', 'Cedritos', '15:00', 'yellow', 2, [1, 6, 10], [1, 2, 3, 4, 5]], ['Tarde Rosales', 'Chicó', '16:30', 'purple', 0, [3, 9], [2, 4]],
@@ -166,7 +166,7 @@ export async function entrar(ui, tamano, quien, { cambia, responde, app = false,
   else await ui.quieta(page)
   return Object.assign(page, { escrituras, errores, pedidos, tablas })
 }
-export async function refrescar(page) { await page.evaluate(() => window.dispatchEvent(new CustomEvent('supa:refresh'))); await page.waitForTimeout(400) }
+export async function refrescar(page) { await page.evaluate(() => window.dispatchEvent(new CustomEvent('supa:refresh'))); for (let n = -1; n !== page.pedidos.length;) { n = page.pedidos.length; await page.waitForTimeout(400) } }
 
 // What Z-6, Z-7, Z-10 and Z-11 forbid, on what is on screen now ([] = nothing wrong). Run it at each size and with each layer open.
 export const defectos = (page) => page.evaluate(() => {
@@ -228,7 +228,7 @@ export const SECCIONES = {
   empresa: ['Inicio', 'Paseadores', 'Clientes', 'Salidas', 'Agenda', 'Servicios', 'Perros', 'Reseñas', 'Incidentes', 'Reportes', 'Perfil'],
   oficina: ['Inicio', 'Paseadores', 'Clientes', 'Salidas', 'Agenda', 'Perros', 'Incidentes', 'Perfil'],
   paseador: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario'],
-  independiente: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario', 'Perfil/Clientes', 'Perfil/Datos legales', 'Perfil/Políticas', 'Perfil/Incidentes', 'Perfil/Planes', 'Perfil/Reportes', 'Perfil/Reseñas'],
+  independiente: ['Inicio', 'Agenda', 'Grupos', 'Perros', 'Perfil', 'Perfil/Servicios', 'Perfil/Mis grupos', 'Perfil/Mi horario', 'Perfil/Clientes', 'Perfil/Datos legales', 'Perfil/Página de tu negocio', 'Perfil/Políticas', 'Perfil/Incidentes', 'Perfil/Planes', 'Perfil/Reportes', 'Perfil/Reseñas'],
   cliente: ['Inicio', 'Mis perros', 'Reservar', 'Tienda', 'Agenda', 'Perfil'],
 }
 export const lista = (page) => page.locator('.dd-app .dd-sec:not(.skel-col)').first().waitFor({ timeout: 20_000 })

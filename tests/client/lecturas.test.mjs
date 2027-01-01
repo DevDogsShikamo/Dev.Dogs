@@ -234,13 +234,16 @@ const LECTURAS = {
   'AgendaEmpresaBridge.js': [3, ['agenda', 'sinAsignar', 'tablero']], // names fall back to "Paseador"
   'ClienteBridge.js': [10, ['identidad', 'paseos', 'perros', 'resena', 'salidas', 'servicios']], // photos (WP-7a), plan, name, proposals
   'DataBootstrap.js': [12, ['clientes', 'contacto', 'duenos', 'hoy', 'identidad', 'invitaciones', 'paradas', 'perros', 'salidas', 'servicios', 'zonas']], // bookings without a walker
+  'DirectorioBridge.js': [1, []], // its own state: the page says it and offers to try again
   'EmpresaBridge.js': [13, ['clientes', 'duenos', 'gestion', 'hoy', 'identidad', 'invitaciones', 'paseadores', 'perros', 'resenas', 'servicios', 'zonas']], // proposals
   'HorarioBridge.js': [1, ['horario']],
   'IncidentesBridge.js': [1, ['incidentes']],
   'IslaEmpresaBridge.js': [1, []], // the bubble says nothing until a read of today
   'MisDatosBridge.js': [3, ['misdatos', 'pendientes']], // mi_identidad: "" never closes the portals
+  'NegocioPublico.js': [1, []], // its own state, like the directory
   'NotificacionesBridge.js': [3, ['avisos']], // the count of the bell; "Ver más" stays to be pressed again
   'Organizador.js': [2, ['organizador']],
+  'PaginaBridge.js': [1, ['pagina']],
   'PlanesBridge.js': [3, ['planes']],
   'PoliticaBridge.js': [1, ['politica']],
   'RecogidaBridge.js': [1, ['recogida']],
@@ -250,7 +253,7 @@ const LECTURAS = {
   'RutaBridge.js': [2, []], // says it itself
   'SalidasBridge.js': [2, ['salidas']], // names fall back to "Paseador"
   'FotoUpload.js': [1, []], // a write
-  'FotosBridge.js': [2, []], // the letters are on screen: a photo that cannot be read hides nothing
+  'FotosBridge.js': [3, []], // the letters are on screen: a photo that cannot be read hides nothing
   'SupaAuthForm.js': [12, []], // the session, with its own errors
 }
 test('L3: every read of a loader is reported or has its reason here', () => {

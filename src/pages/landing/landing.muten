@@ -29,6 +29,7 @@ Page class("lp2") {
         Stack class("dc-cta") {
           Link "{tx("Empezar gratis")}" -> "/signup" class("dc-ctabtn")
           Text "{tx("Sin tarjeta — tu cuenta queda lista en segundos.")}" class("dc-ctanote")
+          Link "{tx("¿Buscas quién cuide a tu perro? Explora los negocios")}" -> "/negocios" class("dc-explora")
         }
         Stack class("dc-stats") {
           Stack class("dc-stat") { Span "0$"     class("dc-statn")  Span "{tx("para empezar")}" class("dc-statk") }
@@ -300,7 +301,7 @@ Page class("lp2") {
     }
   }
 
-  # ===== Cómo empezar (tres pasos reales; DevDogs no es un buscador de prestadores) =====
+  # ===== Cómo empezar (tres pasos reales; no llevan al directorio de /negocios) =====
   Section class("bs") {
     Stack class("bs-head") {
       Span "{tx("Así de simple")}" class("bs-eye")
@@ -396,6 +397,7 @@ Page class("lp2") {
       }
       Nav class("gf-col") aria(label: "DevDogs") {
         Span "DevDogs" class("gf-colh")
+        Link "{tx("Explorar negocios")}" -> "/negocios" class("gf-link")
         Link "{tx("Qué es DevDogs")}" -> "/politicas#terminos" class("gf-link")
         Link "{tx("Política de privacidad")}" -> "/privacidad" class("gf-link")
         Link "{tx("Términos y políticas")}" -> "/politicas" class("gf-link")

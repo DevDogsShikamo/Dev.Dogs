@@ -127,7 +127,7 @@ export function perroEliminar(id: string): void {
   });
 }
 
-// DELETE /p/{perro} (or /u/{person}, /n/{negocio}) on the photo Worker with the user's token: the object and its mark;
+// DELETE /p/{perro} (or /u/{person}, /n/{negocio}, /s/{servicio}) on the photo Worker with the user's token: the object and its mark;
 // true when both are gone.
 function fotoBorrar(id: string, ruta = "p"): Promise<boolean> {
   const fotos = (globalThis as Record<string, unknown>).__ddFotos as string;
@@ -144,9 +144,9 @@ function quitada(borrada: boolean): void {
   toast(borrada ? tx("Foto quitada") : tx("No se pudo quitar la foto"));
   if (borrada) refresh();
 }
-// The person's own photo ("u") or the logo of the business it owns ("n"): docs/sdd/TASK-059.md.
-export function fotoCuentaQuitar(ruta: string): void {
-  resolveSesion().then((s) => fotoBorrar((ruta === "n" ? s.negocioId : s.uid) || "", ruta)).then(quitada);
+// The person's own photo ("u"), the logo of the business it owns ("n") or the photo of one of its services ("s"): TASK-059, TASK-060.
+export function fotoCuentaQuitar(ruta: string, servicio: string): void {
+  resolveSesion().then((s) => fotoBorrar((ruta === "s" ? servicio : ruta === "n" ? s.negocioId : s.uid) || "", ruta)).then(quitada);
 }
 
 // ---- Pickup point of a dog (M1, RPCs recogida_*) ----------------------------------------------------
@@ -273,18 +273,19 @@ export function relacionQuitar(a: string, b: string): void {
 
 // ---- Servicios + precios del paseador (schema v3) -------------------------
 // El paseador define su oferta: tipo, nombre, duración y precio (por uso o mensual).
-type ServicioInput = { nombre?: string; tipo?: string; duracion?: number; precio?: number; modelo?: string };
+type ServicioInput = { nombre?: string; tipo?: string; duracion?: number; precio?: number; modelo?: string; descripcion?: string };
 
 // El precio vive en `tarifas`, no en `servicios`: crear y editar pasan por el RPC servicio_guardar (solo el dueño).
 function servicioGuardar(id: string | null, s: ServicioInput, msg: string, onOk?: () => void): void {
   supa.rpc("servicio_guardar", {
     p_id: id, p_nombre: s.nombre || "", p_tipo: s.tipo || "paseo", p_duracion: s.duracion || 0,
     p_precio: Math.round(s.precio || 0), p_modelo: s.modelo === "mensual" ? "mensual" : "por_uso",
+    p_descripcion: s.descripcion || "",
   }).then(done(msg, onOk));
 }
 
 export function servicioCrear(s: ServicioInput): void {
-  servicioGuardar(null, s, tx("No se pudo agregar el servicio"), refresh);
+  servicioGuardar(null, s, tx("No se pudo agregar el servicio"), () => { toast(tx("Guardado. Ábrelo para ponerle una foto.")); refresh(); });
 }
 
 // Optimista (servicioUpd ya patcheó el store): éxito → nada; error → toast+revert.
@@ -463,6 +464,25 @@ export function negocioIdentidadGuardar(razon: string, tipo: string, numero: str
     p_direccion: direccion || "", p_telefono: telefono || "", p_correo: correo || "",
   }), done(tx("No se pudieron guardar los datos legales"), function () { toast(tx("Datos legales guardados")); refresh(); }));
 }
+
+// The public page of the business (owner only; the RPC validates it and makes its link): docs/sdd/TASK-060.md.
+const PAGINA_ERR: Record<string, string> = {
+  negocio_sin_identidad: tx("Antes de publicar, guarda los datos legales de tu negocio: la ley pide que te identifiques."),
+  whatsapp_invalido: tx("Ese número de WhatsApp no es válido. Escríbelo con el indicativo del país."),
+  instagram_invalido: tx("Ese usuario de Instagram no es válido."),
+  texto_invalido: tx("Un texto es más largo de lo que cabe."),
+};
+export function negocioPaginaGuardar(publicada: boolean, titular: string, frase: string, presentacion: string, ciudad: string, direccion: string, whatsapp: string, instagram: string, aviso: string): void {
+  supa.rpc("negocio_pagina_guardar", {
+    p_publicada: publicada, p_titular: titular, p_frase: frase, p_presentacion: presentacion, p_ciudad: ciudad, p_direccion: direccion, p_whatsapp: whatsapp, p_instagram: instagram,
+  }).then(function (r) {
+    if (r.error) { toast(PAGINA_ERR[/negocio_sin_identidad|\w+_invalido/.exec(r.error.message)?.[0] ?? ""] ?? tx("No se pudo guardar tu página")); return; }
+    toast(aviso);
+    paginaReintentar();
+  });
+}
+// The public page, the directory and its editor read again.
+export function paginaReintentar(): void { window.dispatchEvent(new CustomEvent("dd:pagina")); }
 
 // Policies of the business for its clients (owner only; the RPC validates and publishes version n+1, which its
 // clients must accept before booking or buying again). The page validated the rows with politicaError.

@@ -336,6 +336,29 @@ Page class("dd-app") {
         }
 
         # ---- One face for each thing ----
+        # ---- What a business sells and its page (docs/sdd/TASK-060.md) ----
+        Stack id("ui-pagina") class("ui-pieza") {
+          Title "Productos y página de un negocio" h2
+          Text "Un servicio o un producto muestra su foto si la tiene (VistaServicio); si no, su dibujo. Su página pública usa el tema Margarita, que solo vive en /negocio." class("dd-rel-hint")
+          Stack class("dd-filas") {
+            Button -> nada class("dd-fila") { VistaServicio(id: "muestra", tipo: "comida")  Stack class("dd-fila-txt") { Span "Galletas de avena" class("nm")  Span "Comida" class("meta") }  Span "{cop(15000)}" class("dd-emp-monto") }
+            Button -> nada class("dd-fila") { VistaServicio(id: "", tipo: "accesorio")  Stack class("dd-fila-txt") { Span "Collar reflectivo" class("nm")  Span "Snack/Accesorio" class("meta") }  Span "{cop(32000)}" class("dd-emp-monto") }
+          }
+          Text "Un texto que escribió el negocio sobre lo que vende." class("dd-sv-desc")
+          Stack class("dir-lista") {
+            Stack class("dir-tarjeta") {
+              Stack class("dir-cab") {
+                Stack class("dd-persona dir-logo") aria(hidden: true) { Span "P" }
+                Stack class("dir-txt") { Span "Patitas del Norte" class("nm")  Span "Medellín" class("meta") }
+              }
+              Text "Siempre a tiempo" class("dir-frase")
+              Span "Paseo, Baño y Comida" class("dir-ofrece")
+              Stack class("dir-nota") { Icon "material-symbols:star"  Span "4,8 de 5 · 12 reseñas" }
+            }
+          }
+          Stack class("dd-tema") { Image "/temas/margarita-flor.svg" alt("")  Stack class("dd-cat-info") { Span "Margarita" class("nm")  Span "Es el único por ahora." class("meta") } }
+        }
+
         Stack id("ui-caras") class("ui-pieza") {
           Title "Caras" h2
           Text "Un perro lleva orejas: su foto o su letra. Una persona o un negocio, un cuadro redondeado, también con su foto o su letra. Así se distinguen sin leer." class("dd-rel-hint")

@@ -11,7 +11,7 @@ entity SalidaDisp { id text  zona text  hora text  servicio text  servicioId tex
 # One of the seven days from today, with how many walks it has.
 entity DiaSemana { id text  sem text  num text  hoy bool  n number }
 # Servicio del catálogo del negocio (para pedir baño/guardería/corte/etc.).
-entity ServicioCat { id text  nombre text  tipo text  minutos number  precio number  modelo text }
+entity ServicioCat { id text  nombre text  tipo text  minutos number  precio number  modelo text  descripcion text }
 # Foto de un paseo (plano: paseoId + url) — para mostrarla en la Agenda por paseo.
 # id = the photo (paseo_fotos), for "Reportar foto".
 entity Foto { id text  paseoId text  url text  perro text  fecha text  primera bool }

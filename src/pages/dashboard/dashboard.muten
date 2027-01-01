@@ -48,10 +48,17 @@ entity FotoPaseo { url text  pres text }
 # Servicio (oferta + precio). Duración en minutos, precio en COP.
 entity ServicioDraft {
   nombre   text required
-  tipo     paseo | guarderia | bano | corte | adiestramiento | veterinaria | comida | accesorio
+  tipo     paseo | guarderia | bano | corte | adiestramiento | veterinaria
   duracion number
   precio   number
   modelo   por_uso | mensual
+  descripcion textarea max:300
+}
+entity ProductoDraft {
+  nombre   text required
+  tipo     comida | accesorio
+  precio   number
+  descripcion textarea max:300
 }
 
 state {
@@ -86,8 +93,9 @@ state {
   hf2h    = 18 : number
   hsaved  = false : bool
   sdraft  = {} : ServicioDraft
+  vdraft  = {} : ProductoDraft
   sedit   = "" : text
-  sform   = false : bool
+  sform   = "" : text  # the open form: "s" a service, "p" a product
   gnombre = "" : text
   gzona   = "" : text
   ghora   = 8  : number
@@ -132,7 +140,7 @@ get clientesVis = empresa.clientes where nombre contains cquery or porPerro cont
 get verCliente = (empresa.clientes.count where id == abierto and (nombre contains cquery or porPerro contains id)) > 0 ? abierto : clientesVis.at(0).id
 get verIncidente = (incidentes.items.count where id == abierto) > 0 ? abierto : incidentes.items.at(0).id
 get verResena = (empresa.resenas.count where id == abierto) > 0 ? abierto : empresa.resenas.at(0).id
-get verServicio = (servicios.servicios.count where id == abierto) > 0 ? abierto : servicios.servicios.at(0).id
+get verServicio = (servicios.servicios.count where id == abierto and (tipo == "comida" or tipo == "accesorio") == (servicios.lista == "p")) > 0 ? abierto : servicios.enLista.at(0).id
 get verGrupo = (grupos.todos.count where id == abierto) > 0 ? abierto : grupos.todos.at(0).id
 # An outing of Inicio opens beside the list of Grupos.
 action salidaEn(id: text) mutates section, abierto, orgMode, conf, noSalId, incPres, fotoSin { section.set("grupos")  abierto.set(id)  orgMode.set(false)  conf.set("")  noSalId.set("")  incPres.set("")  fotoSin.reset() }
@@ -268,7 +276,7 @@ action hguardar mutates hsaved { if hValido { horarioGuardar(hdias, hf1d, hf1h, 
 
 # La agenda abre siempre en hoy (la vista y los servicios ocultos sí se recuerdan).
 effect { calendario.init() }
-effect { formularioLegible((pform and pparte == "datos") or sform) }
+effect { formularioLegible((pform and pparte == "datos") or sform != "") }
 
 # ---- Catálogo de perros: alta / edición / borrado (persisten a Supabase) ----
 # ---- The dogs of the list (the search looks at the name and the breed) and the one on screen ----
@@ -303,17 +311,23 @@ action pqClear mutates pquery { pquery.set("") }
 action verPerroEn(id: text) mutates section, abierto, pquery, conf, noSalId, incPres { section.set("perros")  abierto.set(id)  pquery.set("")  conf.set("")  noSalId.set("")  incPres.set("")  ficha.cerrar() }
 
 # ---- Servicios + precios: alta / edición / baja ----
-action servicioNuevo mutates sdraft, sedit, sform { sdraft.reset()  sedit.set("")  sform.set(true) }
-action servicioEditar(id: text, nombre: text, tipo: text, duracion: number, precio: number, modelo: text) mutates sdraft, sedit, sform {
-  sdraft.set({ nombre: nombre, tipo: tipo, duracion: duracion, precio: precio, modelo: modelo })
+action servicioNuevo mutates sdraft, vdraft, sedit, sform { sdraft.reset()  vdraft.set({ tipo: "comida" })  sedit.set("")  sform.set(servicios.lista) }
+action servicioEditar(id: text, nombre: text, tipo: text, duracion: number, precio: number, modelo: text, descripcion: text) mutates sdraft, vdraft, sedit, sform {
+  if servicios.lista == "p" { vdraft.set({ nombre: nombre, tipo: tipo, precio: precio, descripcion: descripcion }) }
+  else { sdraft.set({ nombre: nombre, tipo: tipo, duracion: duracion, precio: precio, modelo: modelo, descripcion: descripcion }) }
   sedit.set(id)
-  sform.set(true)
+  sform.set(servicios.lista)
 }
-action servicioCerrar mutates sform { sform.set(false) }
+action servicioCerrar mutates sform { sform.set("") }
 action servicioGuardar(s: ServicioDraft) mutates sform {
   if sedit == "" { servicioCrear(s) }
-  else { servicios.servicioUpd(sedit, s.nombre, s.tipo, s.duracion, s.precio, s.modelo)  servicioActualizar(sedit, s) }
-  sform.set(false)
+  else { servicios.servicioUpd(sedit, s.nombre, s.tipo, s.duracion, s.precio, s.modelo, s.descripcion)  servicioActualizar(sedit, s) }
+  sform.set("")
+}
+action productoGuardar(p: ProductoDraft) mutates sform {
+  if sedit == "" { servicioCrear(p) }
+  else { servicios.servicioUpd(sedit, p.nombre, p.tipo, 0, p.precio, "por_uso", p.descripcion)  servicioActualizar(sedit, p) }
+  sform.set("")
 }
 action servicioBorrar mutates conf { servicios.servicioDel(confId)  servicioEliminar(confId)  conf.set("") }
 
@@ -404,6 +418,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
     when section == "agenda" { Title "{tx("Agenda")}" h1 class("dd-oculto") }
     when section == "perfil" { Title "{tx("Perfil")}" h1 class("dd-oculto") }
     when section == "legales" { Title "{tx("Datos legales del negocio")}" h1 class("dd-oculto") }
+    when section == "pagina" { Title "{tx("Página de tu negocio")}" h1 class("dd-oculto") }
     when section == "politicas" { Title "{tx("Políticas de tu negocio")}" h1 class("dd-oculto") }
     Stack class("dd-screen") {
 
@@ -1003,6 +1018,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
             when auth.isOwner {
               Button -> go("clientes") class("dd-pf-opt") { Icon "material-symbols:group-outline"  Span "{tx("Clientes")}"  Icon "material-symbols:chevron-right" class("chev") }
               Button -> go("legales") class("dd-pf-opt") { Icon "material-symbols:apartment"  Span "{tx("Datos legales del negocio")}"  Icon "material-symbols:chevron-right" class("chev") }
+              Button -> go("pagina") class("dd-pf-opt") { Icon "material-symbols:storefront-outline"  Span "{tx("Página de tu negocio")}"  Icon "material-symbols:chevron-right" class("chev") }
               Button -> go("politicas") class("dd-pf-opt") { Icon "material-symbols:contract-outline"  Span "{tx("Políticas de tu negocio")}"  Icon "material-symbols:chevron-right" class("chev") }
               Button -> go("incidentes") class("dd-pf-opt") { Icon "material-symbols:warning-outline"  Span "{tx("Incidentes")}"  Icon "material-symbols:chevron-right" class("chev") }
               Button -> go("planes") class("dd-pf-opt") { Icon "material-symbols:event-available-outline"  Span "{tx("Planes mensuales")}"  Icon "material-symbols:chevron-right" class("chev") }
@@ -1161,6 +1177,16 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
             Button -> go("perfil") class("dd-hor-back") aria(label: tx("Volver")) { Icon "material-symbols:chevron-left" }
           }
           IdentidadNegocio()
+        }
+      }
+
+      # ==== PÁGINA DE TU NEGOCIO (docs/sdd/TASK-060.md; the independent walker owns his business) ====
+      when section == "pagina" and auth.isOwner {
+        Stack class("dd-sec dd-forma") {
+          Stack class("dd-hor-head") {
+            Button -> go("perfil") class("dd-hor-back") aria(label: tx("Volver")) { Icon "material-symbols:chevron-left" }
+          }
+          PaginaNegocio()
         }
       }
 
@@ -1489,14 +1515,16 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
             Stack class("dd-hor-head") {
               Button -> go("perfil") class("dd-hor-back") aria(label: tx("Volver")) { Icon "material-symbols:chevron-left" }
               Title "{tx("Servicios y precios")}" h2 aria(level: "1")
-              when auth.isOwner { Button -> servicioNuevo class("dd-cat-add dd-sv-add") aria(label: tx("Agregar servicio")) { Icon "material-symbols:add"  Span "{tx("Agregar")}" } }
+              when auth.isOwner { Button -> servicioNuevo class("dd-cat-add dd-sv-add") aria(label: servicios.lista == "p" ? tx("Agregar producto") : tx("Agregar servicio")) { Icon "material-symbols:add"  Span "{tx("Agregar")}" } }
             }
             Lectura(lista: "servicios")
-            when (lecturas.leidas contains "servicios") and servicios.total == 0 { Nada(dibujo: "3", titulo: "{tx("Sin servicios todavía")}", texto: "{tx("Crea tu primer servicio con su precio.")}") }
+            DosVentas()
+            when (lecturas.leidas contains "servicios") and servicios.lista == "s" and servicios.deServicio.length == 0 { Nada(dibujo: "3", titulo: "{tx("Sin servicios todavía")}", texto: "{tx("Crea tu primer servicio con su precio.")}") }
+            when servicios.lista == "p" and servicios.productos.length == 0 { Nada(dibujo: "2", titulo: "{tx("Sin productos")}", texto: "{tx("Agrega comida, snacks o accesorios: tus clientes los ven en su Tienda.")}") }
             Stack class("dd-filas") {
-              each servicios.servicios as s {
+              each servicios.enLista as s {
                 Button -> abrir(s.id) class("dd-fila") class("on" when s.id == verServicio) aria(current: s.id == verServicio) {
-                  Stack class("dd-ic") { IconoServicio(tipo: s.tipo) }
+                  VistaServicio(id: s.id, tipo: s.tipo)
                   Stack class("dd-fila-txt") {
                     Span "{s.nombre}" class("nm")
                     Span "{tipoLabel(s.tipo)}{s.duracion > 0 ? " · " + s.duracion + " " + tx("min") : ""}" class("meta")
@@ -1535,9 +1563,9 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
               }
             }
           }
-          when servicios.total > 0 {
-            Stack class("dd-detalle") class("abierta" when abierto == verServicio) aria(role: "region", label: tx("Detalle del servicio")) {
-              each servicios.servicios as s where s.id == verServicio {
+          when servicios.enLista.length > 0 {
+            Stack class("dd-detalle") class("abierta" when abierto == verServicio) aria(role: "region", label: servicios.lista == "p" ? tx("Detalle del producto") : tx("Detalle del servicio")) {
+              each servicios.enLista as s where s.id == verServicio {
                 Stack class("dd-det-cuerpo") {
                   Stack class("dd-det-head") {
                     Button -> abrir("") class("dd-det-x") aria(label: tx("Volver a la lista")) { Icon "material-symbols:arrow-back" }
@@ -1546,13 +1574,15 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
                   }
                   when auth.isOwner {
                     Stack class("dd-det-acts") {
-                      Button -> servicioEditar(s.id, s.nombre, s.tipo, s.duracion, s.precio, s.modelo) class("dd-cat-add") aria(label: tx("Editar %1", s.nombre)) { Icon "material-symbols:edit-outline"  Span "{tx("Editar")}" }
+                      Button -> servicioEditar(s.id, s.nombre, s.tipo, s.duracion, s.precio, s.modelo, s.descripcion) class("dd-cat-add") aria(label: tx("Editar %1", s.nombre)) { Icon "material-symbols:edit-outline"  Span "{tx("Editar")}" }
                     }
                   }
                   Stack class("dd-perro-facts") {
                     when auth.isOwner { Stack class("dd-perro-fact") { Span "{tx("Precio")}" class("k")  Span "{cop(s.precio)}{s.modelo == "mensual" ? tx("/mes") : ""}" class("v") } }
                     when s.duracion > 0 { Stack class("dd-perro-fact") { Span "{tx("Duración")}" class("k")  Span "{s.duracion} {tx("min")}" class("v") } }
                   }
+                  when s.descripcion != "" { Text "{s.descripcion}" class("dd-sv-desc") }
+                  when auth.isOwner { FotoServicio(id: s.id, nombre: s.nombre) }
                   when (grupos.todos.count where servicio == s.id) > 0 {
                     Stack class("dd-det-sec") {
                       Title "{tx("Mis grupos")}" h3
@@ -1568,7 +1598,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
                   when auth.isOwner {
                     Stack class("dd-det-fin") {
                       Button -> pedir("servicio", s.id) class("dd-cat-add dd-alt dd-danger") aria(label: tx("Eliminar %1", s.nombre)) { Icon "material-symbols:delete-outline"  Span "{tx("Eliminar")}" }
-                      when conf == "servicio" and confId == s.id { Confirmar(texto: "{tx("¿Eliminar el servicio %1? Ya no se podrá reservar; lo ya reservado se conserva.", s.nombre)}", si: "{tx("Sí, eliminar")}", onSi: servicioBorrar, onNo: confNo) }
+                      when conf == "servicio" and confId == s.id { Confirmar(texto: "{servicios.lista == "p" ? tx("¿Eliminar el producto %1? Ya no se podrá comprar; lo ya comprado se conserva.", s.nombre) : tx("¿Eliminar el servicio %1? Ya no se podrá reservar; lo ya reservado se conserva.", s.nombre)}", si: "{tx("Sí, eliminar")}", onSi: servicioBorrar, onNo: confNo) }
                     }
                   }
                 }
@@ -1576,15 +1606,16 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
             }
           }
 
-          when sform {
+          when sform != "" {
             Stack class("dd-cal-scrim") {
               Stack class("dd-cal-scrimbg") on(click: servicioCerrar)
-              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Datos del servicio")) {
+              Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: sform == "p" ? tx("Datos del producto") : tx("Datos del servicio")) {
                 Stack class("dd-cat-formhead") {
-                  Title "{tx("Datos del servicio")}" h3
+                  Title "{sform == "p" ? tx("Datos del producto") : tx("Datos del servicio")}" h3
                   Button -> servicioCerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
                 }
-                Form bind(sdraft) submit(servicioGuardar) "Guardar servicio"
+                when sform == "s" { Form bind(sdraft) submit(servicioGuardar) "Guardar servicio" }
+                when sform == "p" { Form bind(vdraft) submit(productoGuardar) "Guardar producto" }
               }
             }
           }

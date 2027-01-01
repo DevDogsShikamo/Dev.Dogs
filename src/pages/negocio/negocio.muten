@@ -1,0 +1,224 @@
+screen negocio
+param slug
+use tx from "~/lib/t.js"
+use cop from "~/lib/money.ts"
+use bajarA, abrirEnlace, instagramDe from "~/lib/paginas.js"
+use paginaReintentar from "~/lib/data.ts"
+
+# The public page of a business with the theme "Margarita", the design of the owner (public/login-hero.jpg): docs/sdd/TASK-060.md.
+# Anybody opens it, without a session. What it draws comes ready from src/lib/paginas.js.
+entity Publico { id text  nombre text  logo text  titular text  una bool  linea number  palabra number  frase text  presentacion text  ciudad text  direccion text  instagram text  zonas text  nZonas number  caben number  whatsapp text  razon text  nit text  total number  promedio text }
+entity Oferta { id text  tipo text  nombre text  descripcion text  minutos number  mensual bool  precio number  foto text  enlace text }
+entity Opinion { id text  autor text  rating number  texto text }
+entity Seccion { id text  titulo text  texto text }
+
+state {
+  estado    = "" : text
+  negocio   = [] : list<Publico>
+  palabras  = [] : list<text>
+  zonas     = [] : list<text>
+  servicios = [] : list<Oferta>
+  productos = [] : list<Oferta>
+  resenas   = [] : list<Opinion>
+  politicas = [] : list<Seccion>
+  verPol    = false : bool
+}
+action setEstado(e: text) mutates estado { estado.set(e) }
+action setNegocio(rows: list<Publico>) mutates negocio { negocio.set(rows) }
+action setPalabras(rows: list<text>) mutates palabras { palabras.set(rows) }
+action setZonas(rows: list<text>) mutates zonas { zonas.set(rows) }
+action setServicios(rows: list<Oferta>) mutates servicios { servicios.set(rows) }
+action setProductos(rows: list<Oferta>) mutates productos { productos.set(rows) }
+action setResenas(rows: list<Opinion>) mutates resenas { resenas.set(rows) }
+action setPoliticas(rows: list<Seccion>) mutates politicas { politicas.set(rows) }
+action polAlternar mutates verPol { verPol.toggle() }
+action ir(id: text) { bajarA(id) }
+action abrir(url: text) { abrirEnlace(url) }
+action reintentar mutates estado { estado.set("")  paginaReintentar() }
+# A client of this business books in its portal; anybody else writes to it or comes in with its code.
+get ruta = slug
+get esMio = auth.canClient and negocio.length > 0 and auth.negocioId == negocio.at(0).id
+
+Page class("mg") {
+  Custom NegocioPublico inputs(slug: @ruta) on(estado: setEstado, negocio: setNegocio, palabras: setPalabras, zonas: setZonas, servicios: setServicios, productos: setProductos, resenas: setResenas, politicas: setPoliticas)
+
+  when estado != "listo" {
+    Stack class("mg-panel mg-aviso") aria(live: "polite") {
+      when estado == "" { Text "{tx("Cargando…")}" class("mg-texto") }
+      when estado == "no" {
+        Title "{tx("Esta página no existe.")}" h1 class("mg-h")
+        Text "{tx("El negocio cambió de enlace o dejó de publicarla.")}" class("mg-texto")
+        Link "{tx("Explorar negocios")}" -> "/negocios" class("mg-boton")
+      }
+      when estado == "fallo" {
+        Title "{tx("No se pudo cargar.")}" h1 class("mg-h")
+        Text "{tx("Revisa tu conexión e inténtalo de nuevo.")}" class("mg-texto")
+        Button "{tx("Reintentar")}" -> reintentar class("mg-boton")
+      }
+    }
+  }
+
+  when estado == "listo" {
+    each negocio as n {
+      Stack class("mg-todo") {
+        Header class("mg-barra") {
+          Stack class("mg-marca") {
+            when n.logo != "" { Image "{n.logo}" alt("") class("mg-logo") }
+            Span "{n.nombre}" class("mg-nombre")
+          }
+          Nav class("mg-menu") aria(label: tx("Secciones de la página")) {
+            Button "{tx("Inicio")}" -> ir("inicio") class("mg-aqui") aria(current: "page")
+            when productos.length > 0 { Button "{tx("Tienda")}" -> ir("tienda") }
+            when servicios.length > 0 { Button "{tx("Servicios")}" -> ir("servicios") }
+            Button "{tx("Nosotros")}" -> ir("nosotros")
+          }
+          when esMio { Link "{tx("Reservar")}" -> "/cliente" class("mg-ovalo mg-reserva") }
+          when not esMio { Button "{tx("Reservar")}" -> ir("contacto") class("mg-ovalo mg-reserva") }
+        }
+
+        # ---- The picture of the owner: 1366 × 760 units, the same pieces in the same places ----
+        Section id("inicio") class("mg-panel mg-hero") style(linea: "{n.linea}", palabra: "{n.palabra}") {
+          Stack class("mg-cuadro") {
+            Title "{n.titular}" h1 class("mg-titular") class("mg-una" when n.una)
+            Image "/temas/margarita-flor.svg" alt("") class("mg-flor")
+            Image "/temas/margarita-perro.svg" alt("{tx("Dibujo de un perro que invita a jugar")}") class("mg-perro")
+            Stack class("mg-lugar") {
+              Stack class("mg-lema") class("mg-larga" when n.ciudad.length + n.frase.length > 34) {
+                when n.ciudad != "" { Stack class("mg-ciudad") { Span "{n.ciudad}"  Span "{" "}{tx("canina,")}" } }
+                Text "{n.frase}{"."}"
+              }
+              when n.nZonas > 0 {
+                Stack class("mg-ovalo mg-zonas") {
+                  Span "{n.zonas}"
+                  Span "{n.nZonas > n.caben ? tx("y %1 más", n.nZonas - n.caben) : n.nZonas > 1 ? tx("son nuestras zonas.") : tx("es nuestra zona.")}"
+                }
+              }
+            }
+            Stack class("mg-lado") {
+              Stack class("mg-arroba") {
+                Span "(" aria(hidden: true)
+                when n.instagram != "" { Button "{"@"}{n.instagram}" -> abrir(instagramDe(n.instagram)) aria(label: "Instagram: @" + n.instagram) }
+                when n.instagram == "" { Span "{n.nombre}" }
+                Span ")" aria(hidden: true)
+              }
+              List class("mg-palabras") { each palabras as p { Span "{p}" } }
+            }
+          }
+        }
+
+        when productos.length > 0 {
+          Section id("tienda") class("mg-sec") {
+            Title "{tx("Tienda.")}" h2 class("mg-h") aria(tabindex: "-1")
+            List class("mg-vitrina") {
+              each productos as p {
+                Article class("mg-producto") {
+                  Stack class("mg-foto") {
+                    when p.foto != "" { Image "{p.foto}" alt("{p.nombre}") }
+                    when p.foto == "" { IconoServicio(tipo: p.tipo) }
+                  }
+                  Title "{p.nombre}" h3
+                  when p.descripcion != "" { Text "{p.descripcion}" class("mg-chico") }
+                  Stack class("mg-pie") {
+                    when p.precio > 0 { Span "{cop(p.precio)}" class("mg-precio") }
+                    when esMio { Link "{tx("Comprar")}" -> "/cliente" class("mg-ovalo") aria(label: tx("Comprar") + " " + p.nombre) }
+                    when not esMio and p.enlace != "" { Button "{tx("Preguntar")}" -> abrir(p.enlace) class("mg-ovalo") aria(label: tx("Preguntar por %1", p.nombre)) }
+                  }
+                }
+              }
+            }
+            Custom Paginas
+          }
+        }
+
+        when servicios.length > 0 {
+          Section id("servicios") class("mg-panel mg-sec mg-mostaza") {
+            Title "{tx("Servicios.")}" h2 class("mg-h") aria(tabindex: "-1")
+            List class("mg-carta") {
+              each servicios as s {
+                Article class("mg-plato") {
+                  when s.foto != "" { Image "{s.foto}" alt("") class("mg-mini") }
+                  Stack class("mg-plato-txt") {
+                    Title "{s.nombre}" h3
+                    when s.descripcion != "" { Text "{s.descripcion}" class("mg-chico") }
+                  }
+                  when s.minutos > 0 { Span "{tx("%1 min", s.minutos)}" class("mg-chico") }
+                  when s.precio > 0 { Span "{cop(s.precio)}{s.mensual ? tx("/mes") : ""}" class("mg-precio") }
+                  when not esMio and s.enlace != "" { Button "{tx("Preguntar")}" -> abrir(s.enlace) class("mg-ovalo") aria(label: tx("Preguntar por %1", s.nombre)) }
+                }
+              }
+            }
+            Custom Paginas
+          }
+        }
+
+        when n.total > 0 {
+          Section id("resenas") class("mg-panel mg-sec mg-uva") {
+            Stack class("mg-cab") {
+              Title "{tx("Dicen de nosotros.")}" h2 class("mg-h")
+              Stack class("mg-nota") {
+                Image "/temas/margarita-flor.svg" alt("")
+                Span "{tx("%1 de 5", n.promedio)}" class("mg-precio")
+                Span "{n.total == 1 ? tx("1 reseña") : tx("%1 reseñas", n.total)}" class("mg-chico")
+              }
+            }
+            List class("mg-voces") {
+              each resenas as r {
+                Article class("mg-voz") {
+                  Span "{tx("%1 de 5 estrellas", r.rating)}" class("mg-chico")
+                  Text "{r.texto}"
+                  Span "{r.autor}" class("mg-firma")
+                }
+              }
+            }
+            Text "{tx("Opiniones de clientes con al menos un servicio finalizado, aprobadas por el negocio.")}" class("mg-chico")
+          }
+        }
+
+        Section id("nosotros") class("mg-sec mg-nosotros") {
+          Title "{tx("Nosotros.")}" h2 class("mg-h") aria(tabindex: "-1")
+          Stack class("mg-cols") {
+            Stack class("mg-col") {
+              when n.presentacion != "" { Text "{n.presentacion}" class("mg-texto mg-largo") }
+              when n.presentacion == "" { Text "{n.nombre}{n.ciudad != "" ? ", " + n.ciudad : ""}" class("mg-texto") }
+            }
+            Stack class("mg-col") {
+              when n.direccion != "" { Stack class("mg-dato") { Span "{tx("Dirección")}"  Text "{n.direccion}{n.ciudad != "" ? ", " + n.ciudad : ""}" } }
+              when zonas.length > 0 { Stack class("mg-dato") { Span "{tx("Zonas")}"  List class("mg-chips") { each zonas as z { Span "{z}" class("mg-ovalo") } } } }
+              Stack class("mg-dato") { Span "{tx("Quién presta el servicio")}"  Text "{n.razon}{n.nit != "" ? " · NIT " + n.nit : ""}" }
+            }
+          }
+          when politicas.length > 0 {
+            Button -> polAlternar class("mg-ovalo mg-pol") aria(expanded: verPol) { Span "{verPol ? tx("Ocultar las políticas del negocio") : tx("Leer las políticas del negocio")}" }
+            when verPol {
+              Stack class("mg-pols") {
+                each politicas as s { Stack class("mg-dato") { Title "{s.titulo}" h3  Text "{s.texto}" class("mg-largo") } }
+              }
+            }
+          }
+        }
+
+        Section id("contacto") class("mg-panel mg-sec mg-contacto") {
+          Stack class("mg-col") {
+            Title "{tx("¿Vamos?")}" h2 class("mg-h") aria(tabindex: "-1")
+            when esMio { Text "{tx("Ya eres cliente de este negocio: reserva y compra desde tu portal.")}" class("mg-texto") }
+            when not esMio { Text "{tx("Para reservar y comprar en la app, pídele al negocio tu código de invitación.")}" class("mg-texto") }
+            Stack class("mg-botones") {
+              when esMio { Link "{tx("Ir a mi portal")}" -> "/cliente" class("mg-boton") }
+              when not esMio and n.whatsapp != "" { Button "{tx("Escribir por WhatsApp")}" -> abrir(n.whatsapp) class("mg-boton") }
+              when not esMio and n.instagram != "" and n.whatsapp == "" { Button "{tx("Escribir por Instagram")}" -> abrir(instagramDe(n.instagram)) class("mg-boton") }
+              when not auth.loggedIn { Link "{tx("Ya tengo un código")}" -> "/unirse" class("mg-ovalo") }
+            }
+          }
+          Image "/temas/margarita-perro.svg" alt("") class("mg-adios")
+        }
+
+        Footer class("mg-fin") {
+          Link "{tx("Explorar más negocios")}" -> "/negocios"
+          Link "{tx("Reportar esta página")}" -> "/privacidad#derechos"
+          Link "{tx("Términos y políticas")}" -> "/politicas"
+          Link "{tx("Hecho con DevDogs")}" -> "/"
+        }
+      }
+    }
+  }
+}

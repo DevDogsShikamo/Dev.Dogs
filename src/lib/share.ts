@@ -32,6 +32,14 @@ export function copiarLink(codigo: string): void {
   write(inviteLink(codigo));
 }
 
+// The address of the public page of a business: the one of the published web, also from the apps.
+export function paginaLink(slug: string): string {
+  return web + "/negocio/" + slug;
+}
+export function copiarPagina(slug: string): void {
+  write(paginaLink(slug));
+}
+
 // Lee ?codigo=XXX de la URL (para precargar el campo en /unirse). "" si no hay.
 export function codigoDeURL(): string {
   try {

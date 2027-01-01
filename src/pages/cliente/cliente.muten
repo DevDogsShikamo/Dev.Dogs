@@ -551,7 +551,7 @@ Stack class("dd-app dd-cli") {
                 Stack class("dd-filas") {
                   each cliente.otrosServicios as sv {
                     Button -> abrir(sv.id) class("dd-fila") class("on" when sv.id == verServicio) aria(current: sv.id == verServicio) {
-                      Stack class("dd-ic") { IconoServicio(tipo: sv.tipo) }
+                      VistaServicio(id: sv.id, tipo: sv.tipo)
                       Stack class("dd-fila-txt") { Span "{sv.nombre}" class("nm")  Span "{tipoLabel(sv.tipo)}" class("meta") }
                       when sv.precio > 0 { Span "{cop(sv.precio)}" class("dd-cli-precio") }
                       Icon "material-symbols:chevron-right" class("chev")
@@ -595,6 +595,8 @@ Stack class("dd-app dd-cli") {
                     Stack class("dd-ic dd-cli-ic") { IconoServicio(tipo: sv.tipo) }
                     Stack class("dd-det-tit") { Title "{sv.nombre}" h2  Span "{tipoLabel(sv.tipo)}" class("meta") }
                   }
+                  when fotoDe(fotos.lista, sv.id) != "" { Image "{fotoDe(fotos.lista, sv.id)}" alt("{sv.nombre}") class("dd-sv-foto") }
+                  when sv.descripcion != "" { Text "{sv.descripcion}" class("dd-sv-desc") }
                   Stack class("dd-perro-facts") {
                     when sv.minutos > 0 { Stack class("dd-perro-fact") { Span "{tx("Duración")}" class("k")  Span "{tx("%1 min", sv.minutos)}" class("v") } }
                   }
@@ -617,7 +619,7 @@ Stack class("dd-app dd-cli") {
         Stack class("dd-sec dd-zonas") {
           Stack class("dd-lista") {
             Stack class("dd-cat-head") { Title "{tx("Tienda")}" h2 aria(level: "1") }
-            Text "{tx("Comida y snacks para tu perro. La compra queda en tu cuenta.")}" class("dd-cli-hint")
+            Text "{tx("Comida, snacks y accesorios para tu perro. La compra queda en tu cuenta.")}" class("dd-cli-hint")
             Lectura(lista: "servicios")
             when (lecturas.leidas contains "servicios") and cliente.nProductos == 0 {
               Nada(dibujo: "2", titulo: "{tx("Sin productos")}", texto: "{tx("El negocio todavía no publicó productos.")}")
@@ -625,7 +627,7 @@ Stack class("dd-app dd-cli") {
             Stack class("dd-filas") {
               each cliente.productos as pr {
                 Button -> abrir(pr.id) class("dd-fila") class("on" when pr.id == verProducto) aria(current: pr.id == verProducto) {
-                  Stack class("dd-ic") { IconoServicio(tipo: pr.tipo) }
+                  VistaServicio(id: pr.id, tipo: pr.tipo)
                   Stack class("dd-fila-txt") { Span "{pr.nombre}" class("nm")  Span "{tipoLabel(pr.tipo)}" class("meta") }
                   when pr.precio > 0 { Span "{cop(pr.precio)}" class("dd-cli-precio") }
                   Icon "material-symbols:chevron-right" class("chev")
@@ -643,6 +645,8 @@ Stack class("dd-app dd-cli") {
                     Stack class("dd-ic dd-cli-ic") { IconoServicio(tipo: pr.tipo) }
                     Stack class("dd-det-tit") { Title "{pr.nombre}" h2  Span "{tipoLabel(pr.tipo)}" class("meta") }
                   }
+                  when fotoDe(fotos.lista, pr.id) != "" { Image "{fotoDe(fotos.lista, pr.id)}" alt("{pr.nombre}") class("dd-sv-foto") }
+                  when pr.descripcion != "" { Text "{pr.descripcion}" class("dd-sv-desc") }
                   # Who provides it, beside the button that hires it (role notice, aviso_rol).
                   Stack class("dd-cli-contrata") {
                     when pr.precio > 0 { Span "{cop(pr.precio)}" class("dd-cli-total") }
@@ -844,6 +848,7 @@ Stack class("dd-app dd-cli") {
           Stack class("dd-cli-opciones") {
             Stack class("dd-pf-list") {
               Link "" -> "/mis-datos" class("dd-pf-opt") { Icon "material-symbols:verified-user-outline"  Span "{tx("Mis datos")}"  Icon "material-symbols:chevron-right" class("chev") }
+              Link "" -> "/negocios" class("dd-pf-opt") { Icon "material-symbols:storefront-outline"  Span "{tx("Explorar negocios")}"  Icon "material-symbols:chevron-right" class("chev") }
               Link "" -> "/manual" class("dd-pf-opt") { Icon "material-symbols:menu-book-outline"  Span "{tx("Manual de uso")}"  Icon "material-symbols:chevron-right" class("chev") }
               Button -> ajustes.abrir class("dd-pf-opt") { Icon "material-symbols:translate"  Span "{tx("Idioma y letra")}"  Icon "material-symbols:chevron-right" class("chev") }
             }

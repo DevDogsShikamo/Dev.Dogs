@@ -41,7 +41,7 @@ part DocumentosLegales(version: text) {
         Title "1.2 Qué es DevDogs y qué no es" h3
         Text "DevDogs es una plataforma de software que se usa en el navegador y como aplicación instalable. Sirve para que un negocio de cuidado de perros registre a sus clientes y perros, arme grupos y agendas de paseo, publique su catálogo de servicios y productos, registre lo que se presta y lo que se cobra, y para que los dueños consulten y reserven los servicios de su negocio."
         Text "DevDogs no presta servicios de paseo, guardería, baño, corte, adiestramiento, veterinaria ni venta de productos. Esos servicios los ofrece y los presta cada negocio que usa la plataforma (en adelante, el negocio), que es quien contrata con el dueño del perro y responde por la prestación."
-        Text "DevDogs no es un buscador ni un mercado abierto de prestadores: cada dueño entra a la plataforma solo por invitación del negocio con el que ya tiene relación."
+        Text "DevDogs tiene un directorio público con las páginas que los negocios deciden publicar. Es una lista en orden alfabético: DevDogs no recomienda a ningún negocio, no cobra por aparecer en ella y no reserva, vende ni cobra por esa vía. Para reservar o comprar en la plataforma, cada dueño sigue entrando solo por invitación de su negocio."
         Text "Cada negocio debe registrar en la plataforma su nombre o razón social, su documento de identificación (NIT, cédula o pasaporte), su dirección de notificaciones, su teléfono y su correo antes de recibir reservas o compras, y sus clientes pueden consultarlos en su portal (artículos 50 y 53 de la Ley 1480 de 2011). Mientras falten, la plataforma no deja reservar ni comprar a sus clientes."
         Text "Si el documento es la cédula o el pasaporte de una persona natural, los clientes lo ven oculto, salvo sus últimos cuatro dígitos."
       }
@@ -85,6 +85,7 @@ part DocumentosLegales(version: text) {
           Text "Compartir, vender o reutilizar códigos de invitación o datos de contacto obtenidos en la plataforma para fines distintos al servicio."
           Text "Subir fotos que no sean del paseo, o fotos de personas sin su autorización."
           Text "Poner como foto de perfil la de otra persona o la de un menor de edad, o como logo una marca ajena."
+          Text "Publicar en la página de un negocio datos falsos, productos prohibidos, o textos y fotos de otros sin su permiso."
           Text "Publicar reseñas falsas, ofensivas, discriminatorias o con datos personales de terceros."
           Text "Usar la plataforma para maltratar animales o para ocultar un maltrato."
           Text "Interferir con el funcionamiento técnico, hacer ingeniería inversa con fines ilícitos o automatizar accesos masivos."
@@ -93,7 +94,7 @@ part DocumentosLegales(version: text) {
 
       Stack class("pl-sub") {
         Title "1.7 Contenido que suben los usuarios" h3
-        Text "Las fotos, reseñas, observaciones de los perros y demás contenido siguen siendo de quien los sube. Quien los sube autoriza a DevDogs a almacenarlos y mostrarlos únicamente a las personas que deben verlos según estas políticas y solo para prestar el servicio de la plataforma. DevDogs no usa ese contenido para publicidad."
+        Text "Las fotos, reseñas, observaciones de los perros y demás contenido siguen siendo de quien los sube. Quien los sube autoriza a DevDogs a almacenarlos y mostrarlos únicamente a las personas que deben verlos según estas políticas y solo para prestar el servicio de la plataforma. Lo que un negocio publica en su página pública lo puede ver cualquier persona mientras esté publicada. DevDogs no usa ese contenido para publicidad."
       }
 
       Stack class("pl-sub") {
@@ -137,7 +138,13 @@ part DocumentosLegales(version: text) {
 
       Stack class("pl-sub") {
         Title "2.1 Servicios y productos" h3
-        Text "Un negocio puede ofrecer paseo, guardería, baño, corte, adiestramiento y servicios veterinarios, y vender comida y accesorios. Cada negocio arma su propio catálogo con la descripción y el precio de cada servicio o producto."
+        Text "Un negocio puede ofrecer paseo, guardería, baño, corte, adiestramiento y servicios veterinarios, y vender comida y accesorios. Cada negocio arma su propio catálogo con la descripción, la foto y el precio de cada servicio o producto."
+      }
+
+      Stack class("pl-sub") {
+        Title "2.1.1 Página pública del negocio" h3
+        Text "El jefe de un negocio, o el paseador independiente, puede publicar una página que cualquiera ve sin tener cuenta. Es opcional y la quita cuando quiera: deja de verse de inmediato. Muestra lo que escriba en ella (titular, presentación, ciudad, dirección del local, WhatsApp e Instagram), el nombre y el logo del negocio, sus zonas, sus servicios y productos con precio, sus políticas, sus reseñas publicadas y su nombre o razón social, con el NIT si lo tiene. No muestra una cédula ni un pasaporte, ni a sus clientes o a su equipo."
+        Text "El negocio responde por lo que publica: que sea cierto, que los precios estén vigentes y que pueda usar los textos y las fotos. DevDogs no lo revisa antes de publicarse; si alguien reporta una página que incumple estos términos, puede dejar de mostrarla."
       }
 
       Stack class("pl-sub") {
@@ -268,7 +275,7 @@ part DocumentosLegales(version: text) {
         Text "Cada dueño tiene una reseña por negocio, con una calificación de 1 a 5 y un texto de 10 a 600 caracteres. Al editarla, vuelve a quedar pendiente."
         Text "El jefe del negocio aprueba o rechaza cada reseña antes de que se publique. Solo puede rechazarla por una de estas causas: que sea ofensiva o discriminatoria, que contenga datos personales, que no sea sobre el servicio, o que sea falsa o spam. Una opinión negativa no es causa de rechazo."
         Text "Si una reseña no se publica, su autor ve en su perfil la causa que eligió el negocio. Puede editarla, y al editarla vuelve a quedar pendiente."
-        Text "En la página pública solo aparecen las reseñas aprobadas cuyo autor aceptó publicarlas, con su nombre y la inicial de su apellido. La sección se muestra solo cuando hay al menos tres; el promedio y la cantidad son los reales."
+        Text "En la página de inicio de DevDogs y en la página pública de cada negocio solo aparecen las reseñas aprobadas cuyo autor aceptó publicarlas, con su nombre y la inicial de su apellido. La sección se muestra solo cuando hay al menos tres; el promedio y la cantidad son los reales."
         Text "Las reseñas deben reflejar experiencias reales. No se permiten reseñas pagadas, falsas o escritas por el propio negocio."
         Text "[COMPLETAR: cómo pedir el retiro de una reseña propia.]"
       }

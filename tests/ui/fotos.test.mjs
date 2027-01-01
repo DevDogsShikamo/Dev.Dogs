@@ -126,7 +126,7 @@ test('F-4: who signs out leaves no photo for the next one', async () => {
   const page = await en('escritorio', 'cliente', 'Perfil', todos)
   await page.locator('.dd-pf-av img').waitFor()
   await boton(page, 'Cerrar sesión').click()
-  await page.waitForURL('**/login')
+  await page.getByPlaceholder('tu@correo.com').waitFor() // the address changes before the page does
   assert.equal(await page.locator('img[src^="blob:"]').count(), 0)
   await cierra(page)
 })

@@ -155,11 +155,11 @@ function mount(el, inputs, on) {
 
       // Catálogo de servicios del negocio (ABM del jefe: crear/editar/borrar).
       if (on.servicios) {
-        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,tarifas(precio,precio_mensual)").eq("negocio_id", neg).eq("activo", true).order("tipo").order("id"); }).then(function (sr) {
+        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,descripcion,tarifas(precio,precio_mensual)").eq("negocio_id", neg).eq("activo", true).order("tipo").order("id"); }).then(function (sr) {
           if (!U.leida(on, "servicios", sr)) return;
           var svs = (sr.data || []).map(function (r) {
             var mensual = r.modelo_cobro === "mensual", t = r.tarifas || {};
-            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", duracion: r.duracion_min || 0, precio: mensual ? (t.precio_mensual || 0) : (t.precio || 0), modelo: mensual ? "mensual" : "por_uso" };
+            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", duracion: r.duracion_min || 0, precio: mensual ? (t.precio_mensual || 0) : (t.precio || 0), modelo: mensual ? "mensual" : "por_uso", descripcion: r.descripcion || "" };
           });
           on.servicios(svs);
         });

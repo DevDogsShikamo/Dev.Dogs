@@ -1,5 +1,5 @@
 # DevDogs — app root. Acceso CENTRALIZADO por login (sin slug en la URL).
-# El tenant se resuelve del perfil (auth.negocioId), no de la URL. La seguridad
+# El tenant se resuelve del perfil (auth.negocioId), no de la URL; el slug de /negocio solo abre una página pública. La seguridad
 # real de datos la da el RLS de Supabase; los guards de rol son UX.
 use tx from "./lib/t.js"
 
@@ -11,6 +11,9 @@ routes {
   # "¿Olvidaste tu contraseña?": pide el código (o recibe el enlace del correo). Al guardar la clave la sesión se reporta como un login y la cadena de /app decide.
   "/nueva-clave" -> nuevaclave guard not auth.loggedIn else "/app"
   "/privacidad" -> privacidad                                  # política de datos (pública, borrador)
+  # The businesses that published their page, and the page of each one (docs/sdd/TASK-060.md). For anybody.
+  "/negocios" -> negocios
+  "/negocio/:slug" -> negocio
   "/politicas" -> politicas                                    # términos y políticas completas (pública, borrador)
   "/manual" -> manual                                          # manual de uso como libro (público; filtra por rol con sesión)
   # Every shared piece of the UI with its real style (docs/sdd/TASK-034.md). Never in production.

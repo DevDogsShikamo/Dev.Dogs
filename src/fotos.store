@@ -1,17 +1,19 @@
 # The photos of people and the logo of the business (docs/sdd/TASK-059.md). FotosBridge fills it with what the database lets
-# this person see; id = the person or the business, url = an in-memory blob: URL. Who is not here shows its letter.
+# this person see; id = the person, the business or the product, url = an in-memory blob: URL. Who is not here shows its letter.
 use fotoCuentaQuitar from "~/lib/data.ts"
 
 entity FotoCuenta { id text  url text }
 
 state {
   lista  = [] : list<FotoCuenta>
-  # Which one asks "¿Quitar la foto?": "u" the person's own, "n" the logo.
-  quitar = "" : text
+  # Which one asks "¿Quitar la foto?": "u" the person's own, "n" the logo, "s" the one of the service `servicio`.
+  quitar   = "" : text
+  servicio = "" : text
 }
 
 action poner(rows: list<FotoCuenta>) mutates lista { lista.set(rows) }
 action pedir(ruta: text) mutates quitar { quitar.set(ruta) }
+action pedirDe(id: text) mutates quitar, servicio { servicio.set(id)  quitar.set("s") }
 action quitarNo mutates quitar { quitar.set("") }
-action quitarSi mutates quitar { fotoCuentaQuitar(quitar)  quitar.set("") }
+action quitarSi mutates quitar { fotoCuentaQuitar(quitar, servicio)  quitar.set("") }
 action limpiar mutates lista, quitar { lista.reset()  quitar.set("") }

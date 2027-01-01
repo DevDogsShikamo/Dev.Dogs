@@ -29,6 +29,8 @@ theme {
     yellow "#d99a2b"  green "#2f9e5f"  blue "#3b6ef6"  red "#e0485a"  redsoft "#fdecec"
     # portals: levels, always as a pair (text on its soft ground)
     cuidado "#92600a"  cuidadosoft "#fdf0d5"  tolera "#b4530b"  tolerasoft "#fde3cf"  peligro "#b42318"  peligrosoft "#fde3e1"
+    # the public page of a business, theme Margarita (docs/sdd/TASK-060.md): the colours of the owner's design
+    papel "#e3e2e3"  lila "#dba5d5"  uva "#4a1942"  mostaza "#dfa92d"
     # charts
     "chart-1" "#00c2cb"  "chart-2" "#ff7a3d"  "chart-3" "#b29434"
     "chart-4" "#5b3df5"  "chart-5" "#6fdca4"  "chart-6" "#ff5757"

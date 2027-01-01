@@ -5,7 +5,7 @@ import { tx } from "./t.js";
 const NOMBRES = {
   "/login": tx("Entrar"), "/signup": tx("Crear cuenta"), "/unirse": tx("Usa tu código"), "/nueva-clave": tx("Nueva contraseña"),
   "/privacidad": tx("Política de tratamiento de datos"), "/politicas": tx("Términos y políticas"), "/manual": tx("Manual de uso"), "/mis-datos": tx("Mis datos"),
-  "/verificar-documento": tx("Verifica tu identidad"), "/completar-registro": tx("Completar registro"), "/aceptar-politica": tx("Antes de continuar"), "/aceptar-condiciones": tx("Antes de continuar"),
+  "/verificar-documento": tx("Verifica tu identidad"), "/completar-registro": tx("Completar registro"), "/aceptar-politica": tx("Antes de continuar"), "/aceptar-condiciones": tx("Antes de continuar"), "/negocios": tx("Explorar negocios"),
 };
 let titulo = null; // the main heading on screen
 let pistas = 0;
@@ -45,7 +45,7 @@ function mirar() {
   const salto = document.querySelector(".mu-skip-link"), dicho = tx("Saltar al contenido");
   if (salto && salto.textContent !== dicho) salto.textContent = dicho; // Muten writes it in English
   const h = document.querySelector('.dd-content :is(h1, [aria-level="1"])');
-  const donde = h ? (document.querySelector(".dd-side .dd-on") ?? h).textContent.trim() : NOMBRES[location.pathname];
+  const donde = h ? (document.querySelector(".dd-side .dd-on") ?? h).textContent.trim() : document.querySelector(".mg-nombre")?.textContent ?? NOMBRES[location.pathname];
   const nombre = donde ? donde + " | DevDogs" : "DevDogs";
   if (document.title !== nombre && !document.title.startsWith("DevDogs: ")) document.title = nombre; // "DevDogs: …" is an order for the program (barra.js)
   if (!h || h === titulo) return;

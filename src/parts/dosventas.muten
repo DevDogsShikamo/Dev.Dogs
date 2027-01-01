@@ -1,0 +1,7 @@
+# Servicios has two lists of the same catalogue, what is booked and what is sold (servicios.store): docs/sdd/TASK-060.md. With products only, it starts in them.
+part DosVentas() {
+  Stack class("dd-org-toggle") aria(role: "group", label: tx("Qué lista ver")) {
+    Button "{tx("Servicios")}" -> servicios.ver("s") class("on" when servicios.lista == "s") aria(pressed: servicios.lista == "s", label: tx("Ver servicios"))
+    Button "{tx("Productos")}" -> servicios.ver("p") class("on" when servicios.lista == "p") aria(pressed: servicios.lista == "p", label: tx("Ver productos"))
+  }
+}
