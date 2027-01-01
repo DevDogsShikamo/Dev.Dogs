@@ -6,14 +6,16 @@ import { runInNewContext } from 'node:vm'
 
 const fuente = readFileSync(new URL('../../public/sw.js', import.meta.url), 'utf8')
 const clave = (r) => new URL(r.url ?? r, 'https://app.test').href
-// copias = what the browser keeps ({ address: text }); red = what the network does with a request.
+const pagina = (texto) => new Response(texto, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+// copias = what the browser keeps ({ address: text }, a page when it starts with "<"); red = what the network does with a request.
 function trabajador(copias = {}, red = async () => new Response('nuevo')) {
   const oyentes = {}, relojes = [], pedido = [], guarda = new Map(Object.entries(copias).map(([k, v]) => [clave(k), v]))
+  const da = async (r) => { const t = guarda.get(clave(r)); return t === undefined ? t : t[0] === '<' ? pagina(t) : new Response(t) }
   const cache = {
-    put: async (r, res) => { guarda.set(clave(r), await res.text()) }, delete: async (r) => guarda.delete(clave(r)),
+    match: da, put: async (r, res) => { guarda.set(clave(r), await res.text()) }, delete: async (r) => guarda.delete(clave(r)),
     keys: async () => [...guarda.keys()].map((url) => ({ url })),
   }
-  const caches = { open: async () => cache, keys: async () => ['devdogs-v2'], delete: async () => true, match: async (r) => (guarda.has(clave(r)) ? new Response(guarda.get(clave(r))) : undefined) }
+  const caches = { open: async () => cache, keys: async () => ['devdogs-v2'], delete: async () => true, match: da }
   runInNewContext(fuente, {
     self: { addEventListener: (t, f) => { oyentes[t] = f }, location: { origin: 'https://app.test' }, clients: { claim() {} }, skipWaiting() {} },
     URL, Request, caches, setTimeout: (f, ms, ...a) => relojes.push({ f: () => f(...a), ms }), fetch: (r) => { pedido.push(clave(r)); return red(r) },
@@ -82,6 +84,16 @@ test('R6: a file whose name changes with its content is asked for once; the page
   const sw = trabajador({ '/assets/boot-2T7LXH3Y.js': 'copia', '/index.html': 'copia', '/boot.js': 'copia' })
   assert.deepEqual([await sw.pide('/assets/boot-2T7LXH3Y.js').texto, await sw.pide('/app', { mode: 'navigate' }).texto, await sw.pide('/boot.js').texto], ['copia', 'nuevo', 'nuevo'])
   assert.deepEqual(sw.pedido, ['https://app.test/app', 'https://app.test/boot.js'])
+})
+
+test('a file answered with the page (a version being published) is not kept, and one kept before goes away', async () => {
+  const sw = trabajador({ '/assets/boot-85A84FC0.css': '<!doctype html>', '/assets/boot-2T7LXH3Y.js': 'bien', '/index.html': '<!doctype html>' }, async () => pagina('<!doctype html>'))
+  await sw.activa()
+  assert.deepEqual([...sw.guarda.keys()], ['https://app.test/assets/boot-2T7LXH3Y.js', 'https://app.test/index.html'])
+  await sw.pide('/assets/boot-85A84FC0.css').listo()
+  assert.equal(sw.guarda.has('https://app.test/assets/boot-85A84FC0.css'), false)
+  await sw.pide('/negocios', { mode: 'navigate' }).listo()
+  assert.equal(sw.guarda.get('https://app.test/index.html'), '<!doctype html>')
 })
 
 test('an error page is never kept', async () => {

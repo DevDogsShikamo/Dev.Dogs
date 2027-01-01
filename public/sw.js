@@ -10,6 +10,9 @@
 //   • Escrituras (no-GET) → nunca se tocan (van directo a la red / a la cola offline).
 const CACHE = "devdogs-v2";
 
+// While a new version is being published, the site answers the page (200) for a file it does not have yet.
+function esPagina(res) { return ((res && res.headers.get("content-type")) || "").indexOf("text/html") === 0; }
+
 self.addEventListener("install", function () {
   self.skipWaiting();
 });
@@ -20,7 +23,10 @@ self.addEventListener("activate", function (e) {
       .then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); })
       // Pages used to be kept by their whole address, also the one of an invitation with its code.
       .then(function () { return caches.open(CACHE); })
-      .then(function (c) { return c.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return new URL(k.url).search; }).map(function (k) { return c.delete(k); })); }); })
+      .then(function (c) { return c.keys().then(function (ks) { return Promise.all(ks.map(function (k) {
+        var u = new URL(k.url);
+        return c.match(k).then(function (r) { if (u.search || (u.pathname !== "/index.html" && esPagina(r))) return c.delete(k); });
+      })); }); })
       .then(function () { return self.clients.claim(); })
   );
 });
@@ -44,7 +50,7 @@ self.addEventListener("fetch", function (e) {
   e.respondWith(caches.match(clave).then(function (copia) {
     if (copia && /-[A-Z0-9]{8}\.(js|css)$/.test(url.pathname)) return copia;
     var red = fetch(req).then(function (res) {
-      if (res.status !== 200 || url.origin !== self.location.origin) return res;
+      if (res.status !== 200 || url.origin !== self.location.origin || (clave === req && esPagina(res))) return res;
       var otra = res.clone();
       e.waitUntil(caches.open(CACHE).then(function (c) { return c.put(clave, otra); }).catch(function () { /* no room */ }));
       return res;

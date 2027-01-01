@@ -1236,6 +1236,7 @@ html[data-letra]:lang(ja) .dd-tabbar button::after{font-size:min(0.72rem,2.6vw)}
 .dd-app .dd-cat-item .meta{font-size:0.78rem;color:var(--dim);font-weight:600}
 /* Only the first letter: Spanish does not capitalize every word of a sentence or a date. */
 .dd-app .dd-cat-item .cd::first-letter,.dd-app .dd-perro-fact.cap .v::first-letter,.dd-app .dd-cat-item .meta::first-letter,.dd-app .dd-agrp-h::first-letter,.dd-app .dd-gr-date::first-letter{text-transform:uppercase}
+.dd-app .dd-pag-link .meta::first-letter{text-transform:none}
 .dd-app .dd-cat-item .obs{font-size:0.78rem;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .dd-app .dd-cat-item .acts{display:flex;flex-direction:row;gap:0.4rem;flex:0 0 auto}
 /* On a phone the buttons that do not fit beside the text of a card go below it (they used to cover it). */
