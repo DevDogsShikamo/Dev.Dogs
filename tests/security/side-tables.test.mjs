@@ -26,6 +26,7 @@ const setup = () => (ready ??= (async () => {
   ok(await db.from('contactos').upsert(withProfile.map((n) => ({ user_id: u[n], negocio_id: neg(n), rol: ACTORS[n].rol, telefono: phone(n) }))), 'contactos')
   ok(await db.from('nomina').upsert(withProfile.filter((n) => ACTORS[n].rol !== 'cliente').map((n) => ({ user_id: u[n], negocio_id: neg(n), salario_fijo: salary(n) }))), 'nomina')
   ok(await db.from('perro_identidad').upsert(Object.entries(chip).map(([perro_id, microchip]) => ({ perro_id, microchip }))), 'chips')
+  ok(await db.from('permisos').delete().eq('user_id', u.OFFICE), 'the permission given and taken away in the browser suite')
   ok(await db.from('permisos').upsert(flagged.map((n) => ({ user_id: u[n], negocio_id: neg(n), finanzas: true }))), 'permisos')
 })())
 
