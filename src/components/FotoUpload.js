@@ -5,15 +5,19 @@
 // por mount es un updater: mantiene la lista al día). Eventos: on.uploaded({ url, pres }), pres = one of its walks (prestación).
 // Dog profile photo: inputs(perro: @id) instead of tags. No registration: PUT /p/{perro} (the Worker asks
 // perro_foto_autorizar), then "supa:refresh" so the bridges read the new perros.foto_at.
+// Photo of the account: inputs(cuenta: "u") the person's own, "n" the logo of its business (PUT /u/{person}, /n/{negocio}).
+// It is kept small: a person fills the square, a logo goes whole on white.
 function mount(el, inputs, on) {
   var tx = globalThis.__ddUtils.tx;
   el.className = "dd-fotoup";
 
   var MAX_EDGE = 1600;       // lado mayor, px
+  var LADO = 256;            // photo of an account: it is never drawn larger
   var MAX_BYTES = 1500000;   // por encima se recodifica a calidad 0.6
   var tags = ids(inputs);
   var para = null;           // the dogs ticked when the picker opened: the outing on screen may change under it
   var perro = (inputs && inputs.perro) || "";
+  var cuenta = (inputs && inputs.cuenta) || "";
   var pending = null;        // { id, blob, preview } tras un fallo reintentable
   var busy = false;
 
@@ -32,7 +36,7 @@ function mount(el, inputs, on) {
   function toast(m) { globalThis.__ddUtils.toast(m); }
   function paint() {
     btn.disabled = busy;
-    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("Reintentar subida") : perro ? tx("Cambiar foto") : tx("Agregar foto");
+    btn.textContent = busy ? tx("Subiendo…") : pending ? tx("Reintentar subida") : cuenta === "n" ? tx("Cambiar logo") : perro || cuenta ? tx("Cambiar foto") : tx("Agregar foto");
   }
   function setBusy(v) { busy = v; paint(); }
 
@@ -40,10 +44,18 @@ function mount(el, inputs, on) {
   function encode(file) {
     return createImageBitmap(file, { imageOrientation: "from-image" }).then(function (bmp) {
       var k = Math.min(1, MAX_EDGE / Math.max(bmp.width, bmp.height));
-      var c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round(bmp.width * k));
-      c.height = Math.max(1, Math.round(bmp.height * k));
-      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      var c = document.createElement("canvas"), g = c.getContext("2d");
+      if (cuenta) {
+        k = Math[cuenta === "n" ? "min" : "max"](LADO / bmp.width, LADO / bmp.height);
+        c.width = c.height = LADO;
+        g.fillStyle = "#fff"; // a JPEG has no transparency: a logo cut out would be on black
+        g.fillRect(0, 0, LADO, LADO);
+        g.drawImage(bmp, (LADO - bmp.width * k) / 2, (LADO - bmp.height * k) / 2, bmp.width * k, bmp.height * k);
+      } else {
+        c.width = Math.max(1, Math.round(bmp.width * k));
+        c.height = Math.max(1, Math.round(bmp.height * k));
+        g.drawImage(bmp, 0, 0, c.width, c.height);
+      }
       if (bmp.close) bmp.close();
       return jpeg(c, 0.8).then(function (b) { return b && b.size > MAX_BYTES ? jpeg(c, 0.6) : b; });
     });
@@ -67,7 +79,7 @@ function mount(el, inputs, on) {
     return globalThis.__supa.auth.getSession().then(function (r) {
       var t = r && r.data && r.data.session && r.data.session.access_token;
       if (!t) return 401;
-      return fetch(globalThis.__ddFotos + (p.perro ? "/p/" : "/f/") + id, { method: "PUT", headers: { authorization: "Bearer " + t, "content-type": "image/jpeg" }, body: blob })
+      return fetch(globalThis.__ddFotos + "/" + p.ruta + "/" + id, { method: "PUT", headers: { authorization: "Bearer " + t, "content-type": "image/jpeg" }, body: blob })
         .then(function (res) { return res.status; });
     }).catch(function () { return 0; });
   }
@@ -78,7 +90,7 @@ function mount(el, inputs, on) {
       setBusy(false);
       if (status === 201) {
         pending = null; paint();
-        if (p.perro) { toast(tx("Foto del perro actualizada")); globalThis.dispatchEvent(new CustomEvent("supa:refresh")); }
+        if (p.ruta !== "f") { toast(p.ruta === "p" ? tx("Foto del perro actualizada") : tx("Foto actualizada")); globalThis.dispatchEvent(new CustomEvent("supa:refresh")); }
         if (on.uploaded) on.uploaded({ url: p.preview, pres: p.pres });
         return;
       }
@@ -107,12 +119,13 @@ function mount(el, inputs, on) {
     if (!file) return;
     var dog = perro, marcados = para || tags; // the ones on screen may change while the picture is prepared
     para = null;
-    if (!dog && !marcados.length) { toast(tx("Marca al menos un perro en la foto")); return; }
+    if (!dog && !cuenta && !marcados.length) { toast(tx("Marca al menos un perro en la foto")); return; }
     setBusy(true);
     encode(file)
       .then(function (blob) {
         if (!blob) throw tx("No se pudo preparar la foto");
-        return (dog ? Promise.resolve(dog) : registrar(marcados)).then(function (id) { return { id: id, perro: !!dog, pres: marcados[0], blob: blob, preview: URL.createObjectURL(blob) }; });
+        var de = cuenta ? globalThis.__ddSesion().then(function (s) { return cuenta === "n" ? s.negocioId : s.uid; }) : dog ? Promise.resolve(dog) : registrar(marcados);
+        return de.then(function (id) { return { id: id, ruta: cuenta || (dog ? "p" : "f"), pres: marcados[0], blob: blob, preview: URL.createObjectURL(blob) }; });
       })
       .then(function (p) { setBusy(false); return send(p); })
       .catch(function (e) { setBusy(false); toast(typeof e === "string" ? e : tx("No se pudo preparar la foto")); });

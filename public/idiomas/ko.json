@@ -1612,5 +1612,16 @@
  "¿No lo ves en la lista?": "목록에 없나요?",
  "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "고객이나 강아지 이름으로 검색하거나 화살표로 페이지를 넘기세요.",
  "¿Es un cliente nuevo?": "새 고객인가요?",
- "Toca «Invitar» para crear el código con el que entra a DevDogs.": "“초대”를 누르면 DevDogs에 들어올 때 쓰는 코드가 만들어집니다."
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "“초대”를 누르면 DevDogs에 들어올 때 쓰는 코드가 만들어집니다.",
+ "Nombre y logo del negocio": "업체 이름과 로고",
+ "Foto actualizada": "사진이 바뀌었어요",
+ "¿Quitar la foto? El archivo se elimina.": "사진을 제거할까요? 파일이 삭제돼요.",
+ "Cambiar logo": "로고 변경",
+ "Cancelar el cambio de nombre": "취소 (이름 변경)",
+ "Quitar logo": "로고 제거",
+ "¿Quitar el logo? El archivo se elimina.": "로고를 제거할까요? 파일이 삭제돼요.",
+ "Es opcional. Usa una foto tuya: solo la ves tú.": "선택 사항이에요. 본인 사진을 쓰세요. 나만 볼 수 있어요.",
+ "Es opcional. Usa una foto tuya: solo la ven tú y el dueño del negocio.": "선택 사항이에요. 본인 사진을 쓰세요. 나와 업체 대표만 볼 수 있어요.",
+ "El logo es opcional. Lo ven tu equipo y tus clientes.": "로고는 선택 사항이에요. 우리 팀과 고객이 볼 수 있어요.",
+ "Toca «Cambiar foto» para poner tu foto. Si no quieres, se queda tu letra.": "“사진 변경”을 누르면 내 사진을 넣을 수 있어요. 원하지 않으면 이름 첫 글자가 그대로 보여요."
 }

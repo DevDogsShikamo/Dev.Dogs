@@ -1612,5 +1612,16 @@
  "¿No lo ves en la lista?": "Vous ne le voyez pas dans la liste ?",
  "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "Cherchez-le par son nom ou celui de son chien, ou changez de page avec les flèches.",
  "¿Es un cliente nuevo?": "C’est un nouveau client ?",
- "Toca «Invitar» para crear el código con el que entra a DevDogs.": "Touchez «Inviter » pour créer le code avec lequel il rejoint DevDogs."
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "Touchez «Inviter » pour créer le code avec lequel il rejoint DevDogs.",
+ "Nombre y logo del negocio": "Nom et logo de l’entreprise",
+ "Foto actualizada": "Photo mise à jour",
+ "¿Quitar la foto? El archivo se elimina.": "Retirer la photo ? Le fichier est effacé.",
+ "Cambiar logo": "Changer le logo",
+ "Cancelar el cambio de nombre": "Annuler le changement de nom",
+ "Quitar logo": "Retirer le logo",
+ "¿Quitar el logo? El archivo se elimina.": "Retirer le logo ? Le fichier est effacé.",
+ "Es opcional. Usa una foto tuya: solo la ves tú.": "C’est facultatif. Mettez une photo de vous : vous seul la voyez.",
+ "Es opcional. Usa una foto tuya: solo la ven tú y el dueño del negocio.": "C’est facultatif. Mettez une photo de vous : seuls vous et le responsable de l’entreprise la voyez.",
+ "El logo es opcional. Lo ven tu equipo y tus clientes.": "Le logo est facultatif. Votre équipe et vos clients le voient.",
+ "Toca «Cambiar foto» para poner tu foto. Si no quieres, se queda tu letra.": "Touchez « Changer la photo » pour mettre votre photo. Sinon, votre initiale reste."
 }

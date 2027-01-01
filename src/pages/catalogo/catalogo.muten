@@ -4,6 +4,7 @@ screen catalogo
 use tx from "~/lib/t.js"
 
 use cop from "~/lib/money.ts"
+use fotoDe from "~/lib/fotos.js"
 use diaCorto, diaLargo from "~/lib/isla.js"
 
 meta { title "Catálogo de la interfaz — DevDogs" }
@@ -12,6 +13,7 @@ entity MuestraPerro { nombre text required  raza text  peso number  castrado boo
 
 state {
   elegido  = "uno" : text
+  fotosDemo = [ { id: "muestra", url: "/login-hero.jpg" }  { id: "logo", url: "/icon-512.png" } ] : list
   marcado  = true  : bool
   texto    = ""    : text
   numero   = 8     : number
@@ -54,6 +56,8 @@ state {
 action elegir(id: text) mutates elegido { elegido.set(id) }
 action guardar(m: MuestraPerro) mutates muestra { muestra.set(m) }
 action nada() mutates elegido { elegido.set("uno") }
+# The faces with a photo; the portals fill the store again when they open.
+effect { fotos.poner(fotosDemo) }
 
 Page class("dd-app") {
   Saltar()
@@ -334,15 +338,24 @@ Page class("dd-app") {
         # ---- One face for each thing ----
         Stack id("ui-caras") class("ui-pieza") {
           Title "Caras" h2
-          Text "Un perro lleva orejas: su foto o su letra. Una persona, un cuadro redondeado. Así se distinguen sin leer." class("dd-rel-hint")
+          Text "Un perro lleva orejas: su foto o su letra. Una persona o un negocio, un cuadro redondeado, también con su foto o su letra. Así se distinguen sin leer." class("dd-rel-hint")
           Stack class("dd-caras") {
             Cara(nombre: "Nala", foto: "") class("grande")
             Cara(nombre: "Nala", foto: "/icon-192.png") class("grande")
             Cara(nombre: "Toby", foto: "")
             Cara(nombre: "Kira", foto: "") class("chica")
-            Span "D" class("dd-per grande") aria(hidden: true)
-            Span "V" class("dd-per") aria(hidden: true)
-            Span "J" class("dd-per chica") aria(hidden: true)
+            Persona(quien: "", nombre: "Diana") class("dd-per grande")
+            Persona(quien: "muestra", nombre: "Vera") class("dd-per grande")
+            Persona(quien: "logo", nombre: "DevDogs") class("dd-per")
+            Persona(quien: "", nombre: "Julián") class("dd-per chica")
+          }
+          # FotoCuenta: put, change or take away the photo of the account, and who sees it (docs/sdd/TASK-059.md).
+          Stack class("dd-fotocta") {
+            Stack class("acts") {
+              Button "Cambiar foto" -> nada class("dd-fotoup-btn")
+              Button "Quitar foto" -> nada class("dd-cat-add dd-alt dd-danger")
+            }
+            Text "Es opcional. Usa una foto tuya: solo la ven tú y el dueño del negocio." class("dd-rel-hint")
           }
           Nada(dibujo: "2", titulo: "Sin perros", texto: "Registra tu perro para reservar sus salidas y servicios.") {
             Button -> nada class("dd-cat-add") { Icon "material-symbols:add"  Span "Registrar perro" }

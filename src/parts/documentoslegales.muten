@@ -15,6 +15,7 @@ part DocumentosLegales(version: text) {
         Text "DevDogs no procesa pagos. Los precios los fija cada negocio y los cobros se registran en la aplicación; el pago se hace directamente entre el dueño y el negocio. El estado de cuenta no es una factura electrónica."
         Text "Cada negocio responde por el servicio que presta y por las obligaciones de la Ley 2480 de 2025 (Ley Kiara): valoración de comportamiento, certificado de salud del perro, máximo ocho perros por paseador, traílla en espacio público, bozal cuando la ley lo exige, entre otras."
         Text "Las fotos de los paseos se guardan sin ubicación, las ven solo quien las subió y los dueños de los perros etiquetados, y se eliminan a los 30 días, salvo las que quedan como evidencia de un incidente. Cada dueño puede reportar una foto en la que aparezca una persona o un menor de edad."
+        Text "Poner una foto en el perfil es opcional: solo la ven la propia persona y el jefe de su negocio, y se quita cuando quiera. No se le aplica reconocimiento facial."
         Text "No hay cookies, publicidad, analítica ni rastreo de ubicación. El punto de recogida de un perro, si su dueño o el negocio lo guardan, se almacena y solo lo ven el negocio, los dueños del perro y el paseador asignado a sus paseos. La ubicación del teléfono del paseador se usa solo en el teléfono para mostrarle el mapa: nunca se envía ni se guarda. En el dispositivo se guarda lo mínimo para que la aplicación funcione, y se borra al cerrar sesión."
         Text "Puede consultar, corregir y descargar sus datos, y presentar solicitudes, desde la página Mis datos de su cuenta."
       }
@@ -83,6 +84,7 @@ part DocumentosLegales(version: text) {
           Text "Intentar ver información de otros negocios o de otros usuarios, o eludir los permisos de cada rol."
           Text "Compartir, vender o reutilizar códigos de invitación o datos de contacto obtenidos en la plataforma para fines distintos al servicio."
           Text "Subir fotos que no sean del paseo, o fotos de personas sin su autorización."
+          Text "Poner como foto de perfil la de otra persona o la de un menor de edad, o como logo una marca ajena."
           Text "Publicar reseñas falsas, ofensivas, discriminatorias o con datos personales de terceros."
           Text "Usar la plataforma para maltratar animales o para ocultar un maltrato."
           Text "Interferir con el funcionamiento técnico, hacer ingeniería inversa con fines ilícitos o automatizar accesos masivos."

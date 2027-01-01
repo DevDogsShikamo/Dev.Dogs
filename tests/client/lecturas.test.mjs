@@ -250,6 +250,7 @@ const LECTURAS = {
   'RutaBridge.js': [2, []], // says it itself
   'SalidasBridge.js': [2, ['salidas']], // names fall back to "Paseador"
   'FotoUpload.js': [1, []], // a write
+  'FotosBridge.js': [2, []], // the letters are on screen: a photo that cannot be read hides nothing
   'SupaAuthForm.js': [12, []], // the session, with its own errors
 }
 test('L3: every read of a loader is reported or has its reason here', () => {

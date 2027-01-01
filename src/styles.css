@@ -1636,7 +1636,9 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 /* /aceptar-condiciones and the client portal: who provides the service (the business, not DevDogs). */
 .gcond{ display:flex; flex-direction:column; gap:14px; }
 /* Beside the menu on the computer; on the phone, above each section. */
-.dd-prov{ display:block; margin:0 0 0.875rem; font-size:0.78rem; font-weight:700; letter-spacing:.02em; color:var(--color-muted); }
+.dd-prov{ display:flex; flex-direction:row; align-items:center; gap:0.5rem; margin:0 0 0.875rem; font-size:0.78rem; font-weight:700; letter-spacing:.02em; color:var(--color-muted); }
+.dd-prov > img{ flex:none; width:1.75rem; height:1.75rem; border-radius:0.5rem; object-fit:cover; }
+.dd-prov > span{ min-width:0; }
 .dd-side .dd-prov{ margin:0; padding:0 0.625rem 0.75rem; overflow-wrap:anywhere; }
 @media (min-width:64rem){ .dd-content .dd-prov{ display:none; } }
 .dd-prov-by{ display:block; margin-bottom:0.6rem; font-size:0.75rem; font-weight:600; color:var(--color-muted); }
@@ -1904,6 +1906,14 @@ button.glink{ background:none; border:none; padding:0; font:inherit; font-weight
 .dd-app .dd-cara > *{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;border:0.125rem solid var(--panel);object-fit:cover;background:var(--purple-soft)}
 .dd-app :is(.dd-cara > span,.dd-per){color:var(--color-accioncanto);font-family:"Bricolage Grotesque",var(--dd-font);font-size:calc(var(--t) * .42);font-weight:800;line-height:1;text-transform:uppercase}
 .dd-app .dd-per{border-radius:32%;background:var(--purple-soft)}
+/* The photo of a person or the logo of a business, over its letter (Persona, TASK-059): the call gives the shape. */
+.dd-app .dd-persona{position:relative;overflow:hidden;flex:none}
+.dd-app .dd-persona > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--panel)}
+.dd-app .dd-fotocta{display:flex;flex-direction:column;align-items:center;gap:0.6rem;width:100%}
+.dd-app .dd-fotocta .acts{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:0.6rem}
+.dd-app .dd-pf-team .dd-fotocta,.dd-app .dd-pf-team .dd-fotocta .acts{align-items:flex-start;justify-content:flex-start}
+.dd-app .dd-fotocta .dd-rel-hint{margin:0}
+.dd-app .dd-fotocta .dd-fotoup-btn{min-height:2.75rem;padding:0.55rem 0.95rem;font-size:0.9rem}
 .dd-app :is(.dd-cara,.dd-per).grande{--t:4.75rem}
 .dd-app :is(.dd-cara,.dd-per).chica{--t:2rem}
 .dd-app .dd-caras{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0.6rem}

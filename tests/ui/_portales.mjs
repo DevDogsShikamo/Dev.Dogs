@@ -148,7 +148,9 @@ export async function entrar(ui, tamano, quien, { cambia, responde, app = false,
     try {
       // RLS: whose a dog is, the phones and the money are not for everybody.
       const ve = nombre === 'perro_duenos' && quien === 'oficina' ? [] : nombre === 'profiles' && quien === 'oficina' ? tablas.profiles.map((p) => (p.rol === 'cliente' ? { ...p, contactos: null } : p)) : nombre === 'prestaciones' && ['oficina', 'paseador'].includes(quien) && !tablas.rpc?.has_finanzas ? tablas[nombre].map((p) => ({ ...p, cobros: null })) : tablas[nombre]
-      const filas = filtrar(ve, u.searchParams)
+      // perfil_fotos: the person's own and, for the owner, those of its people; !inner leaves out who has none (TASK-059).
+      const conFoto = /perfil_fotos!inner/.test(u.searchParams.get('select')) ? ve.filter((p) => p.perfil_fotos && (p.id === yo.id || tablas.negocios.some((n) => n.id === p.negocio_id && n.owner_id === yo.id))) : ve
+      const filas = filtrar(conFoto, u.searchParams)
       if ((q.headers().prefer || '').includes('count=exact')) return r.fulfill({ status: 200, headers: { ...cors, 'content-range': `0-${filas.length}/${filas.total}` }, json: filas })
       return da((q.headers().accept || '').includes('vnd.pgrst.object') ? filas[0] ?? null : filas)
     } catch (e) { errores.push(`${nombre}${u.search}: ${e.message}`); return da({ message: e.message }, 500) }

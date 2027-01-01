@@ -308,10 +308,11 @@ function miembros(grupoId: string, rows: Membresia[]): Record<string, unknown>[]
   });
 }
 
-// ---- Dog profile photos (photo Worker GET /p/{perro}) ------------------------------------------------------------
+// ---- Profile photos (photo Worker GET /p/{perro}, /u/{person}, /n/{negocio}) --------------------------------------
 // Fetched with the user's token and shown as blob: URLs kept in memory only (never persisted), one per dog and
 // perros.foto_at, so a new upload is fetched again. perroFoto reads the cache (synchronous, "" = the initial
 // fallback); perroFotos fetches the missing ones and resolves true when at least one arrived, so a bridge re-emits.
+// People and businesses go the same way with their own path (FotosBridge).
 // A dog the caller cannot read, or without a photo, is a 404 and simply stays on the fallback.
 type FotoRow = { id?: string; foto_at?: string | null } | null | undefined;
 const perroBlobs: Record<string, string> = {}; // "id|foto_at" -> blob: URL
@@ -320,7 +321,7 @@ const perroPend: Record<string, Promise<boolean>> = {};
 function perroFoto(id: string, at?: string | null): string {
   return (id && at && perroBlobs[id + "|" + at]) || "";
 }
-function perroFotos(rows: FotoRow[]): Promise<boolean> {
+function perroFotos(rows: FotoRow[], ruta = "p"): Promise<boolean> {
   const faltan = (rows || []).filter((r): r is { id: string; foto_at: string } => !!(r && r.id && r.foto_at && !perroBlobs[r.id + "|" + r.foto_at]));
   if (!faltan.length) return Promise.resolve(false);
   return supa.auth.getSession().then((r) => {
@@ -328,7 +329,7 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
     if (!tok) return false;
     return Promise.all(faltan.map((f) => {
       const k = f.id + "|" + f.foto_at;
-      return (perroPend[k] ??= fetch(cfg.fotos + "/p/" + f.id, { headers: { authorization: "Bearer " + tok } })
+      return (perroPend[k] ??= fetch(cfg.fotos + "/" + ruta + "/" + f.id, { headers: { authorization: "Bearer " + tok } })
         .then((res) => (res.ok ? res.blob() : null))
         .then((b) => {
           if (!b) return false;

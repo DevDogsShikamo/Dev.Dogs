@@ -10,7 +10,7 @@ const AYUDAS = {
     agenda: [tx("Aquí ves tus paseos en un calendario."), tx("Toca «Día», «Semana» o «Mes» para cambiar cuánto se ve."), tx("Toca un paseo para ver qué perros van."), duenio(tx("Toca «Descanso» para marcar los días en que no trabajas.")), duenio(tx("Toca «Proponer servicio» para ofrecerle una fecha a un cliente."))],
     grupos: [tx("Aquí llevas los paseos de hoy, de principio a fin."), tx("Toca un grupo. Cuando salgas con los perros, toca «Iniciar paseo»; al volver, «Finalizar paseo»."), tx("Si un perro no va hoy, toca «No salió» al lado de su nombre."), tx("Durante el paseo puedes subir fotos: las ve el dueño de cada perro.")],
     perros: [tx("Aquí están todos los perros y lo que hay que saber de cada uno."), tx("Toca un perro para ver su raza, sus cuidados, con quién se lleva mal y sus paseos."), duenio(tx("Toca «Agregar» para registrar un perro nuevo."))],
-    perfil: [tx("Aquí están tus datos y las opciones de tu cuenta."), tx("Toca «Mi horario» para decir qué días y a qué horas trabajas."), tx("Toca «Idioma y letra» para cambiar el idioma o agrandar las letras."), tx("Toca «Cerrar sesión» para salir de tu cuenta.")],
+    perfil: [tx("Aquí están tus datos y las opciones de tu cuenta."), tx("Toca «Cambiar foto» para poner tu foto. Si no quieres, se queda tu letra."), tx("Toca «Mi horario» para decir qué días y a qué horas trabajas."), tx("Toca «Idioma y letra» para cambiar el idioma o agrandar las letras."), tx("Toca «Cerrar sesión» para salir de tu cuenta.")],
     servicios: [tx("Aquí están los servicios del negocio."), duenio(tx("Toca «Agregar» para crear un servicio con su precio.")), duenio(tx("Toca un servicio y luego «Editar» para cambiar su precio.")), tx("Toca «Volver» para regresar a tu perfil.")],
     gruposadmin: [tx("Aquí están los grupos que se repiten cada semana."), tx("Toca un grupo para ver su hora y sus perros."), duenio(tx("Toca «Agregar perro» para sumar un perro al grupo.")), tx("Toca «Volver» para regresar a tu perfil.")],
     horario: [tx("Aquí dices qué días y a qué horas trabajas."), tx("Toca los días que trabajas y escribe la hora en que empiezas y terminas."), tx("Al final, toca «Guardar horario». Si no lo tocas, no se guarda.")],
@@ -33,7 +33,7 @@ const AYUDAS = {
     resenas: [tx("Aquí lees lo que tus clientes opinan de tu servicio."), tx("Toca «Aprobar» para que otros vean una reseña nueva.")],
     incidentes: [tx("Aquí queda escrito lo que pasó en un paseo: una lesión, una pelea o una pérdida."), tx("Toca «Reportar» para contar algo nuevo."), tx("Toca un incidente de la lista para leerlo.")],
     reportes: [tx("Aquí ves el dinero del mes: lo que ya te pagaron y lo que falta."), tx("Toca un cliente para abrir su cuenta y cobrarle."), tx("Toca «Excel» para guardar las cuentas en tu dispositivo.")],
-    perfil: [tx("Aquí están tus datos y las opciones de tu cuenta."), duenio(tx("Escribe los datos legales del negocio y toca «Guardar». Sin ellos tus clientes no pueden reservar.")), tx("Toca «Idioma y letra» para cambiar el idioma o agrandar las letras."), tx("Toca «Cerrar sesión» para salir de tu cuenta.")],
+    perfil: [tx("Aquí están tus datos y las opciones de tu cuenta."), tx("Toca «Cambiar foto» para poner tu foto. Si no quieres, se queda tu letra."), duenio(tx("Escribe los datos legales del negocio y toca «Guardar». Sin ellos tus clientes no pueden reservar.")), tx("Toca «Idioma y letra» para cambiar el idioma o agrandar las letras."), tx("Toca «Cerrar sesión» para salir de tu cuenta.")],
   },
   cliente: {
     dashboard: [tx("Aquí ves cuándo sale tu perro y cómo le fue."), tx("Toca «Ver en la agenda» para ver ese paseo completo."), tx("Toca una foto para ver el paseo en que la tomaron."), tx("Toca la campana para leer los avisos del negocio.")],
@@ -41,7 +41,7 @@ const AYUDAS = {
     reservar: [tx("Aquí pides un paseo u otro servicio para tu perro."), tx("Toca una salida de la lista y luego «Reservar»."), tx("En «Servicios» están los demás, como el baño o la guardería.")],
     tienda: [tx("Aquí ves los productos que vende el negocio."), tx("Toca «Comprar» para pedir uno para tu perro.")],
     agenda: [tx("Aquí están todos los paseos de tus perros."), tx("«Próximos» son los que vienen; «Anteriores», los que ya pasaron."), tx("Toca un paseo para verlo, cambiar su fecha o cancelarlo.")],
-    perfil: [tx("Aquí están tus datos y las opciones de tu cuenta."), tx("Toca «Escribir por WhatsApp» para hablar con el negocio."), tx("Toca «Idioma y letra» para cambiar el idioma o agrandar las letras."), tx("Toca «Cerrar sesión» para salir de tu cuenta.")],
+    perfil: [tx("Aquí están tus datos y las opciones de tu cuenta."), tx("Toca «Cambiar foto» para poner tu foto. Si no quieres, se queda tu letra."), tx("Toca «Escribir por WhatsApp» para hablar con el negocio."), tx("Toca «Idioma y letra» para cambiar el idioma o agrandar las letras."), tx("Toca «Cerrar sesión» para salir de tu cuenta.")],
   },
 };
 

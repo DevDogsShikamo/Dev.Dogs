@@ -1,0 +1,8 @@
+# Who provides the service, on every screen of the client: the business, not DevDogs (role notice, aviso_rol), with its logo
+# if it has one.
+part Prestador(nombre: text) {
+  Stack class("dd-prov") {
+    when fotoDe(fotos.lista, auth.negocioId) != "" { Image "{fotoDe(fotos.lista, auth.negocioId)}" alt("") }
+    Span "{tx("Servicio de %1", $nombre)}"
+  }
+}

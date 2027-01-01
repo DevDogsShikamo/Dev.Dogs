@@ -7,7 +7,7 @@ part PorCobrar(onIr: action) {
     Stack class("dd-filas") {
       each empresa.deben as de {
         Button -> $onIr(de.id, de.nombre) class("dd-fila") {
-          Span "{initial(de.nombre)}" class("dd-per") aria(hidden: true)
+          Persona(quien: de.id, nombre: de.nombre) class("dd-per")
           Stack class("dd-fila-txt") {
             Span "{de.nombre}" class("nm")
             Span "{de.perros == "" ? "" : de.perros + " · "}{de.n} {plural(de.n, tx("servicio"), tx("servicios"))}" class("meta")

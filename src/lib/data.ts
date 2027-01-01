@@ -127,20 +127,26 @@ export function perroEliminar(id: string): void {
   });
 }
 
-// DELETE /p/{perro} on the photo Worker with the user's token: the object and perros.foto_at; true when both are gone.
-function fotoBorrar(id: string): Promise<boolean> {
+// DELETE /p/{perro} (or /u/{person}, /n/{negocio}) on the photo Worker with the user's token: the object and its mark;
+// true when both are gone.
+function fotoBorrar(id: string, ruta = "p"): Promise<boolean> {
   const fotos = (globalThis as Record<string, unknown>).__ddFotos as string;
   return supa.auth.getSession().then(function (r) {
     const tok = r.data.session?.access_token;
     if (!tok) return false;
-    return fetch(fotos + "/p/" + id, { method: "DELETE", headers: { authorization: "Bearer " + tok } }).then((res) => res.ok);
+    return fetch(fotos + "/" + ruta + "/" + id, { method: "DELETE", headers: { authorization: "Bearer " + tok } }).then((res) => res.ok);
   }).catch(() => false);
 }
 export function perroFotoQuitar(id: string): void {
-  fotoBorrar(id).then(function (borrada) {
-    toast(borrada ? tx("Foto quitada") : tx("No se pudo quitar la foto"));
-    if (borrada) refresh();
-  });
+  fotoBorrar(id).then(quitada);
+}
+function quitada(borrada: boolean): void {
+  toast(borrada ? tx("Foto quitada") : tx("No se pudo quitar la foto"));
+  if (borrada) refresh();
+}
+// The person's own photo ("u") or the logo of the business it owns ("n"): docs/sdd/TASK-059.md.
+export function fotoCuentaQuitar(ruta: string): void {
+  resolveSesion().then((s) => fotoBorrar((ruta === "n" ? s.negocioId : s.uid) || "", ruta)).then(quitada);
 }
 
 // ---- Pickup point of a dog (M1, RPCs recogida_*) ----------------------------------------------------

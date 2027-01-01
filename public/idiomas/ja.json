@@ -1612,5 +1612,16 @@
  "¿No lo ves en la lista?": "一覧に見つかりませんか？",
  "Búscalo por su nombre o por el de su perro, o pasa de página con las flechas.": "本人か犬の名前で検索するか、矢印でページを移動してください。",
  "¿Es un cliente nuevo?": "新しいお客様ですか？",
- "Toca «Invitar» para crear el código con el que entra a DevDogs.": "「招待」を押すと、DevDogsに入るためのコードを作れます。"
+ "Toca «Invitar» para crear el código con el que entra a DevDogs.": "「招待」を押すと、DevDogsに入るためのコードを作れます。",
+ "Nombre y logo del negocio": "事業者名とロゴ",
+ "Foto actualizada": "写真を更新しました",
+ "¿Quitar la foto? El archivo se elimina.": "写真を削除しますか？ ファイルは消去されます。",
+ "Cambiar logo": "ロゴを変更",
+ "Cancelar el cambio de nombre": "キャンセル（名前の変更）",
+ "Quitar logo": "ロゴを削除",
+ "¿Quitar el logo? El archivo se elimina.": "ロゴを削除しますか？ ファイルは消去されます。",
+ "Es opcional. Usa una foto tuya: solo la ves tú.": "任意です。ご自身の写真を使ってください。表示されるのは自分だけです。",
+ "Es opcional. Usa una foto tuya: solo la ven tú y el dueño del negocio.": "任意です。ご自身の写真を使ってください。見られるのは自分と事業者のオーナーだけです。",
+ "El logo es opcional. Lo ven tu equipo y tus clientes.": "ロゴは任意です。スタッフとお客様に表示されます。",
+ "Toca «Cambiar foto» para poner tu foto. Si no quieres, se queda tu letra.": "写真を入れるには、「写真を変更」を押します。入れない場合は、名前の頭文字のままです。"
 }

@@ -14,7 +14,7 @@ const MB2 = 2 * 1024 * 1024
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 // Supabase stub keyed by the bearer token: good = uploader/owner, stranger = row not visible, expired = rejected JWT.
-function supabase({ confirm = 204, keys = [KEY], pkey = PKEY, quitar = 204 } = {}) {
+function supabase({ confirm = 204, keys = [KEY], pkey = PKEY, ckey, quitar = 204 } = {}) {
   const calls = []
   const fetchImpl = async (url, init) => {
     const u = new URL(url)
@@ -29,6 +29,9 @@ function supabase({ confirm = 204, keys = [KEY], pkey = PKEY, quitar = 204 } = {
     if (u.pathname.endsWith('/perro_foto_autorizar')) return token === 'stranger' ? json(403, { code: '42501' }) : json(200, pkey)
     if (u.pathname.endsWith('/perro_foto_confirmar')) return confirm === 204 ? new Response(null, { status: 204 }) : json(confirm, { code: '42501' })
     if (u.pathname.endsWith('/perro_foto_quitar')) return quitar === 204 ? new Response(null, { status: 204 }) : json(quitar, {})
+    if (u.pathname.endsWith('/foto_cuenta_autorizar')) return token === 'stranger' ? json(403, { code: '42501' }) : json(200, ckey ?? `${JSON.parse(init.body).p_ruta}/${ID}.jpg`)
+    if (u.pathname.endsWith('/foto_cuenta_marcar')) return confirm === 204 ? new Response(null, { status: 204 }) : json(confirm, {})
+    if (['/rest/v1/perfil_fotos', '/rest/v1/negocios'].includes(u.pathname)) return json(200, token === 'stranger' ? [] : [{ id: ID, foto_at: token === 'nofoto' ? null : '2027-01-01T10:00:00+00:00' }])
     if (u.pathname.endsWith('/my_negocio')) return json(200, token === 'removed' ? null : NEG)
     if (u.pathname === '/rest/v1/perros') return json(200, token === 'stranger' ? [] : [{ id: ID, negocio_id: NEG, foto_at: token === 'nofoto' ? null : '2026-10-30T10:00:00+00:00' }])
     return json(404, {})
@@ -298,6 +301,44 @@ test('perro: a failed clear is relayed so the caller retries (the object is alre
   assert.equal(res.status, 502)
   assert.equal(r2.store.size, 0)
 })
+// ---- photo of a person (/u) and logo of a business (/n): TASK-059 -------------------------------------
+for (const [ruta, fila] of [['u', `/rest/v1/perfil_fotos?user_id=eq.${ID}&select=id:user_id,foto_at`], ['n', `/rest/v1/negocios?id=eq.${ID}&select=id,foto_at:logo_at`]]) {
+  const clave = `${ruta}/${ID}.jpg`, marcar = (p_puesta) => ['/rest/v1/rpc/foto_cuenta_marcar', JSON.stringify({ p_ruta: ruta, p_id: ID, p_puesta })]
+  const autorizar = ['/rest/v1/rpc/foto_cuenta_autorizar', JSON.stringify({ p_ruta: ruta, p_id: ID })]
+  test(`${ruta}: PUT stores its own key and marks it, GET serves it to whoever reads the row, DELETE takes both away`, async () => {
+    const r2 = bucket({ [PKEY]: OTHER })
+    const up = await call('PUT', `/${ruta}/${ID}`, { body: CLEAN, r2 })
+    assert.equal(up.res.status, 201)
+    assert.deepEqual([...r2.store.keys()], [PKEY, clave])
+    assert.deepEqual(up.sb.calls.map((c) => [c.path, c.body]), [autorizar, marcar(true)])
+    const seen = await call('GET', `/${ruta}/${ID}`, { r2 })
+    assert.deepEqual([seen.res.status, seen.res.headers.get('cache-control'), seen.sb.calls[0].path], [200, 'private, no-store', fila])
+    assert.deepEqual(new Uint8Array(await seen.res.arrayBuffer()), CLEAN)
+    const gone = await call('DELETE', `/${ruta}/${ID}`, { r2 })
+    assert.equal(gone.res.status, 204)
+    assert.deepEqual([...r2.store.keys()], [PKEY])
+    assert.deepEqual(gone.sb.calls.map((c) => [c.path, c.body]), [autorizar, marcar(false)])
+  })
+  test(`${ruta}: whoever may not see it, a missing mark and a missing file are the same 404; a refusal stores and deletes nothing`, async () => {
+    for (const opts of [{ token: 'stranger', r2: bucket({ [clave]: CLEAN }) }, { token: 'nofoto', r2: bucket({ [clave]: CLEAN }) }, {}]) {
+      assert.deepEqual([(await call('GET', `/${ruta}/${ID}`, opts)).res.status], [404])
+    }
+    for (const method of ['PUT', 'DELETE']) for (const [label, opts, status] of [
+      ['stranger', { token: 'stranger' }, 403], ['expired', { token: 'expired' }, 401], ['no token', { token: null }, 401],
+      ['a walk', { sb: supabase({ ckey: KEY }) }, 502], ['somebody else', { sb: supabase({ ckey: `${ruta}/${INC}.jpg` }) }, 502],
+      ['the other kind', { sb: supabase({ ckey: `${ruta === 'u' ? 'n' : 'u'}/${ID}.jpg` }) }, 502],
+      ...(method === 'PUT' ? [['exif', { body: jpeg({ parts: [APP0, EXIF] }) }, 422], ['type', { type: 'image/png' }, 415]] : []),
+    ]) {
+      const { res, r2 } = await call(method, `/${ruta}/${ID}`, { ...(method === 'PUT' && { body: CLEAN }), r2: bucket({ [clave]: OTHER }), ...opts })
+      assert.equal(res.status, status, `${method} ${label}`)
+      assert.deepEqual(r2.store.get(clave), OTHER, `${method} ${label}`)
+    }
+    assert.equal((await call('POST', `/${ruta}/${ID}`)).res.status, 405)
+    const left = await call('PUT', `/${ruta}/${ID}`, { body: CLEAN, sb: supabase({ confirm: 403 }) })
+    assert.deepEqual([left.res.status, left.r2.store.size], [403, 0], 'left the business while it was uploading')
+  })
+}
+
 test('DELETE is only for /p: walk photos and retener answer 405; the preflight lists it', async () => {
   for (const path of [`/f/${ID}`, `/retener/${INC}`]) assert.equal((await call('DELETE', path)).res.status, 405, path)
   const ok = await call('OPTIONS', `/p/${ID}`, { token: null, origin: 'https://app.example' })
@@ -412,23 +453,24 @@ test('sellar copies the latest seal to sellos/<dia>.json and never replaces an e
 })
 
 // ---- daily drain of r2_por_borrar (20261215100001) ---------------------------------------------------------
-test('drenar deletes only dog-photo keys, reports them done, and is skipped without its secret', async () => {
+test('drenar deletes only photo keys, reports them done, and is skipped without its secret', async () => {
   const { drenar, diario } = await import('../src/index.js')
   const borradas = []
   const BUCKET = { delete: async (keys) => { borradas.push(...keys) } }
   const perro = 'p/0d0d0d02-0000-4000-8000-000000000001/0d0d0d03-0000-4000-8000-000000000001.jpg'
+  const persona = 'u/0d0d0d01-0000-4000-8000-000000000001.jpg', negocio = 'n/0d0d0d02-0000-4000-8000-000000000001.jpg'
   const llamadas = []
   const fake = async (url, init) => {
     const body = JSON.parse(init.body)
     llamadas.push([url.split('/rpc/')[1], body])
     assert.equal(body.p_secreto, 's3cr3t')
-    if (url.endsWith('/r2_por_borrar_tomar')) return json(200, [perro, 'r/evidencia.jpg', 'sellos/2026-12-08.json', 'p/../x.jpg'])
+    if (url.endsWith('/r2_por_borrar_tomar')) return json(200, [perro, persona, negocio, 'r/evidencia.jpg', 'sellos/2026-12-08.json', 'p/../x.jpg', 'u/../x.jpg', `f/${NEG}/${ID}.jpg`])
     return json(200, 1)
   }
   const env = { BUCKET, SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'pk', R2_DRENAR_SECRETO: 's3cr3t' }
-  assert.deepEqual(await drenar(env, fake), { borradas: 1, rechazadas: 3 })
-  assert.deepEqual(borradas, [perro], 'a key outside p/<negocio>/<perro>.jpg was deleted')
-  assert.deepEqual(llamadas[1], ['r2_por_borrar_hecho', { p_secreto: 's3cr3t', p_claves: [perro] }])
+  assert.deepEqual(await drenar(env, fake), { borradas: 3, rechazadas: 5 })
+  assert.deepEqual(borradas, [perro, persona, negocio], 'a key that is not of a photo was deleted')
+  assert.deepEqual(llamadas[1], ['r2_por_borrar_hecho', { p_secreto: 's3cr3t', p_claves: [perro, persona, negocio] }])
   assert.deepEqual(await drenar({ ...env, R2_DRENAR_SECRETO: '' }, fake), { omitido: true })
   await assert.rejects(drenar(env, async () => json(401, {})), /supabase 401/)
   // One job failing does not stop the other, and the run still fails.
@@ -436,8 +478,25 @@ test('drenar deletes only dog-photo keys, reports them done, and is skipped with
   const sinSello = async (url, init) => url.endsWith('auditoria_sello_publico') ? json(500, {}) : fake(url, init)
   borradas.length = 0
   await assert.rejects(diario({ ...env, BUCKET: { ...BUCKET, put: async () => { sellado = true } } }, sinSello), /supabase 500/)
-  assert.deepEqual(borradas, [perro], 'the drain did not run when the seal failed')
+  assert.deepEqual(borradas, [perro, persona, negocio], 'the drain did not run when the seal failed')
   assert.equal(sellado, false)
+})
+
+test('drenar empties a long queue in one run, and stops when what is left is not a photo', async () => {
+  const { drenar } = await import('../src/index.js')
+  const clave = (i) => `u/0d0d0d01-0000-4000-8000-${String(i).padStart(12, '0')}.jpg`
+  let cola = ['r/evidencia.jpg', ...Array.from({ length: 250 }, (_, i) => clave(i))]
+  const fake = async (url, init) => {
+    if (url.endsWith('/r2_por_borrar_tomar')) return json(200, cola.slice(0, 100))
+    const { p_claves } = JSON.parse(init.body)
+    cola = cola.filter((c) => !p_claves.includes(c))
+    return json(200, p_claves.length)
+  }
+  const env = { BUCKET: { delete: async () => {} }, SUPABASE_URL: SUPABASE, SUPABASE_PUBLISHABLE_KEY: 'pk', R2_DRENAR_SECRETO: 's3cr3t' }
+  assert.deepEqual(await drenar(env, fake), { borradas: 250, rechazadas: 1 })
+  assert.deepEqual(cola, ['r/evidencia.jpg'])
+  cola = Array.from({ length: 100 }, () => 'r/evidencia.jpg')
+  assert.deepEqual(await drenar(env, fake), { borradas: 0, rechazadas: 100 }, 'a queue of other keys must not loop')
 })
 
 // ---- daily database backup (respaldo.yml) ------------------------------------------------------------------

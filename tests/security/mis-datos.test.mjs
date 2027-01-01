@@ -169,7 +169,7 @@ test('export (client): own email, phone, dogs and services; nothing of another c
         'perfil', 'perros', 'planes', 'resenas', 'salario_fijo', 'servicios', 'solicitudes', 'telefono', 'whatsapp'])
     assert.equal(d.cuenta.email, credentials('CLIENT').email)
     assert.deepEqual([d.perfil.nombre, d.perfil.rol, d.telefono], ['Client', 'cliente', '+57 300 111 2233'])
-    assert.deepEqual(d.negocio, { nombre: 'Tenant A', tipo: 'empresa', soy_dueno: false })
+    assert.deepEqual(d.negocio, { nombre: 'Tenant A', tipo: 'empresa', soy_dueno: false, logo_at: null })
     assert.equal(d.salario_fijo, null)
     assert.deepEqual(d.perros.map((p) => [p.nombre, p.mi_rol]), [['Luna', 'principal'], ['Rex', 'principal']])
     const fixture = (await admin().from('prestaciones').select('id').in('perro_id', [ids.perros.d1, ids.perros.d2])).data.length
@@ -193,7 +193,7 @@ test('export (company walker and owner): own data only, no dogs, services or con
       [credentials('WALKER_CO').email, 'paseador', false, 1500000, [], []])
     const o = await exportar('OWNER')
     assert.deepEqual([o.cuenta.email, o.perfil.nombre, o.negocio, o.perros, o.servicios],
-      [credentials('OWNER').email, 'Owner A', { nombre: 'Tenant A', tipo: 'empresa', soy_dueno: true }, [], []])
+      [credentials('OWNER').email, 'Owner A', { nombre: 'Tenant A', tipo: 'empresa', soy_dueno: true, logo_at: null }, [], []])
     for (const [actor, d] of [['WALKER_CO', w], ['OWNER', o]]) {
       const text = JSON.stringify(d)
       for (const other of ['CLIENT', 'CLIENT2', 'OFFICE', 'WALKER_CO2', 'OWNER', 'WALKER_CO'].filter((x) => x !== actor)) {

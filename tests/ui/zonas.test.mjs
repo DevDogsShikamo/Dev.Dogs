@@ -127,7 +127,7 @@ test('Z-8: the motion is short, only moves and fades, and stops for who asks for
 })
 
 test('Z-11: on the phone the bar of the new terms gives its width to the text, without the icon', async () => {
-  const page = await enPerros('telefono', { cambia: (t) => { t.rpc = { consentimiento_pendiente: '2026-12-26-borrador' } } })
+  const page = await enPerros('telefono', { cambia: (t) => { t.rpc = { consentimiento_pendiente: '2027-01-01-borrador' } } })
   const barra = page.locator('.dd-polbar'), texto = barra.locator('span:not(.mu-icon)')
   await barra.waitFor()
   assert.equal(await barra.locator('.mu-icon').isVisible(), false)

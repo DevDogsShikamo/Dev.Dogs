@@ -1,4 +1,5 @@
 screen cliente
+use fotoDe from "~/lib/fotos.js"
 use tx from "~/lib/t.js"
 use perroFotoQuitar, reservarPaseo, reservarServicio, venderProducto, crearMiPerro, miPerroActualizar, resenaGuardar, resenaBorrar, reservaCancelar, reservaReprogramar, fotoReportar, miembroSalir, miPerroEliminar, propuestaResponder from "~/lib/data.ts"
 use descargarEstadoCuentaCSV, descargarEstadoCuentaExcel from "~/lib/export.ts"
@@ -169,7 +170,7 @@ action perroBorrarSi mutates perroBorrar, pform { miPerroEliminar(perroBorrar)  
 action fijarIsla { islaFijar() }
 action escribirA(tel: text) { whatsappAbrir(tel) }
 # Logout: limpia el cache del cliente (dispositivo compartido) y cierra sesión.
-action salir { cliente.limpiar()  incidentes.limpiar()  auth.logout() }
+action salir { fotos.limpiar()  cliente.limpiar()  incidentes.limpiar()  auth.logout() }
 # Leave the business (confirmed in the page): the client loses its access and its links to the dogs; the session ends.
 action salirNegPedir mutates salirNeg { salirNeg.set(true) }
 action salirNegNo mutates salirNeg { salirNeg.set(false) }
@@ -207,13 +208,14 @@ Stack class("dd-app dd-cli") {
   Custom NetWatch on(online: net.setOnline, pending: net.setPending, volvio: lecturas.reintentar)
   Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
   Saltar()
+  Custom FotosBridge on(fotos: fotos.poner)
   Custom Historial inputs(seccion: @section) on(ir: go)
   Custom SupaAuthForm inputs(mode: "watch") on(politica: auth.setPolitica, identidad: auth.setIdentidad, gracia: auth.setGracia)
 
   # ---------- SIDEBAR ----------
   Sidebar class("dd-side") aria(role: "navigation", label: tx("Menú")) {
     Stack class("dd-brand") { Stack class("dd-logo") { Image "/icon-192.png" alt("") }  Span "DevDogs" class("dd-brandname") }
-    Span "{tx("Servicio de %1", prestador)}" class("dd-prov")
+    Prestador(nombre: prestador)
     Span "{tx("Cliente")}" class("dd-navlbl")
     Button -> go("dashboard") class("dd-lnk") class("dd-on" when section == "dashboard") aria(current: section == "dashboard") { Icon "material-symbols:home-outline"  Span "{tx("Inicio")}" }
     Button -> go("perros")    class("dd-lnk") class("dd-on" when section == "perros") aria(current: section == "perros")    { Icon "material-symbols:sound-detection-dog-barking-outline"  Span "{tx("Mis perros")}" }
@@ -223,7 +225,7 @@ Stack class("dd-app dd-cli") {
     Button -> go("perfil")    class("dd-lnk") class("dd-on" when section == "perfil") aria(current: section == "perfil")    { Icon "material-symbols:person-outline"  Span "{tx("Perfil")}" }
     AyudaPantalla(seccion: section, duenio: auth.isOwner)
     Stack class("dd-foot") {
-      Span "{initial(auth.userName)}" class("dd-ua") aria(hidden: true)
+      Persona(quien: auth.userId, nombre: auth.userName) class("dd-ua")
       Stack { Span "{auth.userName}" class("dd-un")  Span "{tx("Cliente")}" class("dd-ur") }
     }
   }
@@ -232,8 +234,7 @@ Stack class("dd-app dd-cli") {
     when section == "dashboard" { Title "{tx("Inicio")}" h1 class("dd-oculto") }
     when section == "perfil" { Title "{tx("Perfil")}" h1 class("dd-oculto") }
     Stack class("dd-screen") {
-      # Who provides the service, on every screen: the business, not DevDogs (role notice, aviso_rol).
-      Span "{tx("Servicio de %1", prestador)}" class("dd-prov")
+      Prestador(nombre: prestador)
 
       # ==== INICIO: skeleton ====
       when section == "dashboard" and inicioFallo { Stack class("dd-sec") { SinLeer() } }
@@ -253,7 +254,7 @@ Stack class("dd-app dd-cli") {
         Stack class("dd-sec") {
           Stack class("dd-cli-top") {
             Stack class("dd-greet") {
-              Span "{initial(auth.userName)}" class("dd-ga") aria(hidden: true)
+              Persona(quien: auth.userId, nombre: auth.userName) class("dd-ga")
               Stack { Span "{tx("Buen día 👋")}" class("dd-gm")  Span "{auth.userName}" class("dd-gn") }
             }
             IslaByte(texto: "{tx("Mantener a la vista")}", onFijar: fijarIsla)
@@ -767,9 +768,10 @@ Stack class("dd-app dd-cli") {
         Stack class("dd-sec dd-cli-perfil") {
           Stack class("dd-cli-yo") {
             Stack class("dd-pf-hero") {
-              Span "{initial(auth.userName)}" class("dd-pf-av") aria(hidden: true)
+              Persona(quien: auth.userId, nombre: auth.userName) class("dd-pf-av")
               Span "{auth.userName}" class("dd-pf-name")
               Span "{tx("Cliente")}" class("dd-pf-role")
+              FotoCuenta(ruta: "u", de: auth.userId, pista: "{tx("Es opcional. Usa una foto tuya: solo la ven tú y el dueño del negocio.")}", quitar: "{tx("Quitar foto")}", pregunta: "{tx("¿Quitar la foto? El archivo se elimina.")}")
             }
             Stack class("dd-pf-stats") {
               when lecturas.leidas contains "perros" { Stack class("dd-pf-stat") { Span "{cliente.nPerros}" class("v")  Span "{tx("Perros")}" class("l") } }

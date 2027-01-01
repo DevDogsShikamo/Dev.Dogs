@@ -31,6 +31,16 @@ test('sections 4, 6, 8 and 9 describe tags per dog, R2 storage, the 30-day lifec
   assert.match(section(5), /fotos?/i, 'who can see photos is stated')
 })
 
+// TASK-059: what the code does with the photo of a person (20270101100001_fotos_de_cuentas.sql).
+test('F-6: the photo of a person is optional, seen by the person and the owner, without facial recognition, and goes with the account', () => {
+  assert.match(section(4), /Foto de perfil de una persona \(opcional\)[^"]*Nadie está obligado[^"]*no se le aplica reconocimiento facial/)
+  assert.match(section(5), /Foto de perfil de una persona: solo ella y el jefe del negocio[^"]*personal de gestión, los paseadores y los demás clientes no la ven/)
+  assert.match(section(5), /Logo del negocio: las personas de ese negocio, incluidos sus clientes/)
+  assert.match(section(6), /Foto de perfil de una persona y logo[^"]*deja el negocio o se elimina su cuenta/)
+  assert.match(section(8), /fotos de perfil de los perros y de las personas/)
+  assert.match(section(9), /de las personas y los logos no se guardan en el dispositivo/)
+})
+
 test('PC-3b: the text keeps its placeholders, makes no compliance claim and uses no voseo', () => {
   assert.ok((page.match(/\[COMPLETAR/g) ?? []).length >= 12, 'placeholders kept')
   // "certificado de salud" is the term the Ley 2480 uses for the dog record; any other "certificad..." is a claim.
