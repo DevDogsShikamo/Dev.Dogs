@@ -173,7 +173,7 @@ test('grace period: an account created before the cut-off opens its portal with 
   const u = await walker()
   const [g] = sql('select corte, limite from public.verificacion_gracia')
   try {
-    sql(`update public.verificacion_gracia set corte = now() + interval '1 day'`)
+    sql(`update public.verificacion_gracia set corte = now() + interval '1 day', limite = now() + interval '2 days'`) // the limit of staging passed on 2026-12-31
     const page = await login(u)
     await page.waitForURL('**/app', { timeout: 60_000 })
     const bar = page.locator('.dd-idbar')
