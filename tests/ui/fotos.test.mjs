@@ -91,7 +91,7 @@ test('F-2: the office and the walker of a company see only their own, and the lo
 for (const [quien, n, donde] of [['empresa', 1, 'Paseadores'], ['independiente', 2, 'Perfil/Clientes']]) test(`F-3, ${quien}: the owner puts the logo and takes it away; its own photo is apart`, async () => {
   const page = await en('escritorio', quien, 'Perfil'), logo = page.locator('.dd-pf-team').filter({ hasText: 'Nombre y logo del negocio' }), neg = page.tablas.negocios.find((x) => x.id === NEG[n])
   await page.getByText('Es opcional. Usa una foto tuya: solo la ves tú.').waitFor()
-  await logo.getByText('El logo es opcional. Lo ven tu equipo y tus clientes.').waitFor()
+  await logo.getByText('El logo es opcional. Lo ven tu equipo y tus clientes, y cualquiera si publicas tu página.').waitFor()
   neg.logo_at = '2026-09-15'
   await logo.locator('input[type=file]').setInputFiles('public/icon-512.png')
   await logo.locator('.av img').waitFor()

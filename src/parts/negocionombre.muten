@@ -20,6 +20,6 @@ part NegocioNombre() {
         }
       }
     }
-    FotoCuenta(ruta: "n", de: auth.negocioId, pista: "{tx("El logo es opcional. Lo ven tu equipo y tus clientes.")}", quitar: "{tx("Quitar logo")}", pregunta: "{tx("¿Quitar el logo? El archivo se elimina.")}")
+    FotoCuenta(ruta: "n", de: auth.negocioId, pista: "{tx("El logo es opcional. Lo ven tu equipo y tus clientes, y cualquiera si publicas tu página.")}", quitar: "{tx("Quitar logo")}", pregunta: "{tx("¿Quitar el logo? El archivo se elimina.")}")
   }
 }
