@@ -1,6 +1,7 @@
 # Estado del portal EMPRESA — agrega sobre muchos paseadores y clientes del negocio.
 # Datos in: bridge EmpresaBridge (profiles por rol + prestaciones de hoy agregadas).
-use coduenioAgregar, coduenioQuitar, perroPrincipal, negocioRenombrar from "~/lib/data.ts"
+use coduenioAgregar, coduenioQuitar, perroPrincipal, negocioRenombrar, cobroMarcar from "~/lib/data.ts"
+use deudores from "~/lib/cuenta.js"
 
 entity PaseadorRow {
   id        text
@@ -22,12 +23,13 @@ entity GestionRow {
   telefono text
   finanzas bool
 }
-# Dueños (principal y co) de cada perro del negocio. Solo el jefe los lee (RLS); no se persiste.
+# Dueños (principal y co) de cada perro del negocio; the office gets only the principal one. No se persiste.
 entity Dueno {
   id      text
   perroId text
   nombre  text
   rol     text
+  perro   text
 }
 # Invitación pendiente: nunca lleva el código (el servidor solo guarda su hash).
 entity Invitacion {
@@ -40,20 +42,26 @@ entity Invitacion {
 # Código recién creado: se muestra UNA vez y no se persiste.
 entity CodigoNuevo { codigo text  email text }
 # Reportes / cobros (agregados sobre prestaciones del negocio).
-entity IngresoDia   { dia text  monto number }
+entity IngresoDia   { dia text  fecha text  monto number }
 entity TopServicio  { servicio text  monto number }
 entity PaseadorIng  { id text  nombre text  monto number  paseos number }
 # Salida (grupo) con su paseador asignado (para el ABM de asignación de la empresa).
 entity Salida { id text  nombre text  zona text  hora text  horaNum number  minNum number  duracion number  color text  servicioId text  servicio text  cuidadorId text  cuidadorNombre text }
-# Pendiente de cobro: un paseo realizado, cobrable y aún no cobrado.
-entity Pendiente { id text  fecha text  perro text  servicio text  monto number }
-# Agenda semanal (multi-paseador): cabeceras de día + salidas por (día, hora, servicio, paseador).
-entity AgendaDia  { fecha text  label text  count number }
-entity AgendaItem { fecha text  grupoId text  hora text  horaNum number  minNum number  tipo text  servicio text  cuidador text  dogs number  cancelados number  estado text  color text  recibido text  entrega text }
+# Pendiente de cobro: un paseo realizado, cobrable y aún no cobrado. duenoId = "" when the dog has no owner.
+entity Pendiente { id text  fecha text  hora text  perroId text  perro text  duenoId text  dueno text  servicio text  monto number }
+# Agenda semanal (multi-paseador): los siete días, las salidas (o servicios) de esos días y los perros de cada una (presId: the
+# booking, when the outing is a service nobody has). compra = a product, which has no hour and nobody runs.
+entity AgendaDia   { id text  sem text  num number  hoy bool  count number }
+entity AgendaItem  { id text  presId text  fecha text  grupoId text  hora text  fin text  horaNum number  minNum number  compra bool  nombre text  servicio text  cuidadorId text  cuidador text  quienes text  dogs number  cancelados number  estado text  recibido text  entrega text }
+entity AgendaPerro { id text  salida text  perroId text  nombre text  foto text  estado text }
+# The board of today: a row per walker with an outing ("nadie" = the ones without one), and each outing where it goes along the hours, in hundredths.
+entity TabFila   { id text  nombre text  carriles number }
+entity TabSalida { id text  fila text  hora text  nombre text  dogs number  estado text  x number  w number  carril number }
+entity TabHora   { id text  h text }
 # A stop of the route map of one outing (RutaBridge); same shape as grupos.Parada, which the walker keeps for offline.
 entity RutaParada { id text  nombre text  hora text  lat number  lng number  nota text  tiene bool }
-# A booking nobody is assigned to yet (a service without an outing).
-entity ServicioSinAsignar { id text  fecha text  hora text  servicio text  perro text }
+# What nobody has yet, from today on: a service, or an outing (once, on its next day; id = the one of the outing).
+entity SinAsignar { id text  grupoId text  fecha text  hora text  nombre text  perro text }
 # Reseña de un cliente (solo el jefe la lee y la modera; RLS).
 entity ResenaNeg { id text  autor text  rating number  texto text  publicar bool  estado text  fecha text }
 
@@ -80,8 +88,17 @@ state {
   pendientes   = [] : list<Pendiente>
   agendaDias   = [] : list<AgendaDia>
   agenda       = [] : list<AgendaItem>
+  agendaPerros = [] : list<AgendaPerro>
+  # Inicio: the board, the line of the hour on it (-1 = not on it) and the card (over the title, the title, under it).
+  tabFilas     = [] : list<TabFila>
+  tabSalidas   = [] : list<TabSalida>
+  tabHoras     = [] : list<TabHora>
+  tabAhora     = -1 : number
+  lemaAntes    = "" : text
+  lemaTitulo   = "" : text
+  lemaDetalle  = "" : text
   resenas      = [] : list<ResenaNeg>
-  sinAsignar   = [] : list<ServicioSinAsignar>
+  sinAsignar   = [] : list<SinAsignar>
   ruta         = [] : list<RutaParada>
   # Part DuenosPerro: the dog on screen and the co-owner whose removal is being asked. Part NegocioNombre: the editor and its draft.
   duenosPerro  = "" : text
@@ -101,7 +118,7 @@ action coSi mutates coQuitar { coduenioQuitar(duenosPerro, coQuitar)  coQuitar.s
 action renAbrir(nombre: text) mutates renNombre, renForm { renNombre.set(nombre)  renForm.set(true) }
 action renCerrar mutates renForm { renForm.set(false) }
 action renGuardar mutates renForm { negocioRenombrar(renNombre)  renForm.set(false) }
-action setSinAsignar(rows: list<ServicioSinAsignar>) mutates sinAsignar { sinAsignar.set(rows) }
+action setSinAsignar(rows: list<SinAsignar>) mutates sinAsignar { sinAsignar.set(rows) }
 # Optimistic: an assigned booking leaves its list at once (the RPC's refresh reconciles).
 action sinAsignarDel(sid: text) mutates sinAsignar { sinAsignar.remove where id == sid }
 get nResenas = resenas.length
@@ -110,7 +127,12 @@ action resenaSet(rid: text, est: text) mutates resenas { resenas.patch where id 
 
 get pendienteTotal = pendientes.sum by monto
 get nPendientes    = pendientes.length
-get nAgenda        = agenda.length
+# One row for each client who owes (TASK-058): {id, nombre, perros, n, monto}.
+get deben          = deudores(pendientes)
+# Inicio: the walks of today that are over, one the dog did not come to included.
+get hechos  = paseosHoy - programados - enCurso
+get faltas  = hechos - finalizados
+get avance  = paseosHoy > 0 ? round(100 * hechos / paseosHoy) : 0
 
 get nPaseadores = paseadores.length
 get nClientes   = clientes.length
@@ -141,16 +163,23 @@ action salidaDel(sid: text) mutates salidas { salidas.remove where id == sid }
 action setPendientes(rows: list<Pendiente>) mutates pendientes { pendientes.set(rows) }
 action setAgendaDias(rows: list<AgendaDia>) mutates agendaDias { agendaDias.set(rows) }
 action setAgenda(rows: list<AgendaItem>) mutates agenda { agenda.set(rows) }
+action setAgendaPerros(rows: list<AgendaPerro>) mutates agendaPerros { agendaPerros.set(rows) }
+action setHoy(filas: list<TabFila>, salen: list<TabSalida>, horas: list<TabHora>) mutates tabFilas, tabSalidas, tabHoras { tabFilas.set(filas)  tabHoras.set(horas)  tabSalidas.set(salen) }
+action setAhora(pct: number) mutates tabAhora { if pct >= 0 and pct <= 100 { tabAhora.set(pct) } else { tabAhora.set(-1) } }
+action setLema(antes: text, titulo: text, detalle: text) mutates lemaAntes, lemaTitulo, lemaDetalle { lemaAntes.set(antes)  lemaTitulo.set(titulo)  lemaDetalle.set(detalle) }
 # Optimista: marcar cobrado saca el pendiente de la lista al instante.
-action cobroDel(pid: text) mutates pendientes { pendientes.remove where id == pid }
+action cobrar(pid: text) mutates pendientes { pendientes.remove where id == pid  cobroMarcar(pid) }
 # Optimista: reasignar paseador a una salida se refleja al instante.
-action asignarSet(sid: text, cid: text, cnom: text) mutates salidas { salidas.patch where id == sid with { cuidadorId: cid, cuidadorNombre: cnom } }
+action asignarSet(sid: text, cid: text, cnom: text) mutates salidas, sinAsignar {
+  salidas.patch where id == sid with { cuidadorId: cid, cuidadorNombre: cnom }
+  if cid != "" { sinAsignar.remove where id == sid }
+}
 action setStats(hoy: number, prog: number, curso: number, fin: number) mutates paseosHoy, programados, enCurso, finalizados {
   paseosHoy.set(hoy)  programados.set(prog)  enCurso.set(curso)  finalizados.set(fin)
 }
 # Limpia los datos del negocio al hacer logout (dispositivo compartido).
-action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, sinAsignar {
+action limpiar mutates paseadores, clientes, gestion, invitaciones, codigoNuevo, codigoEmail, duenos, salidas, pendientes, agendaDias, agenda, agendaPerros, tabFilas, tabSalidas, tabHoras, tabAhora, lemaAntes, lemaTitulo, lemaDetalle, ingresosDia, topServicios, porPaseador, paseosHoy, programados, enCurso, finalizados, perrosTot, resenas, ruta, coQuitar, renForm, sinAsignar {
   ruta.reset()  coQuitar.set("")  renForm.set(false)
-  sinAsignar.reset()  resenas.reset()  paseadores.reset()  clientes.reset()  gestion.reset()  invitaciones.reset()  codigoNuevo.set("")  codigoEmail.set("")  duenos.reset()  salidas.reset()  pendientes.reset()  agendaDias.reset()  agenda.reset()  ingresosDia.reset()  topServicios.reset()  porPaseador.reset()
+  sinAsignar.reset()  resenas.reset()  paseadores.reset()  clientes.reset()  gestion.reset()  invitaciones.reset()  codigoNuevo.set("")  codigoEmail.set("")  duenos.reset()  salidas.reset()  pendientes.reset()  agendaDias.reset()  agenda.reset()  agendaPerros.reset()  tabFilas.reset()  tabSalidas.reset()  tabHoras.reset()  tabAhora.reset()  lemaAntes.reset()  lemaTitulo.reset()  lemaDetalle.reset()  ingresosDia.reset()  topServicios.reset()  porPaseador.reset()
   paseosHoy.set(0)  programados.set(0)  enCurso.set(0)  finalizados.set(0)  perrosTot.set(0)
 }

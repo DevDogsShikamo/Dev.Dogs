@@ -15,7 +15,7 @@ function mount(el, inputs, on) {
       var key = p ? String(p.version) : "";
       if (key === last) return;
       last = key;
-      if (on.meta) on.meta(p ? [{ version: key, fecha: new Date(p.publicada_at).toLocaleDateString("es-CO") }] : []);
+      if (on.meta) on.meta(p ? [{ version: key, fecha: globalThis.__ddUtils.fechaDe(p.publicada_at) }] : []);
       if (on.secciones) on.secciones(p ? (p.secciones || []).map(function (s) { return { clave: s.clave || "", titulo: s.titulo || "", texto: s.texto || "" }; }) : []);
     });
   }

@@ -1,5 +1,6 @@
 screen politicas
 
+use tx from "~/lib/t.js"
 use politicaVersion, versionVisible, condicionesVersion, irAlAncla from "~/lib/politica.js"
 
 meta {
@@ -21,35 +22,35 @@ effect { irAlAncla() }
 
 Page class("pv") {
   Stack class("pv-wrap") {
-    Link "← Volver a DevDogs" -> "/" class("glink t-sm")
+    Link "{tx("← Volver a DevDogs")}" -> "/" class("glink t-sm")
 
 
-    Title "Términos y políticas de DevDogs" h1 class("pv-h1")
-    Text "Aquí está, en un solo lugar y en lenguaje claro, todo lo que rige el uso de DevDogs: qué es la plataforma, qué hace y qué no hace, cómo se tratan los datos, qué se guarda en el dispositivo, cómo funcionan las fotos y las reseñas, qué exige el cuidado de los perros y cómo presentar una petición, queja o reclamo." class("pv-lead")
-    Text "Versión de estos documentos: {versionVisible(version)}" class("pv-meta")
-    Text "Fecha de entrada en vigor de estos documentos: [COMPLETAR: fecha, una vez aprobados por el abogado]" class("pv-meta")
+    Title "{tx("Términos y políticas de DevDogs")}" h1 class("pv-h1")
+    Text "{tx("Aquí está, en un solo lugar y en lenguaje claro, todo lo que rige el uso de DevDogs: qué es la plataforma, qué hace y qué no hace, cómo se tratan los datos, qué se guarda en el dispositivo, cómo funcionan las fotos y las reseñas, qué exige el cuidado de los perros y cómo presentar una petición, queja o reclamo.")}" class("pv-lead")
+    Text "{tx("Versión de estos documentos: %1", versionVisible(version))}" class("pv-meta")
+    Text "{tx("Fecha de entrada en vigor de estos documentos: [COMPLETAR: fecha, una vez aprobados por el abogado]")}" class("pv-meta")
 
-    Nav class("pl-toc") aria(label: "Contenido") {
-      Span "Contenido" class("pl-toc-t")
-      Link "Resumen en un minuto" -> "#resumen" class("pl-toc-a")
-      Link "1. Términos y condiciones de uso" -> "#terminos" class("pl-toc-a")
-      Link "2. Servicios, precios, cobros y cancelaciones" -> "#servicios" class("pl-toc-a")
-      Link "3. Bienestar animal y seguridad del servicio" -> "#bienestar" class("pl-toc-a")
-      Link "4. Fotos de los paseos" -> "#fotos" class("pl-toc-a")
-      Link "5. Reseñas" -> "#resenas" class("pl-toc-a")
-      Link "6. Lo que se guarda en su dispositivo" -> "#dispositivo" class("pl-toc-a")
-      Link "7. Peticiones, quejas, reclamos y derechos" -> "#atencion" class("pl-toc-a")
-      Link "8. Política de tratamiento de datos personales" -> "#datos" class("pl-toc-a")
-      Link "9. Marco legal de referencia" -> "#marco" class("pl-toc-a")
-      Link "10. Términos para negocios" -> "#negocios" class("pl-toc-a")
+    Nav class("pl-toc") aria(label: tx("Contenido")) {
+      Span "{tx("Contenido")}" class("pl-toc-t")
+      Link "{tx("Resumen en un minuto")}" -> "#resumen" class("pl-toc-a")
+      Link "{tx("1. Términos y condiciones de uso")}" -> "#terminos" class("pl-toc-a")
+      Link "{tx("2. Servicios, precios, cobros y cancelaciones")}" -> "#servicios" class("pl-toc-a")
+      Link "{tx("3. Bienestar animal y seguridad del servicio")}" -> "#bienestar" class("pl-toc-a")
+      Link "{tx("4. Fotos de los paseos")}" -> "#fotos" class("pl-toc-a")
+      Link "{tx("5. Reseñas")}" -> "#resenas" class("pl-toc-a")
+      Link "{tx("6. Lo que se guarda en su dispositivo")}" -> "#dispositivo" class("pl-toc-a")
+      Link "{tx("7. Peticiones, quejas, reclamos y derechos")}" -> "#atencion" class("pl-toc-a")
+      Link "{tx("8. Política de tratamiento de datos personales")}" -> "#datos" class("pl-toc-a")
+      Link "{tx("9. Marco legal de referencia")}" -> "#marco" class("pl-toc-a")
+      Link "{tx("10. Términos para negocios")}" -> "#negocios" class("pl-toc-a")
     }
 
     DocumentosLegales(version: version)
 
     # ---- 10. Business terms: accepted only by business owners, at the /aceptar-condiciones gate ----
     Section id("negocios") class("pv-sec pl-doc") {
-      Title "10. Términos para negocios" h2
-      Text "Los acepta, aparte de los documentos anteriores, quien registra un negocio en DevDogs (empresa o paseador independiente)."
+      Title "{tx("10. Términos para negocios")}" h2
+      Text "{tx("Los acepta, aparte de los documentos anteriores, quien registra un negocio en DevDogs (empresa o paseador independiente).")}"
       TerminosNegocio(version: versionNegocios)
     }
   }

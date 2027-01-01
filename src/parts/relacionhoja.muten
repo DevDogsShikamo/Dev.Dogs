@@ -1,0 +1,54 @@
+# The window that writes how two dogs get on (ficha.store): the dog, the level, the reason and a note.
+part RelacionHoja() {
+  Stack class("dd-cal-scrim") {
+    Stack class("dd-cal-scrimbg") on(click: ficha.relCerrar)
+    Stack class("dd-cal-sheet dd-perro-sheet") aria(role: "dialog", modal: true, label: tx("Relación con otro perro")) {
+      Stack class("dd-cat-formhead") {
+        Stack {
+          each catalogo.perros as p where p.id == ficha.perro { Title "{tx("Relación")} · {p.nombre}" h3 }
+          Text "{tx("Marca según cómo se comportan EN EL PASEO (contigo), no en casa.")}"
+        }
+        Button -> ficha.relCerrar class("dd-cal-sheet-x") aria(label: tx("Cancelar")) { Icon "material-symbols:close" }
+      }
+      Stack class("dd-gform") {
+        Span "{tx("Nivel")}" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          Button -> ficha.relPickNivel("cuidado") class("dd-gchip dd-nivel-cuidado") class("on" when ficha.relNivel == "cuidado") aria(pressed: ficha.relNivel == "cuidado") { Icon "material-symbols:visibility-outline"  Span "{tx("Con cuidado")}" }
+          Button -> ficha.relPickNivel("tolera") class("dd-gchip dd-nivel-tolera") class("on" when ficha.relNivel == "tolera") aria(pressed: ficha.relNivel == "tolera") { Icon "material-symbols:handshake-outline"  Span "{tx("Se toleran en paseo")}" }
+          Button -> ficha.relPickNivel("no_tolera") class("dd-gchip dd-nivel-no_tolera") class("on" when ficha.relNivel == "no_tolera") aria(pressed: ficha.relNivel == "no_tolera") { Icon "material-symbols:block-outline"  Span "{tx("No se pueden ni ver")}" }
+        }
+        Span "{tx("Motivo (opcional)")}" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          Button "{tx("Agresión")}" -> ficha.relPickMotivo("agresion") class("dd-gchip") class("on" when ficha.relMotivo == "agresion") aria(pressed: ficha.relMotivo == "agresion")
+          Button "{tx("Reactividad")}" -> ficha.relPickMotivo("reactividad") class("dd-gchip") class("on" when ficha.relMotivo == "reactividad") aria(pressed: ficha.relMotivo == "reactividad")
+          Button "{tx("Tamaño/energía")}" -> ficha.relPickMotivo("tamano") class("dd-gchip") class("on" when ficha.relMotivo == "tamano") aria(pressed: ficha.relMotivo == "tamano")
+          Button "{tx("Celos/recursos")}" -> ficha.relPickMotivo("celos") class("dd-gchip") class("on" when ficha.relMotivo == "celos") aria(pressed: ficha.relMotivo == "celos")
+          Button "{tx("Celo")}" -> ficha.relPickMotivo("celo") class("dd-gchip") class("on" when ficha.relMotivo == "celo") aria(pressed: ficha.relMotivo == "celo")
+        }
+        Span "{tx("Nota (opcional)")}" class("dd-hor-lbl")
+        SearchField bind(ficha.relNota) "{tx("Ej. se toleran pero no cerca de la comida")}" aria(label: tx("Nota"))
+        # The dogs go last: a business can have hundreds.
+        Span "{tx("¿Con qué perro?")}" class("dd-hor-lbl")
+        Stack class("dd-gsvc") {
+          each catalogo.perros as o where o.id != ficha.perro {
+            Button -> ficha.relPickPerro(o.id) class("dd-gchip") class("on" when ficha.relPerro == o.id) aria(pressed: ficha.relPerro == o.id) { Cara(nombre: o.nombre, foto: o.foto)  Span "{o.nombre}" }
+          }
+        }
+      }
+      Stack class("dd-hoja-pie") {
+        Stack class("dd-hoja-res") aria(live: "polite") {
+          when ficha.relPerro == "" { Span "{tx("Elige un perro")}" }
+          each catalogo.perros as o where o.id == ficha.relPerro { Span "{o.nombre}" class("nm") }
+          when ficha.relPerro != "" {
+            match ficha.relNivel {
+              cuidado   -> Span "{tx("Con cuidado")}" class("meta")
+              tolera    -> Span "{tx("Se toleran en paseo")}" class("meta")
+              no_tolera -> Span "{tx("No se pueden ni ver")}" class("meta")
+            }
+          }
+        }
+        Button "{tx("Guardar relación")}" -> ficha.relGuardar class("dd-cat-add dd-hor-save") disabled when ficha.relPerro == ""
+      }
+    }
+  }
+}

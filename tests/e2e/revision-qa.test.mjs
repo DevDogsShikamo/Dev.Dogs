@@ -5,7 +5,8 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, credentials, day, ids, seed, writePrestaciones } from '../security/_actors.mjs'
-import { iniciar, startApp } from './_app.mjs'
+import { confirmByCode, iniciar, startApp } from './_app.mjs'
+import { diaCorto, diaLargo } from '../../src/lib/isla.js'
 
 const PORTAL = { OWNER: 'empresa', WALKER_CO: 'app', WALKER_IND: 'app', CLIENT: 'cliente' }
 const { A } = ids.negocios
@@ -85,6 +86,28 @@ test('QA-1: the 30-day report by walker counts only finished walks', async () =>
   assert.equal(await read(), before, 'a scheduled walk was counted as income in the 30-day report')
 })
 
+test('TASK-058: by the name of the dog to the account of its owner: it is charged there, and then it is in the payments', async () => {
+  const d = await dog('QA cuenta', ids.users.CLIENT3), page = await loginAs('OWNER')
+  const [cobro] = (await writePrestaciones([walk(d, day(-2), '08:00', { estado: 'finalizado', precio_aplicado: 23000, cuidador_id: ids.users.WALKER_CO })])).data
+  await page.reload()
+  await go(page, 'Clientes')
+  await page.getByLabel('Buscar clientes').fill('qa cuenta')
+  const cuenta = page.locator('.dd-detalle .dd-cuenta'), suya = cuenta.locator('.dd-cat-item').filter({ hasText: 'QA cuenta' })
+  assert.equal(await page.locator('.dd-lista .dd-fila').count(), 1)
+  await page.locator('.dd-lista .dd-fila').click()
+  await suya.getByRole('button', { name: /^Cobrado, QA cuenta/ }).click()
+  await confirmByCode(page, credentials('OWNER').email) // money asks for the emailed code
+  assert.ok(await until(async () => (await admin().from('cobros').select('cobrado').eq('prestacion_id', cobro.id).single()).data.cobrado))
+  assert.ok(await until(async () => await suya.count() === 0), 'it is no longer to be charged')
+  await cuenta.getByRole('button', { name: 'Pagos', exact: true }).click()
+  await suya.filter({ hasText: /23\.000/ }).waitFor()
+  assert.match(await suya.innerText(), /Pagado el/)
+  await cuenta.getByRole('button', { name: 'Historial', exact: true }).click()
+  await suya.filter({ hasText: /Finalizado/i }).waitFor()
+  assert.match(await suya.innerText(), /Walker Co/)
+  await page.close()
+})
+
 test('QA-1: a report that cannot be read says so, without amounts, and "Reintentar" brings it', async () => {
   const page = await loginAs('OWNER')
   await page.route('**/rest/v1/cobros*', (r) => r.abort())
@@ -127,7 +150,8 @@ test('QA-4: the client sees a confirmation after booking an outing', async () =>
   const d = await dog('QA perro reserva', u.CLIENT)
   const page = await loginAs('CLIENT')
   await go(page, 'Reservar')
-  await page.locator('.dd-cat-item, .dd-cli-paseo').filter({ hasText: '23:59' }).getByRole('button', { name: 'Reservar' }).first().click()
+  await page.locator('.dd-lista .dd-fila').filter({ hasText: '23:59' }).first().click()
+  await page.locator('.dd-detalle').getByRole('button', { name: 'Reservar', exact: true }).click()
   const sheet = page.getByRole('dialog').last()
   await sheet.getByRole('button', { name: 'QA perro reserva', exact: true }).click()
   await sheet.locator('input[type=date]').fill(day(1))
@@ -145,10 +169,16 @@ test('QA-5: upcoming walks are in time order and a finished walk is not upcoming
     walk(d, day(0), '00:01', { estado: 'finalizado' }),
   ])
   const page = await loginAs('CLIENT')
-  const items = page.locator('.dd-nodo').filter({ hasText: 'QA perro orden' }) // the path of the home
-  assert.ok(await until(async () => (await items.count()) >= 2), 'the upcoming walks did not load')
-  const horas = await items.locator('.dd-nodo-h').allTextContents()
-  assert.deepEqual(horas.map((h) => h.trim().split(' ').pop()), ['08:00', '15:30'])
+  const items = page.locator('.dd-fila').filter({ hasText: 'QA perro orden' }), EN_ORDEN = ['08:00 · QA perro orden', '15:30 · QA perro orden']
+  await page.locator('.dd-semana').getByRole('button', { name: new RegExp(`^${diaLargo(day(1))}:`) }).click({ timeout: 30_000 })
+  assert.ok(await until(async () => (await items.count()) >= 2), 'the walks of tomorrow did not load')
+  assert.deepEqual(await items.locator('.nm').allTextContents(), EN_ORDEN, 'Inicio')
+  await go(page, 'Agenda')
+  assert.deepEqual(await items.locator('.nm').allTextContents(), EN_ORDEN, 'Agenda')
+  await items.first().click()
+  await page.locator('.dd-detalle').getByRole('heading', { name: `${diaCorto(day(1))} 08:00` }).waitFor()
+  await go(page, 'Anteriores')
+  assert.deepEqual(await items.locator('.nm').allTextContents(), ['00:01 · QA perro orden'], 'the finished one is with the past ones')
   await page.close()
 })
 
@@ -159,11 +189,13 @@ test('QA-6: the company agenda shows the walker just assigned from Salidas, with
   const page = await loginAs('OWNER')
   await go(page, 'Agenda')
   await go(page, 'Salidas')
-  await page.locator('.dd-cat-item').filter({ hasText: 'QA salida sin paseador' }).getByRole('button', { name: /^Asignar paseador/ }).click()
+  const salida = page.locator('.dd-lista .dd-fila').filter({ hasText: 'QA salida sin paseador' })
+  await salida.click()
+  await page.locator('.dd-detalle').getByRole('button', { name: /^Asignar paseador/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Walker Co', exact: true }).click()
-  await page.locator('.dd-cat-item').filter({ hasText: 'QA salida sin paseador' }).getByText('Paseador: Walker Co').waitFor({ timeout: 15_000 })
+  await salida.filter({ hasText: 'Walker Co ·' }).waitFor({ timeout: 15_000 })
   await go(page, 'Agenda')
-  const row = page.locator('.dd-agrp-item').filter({ hasText: '23:59' }).filter({ hasText: '1 perro' })
+  const row = salida.filter({ hasText: '23:59' }).filter({ hasText: 'QA perro asignar' })
   assert.ok(await until(async () => (await row.allInnerTexts()).some((t) => t.includes('Walker Co'))), 'the agenda kept the old walker')
   await page.close()
 })
@@ -176,7 +208,7 @@ test('QA-7: the company owner adds a zone, uses it in a new outing and removes i
   await page.getByRole('button', { name: 'Agregar zona' }).click()
   await page.getByText(zona, { exact: true }).waitFor({ timeout: 15_000 })
   await go(page, 'Salidas')
-  await page.getByRole('button', { name: 'Agregar', exact: true }).click()
+  await page.getByRole('button', { name: 'Agregar salida', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: zona, exact: true }).waitFor({ timeout: 10_000 })
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click()
   await go(page, 'Servicios')

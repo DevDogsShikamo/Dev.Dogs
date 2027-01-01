@@ -1,4 +1,5 @@
 screen nuevaclave
+use tx from "~/lib/t.js"
 use ajustarCampos from "~/lib/campos.ts"
 use okPw, okEmail from "../../components/validate.js"
 
@@ -34,69 +35,83 @@ effect { ajustarCampos(estado, true) }
 
 Page class("glogin") {
 
-  Stack class("gtop") { Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm") }
-
-  Stack class("gform-body") {
-    ByteDice(titulo: "Crea una nueva contraseña", detalle: "Elige una que no uses en otros sitios.")
-    when estado == "cargando" { Text "Verificando el enlace…" class("muted t-sm") }
-
-    when estado == "listo" {
-      Stack class("gform-intro") {
-        Title "Nueva contraseña" h2 class("pv-h1")
-        Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
-          Stack class("gfield-body") {
-            Text "Nueva contraseña" class("gfield-label")
-            Password bind(pw) "Nueva contraseña" class("gfield-input") aria(label: "Nueva contraseña")
-          }
-          when pw.length > 0 and not pwOk { Text "Usa mayúscula y número" class("gfield-hint") }
-        }
-        Stack class("gfield") class("gfield-err" when pw2.length > 0 and not iguales) {
-          Stack class("gfield-body") {
-            Text "Confirmar contraseña" class("gfield-label")
-            Password bind(pw2) "Repite la nueva contraseña" class("gfield-input") aria(label: "Confirmar contraseña")
-          }
-          when pw2.length > 0 and not iguales { Text "No coincide" class("gfield-hint") }
-        }
-      }
+  Stack class("glogin-photo") {
+    Stack class("glogin-back") {
+      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
     }
-
-    when pide {
-      Stack class("gform-intro") {
-        when estado == "invalido" {
-          Title "El enlace no es válido o ya venció." h2 class("pv-h1")
-          Text "Cada enlace sirve una sola vez, vence pronto y se abre en el mismo navegador donde lo pediste. Escribe el correo de tu cuenta y te enviaremos un código." class("muted t-sm")
-        }
-        when estado == "pedir" {
-          Title "Recupera tu contraseña" h2 class("pv-h1")
-          Text "Escribe el correo de tu cuenta y te enviaremos un código para crear una nueva contraseña." class("muted t-sm")
-        }
-        Stack class("gfield") {
-          Stack class("gfield-body") {
-            Text "Correo" class("gfield-label")
-            SearchField bind(email) "tu@correo.com" class("gfield-input") aria(label: "Correo")
-          }
-        }
-      }
-    }
-
-    when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-
-    Stack class("gsignup") { Link "Volver a iniciar sesión" -> "/login" class("glink t-sm") }
-  }
-
-  Stack class("gbar") {
-    when estado == "listo" {
-      Button -> enviar class("gbar-cta") disabled when not valido {
-        Span "Guardar contraseña"
-      }
-    }
-    when pide {
-      Button -> enviar class("gbar-cta") disabled when not emailOk {
-        Span "Enviar código"
-      }
+    Stack class("glogin-photo-in") {
+      Title "{tx("Crea una nueva contraseña")}" h1 class("glogin-h")
+      Text "{tx("Elige una contraseña que no uses en otros sitios.")}" class("glogin-sub")
     }
   }
 
-  Custom SupaAuthForm inputs(mode: "nueva", pw: @pw, email: @email, pide: @pide, nonce: @nonce) on(estado: setEstado, failed: auth.setError, session: auth.setSession)
-  Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
+  Stack class("glogin-form") {
+    Stack class("gform-body") {
+      when estado == "cargando" { Text "{tx("Verificando el enlace…")}" class("muted t-sm") }
+
+      when estado == "listo" {
+        Stack class("gform-intro") {
+          Title "{tx("Nueva contraseña")}" h2 class("pv-h1")
+          Stack class("gfield") class("gfield-err" when pw.length > 0 and not pwOk) {
+            Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
+            Stack class("gfield-body") {
+              Text "{tx("Nueva contraseña")}" class("gfield-label")
+              Password bind(pw) "{tx("Nueva contraseña")}" class("gfield-input") aria(label: tx("Nueva contraseña"))
+            }
+            when pw.length > 0 and not pwOk { Text "{tx("Usa mayúscula y número")}" class("gfield-hint") }
+          }
+          Stack class("gfield") class("gfield-err" when pw2.length > 0 and not iguales) {
+            Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
+            Stack class("gfield-body") {
+              Text "{tx("Confirmar contraseña")}" class("gfield-label")
+              Password bind(pw2) "{tx("Repite la nueva contraseña")}" class("gfield-input") aria(label: tx("Confirmar contraseña"))
+            }
+            when pw2.length > 0 and not iguales { Text "{tx("No coincide")}" class("gfield-hint") }
+          }
+        }
+      }
+
+      when pide {
+        Stack class("gform-intro") {
+          when estado == "invalido" {
+            Title "{tx("El enlace no es válido o ya venció.")}" h2 class("pv-h1")
+            Text "{tx("Cada enlace sirve una sola vez, vence pronto y se abre en el mismo navegador donde lo pediste. Escribe el correo de tu cuenta y te enviaremos un código.")}" class("muted t-sm")
+          }
+          when estado == "pedir" {
+            Title "{tx("Recupera tu contraseña")}" h2 class("pv-h1")
+            Text "{tx("Escribe el correo de tu cuenta y te enviaremos un código para crear una nueva contraseña.")}" class("muted t-sm")
+          }
+          Stack class("gfield") {
+            Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
+            Stack class("gfield-body") {
+              Text "{tx("Correo")}" class("gfield-label")
+              SearchField bind(email) "{tx("tu@correo.com")}" class("gfield-input") aria(label: tx("Correo"))
+            }
+          }
+        }
+      }
+
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") aria(role: "alert") }
+
+      Stack class("gsignup") { Link "{tx("Volver a iniciar sesión")}" -> "/login" class("glink t-sm") }
+    }
+
+    Stack class("gbar") {
+      when estado == "listo" {
+        Button -> enviar class("gbar-cta") disabled when not valido {
+          Span "{tx("Guardar contraseña")}"
+          Icon "material-symbols:arrow-forward"
+        }
+      }
+      when pide {
+        Button -> enviar class("gbar-cta") disabled when not emailOk {
+          Span "{tx("Enviar código")}"
+          Icon "material-symbols:send-outline"
+        }
+      }
+    }
+
+    Custom SupaAuthForm inputs(mode: "nueva", pw: @pw, email: @email, pide: @pide, nonce: @nonce) on(estado: setEstado, failed: auth.setError, session: auth.setSession)
+    Custom ConfirmarBridge on(abierto: confirmacion.setAbierto, motivo: confirmacion.setMotivo, enviando: confirmacion.setEnviando, error: confirmacion.setError)
+  }
 }

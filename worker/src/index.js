@@ -7,12 +7,25 @@
 //   PUT /p/{perro_id}  dog profile photo: perro_foto_autorizar -> validate -> BUCKET.put (replaces) -> perro_foto_confirmar
 //   GET /p/{perro_id}  perros row with foto_at visible to the caller? -> BUCKET.get p/{negocio}/{perro}.jpg
 //   DELETE /p/{perro_id}  perro_foto_autorizar -> BUCKET.delete -> perro_foto_quitar (no photo is a success)
+//   PUT|GET|DELETE /u/{person_id}, /n/{negocio_id} and /s/{servicio_id}  photo of a person, logo of a business and photo of
+//                      a service or product, the same way with foto_cuenta_autorizar / foto_cuenta_marcar; GET reads
+//                      perfil_fotos, negocios or servicios with the caller's token
+//   GET /publico/{n|s}/{id}  a logo or a product of a published page (TASK-060), without a session: foto_publica decides
 //   GET|HEAD /m/{name}.pmtiles  offline basemap for the walker's map: any active member (my_negocio not null) reads
 //                      the archive m/{name}.pmtiles with single byte ranges (206), as the pmtiles client asks for them
 // Vars: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (public), ALLOWED_ORIGINS (comma list), ALLOW_LOCALHOST ("1" in staging).
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const MAX_BYTES = 2 * 1024 * 1024
 const LOCALHOST = /^http:\/\/(localhost|127\.0\.0\.1):\d+$/
+
+// The row that says whether the caller may see the photo and since when there is one.
+const FILA = {
+  f: (id) => `paseo_fotos?id=eq.${id}&select=id,negocio_id`,
+  p: (id) => `perros?id=eq.${id}&select=id,negocio_id,foto_at`,
+  u: (id) => `perfil_fotos?user_id=eq.${id}&select=id:user_id,foto_at`,
+  n: (id) => `negocios?id=eq.${id}&select=id,foto_at:logo_at`,
+  s: (id) => `servicios?id=eq.${id}&select=id,foto_at`,
+}
 
 // 'ok' | 'exif' | 'invalid'. Walks the segments up to SOS (start of scan) and refuses any APP1 (Exif/XMP, where
 // GPS lives). ponytail: only the first scan is inspected; metadata between scans of a progressive JPEG is missed.
@@ -92,6 +105,20 @@ async function serveMap(request, env, fetchImpl, key, reply, fail) {
   return reply(206, object.body, { ...meta, 'content-length': String(range.length), 'content-range': `bytes ${range.offset}-${last}/${head.size}` })
 }
 
+// The pages of the businesses are public, so their pictures are too, for as long as the page is. An <img> sends no token.
+// shortcut: a page that is taken down may leave its pictures ten minutes in a browser that already saw them.
+async function servePublic(request, env, fetchImpl, ruta, id, reply, fail) {
+  if (request.method !== 'GET') return fail(405, 'metodo_no_permitido')
+  const up = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/foto_publica`, {
+    method: 'POST', body: JSON.stringify({ p_ruta: ruta, p_id: id }), headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, 'content-type': 'application/json' },
+  })
+  if (!up.ok) return fail(502, 'proveedor_no_disponible')
+  const key = `${ruta}/${id}.jpg`
+  const object = (await up.json()) === key ? await env.BUCKET.get(key) : null
+  if (!object) return fail(404, 'no_encontrado')
+  return reply(200, object.body, { 'content-type': 'image/jpeg', 'content-length': String(object.size), 'cache-control': 'public, max-age=600' })
+}
+
 export async function handle(request, env, fetchImpl = fetch) {
   const origin = request.headers.get('origin')
   const allowed = !origin || env.ALLOWED_ORIGINS?.split(',').map((o) => o.trim()).includes(origin) || (env.ALLOW_LOCALHOST === '1' && LOCALHOST.test(origin))
@@ -113,10 +140,13 @@ export async function handle(request, env, fetchImpl = fetch) {
   if (mapa) return serveMap(request, env, fetchImpl, `m/${mapa}`, reply, fail)
   const dia = /^\/respaldo\/(\d{4}-\d{2}-\d{2})$/.exec(new URL(request.url).pathname)?.[1]
   if (dia) return guardarRespaldo(request, env, dia, reply, fail)
-  const [, ruta, raw] = new RegExp(`^/(f|p|retener)/(${UUID})$`, 'i').exec(new URL(request.url).pathname) ?? []
-  const id = raw?.toLowerCase()
+  const [, publica, deQuien] = new RegExp(`^/publico/([ns])/(${UUID})$`).exec(new URL(request.url).pathname) ?? []
+  if (publica) return servePublic(request, env, fetchImpl, publica, deQuien, reply, fail)
+  const [, tipo, raw] = new RegExp(`^/(f|p|u|n|s|retener)/(${UUID})$`, 'i').exec(new URL(request.url).pathname) ?? []
+  const ruta = tipo?.toLowerCase(), id = raw?.toLowerCase()
   if (!id) return fail(404, 'no_encontrado')
-  if (!{ retener: ['POST'], f: ['GET', 'PUT'], p: ['GET', 'PUT', 'DELETE'] }[ruta].includes(request.method)) return fail(405, 'metodo_no_permitido')
+  if (!({ retener: ['POST'], f: ['GET', 'PUT'] }[ruta] ?? ['GET', 'PUT', 'DELETE']).includes(request.method)) return fail(405, 'metodo_no_permitido')
+  const cuenta = ['u', 'n', 's'].includes(ruta)
   const token = /^Bearer (\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1]
   if (!token) return fail(401, 'no_autenticado')
 
@@ -145,26 +175,26 @@ export async function handle(request, env, fetchImpl = fetch) {
   }
 
   if (request.method === 'GET') {
-    const up = await supabase(ruta === 'p' ? `perros?id=eq.${id}&select=id,negocio_id,foto_at` : `paseo_fotos?id=eq.${id}&select=id,negocio_id`)
+    const up = await supabase(FILA[ruta](id))
     if (!up.ok) return refused(up)
     const [row] = await up.json()
     // A hidden row and a missing row are the same 404: no existence leak.
-    if (!row || row.id !== id || !new RegExp(`^${UUID}$`, 'i').test(row.negocio_id) || (ruta === 'p' && !row.foto_at)) return fail(404, 'no_encontrado')
-    const object = ruta === 'p' ? await env.BUCKET.get(`p/${row.negocio_id}/${id}.jpg`)
+    if (!row || row.id !== id || (!cuenta && !new RegExp(`^${UUID}$`, 'i').test(row.negocio_id)) || (ruta !== 'f' && !row.foto_at)) return fail(404, 'no_encontrado')
+    const object = ruta !== 'f' ? await env.BUCKET.get(cuenta ? `${ruta}/${id}.jpg` : `p/${row.negocio_id}/${id}.jpg`)
       : (await env.BUCKET.get(`f/${row.negocio_id}/${id}.jpg`)) ?? (await env.BUCKET.get(`r/${row.negocio_id}/${id}.jpg`))
     if (!object) return fail(404, 'no_encontrado')
     return reply(200, object.body, { 'content-type': 'image/jpeg', 'content-length': String(object.size) })
   }
 
   const perro = ruta === 'p'
-  const auth = await rpc(perro ? 'perro_foto_autorizar' : 'foto_subida_autorizar', perro ? { p_perro: id } : { p_id: id })
+  const auth = await (cuenta ? rpc('foto_cuenta_autorizar', { p_ruta: ruta, p_id: id }) : rpc(perro ? 'perro_foto_autorizar' : 'foto_subida_autorizar', perro ? { p_perro: id } : { p_id: id }))
   if (!auth.ok) return refused(auth)
   const key = await auth.json()
-  if (typeof key !== 'string' || !new RegExp(`^${ruta}/${UUID}/${id}\\.jpg$`).test(key)) return fail(502, 'proveedor_no_disponible')
+  if (typeof key !== 'string' || !new RegExp(`^${ruta}/${cuenta ? '' : `${UUID}/`}${id}\\.jpg$`).test(key)) return fail(502, 'proveedor_no_disponible')
   if (request.method === 'DELETE') {
     // Object first: a failed clear leaves a mark without object (GET 404, the caller retries), never the reverse.
     await env.BUCKET.delete(key)
-    const cleared = await rpc('perro_foto_quitar', { p_perro: id })
+    const cleared = await (cuenta ? rpc('foto_cuenta_marcar', { p_ruta: ruta, p_id: id, p_puesta: false }) : rpc('perro_foto_quitar', { p_perro: id }))
     return cleared.ok ? reply(204) : refused(cleared)
   }
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'image/jpeg') return fail(415, 'tipo_no_permitido')
@@ -175,12 +205,13 @@ export async function handle(request, env, fetchImpl = fetch) {
   if (verdict !== 'ok') return fail(422, verdict === 'exif' ? 'exif_no_permitido' : 'jpeg_invalido')
 
   await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: 'image/jpeg' } })
-  const done = await rpc(perro ? 'perro_foto_confirmar' : 'foto_confirmar', perro ? { p_perro: id, p_bytes: bytes.length } : { p_id: id, p_bytes: bytes.length })
+  const done = await (cuenta ? rpc('foto_cuenta_marcar', { p_ruta: ruta, p_id: id, p_puesta: true })
+    : rpc(perro ? 'perro_foto_confirmar' : 'foto_confirmar', perro ? { p_perro: id, p_bytes: bytes.length } : { p_id: id, p_bytes: bytes.length }))
   if (!done.ok) {
-    // Never leave a walk photo the database does not know about. A dog photo already replaced the previous object of
-    // its key, so an upstream fault keeps it (served only while perros.foto_at is set); a 403 means the dog was removed
-    // during the upload, and nothing would ever delete the object.
-    if (!perro || done.status === 403) await env.BUCKET.delete(key)
+    // Never leave a walk photo the database does not know about. The others already replaced the previous object of
+    // their key, so an upstream fault keeps it (served only while its mark is set); a 403 means the dog was removed or
+    // the person left during the upload, and nothing would ever delete the object.
+    if (ruta === 'f' || done.status === 403) await env.BUCKET.delete(key)
     return refused(done)
   }
   return reply(201, JSON.stringify({ id, bytes: bytes.length }), { 'content-type': 'application/json' })
@@ -220,9 +251,10 @@ async function guardarRespaldo(request, env, dia, reply, fail) {
   return put === null ? fail(409, 'ya_existe') : reply(201)
 }
 
-// Daily drain of r2_por_borrar (20261215100001): profile photos of dogs removed by the account purge. Only keys
-// shaped p/<negocio>/<perro>.jpg are deleted, so a forged queue row cannot touch r/ evidence or sellos/.
-const CLAVE_PERRO = /^p\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/
+// Daily drain of r2_por_borrar (20261215100001, 20270101100001, 20270101100003): photos of dogs, people, businesses and
+// products that are gone. Only keys shaped p/<negocio>/<perro>.jpg, u/<person>.jpg, n/<negocio>.jpg or s/<servicio>.jpg are
+// deleted, so a forged queue row cannot touch r/ evidence or sellos/.
+const CLAVE_BORRABLE = /^(p\/[0-9a-f-]{36}|u|n|s)\/[0-9a-f-]{36}\.jpg$/
 export async function drenar(env, fetchImpl = fetch) {
   if (!env.R2_DRENAR_SECRETO) return { omitido: true }
   const rpc = async (fn, body) => {
@@ -232,13 +264,20 @@ export async function drenar(env, fetchImpl = fetch) {
     if (!res.ok) throw new Error(`drenar: supabase ${res.status}`)
     return res.json()
   }
-  const claves = await rpc('r2_por_borrar_tomar', { p_secreto: env.R2_DRENAR_SECRETO })
-  const validas = claves.filter((c) => CLAVE_PERRO.test(c))
-  if (validas.length) {
+  let borradas = 0, rechazadas = 0
+  // A hundred keys each time. A business that closes queues those of all its people, and the data policy says that they go
+  // in the next daily run. shortcut: a thousand a day, which keeps the run under the 50 requests of the free plan.
+  for (let i = 0; i < 10; i++) {
+    const claves = await rpc('r2_por_borrar_tomar', { p_secreto: env.R2_DRENAR_SECRETO })
+    const validas = claves.filter((c) => CLAVE_BORRABLE.test(c))
+    rechazadas = claves.length - validas.length
+    if (!validas.length) break
     await env.BUCKET.delete(validas)
     await rpc('r2_por_borrar_hecho', { p_secreto: env.R2_DRENAR_SECRETO, p_claves: validas })
+    borradas += validas.length
+    if (claves.length < 100) break
   }
-  return { borradas: validas.length, rechazadas: claves.length - validas.length }
+  return { borradas, rechazadas }
 }
 
 // Both jobs run even if one fails; a failure still fails the cron run so it shows in the Worker logs.

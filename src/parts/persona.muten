@@ -1,0 +1,9 @@
+# A person or a business, the same everywhere: its letter and, over it, its photo if there is one (fotos.store). The name is
+# written next to it, so it says nothing to a screen reader. The call gives the shape: class("dd-per"), class("dd-ua")…
+# A page that draws it needs `use fotoDe from "~/lib/fotos.js"`.
+part Persona(quien: text, nombre: text) {
+  Stack class("dd-persona") aria(hidden: true) {
+    Span "{initial($nombre)}"
+    when fotoDe(fotos.lista, $quien) != "" { Image "{fotoDe(fotos.lista, $quien)}" alt("") }
+  }
+}

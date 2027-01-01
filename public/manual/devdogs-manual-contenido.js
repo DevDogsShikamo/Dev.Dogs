@@ -74,7 +74,7 @@
         { tipo: 'byte', mode: 'isla', ancho: 270 },
         { tipo: 'filas', items: [
           { t: 'Te avisa 15 minutos antes', d: 'La isla se pone oscura y cuenta los minutos que faltan.' },
-          { t: 'Se queda a la vista', d: 'En un computador con Chrome o Edge, toca «Mantener a la vista»: Byte aparece en una ventana pequeña, encima de tus otros programas. Se cierra sola al cerrar sesión.' } ] },
+          { t: 'Se queda a la vista', d: 'En el programa para computador, elige en «Inicio» si lo quieres arriba de la pantalla o no. A la vista, pásale el mouse y se abre. En la app del celular, toca «Mantener a la vista» para poner su widget en la pantalla de inicio.' } ] },
         { tipo: 'nota', t: 'Con DevDogs abierto', d: 'En la web, si cierras la pestaña o el navegador, Byte no puede avisarte.' } ] },
 
       { seccion: 'dueno', rol: 'dueno', kicker: '3 · Para dueños', marca: '4', titulo: 'Reserva un paseo.', bloques: [
@@ -106,7 +106,8 @@
         { tipo: 'filas', items: [
           { t: 'Ficha del perro', d: 'La raza, el tamaño, cómo se porta y las notas de su dueño.' },
           { t: 'Tus cuentas', d: 'Si el negocio es tuyo, en «Reportes y cobros» ves cada mes los paseos hechos, lo que falta por cobrar y lo que ya te pagaron.' },
-          { t: 'Exportar', d: 'Descarga el mes en CSV o Excel.' },
+          { t: 'La cuenta de cada cliente', d: 'En «Clientes», busca por el nombre de la persona o del perro: ves lo que debe, sus paseos y sus pagos. Ahí marcas lo cobrado.' },
+          { t: 'Exportar', d: 'Descarga el mes, o la cuenta de un cliente, en CSV o Excel.' },
           { t: 'Si trabajas para una empresa', d: 'No ves los teléfonos ni los cobros de los clientes: eso queda con el dueño del negocio.' } ] } ] },
 
       { seccion: 'pagos', rol: 'todos', kicker: '5 · Pagos', marca: '6', titulo: 'Pagas directo a tu paseador.', bloques: [

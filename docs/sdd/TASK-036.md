@@ -18,6 +18,9 @@ database allows something and no screen offers it. No new permission. One migrat
 | Move a dog to another outing | – | – | yes | **new** | **new** |
 | Pickup route on the map | – | own, today | own, today | **new**, any day | **new**, any day |
 | Photo and pickup point of a dog | own dogs | on the map | yes | yes | **new** |
+| Their own photo; the logo of the business (TASK-059) | photo | photo | photo and logo | photo and logo | photo |
+| Photo and description of a service or product; the public page of the business (TASK-060) | see them | see them | yes | yes | see them |
+| See the photos of the people of the business (TASK-059) | – | – | yes | yes | – |
 | Data of a dog: add, edit, remove | own dogs | – | yes | yes | – |
 | Dog sheet: how it gets on with others | – | read | yes | **new** | **new**, read |
 | Co-owners of a dog: add, remove | – | – | **new** | yes | – |

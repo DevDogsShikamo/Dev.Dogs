@@ -15,6 +15,9 @@ Estas imágenes las escribe `npm run ui:aceptar` y las compara `npm run test:ui`
 | Listas y preguntas | ![Listas y preguntas en el teléfono](telefono/listas.png) | ![Listas y preguntas en el computador](escritorio/listas.png) |
 | Avisos | ![Avisos en el teléfono](telefono/avisos.png) | ![Avisos en el computador](escritorio/avisos.png) |
 | Cifras | ![Cifras en el teléfono](telefono/cifras.png) | ![Cifras en el computador](escritorio/cifras.png) |
+| Lista y detalle | ![Lista y detalle en el teléfono](telefono/zonas.png) | ![Lista y detalle en el computador](escritorio/zonas.png) |
+| Caras | ![Caras en el teléfono](telefono/caras.png) | ![Caras en el computador](escritorio/caras.png) |
+| Qué sigue | ![Qué sigue en el teléfono](telefono/sigue.png) | ![Qué sigue en el computador](escritorio/sigue.png) |
 | Agenda | ![Agenda en el teléfono](telefono/agenda.png) | ![Agenda en el computador](escritorio/agenda.png) |
 | Perfil | ![Perfil en el teléfono](telefono/perfil.png) | ![Perfil en el computador](escritorio/perfil.png) |
 | Hojas | ![Hojas en el teléfono](telefono/hoja.png) | ![Hojas en el computador](escritorio/hoja.png) |
@@ -24,3 +27,6 @@ Estas imágenes las escribe `npm run ui:aceptar` y las compara `npm run test:ui`
 | Entrar | ![Entrar en el teléfono](telefono/login.png) | ![Entrar en el computador](escritorio/login.png) |
 | Registro | ![Registro en el teléfono](telefono/signup.png) | ![Registro en el computador](escritorio/signup.png) |
 | Unirse con código | ![Unirse con código en el teléfono](telefono/unirse.png) | ![Unirse con código en el computador](escritorio/unirse.png) |
+
+`inicio/` es aparte: el Inicio del paseador tal como lo aprobó el dueño en el sitio publicado, sin los iconos del menú. Lo compara `tests/ui/inicio.test.mjs` y `npm run ui:aceptar` no lo cambia
+([TASK-049](../sdd/TASK-049.md)).

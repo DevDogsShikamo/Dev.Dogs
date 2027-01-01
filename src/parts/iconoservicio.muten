@@ -1,0 +1,23 @@
+# The drawing of a service or a product, by its type.
+part IconoServicio(tipo: text) {
+  Stack class("dd-suelto") {
+    match $tipo {
+      bano           -> Icon "material-symbols:bathtub-outline"
+      guarderia      -> Icon "material-symbols:home-outline"
+      corte          -> Icon "material-symbols:content-cut"
+      adiestramiento -> Icon "material-symbols:school-outline"
+      veterinaria    -> Icon "material-symbols:stethoscope-outline"
+      comida         -> Icon "material-symbols:pet-supplies-outline"
+      accesorio      -> Icon "material-symbols:package-2-outline"
+      paseo          -> Icon "material-symbols:steps"
+    }
+  }
+}
+
+# The same with its photo over it, if its owner put one (docs/sdd/TASK-060.md). The page has `use fotoDe`.
+part VistaServicio(id: text, tipo: text) {
+  Stack class("dd-ic dd-mini") aria(hidden: true) {
+    IconoServicio(tipo: $tipo)
+    when fotoDe(fotos.lista, $id) != "" { Image "{fotoDe(fotos.lista, $id)}" alt("") }
+  }
+}

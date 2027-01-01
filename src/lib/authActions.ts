@@ -3,8 +3,14 @@
 // The publishable key is public by design; RLS on the DB is what protects data.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { leida, pageAll, purgeDbs, purgeKeys, shouldPurge } from "./localData.js";
+import { avisoServidor } from "./avisoServidor.js";
 import { perrosDe } from "./relaciones.js";
+import { diasTexto } from "./estados.js";
+import { islaOlvida } from "./isla.js";
+import { medir, paginaDe, tarjetaDe } from "./paginas.js";
 import { guardado, temporal } from "./sesion.js";
+import { corta, DIAS, DIASC, escrita, fechaDe, lista, local, mesDe, rango, tx } from "./t.js";
+import "./teclado.js";
 
 // STAGING is used by localhost / 127.0.0.1, by `npm run dev` at any address (a phone on the same network opens it by
 // the computer's address), and by the test site, whose page is marked at build (`npm run build:pruebas`,
@@ -125,10 +131,7 @@ g.__ddSesion = resolveSesion;
 // Clears the cached identity so the next login resolves a fresh session.
 // Only this session, unless `todas`: signing out of a borrowed computer leaves the phone as it was.
 export function signOut(todas = false): void {
-  // Byte's floating window shows a dog's name above every program: it goes before the server answers.
-  const byte = (g.documentPictureInPicture as { window: Window | null } | undefined)?.window;
-  if (byte && "isTauri" in g) byte.document.title = "Byte fuera"; // the program closes it with its frame (src/lib/isla.js)
-  else byte?.close();
+  islaOlvida(); // it shows a dog's name above every program
   // Offline the revoke call fails and supabase-js then keeps the session (even scope "local" calls
   // the server), so the stored token is dropped by hand and the device purged. The server-side
   // refresh token stays valid until it expires: it cannot be revoked without a network.
@@ -138,6 +141,8 @@ export function signOut(todas = false): void {
   else Promise.race([supa.auth.signOut({ scope: todas ? "global" : "local" }), new Promise<{ error: unknown }>((r) => { if (!todas) setTimeout(r, 4000, { error: "tarde" }); })]).then((r) => { if (r && r.error) aMano(); });
   sesionMemo = null;
 }
+// The desktop program goes on when its window is closed; a session that is not kept does not (src-tauri/src/main.rs).
+g.__ddCerrada = () => { if (temporal() && currentUid()) signOut(); };
 
 // OAuth sign-in is commented out until the providers are enabled in Supabase.
 // // "Continuar con Google/Apple/Microsoft": a top-level navigation to Supabase /auth/v1/authorize, then the
@@ -230,10 +235,9 @@ function addDays(d: Date, n: number): Date {
 }
 
 // "2026-10" -> "Octubre 2026": the month of a monthly charge (detalle.mensualidad) and of the reports.
-const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 export function mesLabel(ym: string): string {
   const m = /^(\d{4})-(\d{2})/.exec(ym || "");
-  return m ? MESES[Number(m[2]) - 1] + " " + m[1] : "";
+  return m ? mesDe(new Date(Number(m[1]), Number(m[2]) - 1, 1)) : "";
 }
 
 // Color por tipo de servicio (calendario/agenda).
@@ -260,18 +264,13 @@ export function toast(msg: string): void {
 // (varía por caso de uso); el modo elegido ("hoy"|"siempre") vuelve por onMode.
 // "cancel" cierra el popover sin invocar onMode.
 function askMode(x: number, y: number, title: string, onMode: (modo: string) => void): void {
-  const STR: Record<string, { hoy: string; siempre: string; cancelar: string }> = {
-    es: { hoy: "Solo hoy", siempre: "Siempre (recurrente)", cancelar: "Cancelar" },
-    en: { hoy: "Only today", siempre: "Always (recurring)", cancelar: "Cancel" },
-  };
-  const t = STR[g.__lang === "en" ? "en" : "es"];
   const pop = document.createElement("div");
   pop.className = "dd-org-pop";
   pop.innerHTML =
     '<div class="t">' + title + "</div>" +
-    '<button type="button" data-m="hoy">' + t.hoy + "</button>" +
-    '<button type="button" data-m="siempre">' + t.siempre + "</button>" +
-    '<button type="button" data-m="cancel" class="c">' + t.cancelar + "</button>";
+    '<button type="button" data-m="hoy">' + tx("Solo hoy") + "</button>" +
+    '<button type="button" data-m="siempre">' + tx("Siempre (recurrente)") + "</button>" +
+    '<button type="button" data-m="cancel" class="c">' + tx("Cancelar") + "</button>";
   pop.style.left = Math.max(8, Math.min(x - 90, window.innerWidth - 210)) + "px";
   pop.style.top = Math.min(y + 8, window.innerHeight - 170) + "px";
   document.body.appendChild(pop);
@@ -297,28 +296,24 @@ function askMode(x: number, y: number, title: string, onMode: (modo: string) => 
 // weekdays the recurrence covers (d1..d7 = Monday..Sunday; recurrencia_aplica in 20260101000002_grupos.sql) and
 // their label. Used by DataBootstrap (independent walker) and SalidasBridge (business).
 type Membresia = { perro_id: string; activo?: boolean; recurrencia?: { tipo?: string; dias?: string[] }; perros?: { nombre?: string } };
-const DIAS = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
-const DIAS_LBL = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const CODIGOS = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
 function miembros(grupoId: string, rows: Membresia[]): Record<string, unknown>[] {
   return (rows || []).filter((m) => m.activo !== false).map((m) => {
     const rec = m.recurrencia || {};
     const t = rec.tipo || "diario";
-    const on = DIAS.map((d) => (t === "diario" || t === "semanal") && (!rec.dias || rec.dias.indexOf(d) >= 0));
-    const n = on.filter(Boolean).length;
-    const dias = t !== "diario" && t !== "semanal" ? "Personalizada"
-      : n === 7 ? "Todos los días"
-      : n === 5 && on.slice(0, 5).every(Boolean) ? "Lunes a viernes"
-      : DIAS_LBL.filter((_, i) => on[i]).join(", ");
-    const row: Record<string, unknown> = { id: grupoId + "|" + m.perro_id, grupoId, perroId: m.perro_id, nombre: (m.perros && m.perros.nombre) || "Perro", dias };
+    const on = CODIGOS.map((d) => (t === "diario" || t === "semanal") && (!rec.dias || rec.dias.indexOf(d) >= 0));
+    const dias = t !== "diario" && t !== "semanal" ? tx("Personalizada") : diasTexto(...on);
+    const row: Record<string, unknown> = { id: grupoId + "|" + m.perro_id, grupoId, perroId: m.perro_id, nombre: (m.perros && m.perros.nombre) || tx("Perro"), dias };
     on.forEach((v, i) => { row["d" + (i + 1)] = v; });
     return row;
   });
 }
 
-// ---- Dog profile photos (photo Worker GET /p/{perro}) ------------------------------------------------------------
+// ---- Profile photos (photo Worker GET /p/{perro}, /u/{person}, /n/{negocio}) --------------------------------------
 // Fetched with the user's token and shown as blob: URLs kept in memory only (never persisted), one per dog and
 // perros.foto_at, so a new upload is fetched again. perroFoto reads the cache (synchronous, "" = the initial
 // fallback); perroFotos fetches the missing ones and resolves true when at least one arrived, so a bridge re-emits.
+// People and businesses go the same way with their own path (FotosBridge).
 // A dog the caller cannot read, or without a photo, is a 404 and simply stays on the fallback.
 type FotoRow = { id?: string; foto_at?: string | null } | null | undefined;
 const perroBlobs: Record<string, string> = {}; // "id|foto_at" -> blob: URL
@@ -327,7 +322,7 @@ const perroPend: Record<string, Promise<boolean>> = {};
 function perroFoto(id: string, at?: string | null): string {
   return (id && at && perroBlobs[id + "|" + at]) || "";
 }
-function perroFotos(rows: FotoRow[]): Promise<boolean> {
+function perroFotos(rows: FotoRow[], ruta = "p"): Promise<boolean> {
   const faltan = (rows || []).filter((r): r is { id: string; foto_at: string } => !!(r && r.id && r.foto_at && !perroBlobs[r.id + "|" + r.foto_at]));
   if (!faltan.length) return Promise.resolve(false);
   return supa.auth.getSession().then((r) => {
@@ -335,7 +330,7 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
     if (!tok) return false;
     return Promise.all(faltan.map((f) => {
       const k = f.id + "|" + f.foto_at;
-      return (perroPend[k] ??= fetch(cfg.fotos + "/p/" + f.id, { headers: { authorization: "Bearer " + tok } })
+      return (perroPend[k] ??= fetch(cfg.fotos + "/" + ruta + "/" + f.id, { headers: { authorization: "Bearer " + tok } })
         .then((res) => (res.ok ? res.blob() : null))
         .then((b) => {
           if (!b) return false;
@@ -350,5 +345,12 @@ function perroFotos(rows: FotoRow[]): Promise<boolean> {
   });
 }
 
+// How an outing is, from its dogs: the ones that did not come do not count.
+function estadoGrupo(estados: string[]): string {
+  const activos = estados.filter((e) => e !== "no_asistio");
+  if (activos.every((e) => e === "finalizado")) return "finalizado";
+  return activos.some((e) => e === "en_curso" || e === "recibido") ? "en_curso" : "programado";
+}
+
 // pageAll (localData.js): the bridges read whole lists past the 1000-row cap with it.
-g.__ddUtils = { iso, today, pad, addDays, colorFor, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };
+g.__ddUtils = { tx, avisoServidor, fechaDe, rango, local, corta, escrita, lista, DIAS, DIASC, mesDe, iso, today, pad, addDays, colorFor, estadoGrupo, toast, askMode, miembros, mesLabel, leida, pageAll, perroFoto, perroFotos, medir, paginaDe, tarjetaDe, perrosDe: (filas: unknown[]) => perrosDe(filas, perroFoto) };

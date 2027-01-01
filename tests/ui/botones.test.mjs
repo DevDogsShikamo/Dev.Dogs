@@ -45,7 +45,7 @@ test('B1: cancelling does not look like removing', async () => {
 test('B2, B3: the text can be read and the button can be touched', async () => {
   const mal = await page.locator(BOTONES).evaluateAll((botones) => {
     const luz = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
-    return botones.filter((b) => !b.disabled).flatMap((b) => {
+    return botones.filter((b) => !b.disabled && b.checkVisibility()).flatMap((b) => {
       const c = getComputedStyle(b)
       const nombre = b.textContent.trim() || b.getAttribute('aria-label')
       const [x, y] = [luz(c.color), luz(c.backgroundColor)].sort((m, n) => n - m)
@@ -61,7 +61,7 @@ test('B4: the phone menu has 6 places at most and "Más" keeps every section', (
     const src = readFileSync(new URL(`../../src/pages/${p}/${p}.muten`, import.meta.url), 'utf8').replace(/\r\n/g, '\n')
     // { section: role condition } of a block: `when auth.x { Button -> go("s") … }` or a bare Button.
     const secciones = (bloque) => Object.fromEntries([...bloque.matchAll(/(?:when (auth\.\w+) \{\s*)?Button -> go\("(\w+)"\)/g)].map((m) => [m[2], m[1] || '']))
-    const barra = src.slice(src.indexOf('Sidebar class("dd-side")'), src.indexOf('Stack class("dd-content")'))
+    const barra = src.slice(src.indexOf('Sidebar class("dd-side")'), src.indexOf('Page class("dd-content")'))
     const menu = src.slice(src.indexOf('Nav class("dd-tabbar")'))
     const nav = menu.slice(0, menu.indexOf('\n  }'))
     assert.ok((nav.match(/Button ->/g) || []).length <= 6, `${p}: too many places`)

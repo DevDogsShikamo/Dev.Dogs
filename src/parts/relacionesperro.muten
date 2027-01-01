@@ -1,0 +1,53 @@
+# How a dog gets on with others, in its detail. Each one opens that
+# dog; only the owner of the business writes. State in ficha.store; the window that writes one is RelacionHoja.
+part RelacionesPerro(p: PerroCat, onVer: action) {
+  Stack class("dd-det-sec") {
+    Title "{tx("Cómo se lleva con otros perros")}" h3
+    when $p.relN == 0 { Span "{tx("Sin relaciones marcadas")}" class("dd-perro-empty") }
+    when $p.relN > 0 {
+      Stack class("dd-rel-list") {
+        # A part cannot use its argument in the `where` of an each.
+        each catalogo.relaciones as r {
+          when r.deId == $p.id {
+            Stack class("dd-cli-paseo") {
+              Stack class("dd-rel-item") {
+                Button -> $onVer(r.aId) class("dd-rel-open") {
+                  Cara(nombre: r.aNombre, foto: r.aFoto)
+                  Stack class("nm-wrap") {
+                    Stack class("topline") {
+                      Span "{r.aNombre}" class("nm")
+                      match r.nivel {
+                        cuidado   -> Span "{tx("Con cuidado")}" class("dd-rel-chip dd-rel-cuidado")
+                        tolera    -> Span "{tx("Se toleran en paseo")}" class("dd-rel-chip dd-rel-tolera")
+                        no_tolera -> Span "{tx("No se pueden ni ver")}" class("dd-rel-chip dd-rel-no_tolera")
+                      }
+                      match r.motivo {
+                        agresion    -> Span "{tx("Agresión")}" class("dd-mot-chip")
+                        reactividad -> Span "{tx("Reactividad")}" class("dd-mot-chip")
+                        tamano      -> Span "{tx("Tamaño/energía")}" class("dd-mot-chip")
+                        celos       -> Span "{tx("Celos/recursos")}" class("dd-mot-chip")
+                        celo        -> Span "{tx("Celo")}" class("dd-mot-chip")
+                      }
+                    }
+                    when r.nota { Span "{r.nota}" class("meta") }
+                  }
+                  Icon "material-symbols:chevron-right" class("chev")
+                }
+                when auth.isOwner {
+                  Stack class("acts") {
+                    Button -> ficha.relEditar($p.id, r.aId, r.nivel, r.nota, r.motivo) class("dd-cat-icon") aria(label: tx("Editar relación") + ", " + r.aNombre) { Icon "material-symbols:edit-outline" }
+                    Button -> ficha.relPedir($p.id, r.aId) class("dd-cat-icon dd-danger") aria(label: tx("Quitar relación") + ", " + r.aNombre) { Icon "material-symbols:delete-outline" }
+                  }
+                }
+              }
+              when ficha.perro == $p.id and ficha.relQuitar == r.aId { Confirmar(texto: "{tx("¿Quitar la relación con %1? Se quita en los dos perros.", r.aNombre)}", si: "{tx("Sí, quitar")}", onSi: ficha.relBorrar, onNo: ficha.relNo) }
+            }
+          }
+        }
+      }
+    }
+    when auth.isOwner and catalogo.total > 1 {
+      Button -> ficha.relNueva($p.id) class("dd-rel-add") { Icon "material-symbols:add"  Span "{tx("Agregar relación")}" }
+    }
+  }
+}

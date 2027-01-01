@@ -30,7 +30,13 @@ async function walks(specs, fn) {
   }
 }
 const one = (specs, fn) => walks([specs], (ids_, data) => fn(ids_[0], data[0]))
-const marcar = async (actor, p_ids, p_estado, p_nota) => (await as(actor)).rpc('paseo_marcar', { p_ids: [].concat(p_ids), p_estado, p_nota })
+const marcar = async (actor, p_ids, p_estado, p_nota, p_hecho) => (await as(actor)).rpc('paseo_marcar', { p_ids: [].concat(p_ids), p_estado, p_nota, p_hecho })
+// The Bogota HH:MM of an instant, the way paseo_marcar stamps hora_recibido / hora_entrega.
+const hhmmBogota = (ms) => new Date(ms - 5 * 36e5).toISOString().slice(11, 16)
+// The epoch ms of a Bogota wall time (fecha from hoy(), hhmm like '10:00'). Bogota is UTC-5, no DST.
+const bogota = (fecha, hhmm) => Date.parse(`${fecha}T${hhmm}:00Z`) + 5 * 36e5
+// Server-clock HH:MM now, within the minute the call takes.
+const ahoraOAntes = (e, msg) => assert.ok([hhmmBogota(Date.now()), hhmmBogota(Date.now() - 60000)].includes(e), `${msg}: got ${e}`)
 const noSalio = async (actor, p_id, p_motivo) => (await as(actor)).rpc('paseo_no_salio', { p_id, p_motivo })
 
 // ---- AH-6a, AH-6c: the table is closed to walkers -------------------------------------------
@@ -154,6 +160,43 @@ test('invalid transitions raise transicion_invalida and change nothing', () =>
       [await marcar('WALKER_CO', [gone, prog], 'finalizado'), gone],
     ]) assert.match(res.error?.message ?? '', /transicion_invalida/, `${id}: got ${res.error?.message ?? 'no error'}`)
     assert.deepEqual([(await row(prog)).estado, (await row(fin)).estado, (await row(gone)).estado], ['programado', 'finalizado', 'no_asistio'])
+  }))
+
+// TASK-056 F5 / R4: a mark made offline carries the hour the walker pressed (p_hecho). The server trusts it only when
+// it sits on the walk's own Bogota day and is not in the future; otherwise its own clock, as an online mark would.
+test('p_hecho on the walk\'s own day is kept as the pickup hour', () =>
+  walks([{ fecha: hoy(-1) }], async ([id]) => { // walked yesterday, synced today
+    assert.equal((await marcar('WALKER_CO', id, 'en_curso', null, new Date(bogota(hoy(-1), '10:00')).toISOString())).error, null)
+    assert.equal((await row(id)).detalle.hora_recibido, '10:00', 'the hour the walker pressed, on the walk day')
+  }))
+
+// Audit F5: yesterday 21:00 is a past, within-two-days instant, so the old rule kept it -- and "21:00" landed on a
+// walk that is TODAY, reading as a future hour at 18:02. The day must match the walk, not just be recent.
+test('p_hecho from another day is ignored, so the hour never reads as a future time', () =>
+  one({}, async (id) => { // walk is today
+    assert.equal((await marcar('WALKER_CO', id, 'en_curso', null, new Date(bogota(hoy(-1), '21:00')).toISOString())).error, null)
+    ahoraOAntes((await row(id)).detalle.hora_recibido, 'yesterday 21:00 must fall back to the server clock')
+  }))
+
+test('a future p_hecho falls back to the server clock', () =>
+  one({}, async (id) => {
+    await marcar('WALKER_CO', id, 'en_curso')
+    assert.equal((await marcar('WALKER_CO', id, 'finalizado', null, new Date(Date.now() + 36e5).toISOString())).error, null)
+    ahoraOAntes((await row(id)).detalle.hora_entrega, 'a future p_hecho is ignored')
+  }))
+
+// R4: a drop-off is never stamped before its pickup. Pickup at 23:59, a 09:00 drop-off would precede it.
+test('a drop-off is never stamped before its pickup', () =>
+  walks([{ estado: 'en_curso', detalle: { hora: '08:00', hora_recibido: '23:59' } }], async ([id]) => {
+    assert.equal((await marcar('WALKER_CO', id, 'finalizado', null, new Date(bogota(hoy(), '09:00')).toISOString())).error, null)
+    ahoraOAntes((await row(id)).detalle.hora_entrega, 'a 09:00 drop-off cannot precede a 23:59 pickup')
+  }))
+
+// A still-current app sends no p_hecho (three positional args): the function keeps working through the default.
+test('p_hecho defaults to null: a call without it still marks with the server clock', () =>
+  one({}, async (id) => {
+    assert.equal((await (await as('WALKER_CO')).rpc('paseo_marcar', { p_ids: [id], p_estado: 'en_curso' })).error, null)
+    assert.match((await row(id)).detalle.hora_recibido, /^\d\d:\d\d$/)
   }))
 
 for (const estado of ['programado', 'cancelado', 'recibido', 'basura', null]) {

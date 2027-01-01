@@ -1,7 +1,7 @@
 # DevDogs — design tokens. Muten emits each entry as a :root CSS var used by src/styles.css.
 theme {
   space   { xs "4px"  sm "8px"  md "16px"  lg "24px"  xl "40px" }
-  font    { xs "12px"  sm "13px"  md "15px"  lg "20px"  xl "30px"  x2 "40px" }
+  font    { xs "0.75rem"  sm "0.8125rem"  md "0.9375rem"  lg "1.25rem"  xl "1.875rem"  x2 "2.5rem" }
   weight  { medium "500"  semibold "600"  bold "700"  black "800" }
   radius  { sm "10px"  md "16px"  lg "22px"  pill "999px" }
   leading { tight "1.15"  normal "1.5" }
@@ -20,17 +20,19 @@ theme {
     # semantic states
     success "#22b573"  warning "#ff7a3d"  danger "#ff5757"
     # portals (.dd-app): paper, secondary text, lines and the lilac of what is chosen
-    portal "#ffffff"  dim "#6f6a7c"  line "#e5e0ef"  lilac "#8f83ef"  lilacsoft "#ecebfb"
+    portal "#ece9f4"  dim "#67627a"  line "#e5e0ef"  lilac "#8f83ef"  lilacsoft "#ecebfb"
     # buttons: the main action and its lower edge; the edge of a white one; removing; charged
-    accion "#6f5fe6"  accioncanto "#5546c4"  canto "#d6cfe6"  peligrocanto "#86180f"  bien "#1f7a4d"  biencanto "#145236"
-    # portals: what is on the way and what Byte warns of (face, edge, text on it, soft ground); the ground of a field
-    sol "#ffc629"  solcanto "#d99a00"  solletra "#6b4400"  solsoft "#fff4d1"  biensoft "#dcf5e6"  campo "#f6f4fb"
+    accion "#6f5fe6"  accioncanto "#5546c4"  canto "#cdc6de"  peligrocanto "#86180f"  bien "#1f7a4d"  biencanto "#145236"  biensoft "#dcf3e5"  sol "#ffc629"
+    # the walker's home, as the owner approved it (docs/sdd/TASK-049.md): secondary text, edge of a white button, what is under the pointer
+    inidim "#6f6a7c"  inicanto "#d6cfe6"  campo "#f6f4fb"
     # portals: colour of an outing (with lilac) and of an action that removes
     yellow "#d99a2b"  green "#2f9e5f"  blue "#3b6ef6"  red "#e0485a"  redsoft "#fdecec"
     # portals: levels, always as a pair (text on its soft ground)
     cuidado "#92600a"  cuidadosoft "#fdf0d5"  tolera "#b4530b"  tolerasoft "#fde3cf"  peligro "#b42318"  peligrosoft "#fde3e1"
+    # the public page of a business, theme Margarita (docs/sdd/TASK-060.md): the colours of the owner's design
+    papel "#e3e2e3"  lila "#dba5d5"  uva "#4a1942"  mostaza "#dfa92d"
     # charts
-    "chart-1" "#5b3df5"  "chart-2" "#ff7a3d"  "chart-3" "#b29434"
-    "chart-4" "#00c2cb"  "chart-5" "#6fdca4"  "chart-6" "#ff5757"
+    "chart-1" "#00c2cb"  "chart-2" "#ff7a3d"  "chart-3" "#b29434"
+    "chart-4" "#5b3df5"  "chart-5" "#6fdca4"  "chart-6" "#ff5757"
   }
 }

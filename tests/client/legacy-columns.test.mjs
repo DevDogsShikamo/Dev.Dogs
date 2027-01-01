@@ -81,7 +81,7 @@ export function violations(text) {
 const walk = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const p = join(dir, e.name)
-    return e.isDirectory() ? walk(p) : /\.(js|ts)$/.test(e.name) && e.name !== 'i18n.ts' ? [p] : []
+    return e.isDirectory() ? walk(p) : /\.(js|ts)$/.test(e.name) ? [p] : []
   })
 const SRC = fileURLToPath(new URL('../../src/', import.meta.url))
 const files = walk(SRC).map((p) => ({ file: p.slice(SRC.length).replaceAll('\\', '/'), text: readFileSync(p, 'utf8') }))

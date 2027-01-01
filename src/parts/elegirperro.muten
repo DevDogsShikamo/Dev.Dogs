@@ -1,0 +1,9 @@
+# The dogs of the client to choose from, in the windows that reserve, ask for a service or buy. The page keeps the chosen one.
+part ElegirPerro(elegido: text, onElegir: action) {
+  Stack class("dd-gsvc") {
+    each cliente.misPerros as p {
+      Button -> $onElegir(p.id) class("dd-gchip") class("on" when $elegido == p.id) aria(pressed: $elegido == p.id) { Cara(nombre: p.nombre, foto: p.foto)  Span "{p.nombre}" }
+    }
+    when (lecturas.leidas contains "perros") and cliente.nPerros == 0 { Span "{tx("No tienes perros asociados")}" class("dd-zn-empty") }
+  }
+}

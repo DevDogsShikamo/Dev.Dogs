@@ -11,7 +11,7 @@ import { iniciar, startApp } from './_app.mjs'
 const PHONE = { WALKER_CO: '+57 300 111 0001', CLIENT: '+57 300 222 0002' }
 const PORTAL_URL = { OWNER: 'empresa', OFFICE: 'empresa', CLIENT: 'cliente', WALKER_CO: 'app', WALKER_CO2: 'app' }
 // Local-storage keys a role may legitimately hold (UI preferences and routing guards are allowed everywhere).
-const PREFS = /^muten:(auth|i18n|calendario):/
+const PREFS = /^muten:(auth|calendario):/
 // paradas: today's stops of the walker map with their pickup points (M2), kept for the offline map.
 const WALKER_DAY = /^muten:grupos:(grupos|dia|fecha|perrosHoy|perrosPaseo|paradas)$/
 const OURS = /^(muten:|dd:)/
@@ -70,7 +70,7 @@ const ours = async (page) => (await keys(page)).filter((k) => OURS.test(k))
 // state (empty strings, false) when the app boots again, and UI preferences are allowed, so neither counts.
 const EMPTY = new Set(['""', 'false', '[]', 'null', '0'])
 const leftover = (page) => page.evaluate(([ours, prefs, empty]) => Object.entries(localStorage)
-  .filter(([k, v]) => new RegExp(ours).test(k) && !new RegExp(prefs).test(k) && !empty.includes(v)).map(([k]) => k), [OURS.source, /^muten:(i18n|calendario):/.source, [...EMPTY]])
+  .filter(([k, v]) => new RegExp(ours).test(k) && !new RegExp(prefs).test(k) && !empty.includes(v)).map(([k]) => k), [OURS.source, /^muten:calendario:/.source, [...EMPTY]])
 // dd_purge is there from the purge until the reloaded page boots: a read before that dies with the reload.
 const purged = (page) => until(async () => page.url().endsWith('/login') && (await leftover(page)).length === 0
   && page.evaluate(() => sessionStorage.getItem('dd_purge') === null))
@@ -127,7 +127,7 @@ test('CC-1c: the walker opens the app offline and the agenda with the dog name r
   await offlineReload(page)
   await page.getByRole('button', { name: 'Abrir modo paseo' }).first().click({ timeout: 20_000 })
   assert.ok(await page.getByText('Rex').first().waitFor({ timeout: 10_000 }).then(() => true, () => false), 'the dog name renders offline')
-  assert.ok(await page.getByText('Programado', { exact: true }).first().isVisible(), 'and its status')
+  assert.ok(await page.locator('.dd-detalle').getByText(/^(Programado|Sin iniciar)$/).first().isVisible(), 'and its status') // by the hour
   await page.close()
 })
 
@@ -273,8 +273,8 @@ test('CC-5b: the production bundle under the real CSP boots, registers its worke
     await page.getByRole('button', { name: 'Perfil', exact: true }).waitFor()
     await page.waitForLoadState('networkidle')
     assert.ok(await dayLoaded(page), 'data loaded through the policy (REST + auth)')
-    await page.getByRole('button', { name: 'Abrir modo paseo' }).first().click()
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).first().click()
+    await page.locator('.dd-salida').first().click() // the tests above may have finished it
+    await page.locator('.dd-detalle').getByRole('button', { name: 'Ver mapa' }).waitFor()
     await page.waitForTimeout(1000)
     violations.push(...(await page.evaluate(() => window.__csp)))
     assert.deepEqual(violations, [], 'CSP violations')

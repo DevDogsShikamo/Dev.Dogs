@@ -39,8 +39,8 @@ async function vacios(page) { return [...(await pantalla(page)).matchAll(VACIO)]
 const PORTALES = {
   CLIENT: ['/cliente', [['Inicio'], ['Mis perros'], ['Reservar'], ['Tienda'], ['Agenda'], ['Perfil']]],
   OWNER: ['/empresa', [['Inicio'], ['Paseadores'], ['Clientes'], ['Salidas'], ['Agenda'], ['Servicios'], ['Perros'], ['Reseñas'], ['Incidentes'], ['Perfil']]],
-  WALKER_IND: ['/app', [['Inicio'], ['Agenda'], ['Grupos'], ['Perros'], ['Perfil', 'Servicios y precios'], ['Perfil', 'Mis grupos'], ['Perfil', 'Invitar clientes'],
-    ['Perfil', 'Datos legales del negocio'], ['Perfil', 'Políticas de tu negocio'], ['Perfil', 'Incidentes'], ['Perfil', 'Planes mensuales'], ['Perfil', 'Reseñas'], ['Perfil', 'Mi horario']]],
+  WALKER_IND: ['/app', [['Inicio'], ['Agenda'], ['Grupos'], ['Perros'], ['Perfil', 'Servicios y precios'], ['Perfil', 'Mis grupos'], ['Perfil', 'Clientes'],
+    ['Perfil', 'Datos legales del negocio'], ['Perfil', 'Página de tu negocio'], ['Perfil', 'Políticas de tu negocio'], ['Perfil', 'Incidentes'], ['Perfil', 'Planes mensuales'], ['Perfil', 'Reseñas'], ['Perfil', 'Mi horario']]],
 }
 
 for (const [actor, [url, secciones]] of Object.entries(PORTALES)) {
@@ -74,7 +74,7 @@ test('L7: when the connection returns, what had failed is read again by itself',
     await page.context().setOffline(true)
     await page.unroute(TODO)
     await page.context().setOffline(false)
-    await page.locator('.dd-cat-item').first().waitFor({ timeout: 30_000 }) // the dogs of the business
+    await page.locator('.dd-lista .dd-fila').first().waitFor({ timeout: 30_000 }) // the dogs of the business
     assert.equal(await avisos(page).count(), 0)
   } finally { await page.close() }
 })
@@ -83,7 +83,7 @@ test('L2: a list on screen whose refresh fails keeps its rows', async () => {
   const page = await loginAs('OWNER', '/empresa')
   try {
     await ir(page, 'Perros')
-    const filas = page.locator('.dd-cat-item')
+    const filas = page.locator('.dd-lista .dd-fila')
     await filas.first().waitFor({ timeout: 30_000 })
     const antes = await filas.count()
     await page.route(TODO, (r) => r.abort())
@@ -105,7 +105,9 @@ test('L4: nothing is offered from what could not be read', async () => {
     await sinLeer(cliente, '**/rest/v1/prestaciones*', '**/rest/v1/rpc/recogida_de*')
     await ir(cliente, 'Mis perros')
     await cliente.getByRole('button', { name: 'Editar', exact: true }).filter({ visible: true }).first().click()
-    await avisos(cliente).first().waitFor({ timeout: 30_000 }) // the pickup point
+    const ficha = cliente.getByRole('dialog')
+    await ficha.getByRole('button', { name: 'Recogida', exact: true }).click()
+    await avisos(ficha).first().waitFor({ timeout: 30_000 }) // the pickup point
     assert.equal(await cliente.getByRole('button', { name: 'Eliminar perro' }).count(), 0)
     assert.equal(await cliente.getByRole('button', { name: 'Usar mi ubicación actual' }).count(), 0, 'saving a point would erase its note')
   } finally { await cliente.close() }

@@ -108,10 +108,10 @@ test('mi_verificacion: always answers; an account without a document is sin_docu
 test('grace period: an account created before the cut-off keeps using the app until the limit, unless approved', () => users(1, async (a) => {
   const [g] = sql('select corte, limite from public.verificacion_gracia')
   try {
-    sql(`update public.verificacion_gracia set corte = now() + interval '1 day'`)
-    const v = (await a.client.rpc('mi_verificacion')).data
+    sql(`update public.verificacion_gracia set corte = now() + interval '1 day', limite = now() + interval '2 days'`) // the limit of staging passed on 2026-12-31
+    const v = (await a.client.rpc('mi_verificacion')).data, [{ limite }] = sql('select limite from public.verificacion_gracia')
     assert.equal(v.estado, 'sin_documento')
-    assert.equal(new Date(v.gracia_hasta).getTime(), new Date(g.limite).getTime())
+    assert.equal(new Date(v.gracia_hasta).getTime(), new Date(limite).getTime())
     const n = numero()
     await provision(a, 'CC', n)
     await aprobar(a, n)

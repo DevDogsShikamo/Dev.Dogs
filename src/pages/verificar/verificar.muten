@@ -1,4 +1,6 @@
 screen verificar
+use ajustarCampos from "~/lib/campos.ts"
+use tx from "~/lib/t.js"
 use miNombreGuardar, miTelefonoGuardar, verificarIdentidad, identidadRegistrar, recargarDatos from "~/lib/data.ts"
 use autorizacionDocVersion from "~/lib/politica.js"
 use okPhone, okDoc from "../../components/validate.js"
@@ -37,6 +39,7 @@ get nombreOk = nombre.length > 0 and nombre.length <= 100
 get telOk    = telefono == "" or okPhone(telefono)
 get docOk    = okDoc(docTipo, docNumero)
 get sinDoc   = datos.verificacion == "sin_documento"
+effect { ajustarCampos(sinDoc, false) }
 # A Didit result to show instead of the steps.
 get cargando  = datos.verificacion == ""
 get revisando = datos.verificacion == "en_proceso"
@@ -72,79 +75,79 @@ action permitirMov mutates permiso, movActivo { permiso.set("")  movActivo.set(t
 Page class("vf") {
   Header class("vf-top") {
     Span "DevDogs" class("vf-brand")
-    Button "Cerrar sesión" -> auth.logout class("vf-out")
+    Button "{tx("Cerrar sesión")}" -> auth.logout class("vf-out")
   }
 
   when cargando {
     Section class("vf-step") {
       Stack class("vf-hwrap") {
-        Title "Un" h1 class("vf-h") aria(label: "Un momento")
-        Span "momento" class("vf-h vf-h-soft") aria(hidden: true)
+        Title "{tx("UN")}" h1 class("vf-h") aria(label: tx("Un momento"))
+        Span "{tx("MOMENTO")}" class("vf-h vf-h-soft") aria(hidden: true)
       }
-      Text "Estamos cargando tus datos. Si no avanza, toca Reintentar." class("vf-p")
-      Button "Reintentar" -> actualizar class("vf-cta")
+      Text "{tx("Estamos cargando tus datos. Si no avanza, toca Reintentar.")}" class("vf-p")
+      Button "{tx("Reintentar")}" -> actualizar class("vf-cta")
     }
   }
   # ---- Didit result (instead of the steps) ----
   when revisando {
     Section class("vf-step") {
       Stack class("vf-hwrap") {
-        Title "Estamos" h1 class("vf-h") aria(label: "Estamos revisando")
-        Span "revisando" class("vf-h vf-h-soft") aria(hidden: true)
+        Title "{tx("ESTAMOS")}" h1 class("vf-h") aria(label: tx("Estamos revisando"))
+        Span "{tx("REVISANDO")}" class("vf-h vf-h-soft") aria(hidden: true)
       }
-      Text "Didit está revisando tu documento. Esta página se actualiza sola; si tarda, toca Actualizar." class("vf-p")
-      Button "Actualizar" -> actualizar class("vf-cta")
+      Text "{tx("Didit está revisando tu documento. Esta página se actualiza sola; si tarda, toca Actualizar.")}" class("vf-p")
+      Button "{tx("Actualizar")}" -> actualizar class("vf-cta")
     }
   }
   when enUso {
     Section class("vf-step") {
       Stack class("vf-hwrap") {
-        Title "Documento" h1 class("vf-h") aria(label: "Documento en uso")
-        Span "en uso" class("vf-h vf-h-soft") aria(hidden: true)
+        Title "{tx("DOCUMENTO")}" h1 class("vf-h") aria(label: tx("Documento en uso"))
+        Span "{tx("EN USO")}" class("vf-h vf-h-soft") aria(hidden: true)
       }
-      Text "Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos." class("vf-p")
-      Link "Ir a Mis datos" -> "/mis-datos" class("vf-cta")
+      Text "{tx("Este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación en Mis datos.")}" class("vf-p")
+      Link "{tx("Ir a Mis datos")}" -> "/mis-datos" class("vf-cta")
     }
   }
 
   when not cargando and not revisando and not enUso {
-    Stack class("vf-progress") aria(label: "Paso " + paso + " de 3") {
+    Stack class("vf-progress") aria(label: tx("Paso %1 de 3", paso)) {
       Stack class("vf-seg") class("vf-seg-on" when paso >= 1) {}
       Stack class("vf-seg") class("vf-seg-on" when paso >= 2) {}
       Stack class("vf-seg") class("vf-seg-on" when paso >= 3) {}
     }
-    when datos.verificacion == "rechazado" { Text "Didit no pudo verificar tu documento. Inténtalo de nuevo con una foto clara y bien iluminada." class("vf-alert") }
-    when datos.verificacion == "no_coincide" { Text "Didit no pudo leer el número de tu documento. Inténtalo de nuevo con una foto más clara." class("vf-alert") }
+    when datos.verificacion == "rechazado" { Text "{tx("Didit no pudo verificar tu documento. Inténtalo de nuevo con una foto clara y bien iluminada.")}" class("vf-alert") }
+    when datos.verificacion == "no_coincide" { Text "{tx("Didit no pudo leer el número de tu documento. Inténtalo de nuevo con una foto más clara.")}" class("vf-alert") }
 
     # ---- Step 1: name, phone, e-mail ----
     when paso == 1 {
       Section class("vf-step") {
         Stack class("vf-left") {
-          Text "Paso 1 de 3" class("vf-eyebrow")
+          Text "{tx("Paso 1 de 3")}" class("vf-eyebrow")
           Stack class("vf-hwrap") {
-          Title "Primero," h1 class("vf-h") aria(label: "Primero, tus datos")
-          Span "tus datos" class("vf-h vf-h-soft") aria(hidden: true)
+          Title "{tx("PRIMERO,")}" h1 class("vf-h") aria(label: tx("Primero, tus datos"))
+          Span "{tx("TUS DATOS")}" class("vf-h vf-h-soft") aria(hidden: true)
         }
           Personaje(vista: vista, tilt: tilt)
-          when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
+          when pideMov and not movActivo { Button "{tx("Activar efecto 3D")}" -> pedir("movimiento") class("vf-chip") }
         }
         Stack class("vf-right") {
           Stack class("vf-fields") {
             Stack class("vf-field") {
-              Text "Nombre" class("vf-label")
-              SearchField bind(nombre) "Tu nombre" class("vf-input") aria(label: "Nombre")
+              Text "{tx("Nombre")}" class("vf-label")
+              SearchField bind(nombre) "{tx("Tu nombre")}" class("vf-input") aria(label: tx("Nombre"))
             }
             Stack class("vf-field") class("vf-field-err" when not telOk) {
-              Text "Teléfono (opcional)" class("vf-label")
-              SearchField bind(telefono) "+57 300 000 0000" class("vf-input") aria(label: "Teléfono")
-              when not telOk { Text "Teléfono inválido" class("vf-hint") }
+              Text "{tx("Teléfono (opcional)")}" class("vf-label")
+              SearchField bind(telefono) "+57 300 000 0000" class("vf-input") aria(label: tx("Teléfono"))
+              when not telOk { Text "{tx("Teléfono inválido")}" class("vf-hint") }
             }
             Stack class("vf-field") {
-              Text "Correo" class("vf-label")
+              Text "{tx("Correo")}" class("vf-label")
               Text "{datos.email}" class("vf-readonly")
             }
           }
-          Button "Continuar" -> pedir("datos") class("vf-cta") disabled when not (nombreOk and telOk)
+          Button "{tx("Continuar")}" -> pedir("datos") class("vf-cta") disabled when not (nombreOk and telOk)
         }
       }
     }
@@ -153,41 +156,41 @@ Page class("vf") {
     when paso == 2 {
       Section class("vf-step") {
         Stack class("vf-left") {
-          Text "Paso 2 de 3" class("vf-eyebrow")
+          Text "{tx("Paso 2 de 3")}" class("vf-eyebrow")
           Stack class("vf-hwrap") {
-          Title "Ahora," h1 class("vf-h") aria(label: "Ahora, tu documento")
-          Span "tu documento" class("vf-h vf-h-soft") aria(hidden: true)
+          Title "{tx("AHORA,")}" h1 class("vf-h") aria(label: tx("Ahora, tu documento"))
+          Span "{tx("TU DOCUMENTO")}" class("vf-h vf-h-soft") aria(hidden: true)
         }
           Personaje(vista: vista, tilt: tilt)
-          when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
+          when pideMov and not movActivo { Button "{tx("Activar efecto 3D")}" -> pedir("movimiento") class("vf-chip") }
         }
         Stack class("vf-right") {
           when sinDoc {
-            Text "Tu cuenta no tiene documento registrado. Escríbelo para poder verificarlo." class("vf-p")
+            Text "{tx("Tu cuenta no tiene documento registrado. Escríbelo para poder verificarlo.")}" class("vf-p")
             Stack class("vf-fields") {
               Stack class("vf-field") {
-                Text "Tipo de documento" class("vf-label")
-                Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("vf-input") aria(label: "Tipo de documento")
+                Text "{tx("Tipo de documento")}" class("vf-label")
+                Select bind(docTipo) options(CC, CE, PPT, PAS) "Elige" class("vf-input") aria(label: tx("Tipo de documento"))
               }
               Stack class("vf-field") class("vf-field-err" when docNumero.length > 0 and not docOk) {
-                Text "Número de documento" class("vf-label")
-                SearchField bind(docNumero) "1012345678" class("vf-input") aria(label: "Número de documento")
-                when docNumero.length > 0 and not docOk { Text "Documento inválido" class("vf-hint") }
+                Text "{tx("Número de documento")}" class("vf-label")
+                SearchField bind(docNumero) "1012345678" class("vf-input") aria(label: tx("Número de documento"))
+                when docNumero.length > 0 and not docOk { Text "{tx("Documento inválido")}" class("vf-hint") }
               }
-              Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(label: "Autorizo el uso de mi documento para verificar mi identidad") {
-                when autorizaDoc { Icon "lucide:square-check" }
-                when not autorizaDoc { Icon "lucide:square" }
-                Span "Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento."
+              Button -> toggleDoc class("vf-check") class("vf-check-on" when autorizaDoc) aria(role: "checkbox", checked: autorizaDoc) {
+                when autorizaDoc { Icon "material-symbols:check-box-outline" }
+                when not autorizaDoc { Icon "material-symbols:check-box-outline-blank" }
+                Span "{tx("Autorizo a DevDogs a usar mi número de documento, guardado cifrado, para verificar mi identidad, dejar constancia de quién acepta los Términos y la Política de tratamiento de datos y prevenir fraudes y suplantaciones: si mi cuenta queda reportada por fraude, se conserva para impedir un nuevo registro con ese documento.")}"
               }
             }
-            Button "Guardar documento" -> guardarDoc class("vf-cta") disabled when not (docOk and autorizaDoc)
+            Button "{tx("Guardar documento")}" -> guardarDoc class("vf-cta") disabled when not (docOk and autorizaDoc)
           }
           when not sinDoc {
-            Text "Documento: {datos.doc}" class("vf-readonly")
-            Text "En el siguiente paso Didit, nuestro proveedor de verificación, te pedirá una foto de tu documento. Si el número que lee es distinto del que escribiste, tu cuenta queda con el número leído." class("vf-p")
-            Button "Continuar" -> pedir("documento") class("vf-cta")
+            Text "{tx("Documento: %1", datos.doc)}" class("vf-readonly")
+            Text "{tx("En el siguiente paso Didit, nuestro proveedor de verificación, te pedirá una foto de tu documento. Si el número que lee es distinto del que escribiste, tu cuenta queda con el número leído.")}" class("vf-p")
+            Button "{tx("Continuar")}" -> pedir("documento") class("vf-cta")
           }
-          Button "Atrás" -> volver class("vf-back")
+          Button "{tx("Atrás")}" -> volver class("vf-back")
         }
       }
     }
@@ -196,21 +199,21 @@ Page class("vf") {
     when paso == 3 {
       Section class("vf-step") {
         Stack class("vf-left") {
-          Text "Paso 3 de 3 · opcional" class("vf-eyebrow")
+          Text "{tx("Paso 3 de 3 · opcional")}" class("vf-eyebrow")
           Stack class("vf-hwrap") {
-          Title "Por último," h1 class("vf-h") aria(label: "Por último, tu rostro")
-          Span "tu rostro" class("vf-h vf-h-soft") aria(hidden: true)
+          Title "{tx("POR ÚLTIMO,")}" h1 class("vf-h") aria(label: tx("Por último, tu rostro"))
+          Span "{tx("TU ROSTRO")}" class("vf-h vf-h-soft") aria(hidden: true)
         }
           Personaje(vista: vista, tilt: tilt)
-          when pideMov and not movActivo { Button "Activar efecto 3D" -> pedir("movimiento") class("vf-chip") }
+          when pideMov and not movActivo { Button "{tx("Activar efecto 3D")}" -> pedir("movimiento") class("vf-chip") }
         }
         Stack class("vf-right") {
-          Text "Puedes confirmar además que el documento es tuyo con una prueba de vida de tu rostro. Es opcional: puedes verificar solo con tu documento y usar DevDogs igual." class("vf-p")
+          Text "{tx("Puedes confirmar además que el documento es tuyo con una prueba de vida de tu rostro. Es opcional: puedes verificar solo con tu documento y usar DevDogs igual.")}" class("vf-p")
           # Repeated on purpose: a retry starts here, and opening Didit logs the document authorization again.
-          Text "Al continuar, con o sin rostro, se abre Didit: recibe la imagen de tu documento y la procesa, también fuera de Colombia, solo para confirmar que es auténtico y leer su número; la conserva doce (12) meses. DevDogs no guarda fotos." class("vf-small")
-          Button "Verificar con mi rostro" -> pedir("rostro") class("vf-cta")
-          Button "Continuar sin rostro" -> sinRostro class("vf-ghost")
-          Button "Atrás" -> volver class("vf-back")
+          Text "{tx("Al continuar, con o sin rostro, se abre Didit: recibe la imagen de tu documento y la procesa, también fuera de Colombia, solo para confirmar que es auténtico y leer su número; la conserva doce (12) meses. DevDogs no guarda fotos.")}" class("vf-small")
+          Button "{tx("Verificar con mi rostro")}" -> pedir("rostro") class("vf-cta")
+          Button "{tx("Continuar sin rostro")}" -> sinRostro class("vf-ghost")
+          Button "{tx("Atrás")}" -> volver class("vf-back")
         }
       }
     }
@@ -218,33 +221,33 @@ Page class("vf") {
 
   # ---- Permission toast: nothing advances without "Permitir" ----
   when permiso != "" {
-    Stack class("vf-toast") aria(role: "alertdialog", label: "Autorización", modal: true) {
+    Stack class("vf-toast") aria(role: "alertdialog", label: tx("Autorización"), modal: true) {
       when permiso == "datos" {
-        Text "¿Guardamos este nombre y este teléfono en tu cuenta? Los usamos para tu cuenta y para contactarte sobre el servicio, como dice la Política de tratamiento de datos." class("vf-toast-t") id("vf-toast-t")
+        Text "{tx("¿Guardamos este nombre y este teléfono en tu cuenta? Los usamos para tu cuenta y para contactarte sobre el servicio, como dice la Política de tratamiento de datos.")}" class("vf-toast-t") id("vf-toast-t")
         Stack class("vf-toast-b") {
-          Button "Guardar y continuar" -> permitirDatos class("vf-toast-ok")
-          Button "Editar" -> ahoraNo class("vf-toast-no")
+          Button "{tx("Guardar y continuar")}" -> permitirDatos class("vf-toast-ok")
+          Button "{tx("Editar")}" -> ahoraNo class("vf-toast-no")
         }
       }
       when permiso == "movimiento" {
-        Text "¿Permites que DevDogs use la inclinación de tu teléfono para mover la ilustración? Solo se usa en esta pantalla y no se guarda." class("vf-toast-t")
+        Text "{tx("¿Permites que DevDogs use la inclinación de tu teléfono para mover la ilustración? Solo se usa en esta pantalla y no se guarda.")}" class("vf-toast-t")
         Stack class("vf-toast-b") {
-          Button "Permitir" -> permitirMov class("vf-toast-ok")
-          Button "Ahora no" -> ahoraNo class("vf-toast-no")
+          Button "{tx("Permitir")}" -> permitirMov class("vf-toast-ok")
+          Button "{tx("Ahora no")}" -> ahoraNo class("vf-toast-no")
         }
       }
       when permiso == "documento" {
-        Text "Didit usará tu cámara para fotografiar tu documento. ¿Permites que Didit reciba esa imagen y la procese, también fuera de Colombia, solo para confirmar que es auténtico y leer su número? Didit la conserva doce (12) meses; DevDogs no guarda fotos." class("vf-toast-t")
+        Text "{tx("Didit usará tu cámara para fotografiar tu documento. ¿Permites que Didit reciba esa imagen y la procese, también fuera de Colombia, solo para confirmar que es auténtico y leer su número? Didit la conserva doce (12) meses; DevDogs no guarda fotos.")}" class("vf-toast-t")
         Stack class("vf-toast-b") {
-          Button "Permitir" -> permitirDocumento class("vf-toast-ok")
-          Button "Ahora no" -> ahoraNo class("vf-toast-no")
+          Button "{tx("Permitir")}" -> permitirDocumento class("vf-toast-ok")
+          Button "{tx("Ahora no")}" -> ahoraNo class("vf-toast-no")
         }
       }
       when permiso == "rostro" {
-        Text "Es opcional: puedes continuar sin rostro. ¿Autorizas, de forma expresa y voluntaria, que Didit tome una prueba de vida y compare tu rostro con la foto de tu documento, solo para confirmar que el documento es tuyo? Es un dato biométrico (sensible): no estás obligado a darlo. Didit procesa las imágenes fuera de Colombia y las conserva doce (12) meses; DevDogs guarda solo si la verificación pasó. Si tu rostro no coincide, puedes intentar de nuevo solo con tu documento." class("vf-toast-t")
+        Text "{tx("Es opcional: puedes continuar sin rostro. ¿Autorizas, de forma expresa y voluntaria, que Didit tome una prueba de vida y compare tu rostro con la foto de tu documento, solo para confirmar que el documento es tuyo? Es un dato biométrico (sensible): no estás obligado a darlo. Didit procesa las imágenes fuera de Colombia y las conserva doce (12) meses; DevDogs guarda solo si la verificación pasó. Si tu rostro no coincide, puedes intentar de nuevo solo con tu documento.")}" class("vf-toast-t")
         Stack class("vf-toast-b") {
-          Button "Permitir" -> permitirRostro class("vf-toast-ok")
-          Button "Ahora no" -> ahoraNo class("vf-toast-no")
+          Button "{tx("Permitir")}" -> permitirRostro class("vf-toast-ok")
+          Button "{tx("Ahora no")}" -> ahoraNo class("vf-toast-no")
         }
       }
     }

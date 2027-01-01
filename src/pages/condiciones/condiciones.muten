@@ -1,4 +1,5 @@
 screen condiciones
+use tx from "~/lib/t.js"
 use condicionesVersion, alFinal, versionVisible from "~/lib/politica.js"
 
 # Acceptance gate (/aceptar-condiciones). The server reported a document this user has not accepted for its
@@ -30,8 +31,7 @@ get negocio = auth.negocioNombre
 get version = esPolitica ? polVer : condicionesVersion(auth.aceptacionPendiente)
 # Policies that could not be read cannot be opened to accept them.
 get sinTexto = esPolitica and not (lecturas.leidas contains "politica")
-get titulo  = esAviso ? "Quién presta el servicio" : (esPolitica ? "Políticas del negocio" : "Términos para negocios")
-get resumen = esAviso ? "Cómo funciona el servicio de " + negocio + "." : (esPolitica ? "Las políticas de servicio de " + negocio + "." : "Las condiciones para operar tu negocio en DevDogs.")
+get titulo  = esAviso ? tx("Quién presta el servicio") : (esPolitica ? tx("Políticas del negocio") : tx("Términos para negocios"))
 action polSecs(rows: list<PolSec>) mutates secs { secs.set(rows) }
 action polMeta(rows: list<PolMeta>) mutates polVer, polFecha {
   if rows.length > 0 { polVer.set(rows.at(0).version)  polFecha.set(rows.at(0).fecha) }
@@ -43,60 +43,72 @@ action aceptar mutates verDoc, nonce { verDoc.set(false)  nonce.set(nonce + 1) }
 
 Page class("glogin") {
 
-  Stack class("gtop") { Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm") }
+  Stack class("glogin-photo") {
+    Stack class("glogin-back") {
+      Image "/devdogs-wordmark.png" alt("DevDogs") class("gback-wm")
+    }
+    Stack class("glogin-photo-in") {
+      Title "{tx("Antes de continuar")}" h1 class("glogin-h")
+      when esAviso { Text "{tx("Cómo funciona el servicio de %1.", negocio)}" class("glogin-sub") }
+      when esPolitica { Text "{tx("Las políticas de servicio de %1.", negocio)}" class("glogin-sub") }
+      when esTerminos { Text "{tx("Las condiciones para operar tu negocio en DevDogs.")}" class("glogin-sub") }
+    }
+  }
 
-  Stack class("gform-body") {
-    ByteDice(titulo: "Antes de continuar", detalle: "{resumen}")
-    when esAviso {
-      Stack class("gcond") {
-        Title "Quién presta el servicio a tu perro" h2 class("pv-h1")
-        Text "DevDogs no recoge, transporta, pasea, cuida ni responde por tu perro: lo hace {negocio}. Lee el aviso completo y acéptalo para entrar a tu portal. Si no deseas aceptarlo, puedes cerrar sesión." class("muted t-sm")
+  Stack class("glogin-form") {
+    Stack class("gform-body") {
+      when esAviso {
+        Stack class("gcond") {
+          Title "{tx("Quién presta el servicio a tu perro")}" h2 class("pv-h1")
+          Text "{tx("DevDogs no recoge, transporta, pasea, cuida ni responde por tu perro: lo hace %1. Lee el aviso completo y acéptalo para entrar a tu portal. Si no deseas aceptarlo, puedes cerrar sesión.", negocio)}" class("muted t-sm")
+        }
       }
-    }
-    when esPolitica {
-      Stack class("gcond") {
-        Title "Políticas de {negocio}" h2 class("pv-h1")
-        Text "{negocio} publicó sus políticas de servicio. Léelas completas y acéptalas para entrar a tu portal y volver a reservar. Estas políticas las fija {negocio}; DevDogs no las revisa ni las avala. Si no deseas aceptarlas, puedes cerrar sesión." class("muted t-sm")
+      when esPolitica {
+        Stack class("gcond") {
+          Title "{tx("Políticas de %1", negocio)}" h2 class("pv-h1")
+          Text "{tx("%1 publicó sus políticas de servicio. Léelas completas y acéptalas para entrar a tu portal y volver a reservar. Estas políticas las fija %2; DevDogs no las revisa ni las avala. Si no deseas aceptarlas, puedes cerrar sesión.", negocio, negocio)}" class("muted t-sm")
+        }
       }
-    }
-    when esTerminos {
-      Stack class("gcond") {
-        Title "Términos para negocios" h2 class("pv-h1")
-        Text "Para operar {negocio} en DevDogs, lee los Términos para negocios hasta el final y acéptalos. Si no deseas aceptarlos, puedes cerrar sesión." class("muted t-sm")
+      when esTerminos {
+        Stack class("gcond") {
+          Title "{tx("Términos para negocios")}" h2 class("pv-h1")
+          Text "{tx("Para operar %1 en DevDogs, lee los Términos para negocios hasta el final y acéptalos. Si no deseas aceptarlos, puedes cerrar sesión.", negocio)}" class("muted t-sm")
+        }
       }
-    }
 
-    when verDoc {
-      DocModal(titulo: "{titulo}", aceptar: "Entiendo y acepto", leido: leido, onCerrar: cerrar, onLeer: leer, onAceptar: aceptar) {
-        when esAviso { AvisoRol(negocio: negocio, version: version) }
-        when esTerminos { TerminosNegocio(version: version) }
-        when esPolitica {
-          PoliticaNegocio(negocio: negocio, version: version, fecha: polFecha) {
-            each secs as s {
-              Section class("pv-sec") {
-                Title "{s.titulo}" h2
-                Text "{s.texto}" class("pv-pre")
+      when verDoc {
+        DocModal(titulo: titulo, aceptar: "{tx("Entiendo y acepto")}", leido: leido, onCerrar: cerrar, onLeer: leer, onAceptar: aceptar) {
+          when esAviso { AvisoRol(negocio: negocio, version: version) }
+          when esTerminos { TerminosNegocio(version: version) }
+          when esPolitica {
+            PoliticaNegocio(negocio: negocio, version: version, fecha: polFecha) {
+              each secs as s {
+                Section class("pv-sec") {
+                  Title "{s.titulo}" h2
+                  Text "{s.texto}" class("pv-pre")
+                }
               }
             }
           }
         }
       }
+
+      when esPolitica { Stack { Lectura(lista: "politica") } }
+      when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
+
+      Stack class("gsignup") {
+        Button "{tx("Cerrar sesión")}" -> auth.logout class("glink t-sm")
+      }
     }
 
-    when esPolitica { Stack { Lectura(lista: "politica") } }
-    when auth.authError.length > 0 { Text "{auth.authError}" class("gerror") }
-
-    Stack class("gsignup") {
-      Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+    Stack class("gbar") {
+      Button -> abrir class("gbar-cta") disabled when sinTexto {
+        Span "{tx("Leer y aceptar")}"
+        Icon "material-symbols:arrow-forward"
+      }
     }
+
+    Custom PoliticaBridge on(secciones: polSecs, meta: polMeta, lectura: lecturas.anotar)
+    Custom SupaAuthForm inputs(mode: "condiciones", tipo: @tipo, version: @version, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
   }
-
-  Stack class("gbar") {
-    Button -> abrir class("gbar-cta") disabled when sinTexto {
-      Span "Leer y aceptar"
-    }
-  }
-
-  Custom PoliticaBridge on(secciones: polSecs, meta: polMeta, lectura: lecturas.anotar)
-  Custom SupaAuthForm inputs(mode: "condiciones", tipo: @tipo, version: @version, nonce: @nonce) on(failed: auth.setError, session: auth.setSession)
 }

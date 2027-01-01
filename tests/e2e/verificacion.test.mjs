@@ -136,7 +136,7 @@ test('without a document: step 2 asks for it (PPT accepted) and then offers to c
     await page.getByLabel('Tipo de documento', { exact: true }).selectOption('PPT')
     await page.getByLabel('Número de documento', { exact: true }).fill('6763636')
     assert.equal(await save.isDisabled(), true, 'the authorization is missing')
-    await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+    await page.getByRole('checkbox', { name: /^Autorizo a DevDogs a usar mi número de documento/ }).click()
     await save.click()
     await page.getByText('Documento: PPT 6763636').waitFor({ timeout: 30_000 })
     await button(page, 'Continuar').waitFor()
@@ -173,7 +173,7 @@ test('grace period: an account created before the cut-off opens its portal with 
   const u = await walker()
   const [g] = sql('select corte, limite from public.verificacion_gracia')
   try {
-    sql(`update public.verificacion_gracia set corte = now() + interval '1 day'`)
+    sql(`update public.verificacion_gracia set corte = now() + interval '1 day', limite = now() + interval '2 days'`) // the limit of staging passed on 2026-12-31
     const page = await login(u)
     await page.waitForURL('**/app', { timeout: 60_000 })
     const bar = page.locator('.dd-idbar')

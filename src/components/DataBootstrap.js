@@ -11,14 +11,10 @@
 // como "updater" reactivo, no como cleanup, y romper listeners. Los listeners de
 // window mueren con la página al hacer logout.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
   // ---------- helpers de fecha/idioma (grupos de hoy) ----------
-  var MESC_ES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  var MESC_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  var DIAS_ES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-  var DIAS_EN = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  function EN() { return globalThis.__lang === "en"; }
   // Date helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
   var p = U.pad, today = U.today;
@@ -26,20 +22,8 @@ function mount(el, inputs, on) {
   function nowNum() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function timeNum(t) { if (!t) return 8; var a = String(t).split(":"); return (+a[0]) + (+a[1] || 0) / 60; }
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
-  // Estado del grupo derivado de sus perros: finalizado si todos terminaron/no salieron;
-  // en_curso si alguno arrancó; si no, programado.
-  function grupoEstado(estados) {
-    var activos = estados.filter(function (e) { return e !== "no_asistio"; });
-    if (activos.length === 0) return "finalizado";
-    if (activos.every(function (e) { return e === "finalizado"; })) return "finalizado";
-    if (activos.some(function (e) { return e === "en_curso" || e === "recibido"; })) return "en_curso";
-    return "programado";
-  }
-  function fechaLabel() {
-    var d = new Date(), dias = EN() ? DIAS_EN : DIAS_ES, mesc = EN() ? MESC_EN : MESC_ES;
-    return EN() ? (dias[(d.getDay() + 6) % 7] + ", " + mesc[d.getMonth()] + " " + d.getDate())
-                : (dias[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + mesc[d.getMonth()]);
-  }
+  // Where it goes; a bath or a daycare has no area.
+  function tituloDe(g) { return globalThis.__ddUtils.lista(g.zonas) || g.svc || cap(g.tipo); }
 
   // ---------- PERROS (catálogo + relaciones simétricas) ----------
   function loadPerros() {
@@ -78,7 +62,7 @@ function mount(el, inputs, on) {
       if (on.servicios) {
         U.pageAll(function () {
           return supa.from("servicios")
-            .select("id,nombre,tipo,duracion_min,modelo_cobro,tarifas(precio,precio_mensual)")
+            .select("id,nombre,tipo,duracion_min,modelo_cobro,descripcion,tarifas(precio,precio_mensual)")
             .eq("negocio_id", s.negocioId).eq("activo", true).order("tipo").order("id");
         }).then(function (res) {
             if (!U.leida(on, "servicios", res)) return;
@@ -86,7 +70,7 @@ function mount(el, inputs, on) {
               var mensual = r.modelo_cobro === "mensual", t = r.tarifas || {};   // tarifas: null si el rol no ve precios
               return {
                 id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", duracion: r.duracion_min || 0,
-                precio: mensual ? (t.precio_mensual || 0) : (t.precio || 0), modelo: mensual ? "mensual" : "por_uso"
+                precio: mensual ? (t.precio_mensual || 0) : (t.precio || 0), modelo: mensual ? "mensual" : "por_uso", descripcion: r.descripcion || ""
               };
             });
             on.servicios(rows);
@@ -130,7 +114,7 @@ function mount(el, inputs, on) {
       if (!s.uid) return;
       U.pageAll(function () {
         return supa.from("prestaciones")
-          .select("id,fecha,estado,tipo,detalle,perros(id,nombre,foto_at,incompatibles,en_celo,enfermedad_contagiosa,certificado_salud),servicios(nombre,duracion_min)")
+          .select("id,fecha,estado,tipo,detalle,perros(id,nombre,foto_at,incompatibles,en_celo,enfermedad_contagiosa,certificado_salud),servicios(nombre,duracion_min),grupos(nombre,zona)")
           // A booking the client cancelled is not walked: it stays out of today's groups.
           .eq("cuidador_id", s.uid).eq("fecha", today()).neq("estado", "cancelado").order("id");
       }).then(function (res) {
@@ -140,8 +124,9 @@ function mount(el, inputs, on) {
             var d = r.detalle || {}, svc = r.servicios || {}, pobj = r.perros || {};
             var hora = d.hora || "08:00", tipo = r.tipo || "paseo", estado = r.estado || "programado";
             var key = hora + "|" + tipo + "|" + (svc.nombre || "");
-            if (!groups[key]) { groups[key] = { gid: r.id, hora: hora, tipo: tipo, svc: svc.nombre || "", dur: 0, dogs: [], presIds: [], estados: [], recibido: "", entrega: "" }; order.push(key); }
-            var g = groups[key], dur = d.duracion || svc.duracion_min || 60;
+            if (!groups[key]) { groups[key] = { hora: hora, tipo: tipo, svc: svc.nombre || "", dur: 0, zonas: [], dogs: [], presIds: [], estados: [], recibido: "", entrega: "" }; order.push(key); }
+            var g = groups[key], dur = d.duracion || svc.duracion_min || 60, zona = r.grupos && (r.grupos.zona || r.grupos.nombre);
+            if (zona && g.zonas.indexOf(zona) < 0) g.zonas.push(zona);
             if (dur > g.dur) g.dur = dur;
             // Ley 2480 arts. 7 and 9.7: a dog in heat or with a contagious disease does not start a walk, daycare
             // or training (the server leaves its row as it was), so it stays out of the ids the group starts and
@@ -152,30 +137,25 @@ function mount(el, inputs, on) {
             if (!celo && !contagio) { g.presIds.push(r.id); g.estados.push(estado); }
             if (d.hora_recibido && !g.recibido) g.recibido = d.hora_recibido;
             if (d.hora_entrega && !g.entrega) g.entrega = d.hora_entrega;
-            var nombre = pobj.nombre || "Perro";
+            var nombre = pobj.nombre || tx("Perro");
             g.dogs.push({ id: pobj.id || "", presId: r.id, nombre: nombre, foto: U.perroFoto(pobj.id, pobj.foto_at), estado: estado, inc: pobj.incompatibles || [] });
             perrosPaseo.push({ id: r.id, perroId: pobj.id || "", gkey: key, fecha: r.fecha, hora: d.hora || "", tipo: tipo, nombre: nombre, estado: estado, motivo: d.motivo_no_salio || "", celo: celo, contagio: contagio, cert: pobj.certificado_salud || "" });
             if (!perrosSeen[nombre]) { perrosSeen[nombre] = true; perrosHoy.push({ nombre: nombre }); }
           });
           // A group whose dogs are all held back (in heat or contagious) never starts: it stays programado and each dog is marked "No salió".
+          var now = nowNum();
           var cards = order.map(function (k) {
             var g = groups[k], start = timeNum(g.hora), durH = Math.max(1, (g.dur || 60) / 60);
             var endN = start + durH, hh = Math.floor(endN), mm = Math.round((endN - hh) * 60), count = g.dogs.length;
             return {
-              id: g.gid, titulo: g.svc || cap(g.tipo), desde: g.hora, hasta: p(hh) + ":" + p(mm), endNum: endN,
+              id: k, titulo: tituloDe(g), servicio: g.svc || cap(g.tipo), nombres: globalThis.__ddUtils.lista(g.dogs.map(function (d) { return d.nombre; })), desde: g.hora, hasta: p(hh) + ":" + p(mm),
               mins: Math.round(durH * 60), count: count,
-              extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? grupoEstado(g.estados) : "programado", gkey: k,
-              presIds: g.presIds.join(","), recibido: g.recibido, entrega: g.entrega, prox: false
+              extra: count > 3 ? count - 3 : 0, estado: g.estados.length ? globalThis.__ddUtils.estadoGrupo(g.estados) : "programado", gkey: k,
+              presIds: g.presIds.join(","), recibido: g.recibido, entrega: g.entrega, tarde: endN < now
             };
           }).sort(function (a, b) { return a.desde < b.desde ? -1 : 1; });
-          if (cards.length) {
-            var now = nowNum(), pick = -1;
-            for (var i = 0; i < cards.length; i++) { if (cards[i].endNum >= now) { pick = i; break; } }
-            if (pick < 0) pick = cards.length - 1;
-            cards[pick].prox = true;
-          }
           on.groups(cards);
-          if (on.fecha) on.fecha(fechaLabel());
+          if (on.fecha) on.fecha(U.corta(new Date(), { weekday: "long", day: "numeric", month: "short" }));
           if (on.dia) on.dia(today());   // the stored day opens the home without signal only while it is today
           if (on.perrosHoy) on.perrosHoy(perrosHoy);
           if (on.perrosPaseo) on.perrosPaseo(perrosPaseo);
@@ -191,7 +171,7 @@ function mount(el, inputs, on) {
             }
             var conflictos = [];
             order.forEach(function (k) {
-              var g = groups[k], ds = g.dogs, label = (g.svc || cap(g.tipo)) + " · " + g.hora;
+              var g = groups[k], ds = g.dogs, label = tituloDe(g) + " · " + g.hora;
               for (var i = 0; i < ds.length; i++) {
                 for (var j = i + 1; j < ds.length; j++) {
                   if (!ds[i].id || !ds[j].id || ds[i].id === ds[j].id) continue;
@@ -224,7 +204,7 @@ function mount(el, inputs, on) {
       var pobj = r.perros || {}, hora = (r.detalle && r.detalle.hora) || "";
       if (!pobj.id) return;
       if (seen[pobj.id]) { if (hora && hora < seen[pobj.id].hora) seen[pobj.id].hora = hora; return; }
-      seen[pobj.id] = { id: pobj.id, nombre: pobj.nombre || "Perro", hora: hora, lat: 0, lng: 0, nota: "", tiene: false, fecha: hoy };
+      seen[pobj.id] = { id: pobj.id, nombre: pobj.nombre || tx("Perro"), hora: hora, lat: 0, lng: 0, nota: "", tiene: false, fecha: hoy };
       paradas.push(seen[pobj.id]);
     });
     supa.rpc("recogida_mis_paseos", { p_desde: hoy, p_hasta: hoy }).then(function (res) {
@@ -251,7 +231,7 @@ function mount(el, inputs, on) {
       }).then(function (res) {
           if (!U.leida(on, "invitaciones", res)) return;
           on.invitaciones((res.data || []).map(function (i) {
-            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString("es") };
+            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: U.fechaDe(i.expires_at) };
           }));
         });
     });
@@ -269,10 +249,10 @@ function mount(el, inputs, on) {
         on.clientes((cr.data || []).map(function (c) { return { id: c.id, nombre: c.nombre || "", telefono: "" }; }));
       });
       if (!on.duenos) return;
-      U.pageAll(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
+      U.pageAll(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre),perros(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
         if (!U.leida(on, "duenos", dr)) return;
         on.duenos((dr.data || []).map(function (d) {
-          return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "" };
+          return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "", perro: (d.perros && d.perros.nombre) || "" };
         }));
       });
     });
@@ -312,7 +292,7 @@ function mount(el, inputs, on) {
       }).then(function (res) {
           if (res && res.error) return;   // SWR: keep what is shown if the network failed
           on.sinAsignar((res.data || []).map(function (r) {
-            return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || cap(r.tipo || ""), perro: (r.perros && r.perros.nombre) || "Perro" };
+            return { id: r.id, fecha: r.fecha || "", hora: (r.detalle && r.detalle.hora) || "", servicio: (r.servicios && r.servicios.nombre) || cap(r.tipo || ""), perro: (r.perros && r.perros.nombre) || tx("Perro") };
           }));
         });
     });
@@ -334,7 +314,6 @@ function mount(el, inputs, on) {
   // Código recién creado (data.ts invitarCrear): se entrega una vez a la página.
   window.addEventListener("invite:code", function (e) { if (on.codigoNuevo) on.codigoNuevo(e.detail); });
   // Solo grupos-hoy depende del idioma (etiqueta de fecha).
-  window.addEventListener("lang:changed", loadGruposHoy);
   window.addEventListener("isla:refresh", loadGruposHoy); // Byte's island, before a notice (lib/isla.js)
 
   // ---- Fase 2: Realtime (push). Suscribe a los cambios de las tablas del usuario;
@@ -354,13 +333,18 @@ function mount(el, inputs, on) {
       var PG = "postgres_changes";
       var neg = "negocio_id=eq." + s.negocioId;
       var ch = supa.channel("dd-" + s.negocioId);
-      ch.on(PG, { event: "*", schema: "public", table: "perros", filter: neg }, function () { loadPerros(); loadGruposHoy(); reCal(); });
-      ch.on(PG, { event: "*", schema: "public", table: "servicios", filter: neg }, function () { loadServicios(); });
-      ch.on(PG, { event: "*", schema: "public", table: "grupos", filter: neg }, function () { loadGruposAdmin(); });
-      ch.on(PG, { event: "*", schema: "public", table: "negocios", filter: "id=eq." + s.negocioId }, function () { loadServicios(); });
+      // An outing that starts is one event per dog: what they change is read once, when they stop arriving.
+      function oye(table, filter, leer) {
+        var reloj = 0;
+        ch.on(PG, { event: "*", schema: "public", table: table, filter: filter }, function () { clearTimeout(reloj); reloj = setTimeout(leer, 250); });
+      }
+      oye("perros", neg, function () { loadPerros(); loadGruposHoy(); reCal(); });
+      oye("servicios", neg, loadServicios);
+      oye("grupos", neg, loadGruposAdmin);
+      oye("negocios", "id=eq." + s.negocioId, loadServicios);
       if (s.uid) {
-        ch.on(PG, { event: "*", schema: "public", table: "prestaciones", filter: "cuidador_id=eq." + s.uid }, function () { loadGruposHoy(); reCal(); });
-        ch.on(PG, { event: "*", schema: "public", table: "profiles", filter: "id=eq." + s.uid }, function () { reCal(); });
+        oye("prestaciones", "cuidador_id=eq." + s.uid, function () { loadGruposHoy(); reCal(); });
+        oye("profiles", "id=eq." + s.uid, reCal);
       }
       ch.subscribe();
       globalThis.__ddChannel = ch;

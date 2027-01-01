@@ -32,17 +32,22 @@ escapes - `use` for JS functions, `Custom` for a vanilla-JS widget - never as th
 
 ## Changing the UI: the catalogue comes first
 Web, Android and the desktop app load the same `dist/`: change `src/`, never `android/` or `dist/`.
-1. Look for the piece in `/catalogo` (`src/pages/catalogo`, pictures in `docs/ui/`) and reuse it. Missing: add it there first.
+1. Look for the piece in `/catalogo` (`src/pages/catalogo`, pictures in `docs/ui/`) and reuse it. Missing: add it there first. A person or a business is drawn with `Persona`, which puts its photo (TASK-059).
 2. Colours are named in `theme.muten` (Android's widget reads them too); the look of every button is the BOTONES section
    of `src/styles.css`: one main action per group, `dd-alt` for the others, `dd-danger` to remove.
 3. `npm run test:ui`. A wanted change is approved with `npm run ui:aceptar` after looking at `tests/ui/_diferencias/`.
 4. A function goes to every role the database allows, in both portals: share a part (with a `.store` for its state, never `grupos.store`: naming it makes the business portal store the walker's day; a part can also `bind($x)` a state of its page), and keep the table of
    `docs/sdd/TASK-036.md`. `{…}` is not filled inside `aria()` nor in the arguments of an action: `"Editar " + p.nombre`.
+5. The look is the one the owner had before 2026-12-28 and changes only when they ask, one step at a time (`docs/sdd/TASK-042.md`): propose nothing
+   on your own. Dates with `diaCorto`. A size never depends on the text (TASK-055, `tests/ui/estatico.test.mjs`): fixed height, one line that ends in dots, the detail says it whole;
+   what asks for a decision, an indication or an amount is never cut. A list that grows shows eight rows: `Custom Paginas` right after it; in a `dd-der` (Clientes of the business, on the computer) the rows that fit (TASK-058).
+6. What could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only
+   `when lecturas.leidas contains "…"` (TASK-039).
+7. For everybody (TASK-050 to 054): a text goes through `tx("…")` with its translations in every `public/idiomas/*.json` (the site serves them, the apps
+   download them: publish the site before the apps); whatever is pressed has a name for
+   the screen reader; letters in rem, never px; a section or a button that changes also changes in `src/lib/ayuda.js`; icons `material-symbols:…-outline`.
 
-5. The look (`docs/sdd/TASK-038.md`): white ground, 0.125rem lines, Nunito, colour icons `fluent-emoji-flat:*` (line icons `lucide:*` only
-   for actions inside a button), sentence case, no emoji in a text, dates with `diaCorto`; what could not be read is said, not drawn empty: the loader calls `leida`, the page draws `Lectura(lista: "…")` and its empty text only `when lecturas.leidas contains "…"` (TASK-039). Home = numbers, Byte, banner, path; a page without a portal = `ByteDice` + `gbar`.
-
-Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-038.md`.
+Rules and reasons: `docs/sdd/TASK-034.md`, `docs/sdd/TASK-035.md` and `docs/sdd/TASK-042.md`.
 
 ## File map
 ```

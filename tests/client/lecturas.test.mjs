@@ -6,6 +6,8 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { transformSync } from 'esbuild'
 import * as local from '../../src/lib/localData.js'
 import { perrosDe } from '../../src/lib/relaciones.js'
+import * as UTILES from '../../src/lib/t.js'
+import { avisoServidor } from '../../src/lib/avisoServidor.js'
 
 const text = (p) => readFileSync(new URL('../../src/' + p, import.meta.url), 'utf8')
 const settle = () => new Promise((r) => setTimeout(r, 25))
@@ -61,11 +63,11 @@ function montar(pagina, loader, { inputs = {}, filas = {} } = {}) {
     __supa: { from: (t) => consulta(t, false), rpc: (n) => consulta(n, true), auth: { getUser: async () => ({ data: { user: { id: 'u1' } } }), getSession: async () => ({ data: { session: null } }) } },
     __ddSesion: async () => ({ uid: 'u1', negocioId: 'A' }), __ddUid: () => 'u1',
     __ddUtils: {
-      ...local, pad, iso, today: () => HOY, addDays: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), colorFor: () => 'purple',
-      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, perrosDe: (f) => perrosDe(f, () => ''), toast() {},
+      ...UTILES, avisoServidor, ...local, pad, iso, today: () => HOY, addDays: (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12), colorFor: () => 'purple',
+      miembros: () => [], mesLabel: (m) => m, perroFoto: () => '', perroFotos: async () => 0, estadoGrupo: () => 'programado', perrosDe: (f) => perrosDe(f, () => ''), toast() {},
     },
   }
-  const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, addEventListener() {}, set innerHTML(_) {} })
+  const nodo = () => ({ style: {}, dataset: {}, isConnected: true, appendChild() {}, setAttribute() {}, addEventListener() {}, set innerHTML(_) {} })
   const doc = { visibilityState: 'visible', hidden: false, addEventListener() {}, createElement: nodo }
   const on = {}
   for (const e of eventos(pagina, loader)) on[e] = (...a) => { visto[e] = a.length > 1 ? a : a[0] }
@@ -179,7 +181,7 @@ test('L5: another week of the agenda is not known until it answers, and a late a
   r.falla.clear()
   const antes = r.estados.agenda.length
   let soltar
-  r.retardo.push(null, new Promise((ok) => { soltar = ok }))  // the walkers' names at once, the outings of week 2 later
+  r.retardo.push(null, null, new Promise((ok) => { soltar = ok }))  // the walkers' names and what nobody has at once, the outings of week 2 later
   r.cambiarYa({ semana: 2 })
   await settle()
   r.falla.add('prestaciones')
@@ -229,24 +231,29 @@ test('the lists of an open dog and of the state of a page start again as not kno
 // may stay silent.
 const LECTURAS = {
   'AgendaCalendario.js': [3, ['calendario']],
-  'AgendaEmpresaBridge.js': [3, ['agenda']], // names fall back to "Paseador"; bookings without a walker claim nothing
+  'AgendaEmpresaBridge.js': [3, ['agenda', 'sinAsignar', 'tablero']], // names fall back to "Paseador"
   'ClienteBridge.js': [10, ['identidad', 'paseos', 'perros', 'resena', 'salidas', 'servicios']], // photos (WP-7a), plan, name, proposals
   'DataBootstrap.js': [12, ['clientes', 'contacto', 'duenos', 'hoy', 'identidad', 'invitaciones', 'paradas', 'perros', 'salidas', 'servicios', 'zonas']], // bookings without a walker
-  'EmpresaBridge.js': [12, ['clientes', 'duenos', 'gestion', 'hoy', 'identidad', 'invitaciones', 'paseadores', 'perros', 'resenas', 'servicios', 'zonas']], // proposals
+  'DirectorioBridge.js': [1, []], // its own state: the page says it and offers to try again
+  'EmpresaBridge.js': [13, ['clientes', 'duenos', 'gestion', 'hoy', 'identidad', 'invitaciones', 'paseadores', 'perros', 'resenas', 'servicios', 'zonas']], // proposals
   'HorarioBridge.js': [1, ['horario']],
   'IncidentesBridge.js': [1, ['incidentes']],
   'IslaEmpresaBridge.js': [1, []], // the bubble says nothing until a read of today
   'MisDatosBridge.js': [3, ['misdatos', 'pendientes']], // mi_identidad: "" never closes the portals
+  'NegocioPublico.js': [1, []], // its own state, like the directory
   'NotificacionesBridge.js': [3, ['avisos']], // the count of the bell; "Ver más" stays to be pressed again
   'Organizador.js': [2, ['organizador']],
+  'PaginaBridge.js': [1, ['pagina']],
   'PlanesBridge.js': [3, ['planes']],
   'PoliticaBridge.js': [1, ['politica']],
   'RecogidaBridge.js': [1, ['recogida']],
-  'ReportesBridge.js': [7, []], // its own state, reportes.estado
+  'CuentaBridge.js': [2, []], // its own state, cuenta.estado
+  'ReportesBridge.js': [7, ['pendientes']], // the rest, its own state, reportes.estado
   'ResenasBridge.js': [1, []], // the landing hides its reviews
   'RutaBridge.js': [2, []], // says it itself
   'SalidasBridge.js': [2, ['salidas']], // names fall back to "Paseador"
   'FotoUpload.js': [1, []], // a write
+  'FotosBridge.js': [3, []], // the letters are on screen: a photo that cannot be read hides nothing
   'SupaAuthForm.js': [12, []], // the session, with its own errors
 }
 test('L3: every read of a loader is reported or has its reason here', () => {
@@ -274,7 +281,7 @@ function cargar(archivo, supa, extra = {}) {
   const js = transformSync(text(archivo).replace(/^import type .*$/gm, ''), { loader: 'ts', format: 'cjs' }).code
   const mods = {
     './authActions': { supa, toast: (m) => avisos.push(m), resolveSesion: async () => ({ uid: 'u1', negocioId: 'A' }), signOut() {}, mesLabel: (m) => m },
-    './localData.js': local, './outbox': { onSynced() {}, rpcOrQueue() {} }, './estados.js': { estadoLabel: (e) => e }, ...extra,
+    './localData.js': local, './t.js': UTILES, './outbox': { onSynced() {}, rpcOrQueue() {} }, './estados.js': { estadoLabel: (e) => e }, ...extra,
   }
   const module = { exports: {} }
   new Function('module', 'exports', 'require', 'window', 'CustomEvent', 'document', 'URL', js)(module, module.exports, (n) => mods[n] ?? {}, g.window, g.CustomEvent, extra.document, extra.URL)
@@ -306,6 +313,23 @@ test('L4: zones that could not be read are not written', async () => {
   }
 })
 
+test('TASK-056 F12: the schedule is written without asking who is signed in again, and a failure is said', async () => {
+  const escrito = [], supa = { from: () => ({ update: (v) => (escrito.push(v), { eq: async () => FALLA }) }), auth: { getUser: async () => ({ data: { user: null } }) } }
+  const d = cargar('lib/data.ts', supa)
+  d.horarioGuardar(['lun'], 7, 12, false, 0, 0); await settle()
+  assert.deepEqual([escrito, d.avisos.length], [[{ horario: { dias: ['lun'], franjas: [['07:00', '12:00']] } }], 1])
+})
+
+test('TASK-057 A3: an invitation that asks for the code opens the dialog, and is sent again after it', async () => {
+  const pedidos = [], supa = { rpc: async (fn, d) => (pedidos.push([fn, d.p_rol]), pedidos.length === 1 ? { data: null, error: { message: 'confirmacion_requerida' } } : { data: 'ABCDEFG-HJKMNPQ', error: null }) }
+  let seguir
+  const d = cargar('lib/data.ts', supa, { './confirmar': { exigeConfirmacion: (e) => /confirmacion_requerida/.test(e.message), pedirConfirmacion: (fn) => { seguir = fn } }, './share': { copiarCodigo() {} } })
+  d.invitarCrear('empresa', 'a@example.com'); await settle()
+  assert.deepEqual([pedidos.length, d.avisos], [1, []])
+  seguir(); await settle()
+  assert.deepEqual(pedidos, [['invitacion_crear', 'empresa'], ['invitacion_crear', 'empresa']])
+})
+
 test('L4: relations of a dog that could not be read are not written', async () => {
   for (const f of ['relacionSet', 'relacionQuitar']) {
     const mal = base([FALLA]), d = cargar('lib/data.ts', mal.supa)
@@ -316,6 +340,13 @@ test('L4: relations of a dog that could not be read are not written', async () =
   const bien = base([{ data: { incompatibles: [{ id: 'z', nivel: 'tolera', nota: '' }] }, error: null }])
   cargar('lib/data.ts', bien.supa).relacionSet('a', 'b', 'cuidado', '', ''); await settle()
   assert.deepEqual(bien.escrito.map((e) => e.incompatibles.map((x) => x.id)), [['z', 'b'], ['z', 'a']])
+})
+
+test('the file of a dog keeps the letters of its name', async () => {
+  const nombres = [], a = { click() { nombres.push(this.download) }, remove() {} }
+  const x = cargar('lib/export.ts', base([{ data: [], error: null }]).supa, { document: { createElement: () => a, body: { appendChild() {} } }, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} } })
+  x.descargarEstadoCuentaCSV('d1', 'Lucía Ñoña'); await settle()
+  assert.deepEqual(nombres, ['estado-de-cuenta-lucia-nona.csv'])
 })
 
 test('L4: a statement or a month that could not be read is not downloaded', async () => {

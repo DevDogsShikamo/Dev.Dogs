@@ -64,7 +64,7 @@ for (const rol of ['Paseador', 'Empresa']) {
     const tipo = page.getByLabel('Tipo de documento', { exact: true })
     assert.deepEqual(await tipo.locator('option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean)), ['CC', 'CE', 'PPT', 'PAS'])
     assert.equal(await page.getByLabel('Número de documento', { exact: true }).count(), 1)
-    assert.equal(await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).count(), 1)
+    assert.equal(await page.getByRole('checkbox', { name: /^Autorizo a DevDogs a usar mi número de documento/ }).count(), 1)
     assert.equal(await page.getByRole('button', { name: 'Crear mi cuenta' }).count(), 1) // data step is the last step
     await page.close()
   })

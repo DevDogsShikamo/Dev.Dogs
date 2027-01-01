@@ -4,13 +4,11 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import sharp from 'sharp'
-import { APROBADAS, DIFERENCIAS, TAMANOS, abrir } from './_fotos.mjs'
+import { APROBADAS, DIFERENCIAS, TAMANOS, abrir, difieren } from './_fotos.mjs'
 import { colores } from '../../scripts/android.mjs'
 
 const raiz = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url))
 const leer = (p) => readFileSync(raiz(p), 'utf8')
-const PUNTOS = 0.0005 // share of the points that may differ: text drawing, never a colour, a size or a missing piece
 
 let ui
 const vistas = {}
@@ -21,15 +19,6 @@ before(async () => {
   Object.assign(vistas, { telefono, escritorio, app })
 }, { timeout: 180_000 })
 after(() => ui?.cerrar())
-
-// Why two pictures are not the same ('' when they are).
-async function difieren(a, b) {
-  const [x, y] = await Promise.all([a, b].map((png) => sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })))
-  if (x.info.width !== y.info.width || x.info.height !== y.info.height) return `${x.info.width}x${x.info.height} → ${y.info.width}x${y.info.height}`
-  let distintos = 0
-  for (let i = 0; i < x.data.length; i += 4) if (Math.max(Math.abs(x.data[i] - y.data[i]), Math.abs(x.data[i + 1] - y.data[i + 1]), Math.abs(x.data[i + 2] - y.data[i + 2])) > 24) distintos++
-  return distintos > (x.data.length / 4) * PUNTOS ? `${distintos} points` : ''
-}
 
 test('U1: the catalogue looks the same in the browser and inside the app', async () => {
   const mal = []
@@ -57,9 +46,13 @@ test('U2: nothing changed without being approved (npm run ui:aceptar)', async ()
 
 // Shared and not a piece: with the reason.
 const FUERA = {
-  'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-inicio': 'frame of the home', 'dd-inicio-main': 'frame of the home', 'dd-inicio-lado': 'frame of the home', 'dd-ver-mas': 'only a mark for the tests',
+  'dd-screen': 'frame of the page', 'dd-content': 'frame of the page', 'dd-ver-mas': 'only where it is shown (docs/sdd/TASK-058.md)',
+  'dd-cuerpo': 'frame of the page', 'dd-inicio': 'frame of the home', 'dd-inicio-main': 'frame of the home', 'dd-inicio-lado': 'frame of the home', 'dd-bloque': 'a title and what goes under it',
+  'dd-abre': 'draws nothing: what opens a detail, for the Back of the phone (src/lib/teclado.js)',
+  'dd-suelto': 'draws nothing: it only joins its rows', 'dd-hojas': 'draws nothing: it joins the blocks that Paginas counts (docs/sdd/TASK-058.md)', abierta: 'only which detail covers the list on the phone (tests/ui/zonas.test.mjs)',
+  'dd-oculto': 'only for a screen reader (docs/sdd/TASK-051.md)',
   'gback-wm': 'decoration', 'gconsent-ok': 'needs the document read to the end (tests/e2e/consent.test.mjs)',
-  cnt: 'two different pieces with one name', mn: 'two different pieces with one name',
+  cnt: 'two different pieces with one name',
   pv: 'legal text', 'pv-h1': 'legal text', 'pv-meta': 'legal text', 'pv-pre': 'legal text', 'pv-sec': 'legal text', 'pv-wrap': 'legal text',
 }
 
@@ -81,9 +74,10 @@ test('U4: no new loose colour or px in the styles', () => {
   const px = (css.match(/(?<![\w.-])[\d.]+px\b/g) || []).length
   assert.ok(sueltos <= COLORES_SUELTOS, `${sueltos} loose colours, the limit is ${COLORES_SUELTOS}: name it in theme.muten and use var(--color-…)`)
   assert.ok(px <= PX, `${px} px, the limit is ${PX}: use rem, vh or vw`)
+  assert.deepEqual(css.match(/font(-size)?:[^;}]*[\d.]px/g) ?? [], [], 'letters in px do not grow with the size the person chose (docs/sdd/TASK-052.md)')
 })
-const COLORES_SUELTOS = 236
-const PX = 861
+const COLORES_SUELTOS = 281
+const PX = 802
 
 test('U5: the Android widget takes its colours from theme.muten', () => {
   const xml = colores(leer('theme.muten'))

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import * as UTILES from '../../src/lib/t.js'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const text = (p) => readFileSync(join(ROOT, p), 'utf8')
@@ -33,15 +34,15 @@ test('S5b: the photo origin defaults to production and is overridable only throu
 const settle = () => new Promise((r) => setTimeout(r, 25))
 const src = text('src/components/FotoUpload.js')
 
-function setup({ bitmap = { width: 4000, height: 3000 }, sizes = [900_000], puts = [201], registrar = { data: 'foto-1' }, tags = [{ id: 'p1' }, { id: 'p2' }], perro } = {}) {
-  const log = { rpc: [], puts: [], toasts: [], uploaded: [], toBlob: [], canvas: null, events: [] }
+function setup({ bitmap = { width: 4000, height: 3000 }, sizes = [900_000], puts = [201], registrar = { data: 'foto-1' }, tags = [{ id: 'p1' }, { id: 'p2' }], perro, cuenta } = {}) {
+  const log = { rpc: [], puts: [], toasts: [], uploaded: [], toBlob: [], canvas: null, events: [], dibujos: [] }
   const el = () => ({ style: {}, kids: [], on: {}, clicks: 0, files: [], addEventListener(t, f) { this.on[t] = f }, appendChild(c) { this.kids.push(c) }, click() { this.clicks++ } })
   const document = {
     createElement: (tag) => {
       const e = el()
       if (tag === 'canvas') {
         log.canvas = e
-        e.getContext = () => ({ drawImage() {} })
+        e.getContext = () => ({ fillRect() { log.dibujos.push(this.fillStyle) }, drawImage(_, ...d) { log.dibujos.push(d.map(Math.round)) } })
         e.toBlob = (cb, type, q) => { log.toBlob.push({ type, q }); cb({ size: sizes[Math.min(log.toBlob.length - 1, sizes.length - 1)], type }) }
       }
       return e
@@ -55,8 +56,9 @@ function setup({ bitmap = { width: 4000, height: 3000 }, sizes = [900_000], puts
   }
   const g = {
     __ddFotos: FOTOS,
+    __ddSesion: async () => ({ uid: 'yo', negocioId: 'mi-negocio' }),
     dispatchEvent: (e) => log.events.push(e.type),
-    __ddUtils: { toast: (m) => log.toasts.push(m) },
+    __ddUtils: { ...UTILES, toast: (m) => log.toasts.push(m) },
     __supa: {
       rpc: (name, args) => { log.rpc.push({ name, args }); return Promise.resolve(registrar) },
       auth: { getSession: () => Promise.resolve({ data: { session: { access_token: 'tok-1' } } }) },
@@ -66,11 +68,19 @@ function setup({ bitmap = { width: 4000, height: 3000 }, sizes = [900_000], puts
   const URL = { createObjectURL: () => 'blob:preview' }
   const mount = new Function('document', 'createImageBitmap', 'fetch', 'URL', 'globalThis', `${src}; return mount`)(document, createImageBitmap, fetch, URL, g)
   const host = el()
-  const update = mount(host, perro ? { perro } : { tags }, { uploaded: (u) => log.uploaded.push(u) })
+  const update = mount(host, cuenta ? { cuenta } : perro ? { perro } : { tags }, { uploaded: (u) => log.uploaded.push(u) })
   const [btn, input] = host.kids
   const pick = async () => { input.files = [{ name: 'a.jpg' }]; input.on.change(); await settle() }
   return { log, update, btn, input, pick, host }
 }
+
+test('TASK-047 Z-4: the photo belongs to the dogs ticked when it was chosen, not to the ones on screen when it is ready', async () => {
+  const p = setup()
+  p.input.files = [{ name: 'a.jpg' }]; p.input.on.change()
+  p.update({ tags: [{ id: 'otro' }] }) // another outing was opened while the picture was being prepared
+  await settle()
+  assert.deepEqual(p.log.rpc.map((r) => r.args.p_prestaciones), [['p1', 'p2']])
+})
 
 test('WP-3d: the photo is resized to 1600 px, re-encoded as JPEG, registered with the ticked dogs and uploaded with the bearer token', async () => {
   const t = setup()
@@ -161,6 +171,20 @@ test('perro: the photo is re-encoded and uploaded to /p/{perro} without register
   assert.deepEqual(t.log.events, ['supa:refresh'], 'the bridges re-read foto_at')
   assert.equal(t.log.uploaded.length, 1)
   assert.match(t.log.toasts[0], /Foto del perro actualizada/)
+})
+test('TASK-059 F-1: the photo of the account is small and square, goes to its own path and is never registered as one of a walk', async () => {
+  const yo = setup({ cuenta: 'u' })
+  assert.match(yo.btn.textContent, /Cambiar foto/)
+  await yo.pick()
+  assert.deepEqual([yo.log.canvas.width, yo.log.canvas.height], [256, 256])
+  assert.deepEqual(yo.log.dibujos, ['#fff', [-43, 0, 341, 256]], 'a person fills the square: 4000x3000 loses its sides')
+  assert.deepEqual([yo.log.rpc, yo.log.puts.map((p) => [p.url, p.init.method]), yo.log.events, yo.log.toasts], [[], [[`${FOTOS}/u/yo`, 'PUT']], ['supa:refresh'], ['Foto actualizada']])
+  const logo = setup({ cuenta: 'n', bitmap: { width: 1000, height: 250 }, puts: [503, 201] })
+  await logo.pick()
+  assert.deepEqual(logo.log.dibujos, ['#fff', [0, 96, 256, 64]], 'a wide logo goes whole, on white')
+  logo.btn.on.click()
+  await settle()
+  assert.deepEqual(logo.log.puts.map((p) => p.url), [`${FOTOS}/n/mi-negocio`, `${FOTOS}/n/mi-negocio`], 'the retry goes to the same place')
 })
 test('perro: a refused upload explains it and a retryable one keeps the bytes for the retry', async () => {
   const no = setup({ perro: 'dog-1', puts: [403] })

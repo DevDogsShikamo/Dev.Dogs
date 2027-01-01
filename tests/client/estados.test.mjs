@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { estadoLabel, motivoLabel, plural, rasgoLabel } from '../../src/lib/estados.js'
+import { diasTexto, estadoLabel, motivoLabel, plural, rasgoLabel } from '../../src/lib/estados.js'
 
 test('every prestaciones state has a Spanish label', () => {
   const sql = readFileSync(new URL('../../supabase/migrations/20260101000001_schema_v3.sql', import.meta.url), 'utf8')
@@ -49,4 +49,11 @@ test('no .muten interpolates a raw estado as text', () => {
     const src = readFileSync(new URL(`../../src/pages/${f}.muten`, import.meta.url), 'utf8')
     assert.doesNotMatch(src, /Span "\{[a-z]+\.estado\}"/, f)
   }
+})
+
+test('the days of a dog in an outing are said in words', () => {
+  assert.equal(diasTexto(true, true, true, true, true, true, true), 'Todos los días')
+  assert.equal(diasTexto(true, true, true, true, true, false, false), 'Lunes a viernes')
+  assert.equal(diasTexto(true, true, true, true, false, true, false), 'Lun, Mar, Mié, Jue, Sáb')
+  assert.equal(diasTexto(false, false, false, false, false, false, false), '')
 })

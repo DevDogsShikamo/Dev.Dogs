@@ -2,9 +2,9 @@
 part Mantener() {
   when not auth.mantenerHecho {
     Stack class("gmant") {
-      Checkbox "Mantener la sesión iniciada" checked(auth.mantener) -> auth.alternarMantener
-      when auth.mantener { Text "Quien use este dispositivo podrá entrar a tu cuenta: solo en uno tuyo." class("gmant-h") }
-      when not auth.mantener { Text "Al cerrar se borra todo de este dispositivo, también los cambios sin enviar. Si es compartido, cierra sesión al terminar." class("gmant-h") }
+      Checkbox "{tx("Mantener la sesión iniciada")}" checked(auth.mantener) -> auth.alternarMantener
+      when auth.mantener { Text "{tx("Quien use este dispositivo podrá entrar a tu cuenta: solo en uno tuyo.")}" class("gmant-h") }
+      when not auth.mantener { Text "{tx("Al cerrar se borra todo, también lo que no has enviado. Si es compartido, cierra sesión al terminar.")}" class("gmant-h") }
     }
   }
 }

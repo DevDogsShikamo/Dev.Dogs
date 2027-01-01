@@ -1,4 +1,5 @@
 screen misdatos
+use tx from "~/lib/t.js"
 use ajustarCampos from "~/lib/campos.ts"
 use miNombreGuardar, miTelefonoGuardar, solicitudDatosCrear, recargarDatos, cuentaEliminar, reservaCancelar, clientePlanCancelar, clienteSalidaRetirar from "~/lib/data.ts"
 use cop from "~/lib/money.ts"
@@ -47,7 +48,7 @@ state {
   pendOk      = false : bool
 }
 
-get rolTxt  = datos.rol == "cliente" ? "Cliente" : (datos.rol == "paseador" ? "Paseador" : "Empresa")
+get rolTxt  = datos.rol == "cliente" ? tx("Cliente") : (datos.rol == "paseador" ? tx("Paseador") : tx("Empresa"))
 get nombreOk = nombre.length > 0 and nombre.length <= 100
 get telOk   = telefono == "" or okPhone(telefono)
 get pwOk    = okPw(pwNueva)
@@ -99,33 +100,33 @@ action cuentaFallo(m: text) mutates cuentaError { cuentaError.set(m) }
 # Tipo y autocompletado de los campos de cuenta (ver ~/lib/campos.ts).
 effect { ajustarCampos(0, false) }
 
-Page class("pv md") {
+Page class("pv") {
   Stack class("pv-wrap") {
-    Link "← Volver" -> "/app" class("glink t-sm")
-    Title "Mis datos" h1 class("pv-h1")
-    Text "Aquí puedes ver, corregir y descargar tus datos personales, y presentar una solicitud sobre ellos según la Ley 1581 de 2012." class("pv-meta")
+    Link "{tx("← Volver")}" -> "/app" class("glink t-sm")
+    Title "{tx("Mis datos")}" h1 class("pv-h1")
+    Text "{tx("Aquí puedes ver, corregir y descargar tus datos personales, y presentar una solicitud sobre ellos según la Ley 1581 de 2012.")}" class("pv-meta")
 
     # The guard chain ends here while the document is not verified (auth.debeVerificar): only Mis datos opens.
     when auth.debeVerificar {
       Section class("pv-sec") {
-        Title "Verifica tu documento para usar DevDogs" h2
-        Text "Para entrar a tu portal debes verificar tu documento de identidad. Mientras tanto solo puedes ver Mis datos." class("md-dato")
-        Link "Ir a verificar mi identidad" -> "/verificar-documento" class("md-btn")
-        Button "Cerrar sesión" -> auth.logout class("glink t-sm")
+        Title "{tx("Verifica tu documento para usar DevDogs")}" h2
+        Text "{tx("Para entrar a tu portal debes verificar tu documento de identidad. Mientras tanto solo puedes ver Mis datos.")}" class("md-dato")
+        Link "{tx("Ir a verificar mi identidad")}" -> "/verificar-documento" class("md-btn")
+        Button "{tx("Cerrar sesión")}" -> auth.logout class("glink t-sm")
       }
     }
 
     Section class("pv-sec") {
-      Title "Tus datos" h2
+      Title "{tx("Tus datos")}" h2
       Lectura(lista: "misdatos")
       when lecturas.leidas contains "misdatos" {
-        Stack {
-          Text "Nombre: {datos.nombre}" class("md-dato")
-          Text "Correo: {datos.email}" class("md-dato")
-          when datos.telefono != "" { Text "Teléfono: {datos.telefono}" class("md-dato") }
-          when datos.telefono == "" { Text "Teléfono: sin registrar" class("md-dato") }
-          Text "Rol: {rolTxt}" class("md-dato")
-          Text "Negocio: {datos.negocio}" class("md-dato")
+        Stack class("dd-suelto") {
+          Text "{tx("Nombre: %1", datos.nombre)}" class("md-dato")
+          Text "{tx("Correo: %1", datos.email)}" class("md-dato")
+          when datos.telefono != "" { Text "{tx("Teléfono: %1", datos.telefono)}" class("md-dato") }
+          when datos.telefono == "" { Text "{tx("Teléfono: sin registrar")}" class("md-dato") }
+          Text "{tx("Rol: %1", rolTxt)}" class("md-dato")
+          Text "{tx("Negocio: %1", datos.negocio)}" class("md-dato")
         }
       }
     }
@@ -133,193 +134,199 @@ Page class("pv md") {
     # Identity document and its Didit verification, required to use the portals (20261201100002_documento_unico.sql).
     when datos.verificacion == "sin_documento" {
       Section class("pv-sec") {
-        Title "Verificación del documento" h2
-        Text "Tu cuenta no tiene documento registrado." class("md-dato")
-        Link "Ir a verificar mi identidad" -> "/verificar-documento" class("md-btn")
+        Title "{tx("Verificación del documento")}" h2
+        Text "{tx("Tu cuenta no tiene documento registrado.")}" class("md-dato")
+        Link "{tx("Ir a verificar mi identidad")}" -> "/verificar-documento" class("md-btn")
       }
     }
     when datos.doc != "" {
       Section class("pv-sec") {
-        Title "Verificación del documento" h2
-        Text "Documento: {datos.doc}" class("md-dato")
+        Title "{tx("Verificación del documento")}" h2
+        Text "{tx("Documento: %1", datos.doc)}" class("md-dato")
         match datos.verificacion {
-          aprobado -> Text "Estado: documento verificado." class("md-dato")
-          en_proceso -> Text "Estado: en revisión. Si cerraste la verificación sin terminar, puedes abrirla de nuevo en unos minutos." class("md-dato")
-          rechazado -> Text "Estado: el documento no se pudo verificar. Puedes intentarlo de nuevo." class("md-dato")
-          no_coincide -> Text "Estado: Didit no pudo leer el número de tu documento. Intenta de nuevo con una foto más clara." class("md-dato")
-          en_uso -> Text "Estado: este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación más abajo." class("md-dato")
-          sin_verificar -> Text "Estado: sin verificar." class("md-dato")
+          aprobado -> Text "{tx("Estado: documento verificado.")}" class("md-dato")
+          en_proceso -> Text "{tx("Estado: en revisión. Si cerraste la verificación sin terminar, puedes abrirla de nuevo en unos minutos.")}" class("md-dato")
+          rechazado -> Text "{tx("Estado: el documento no se pudo verificar. Puedes intentarlo de nuevo.")}" class("md-dato")
+          no_coincide -> Text "{tx("Estado: Didit no pudo leer el número de tu documento. Intenta de nuevo con una foto más clara.")}" class("md-dato")
+          en_uso -> Text "{tx("Estado: este documento ya está verificado en otra cuenta. Si es tuyo, pide la revisión con una solicitud de Rectificación más abajo.")}" class("md-dato")
+          sin_verificar -> Text "{tx("Estado: sin verificar.")}" class("md-dato")
         }
-        when datos.verificacion == "aprobado" and datos.facial == "si" { Text "Verificación facial: sí." class("md-dato") }
-        when datos.verificacion == "aprobado" and datos.facial != "si" { Text "Verificación facial: no." class("md-dato") }
-        when datos.verificacion == "en_proceso" { Button "Actualizar" -> actualizar class("glink t-sm") }
+        when datos.verificacion == "aprobado" and datos.facial == "si" { Text "{tx("Verificación facial: sí.")}" class("md-dato") }
+        when datos.verificacion == "aprobado" and datos.facial != "si" { Text "{tx("Verificación facial: no.")}" class("md-dato") }
+        when datos.verificacion == "en_proceso" { Button "{tx("Actualizar")}" -> actualizar class("glink t-sm") }
         # The verification itself (and its authorization texts) lives in one place: the three-step page.
         when datos.verificacion != "aprobado" and datos.verificacion != "en_uso" and datos.verificacion != "en_proceso" {
-          Link "Ir a verificar mi identidad" -> "/verificar-documento" class("md-btn")
+          Link "{tx("Ir a verificar mi identidad")}" -> "/verificar-documento" class("md-btn")
         }
       }
     }
 
     Section class("pv-sec") {
-      Title "Corregir" h2
+      Title "{tx("Corregir")}" h2
       Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "material-symbols:person-outline" }
         Stack class("gfield-body") {
-          Text "Nombre" class("gfield-label")
-          SearchField bind(nombre) "Tu nombre" class("gfield-input") aria(label: "Nombre")
+          Text "{tx("Nombre")}" class("gfield-label")
+          SearchField bind(nombre) "{tx("Tu nombre")}" class("gfield-input") aria(label: tx("Nombre"))
         }
       }
-      Button "Guardar nombre" -> guardarNombre class("md-btn") disabled when not nombreOk
+      Button "{tx("Guardar nombre")}" -> guardarNombre class("md-btn") disabled when not nombreOk
       Stack class("gfield") class("gfield-err" when not telOk) {
+        Stack class("gfield-ic") { Icon "material-symbols:call-outline" }
         Stack class("gfield-body") {
-          Text "Teléfono" class("gfield-label")
-          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: "Teléfono")
+          Text "{tx("Teléfono")}" class("gfield-label")
+          SearchField bind(telefono) "+57 300 000 0000" class("gfield-input") aria(label: tx("Teléfono"))
         }
-        when not telOk { Text "Nº inválido" class("gfield-hint") }
+        when not telOk { Text "{tx("Nº inválido")}" class("gfield-hint") }
       }
-      Button "Guardar teléfono" -> guardarTelefono class("md-btn") disabled when not telOk
+      Button "{tx("Guardar teléfono")}" -> guardarTelefono class("md-btn") disabled when not telOk
     }
 
     Section class("pv-sec") {
-      Title "Seguridad de la cuenta" h2
-      Text "Para cambiar tu contraseña, confirma primero la actual." class("pv-meta")
+      Title "{tx("Seguridad de la cuenta")}" h2
+      Text "{tx("Para cambiar tu contraseña, confirma primero la actual.")}" class("pv-meta")
       Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
-          Text "Contraseña actual" class("gfield-label")
-          Password bind(actual) "Contraseña actual" class("gfield-input") aria(label: "Contraseña actual")
+          Text "{tx("Contraseña actual")}" class("gfield-label")
+          Password bind(actual) "{tx("Contraseña actual")}" class("gfield-input") aria(label: tx("Contraseña actual"))
         }
       }
       Stack class("gfield") class("gfield-err" when pwNueva.length > 0 and not pwOk) {
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
-          Text "Nueva contraseña" class("gfield-label")
-          Password bind(pwNueva) "Nueva contraseña" class("gfield-input") aria(label: "Nueva contraseña")
+          Text "{tx("Nueva contraseña")}" class("gfield-label")
+          Password bind(pwNueva) "{tx("Nueva contraseña")}" class("gfield-input") aria(label: tx("Nueva contraseña"))
         }
-        when pwNueva.length > 0 and not pwOk { Text "Usa mayúscula y número" class("gfield-hint") }
+        when pwNueva.length > 0 and not pwOk { Text "{tx("Usa mayúscula y número")}" class("gfield-hint") }
       }
       Stack class("gfield") class("gfield-err" when pwNueva2.length > 0 and pwNueva != pwNueva2) {
+        Stack class("gfield-ic") { Icon "material-symbols:lock-outline" }
         Stack class("gfield-body") {
-          Text "Confirmar contraseña" class("gfield-label")
-          Password bind(pwNueva2) "Repite la nueva contraseña" class("gfield-input") aria(label: "Confirmar contraseña")
+          Text "{tx("Confirmar contraseña")}" class("gfield-label")
+          Password bind(pwNueva2) "{tx("Repite la nueva contraseña")}" class("gfield-input") aria(label: tx("Confirmar contraseña"))
         }
-        when pwNueva2.length > 0 and pwNueva != pwNueva2 { Text "No coincide" class("gfield-hint") }
+        when pwNueva2.length > 0 and pwNueva != pwNueva2 { Text "{tx("No coincide")}" class("gfield-hint") }
       }
-      Button "Cambiar contraseña" -> cambiarClave class("md-btn") disabled when not claveOk
-      when accion == "clave" and cuentaError != "" { Text "{cuentaError}" class("gerror") }
+      Button "{tx("Cambiar contraseña")}" -> cambiarClave class("md-btn") disabled when not claveOk
+      when accion == "clave" and cuentaError != "" { Text "{cuentaError}" class("gerror") aria(role: "alert") }
       when accion == "clave" and cuentaAviso != "" { Text "{cuentaAviso}" class("gok") }
 
-      Text "Para cambiar el correo con el que entras, te enviaremos un enlace de confirmación. Hasta que lo confirmes sigues entrando con el actual." class("pv-meta")
+      Text "{tx("Para cambiar el correo con el que entras, te enviaremos un enlace de confirmación. Hasta que lo confirmes sigues entrando con el actual.")}" class("pv-meta")
       Stack class("gfield") {
+        Stack class("gfield-ic") { Icon "material-symbols:mail-outline" }
         Stack class("gfield-body") {
-          Text "Nuevo correo" class("gfield-label")
-          SearchField bind(correoNuevo) "nuevo@correo.com" class("gfield-input") aria(label: "Nuevo correo")
+          Text "{tx("Nuevo correo")}" class("gfield-label")
+          SearchField bind(correoNuevo) "{tx("nuevo@correo.com")}" class("gfield-input") aria(label: tx("Nuevo correo"))
         }
       }
-      Button "Cambiar correo" -> cambiarCorreo class("md-btn") disabled when not correoOk
-      when accion == "correo" and cuentaError != "" { Text "{cuentaError}" class("gerror") }
+      Button "{tx("Cambiar correo")}" -> cambiarCorreo class("md-btn") disabled when not correoOk
+      when accion == "correo" and cuentaError != "" { Text "{cuentaError}" class("gerror") aria(role: "alert") }
       when accion == "correo" and cuentaAviso != "" { Text "{cuentaAviso}" class("gok") }
     }
 
     Section class("pv-sec") {
-      Title "Descargar mis datos" h2
-      Text "Un archivo JSON con tu cuenta, tu documento, tu perfil, tus autorizaciones, tus reseñas, tus reportes, tus solicitudes y lo que el bot de WhatsApp entendió de tus mensajes. Si eres cliente, también tus perros, sus puntos de recogida, sus planes y sus servicios. No incluye datos de otras personas. Guárdalo en un lugar seguro: trae tu número de documento."
-      Button -> descargar class("md-btn") { Icon "lucide:download"  Span "Descargar mis datos" }
+      Title "{tx("Descargar mis datos")}" h2
+      Text "{tx("Un archivo JSON con tu cuenta, tu documento, tu perfil, tus autorizaciones, tus reseñas, tus reportes, tus solicitudes y lo que el bot de WhatsApp entendió de tus mensajes. Si eres cliente, también tus perros, sus puntos de recogida, sus planes y sus servicios. No incluye datos de otras personas. Guárdalo en un lugar seguro: trae tu número de documento.")}"
+      Button -> descargar class("md-btn") { Icon "material-symbols:download"  Span "{tx("Descargar mis datos")}" }
     }
 
     # Account deletion (cuenta_eliminar): only from a clean account. The checklist below is cuenta_pendientes; the
     # server re-checks it. A business owner closes the account through support.
     Section class("pv-sec") {
-      Title "Eliminar mi cuenta" h2
+      Title "{tx("Eliminar mi cuenta")}" h2
       Lectura(lista: "pendientes")
       when pend.congelada {
-        Text "Tu cuenta está retenida por un reporte que se está investigando: no se puede eliminar mientras tanto. Si tienes dudas, escríbenos con una solicitud más abajo." class("md-dato")
+        Text "{tx("Tu cuenta está retenida por un reporte que se está investigando: no se puede eliminar mientras tanto. Si tienes dudas, escríbenos con una solicitud más abajo.")}" class("md-dato")
       }
       when pend.dueno and not pend.congelada {
-        Text "Eres dueño de un negocio: el cierre de tu cuenta se hace por soporte. Envía una solicitud de Supresión más abajo." class("md-dato")
+        Text "{tx("Eres dueño de un negocio: el cierre de tu cuenta se hace por soporte. Envía una solicitud de Supresión más abajo.")}" class("md-dato")
       }
       when pendOk and not pend.congelada and not pend.dueno and not limpio {
-        Text "Para eliminar tu cuenta primero deja todo al día:" class("md-dato")
+        Text "{tx("Para eliminar tu cuenta primero deja todo al día:")}" class("md-dato")
         when pend.deudaN > 0 {
           Stack class("md-sol") {
-            Text "Servicios sin pagar: {pend.deudaN} ({cop(pend.deudaTotal)}). Págalos a tu negocio; cuando los marque como pagados podrás seguir."
+            Text "{tx("Servicios sin pagar: %1 (%2). Págalos a tu negocio; cuando los marque como pagados podrás seguir.", pend.deudaN, cop(pend.deudaTotal))}"
           }
         }
-        when pend.enCurso { Stack class("md-sol") { Text "Hay un paseo en curso. Espera a que termine." } }
+        when pend.enCurso { Stack class("md-sol") { Text "{tx("Hay un paseo en curso. Espera a que termine.")}" } }
         when pend.asignados > 0 {
           Stack class("md-sol") {
-            Text "Paseos o salidas asignados a ti: {pend.asignados}. Pide a tu jefe que se los pase a otro paseador."
+            Text "{tx("Paseos o salidas asignados a ti: %1. Pide a tu jefe que se los pase a otro paseador.", pend.asignados)}"
           }
         }
         each paseosP as p {
           Stack class("md-sol") {
-            Text "{p.servicio} de {p.perro} el {p.fecha}"
-            when p.cancelable { Button "Cancelar reserva" -> paseoCancelar(p.id) class("glink t-sm") }
-            when not p.cancelable { Text "Ya no se puede cancelar desde la app: espera a que pase o habla con tu negocio." class("pv-meta") }
+            Text "{tx("%1 de %2 el %3", p.servicio, p.perro, p.fecha)}"
+            when p.cancelable { Button "{tx("Cancelar reserva")}" -> paseoCancelar(p.id) class("glink t-sm") }
+            when not p.cancelable { Text "{tx("Ya no se puede cancelar desde la app: espera a que pase o habla con tu negocio.")}" class("pv-meta") }
           }
         }
         each salidasP as s {
           Stack class("md-sol") {
-            Text "{s.perro} está en la salida fija {s.salida} ({s.hora})"
-            Button "Retirar de la salida" -> salidaRetirar(s.grupo, s.perroId) class("glink t-sm")
+            Text "{tx("%1 está en la salida fija %2 (%3)", s.perro, s.salida, s.hora)}"
+            Button "{tx("Retirar de la salida")}" -> salidaRetirar(s.grupo, s.perroId) class("glink t-sm")
           }
         }
         each planesP as pl {
           Stack class("md-sol") {
-            Text "Plan mensual de {pl.servicio} para {pl.perro}"
-            when planId != pl.id { Button "Cancelar plan" -> planPedir(pl.id) class("glink t-sm") }
+            Text "{tx("Plan mensual de %1 para %2", pl.servicio, pl.perro)}"
+            when planId != pl.id { Button "{tx("Cancelar plan")}" -> planPedir(pl.id) class("glink t-sm") }
             when planId == pl.id {
-              Text "Los pagos son por adelantado: lo pagado de este mes no se devuelve. El plan sigue hasta el {pl.hasta} y no se renueva; te conviene esperar a que termine."
-              Text "Si hubo un abuso o un servicio mal prestado, escríbenos con una solicitud más abajo para abrir un caso." class("pv-meta")
-              Button "Sí, cancelar el plan" -> planSi class("md-btn")
-              Button "No, mantenerlo" -> planNo class("glink t-sm")
+              Text "{tx("Los pagos son por adelantado: lo pagado de este mes no se devuelve. El plan sigue hasta el %1 y no se renueva; te conviene esperar a que termine.", pl.hasta)}"
+              Text "{tx("Si hubo un abuso o un servicio mal prestado, escríbenos con una solicitud más abajo para abrir un caso.")}" class("pv-meta")
+              Button "{tx("Sí, cancelar el plan")}" -> planSi class("md-btn")
+              Button "{tx("No, mantenerlo")}" -> planNo class("glink t-sm")
             }
           }
         }
       }
-      when limpio and not borrar { Button "Eliminar mi cuenta" -> borrarPedir class("md-btn") }
+      when limpio and not borrar { Button "{tx("Eliminar mi cuenta")}" -> borrarPedir class("md-btn") }
       when limpio and borrar {
         Stack class("md-sol") {
-          Text "Tu cuenta se desactiva ahora y se elimina en 30 días. Si vuelves a entrar antes, la recuperas."
-          Text "Al confirmar se cierran tus sesiones en todos tus dispositivos."
-          Text "Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley. Tu nombre, tu correo y tu documento quedan en un expediente cifrado que solo DevDogs abre, con un motivo registrado, ante un reclamo o una autoridad." class("pv-meta")
+          Text "{tx("Tu cuenta se desactiva ahora y se elimina en 30 días. Si vuelves a entrar antes, la recuperas.")}"
+          Text "{tx("Al confirmar se cierran tus sesiones en todos tus dispositivos.")}"
+          Text "{tx("Se conservan sin tus datos personales los registros contables, de servicios, de incidentes y tus reseñas, como lo exige la ley. Tu nombre, tu correo y tu documento quedan en un expediente cifrado que solo DevDogs abre, con un motivo registrado, ante un reclamo o una autoridad.")}" class("pv-meta")
           # The selfie is biometric (sensitive): express consent here, and a way out without it (Decreto 1377 art. 6).
           when datos.verificacion == "aprobado" {
-            Text "Para confirmar que eres tú, Didit te pedirá una selfie con prueba de vida y la comparará con tu documento. Es un dato biométrico (sensible): al pulsar «Sí, eliminar mi cuenta» autorizas, de forma expresa y voluntaria, ese uso. Didit procesa las imágenes fuera de Colombia y las conserva doce (12) meses; DevDogs guarda solo si la selfie pasó."
-            Text "No estás obligado a darla: si prefieres no hacerlo, pide la Supresión de la cuenta con una solicitud más abajo." class("pv-meta")
+            Text "{tx("Para confirmar que eres tú, Didit te pedirá una selfie con prueba de vida y la comparará con tu documento. Es un dato biométrico (sensible): al pulsar «Sí, eliminar mi cuenta» autorizas, de forma expresa y voluntaria, ese uso. Didit procesa las imágenes fuera de Colombia y las conserva doce (12) meses; DevDogs guarda solo si la selfie pasó.")}"
+            Text "{tx("No estás obligado a darla: si prefieres no hacerlo, pide la Supresión de la cuenta con una solicitud más abajo.")}" class("pv-meta")
           }
-          Button "Sí, eliminar mi cuenta" -> borrarSi class("md-btn")
-          Button "Cancelar" -> borrarPedir class("glink t-sm")
+          Button "{tx("Sí, eliminar mi cuenta")}" -> borrarSi class("md-btn")
+          Button "{tx("Cancelar")}" -> borrarPedir class("glink t-sm")
         }
       }
     }
 
     Section class("pv-sec") {
-      Title "Solicitudes" h2
-      Text "Puedes consultar qué datos tenemos, pedir que se corrijan, pedir la supresión de tu cuenta o revocar la autorización que diste. El plazo de respuesta es de 10 días hábiles para una consulta y de 15 días hábiles para las demás solicitudes."
+      Title "{tx("Solicitudes")}" h2
+      Text "{tx("Puedes consultar qué datos tenemos, pedir que se corrijan, pedir la supresión de tu cuenta o revocar la autorización que diste. El plazo de respuesta es de 10 días hábiles para una consulta y de 15 días hábiles para las demás solicitudes.")}"
       Stack class("md-tipos") {
-        Button "Consulta" -> pick("consulta") class("md-tipo") class("md-on" when tipo == "consulta") aria(pressed: tipo == "consulta")
-        Button "Rectificación" -> pick("rectificacion") class("md-tipo") class("md-on" when tipo == "rectificacion") aria(pressed: tipo == "rectificacion")
-        Button "Supresión de la cuenta" -> pick("supresion") class("md-tipo") class("md-on" when tipo == "supresion") aria(pressed: tipo == "supresion")
-        Button "Revocación de la autorización" -> pick("revocacion") class("md-tipo") class("md-on" when tipo == "revocacion") aria(pressed: tipo == "revocacion")
+        Button "{tx("Consulta")}" -> pick("consulta") class("md-tipo") class("md-on" when tipo == "consulta") aria(pressed: tipo == "consulta")
+        Button "{tx("Rectificación")}" -> pick("rectificacion") class("md-tipo") class("md-on" when tipo == "rectificacion") aria(pressed: tipo == "rectificacion")
+        Button "{tx("Supresión de la cuenta")}" -> pick("supresion") class("md-tipo") class("md-on" when tipo == "supresion") aria(pressed: tipo == "supresion")
+        Button "{tx("Revocación de la autorización")}" -> pick("revocacion") class("md-tipo") class("md-on" when tipo == "revocacion") aria(pressed: tipo == "revocacion")
       }
-      Textarea bind(detalle) "Detalle de tu solicitud (opcional, máximo 1000 caracteres)" class("md-txt")
-      Button "Enviar solicitud" -> enviar class("md-btn") disabled when detalle.length > 1000
-      when (lecturas.leidas contains "misdatos") and solicitudes.length == 0 { Text "Aún no has presentado solicitudes." class("pv-meta") }
+      Textarea bind(detalle) "{tx("Detalle de tu solicitud (opcional, máximo 1000 caracteres)")}" aria(label: tx("Detalle de tu solicitud (opcional, máximo 1000 caracteres)")) class("md-txt")
+      Button "{tx("Enviar solicitud")}" -> enviar class("md-btn") disabled when detalle.length > 1000
+      when (lecturas.leidas contains "misdatos") and solicitudes.length == 0 { Text "{tx("Aún no has presentado solicitudes.")}" class("pv-meta") }
       each solicitudes as s {
         Article class("md-sol") {
           Stack class("md-sol-h") {
             match s.tipo {
-              consulta -> Span "Consulta"
-              rectificacion -> Span "Rectificación"
-              supresion -> Span "Supresión de la cuenta"
-              revocacion -> Span "Revocación de la autorización"
+              consulta -> Span "{tx("Consulta")}"
+              rectificacion -> Span "{tx("Rectificación")}"
+              supresion -> Span "{tx("Supresión de la cuenta")}"
+              revocacion -> Span "{tx("Revocación de la autorización")}"
             }
             match s.estado {
-              pendiente -> Span "Pendiente"
-              en_proceso -> Span "En proceso"
-              respondida -> Span "Respondida"
+              pendiente -> Span "{tx("Pendiente")}"
+              en_proceso -> Span "{tx("En proceso")}"
+              respondida -> Span "{tx("Respondida")}"
             }
           }
-          Span "Presentada el {s.fecha} · Vence el {s.vence}" class("pv-meta")
-          when s.respuesta != "" { Text "Respuesta: {s.respuesta}" }
+          Span "{tx("Presentada el %1 · Vence el %2", s.fecha, s.vence)}" class("pv-meta")
+          when s.respuesta != "" { Text "{tx("Respuesta: %1", s.respuesta)}" }
         }
       }
     }

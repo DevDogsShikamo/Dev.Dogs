@@ -1,0 +1,14 @@
+# "¿Qué puedo hacer aquí?" (docs/sdd/TASK-052.md): the help of the section on screen, in a window of the shell (app.muten).
+use ayudaDe, callar, hayVoz, leer from "~/lib/ayuda.js"
+
+state {
+  abierta = false : bool
+  voz     = false : bool
+  leyendo = false : bool
+  frases  = [] : list<text>
+}
+
+action abrir(seccion: text, duenio: bool) mutates abierta, voz, leyendo, frases { frases.set(ayudaDe(seccion, duenio))  voz.set(hayVoz())  leyendo.set(false)  abierta.set(true) }
+action cerrar mutates abierta, leyendo { callar()  leyendo.set(false)  abierta.set(false) }
+action escuchar mutates leyendo { if leyendo { callar()  leyendo.set(false) } else { leer(frases)  leyendo.set(true) } }
+action callada mutates leyendo { leyendo.set(false) }

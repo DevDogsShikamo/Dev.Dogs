@@ -47,11 +47,11 @@ async function dog(nombre) {
   made.perros.push(data.id)
   return data.id
 }
-// The walker's day: open the walk of 23:59 (Grupos timeline) and read its dogs.
+// The walker's day: open the walk of 23:59 (Grupos) and read its dogs.
 async function walkerSees(actor, hora, nombre) {
   const page = await loginAs(actor)
   await go(page, 'Grupos')
-  await page.locator('.dd-gr-block', { hasText: hora }).first().click()
+  await page.locator('.dd-lista .dd-fila', { hasText: hora }).first().click()
   const ok = await page.getByText(nombre, { exact: true }).first().waitFor({ timeout: 15_000 }).then(() => true, () => false)
   await page.close()
   return ok
@@ -67,7 +67,8 @@ test('the owner adds a dog to an outing from Salidas and its walker sees it in t
 
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
-  await page.locator('.dd-cat-item', { hasText: 'Salida Agenda E2E' }).getByRole('button', { name: 'Agregar perro', exact: true }).click()
+  await page.locator('.dd-lista .dd-fila', { hasText: 'Salida Agenda E2E' }).click()
+  await page.locator('.dd-detalle').getByRole('button', { name: 'Agregar perro', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Perro Agenda E2E', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Sáb' }).uncheck()
   await page.getByRole('dialog').getByRole('button', { name: 'Guardar', exact: true }).click()
@@ -94,7 +95,8 @@ test('the owner assigns a client\'s bath booking from the Agenda and the assigne
 
   const page = await loginAs('OWNER')
   await go(page, 'Agenda')
-  await page.locator('.dd-agrp-item', { hasText: 'Perro Bano E2E' }).getByRole('button', { name: 'Asignar', exact: true }).click()
+  await page.locator('.dd-lista .dd-fila', { hasText: 'Perro Bano E2E' }).click()
+  await page.locator('.dd-detalle').getByRole('button', { name: 'Asignar', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Walker Co', exact: true }).click()
   assert.ok(await until(async () => (await admin().from('prestaciones').select('cuidador_id').eq('id', booking).single()).data.cuidador_id === u.WALKER_CO),
     'the booking was not assigned')
@@ -111,9 +113,9 @@ test('the walker marks "No salió" with its reason, from the walk itself', async
   })
   const page = await loginAs('WALKER_CO2')
   await go(page, 'Grupos')
-  await page.locator('.dd-gr-block', { hasText: '23:57' }).first().click()
+  await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).first().click()
   const fila = page.locator('.dd-paseo-dog', { hasText: 'Perro Falta E2E' })
-  await fila.getByRole('button', { name: 'No salió', exact: true }).click()
+  await fila.getByRole('button', { name: /^No salió/ }).click()
   await fila.getByRole('button', { name: 'No estaba', exact: true }).click()
   await fila.getByText('No salió · no estaba').waitFor({ timeout: 10_000 })
   const guardado = async () => (await admin().from('prestaciones').select('estado, detalle').eq('id', data[0].id).single()).data

@@ -6,31 +6,15 @@
 // grouping per-dog rows into time-window blocks positioned on the hour grid.
 // Re-reads on every "cal:nav" and on "supa:refresh".
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
-  var L10N = {
-    es: {
-      MES: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
-      MESC: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
-      DIAS: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
-      DIASC: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-    },
-    en: {
-      MES: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-      MESC: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-      DIAS: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
-      DIASC: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    }
-  };
-  function LX() { return L10N[globalThis.__lang === "en" ? "en" : "es"]; }
-  var MES, MESC, DIAS, DIASC;
-  function setL() { var x = LX(); MES = x.MES; MESC = x.MESC; DIAS = x.DIAS; DIASC = x.DIASC; }
-  setL();
-  var HBASE = 8;   // grid starts at 08:00
-  var RH = 3.5;    // rem per hour row
+  var HBASE = 6, HFIN = 20; // the hours drawn: calendario.horas has the same ones
+  var RH = 3;               // rem per hour row (styles.css .dd-cal-times)
 
   // Date/color helpers: single source of truth on globalThis.__ddUtils (authActions.ts).
   var U = globalThis.__ddUtils;
+  var DIAS = U.DIAS, DIASC = U.DIASC, corta = U.corta;
   var pad = U.pad, iso = U.iso, today = U.today, addDays = U.addDays, colorFor = U.colorFor;
   function parse(s) { if (!s) return new Date(); var a = s.split("-"); return new Date(+a[0], +a[1] - 1, +a[2], 12, 0, 0); }
   function wdIdx(d) { return (d.getDay() + 6) % 7; }            // Monday-first 0..6
@@ -38,12 +22,12 @@ function mount(el, inputs, on) {
   function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
   function timeNum(t) { if (!t) return HBASE; var a = String(t).split(":"); return (+a[0]) + (+a[1] || 0) / 60; }
 
-  function dayCol(d, sel) {
+  function dayCol(d, sel, nombres) {
     var di = iso(d);
-    return { dia: di, n: String(d.getDate()), wd: DIAS[wdIdx(d)], hoy: di === today(), sel: di === sel };
+    return { dia: di, n: String(d.getDate()), wd: nombres[wdIdx(d)], hoy: di === today(), sel: di === sel };
   }
 
-  function diaLabel(fecha) { var d = parse(fecha); return DIASC[wdIdx(d)] + " " + d.getDate() + " " + MESC[d.getMonth()]; }
+  function diaLabel(fecha) { return corta(parse(fecha), { weekday: "short", day: "numeric", month: "short" }); }
 
   function buildMini(A, sel, view) {
     var first = new Date(A.getFullYear(), A.getMonth(), 1, 12);
@@ -86,19 +70,19 @@ function mount(el, inputs, on) {
     return cells;
   }
 
-  // Group per-dog prestaciones sharing (day, time, service) into one block (grupo).
+  // One block per outing: the dogs of the same group, day, time and service.
   function buildGroups(rows) {
     var groups = {}, order = [];
     (rows || []).forEach(function (r) {
       var d = r.detalle || {}, svc = r.servicios || {}, p = r.perros || {};
       var hora = d.hora || "08:00", tipo = r.tipo || "paseo";
-      var key = r.fecha + "|" + hora + "|" + tipo + "|" + (svc.nombre || "");
-      if (!groups[key]) { groups[key] = { gid: r.id, grupoId: r.grupo_id || "", fecha: r.fecha, hora: hora, tipo: tipo, svc: svc.nombre || "", dur: 0, dogs: [] }; order.push(key); }
+      var key = r.fecha + "|" + hora + "|" + tipo + "|" + (svc.nombre || "") + "|" + (r.grupo_id || "");
+      if (!groups[key]) { groups[key] = { gid: key, grupoId: r.grupo_id || "", zona: (r.grupos && r.grupos.zona) || "", fecha: r.fecha, hora: hora, tipo: tipo, svc: svc.nombre || cap(tipo), dur: 0, dogs: [] }; order.push(key); }
       var g = groups[key];
       var dur = d.duracion || svc.duracion_min || 60;
       if (dur > g.dur) g.dur = dur;
       g.dogs.push({
-        id: r.id, nombre: p.nombre || "Perro", conducta: p.conducta || "", obs: p.tips || "",
+        id: r.id, nombre: p.nombre || tx("Perro"), conducta: p.conducta || "", obs: p.tips || "",
         raza: p.raza || "", tamano: p.tamano || "", foto: globalThis.__ddUtils.perroFoto(p.id, p.foto_at),
         estado: r.estado || "programado"
       });
@@ -108,27 +92,43 @@ function mount(el, inputs, on) {
 
   // One positioned block per grupo.
   function eventoOf(g) {
-    var t = today();
     var start = timeNum(g.hora), durH = Math.max(1, (g.dur || 60) / 60);
     var endN = start + durH, hh = Math.floor(endN), mm = Math.round((endN - hh) * 60);
-    var count = g.dogs.length;
+    var desde = Math.min(Math.max(start, HBASE), HFIN - 1); // what is earlier or later than the grid shows at its edge
     return {
       id: g.gid,
       grupoId: g.grupoId,
-      titulo: g.svc || cap(g.tipo),
+      titulo: g.zona || g.svc,
+      servicio: g.svc,
+      nombres: U.lista(g.dogs.map(function (d) { return d.nombre; })),
       dia: g.fecha,
       diaLabel: diaLabel(g.fecha),
       desde: g.hora,
       hasta: pad(hh) + ":" + pad(mm),
-      top: Math.round(Math.max(0, start - HBASE) * RH * 100) / 100,
-      alto: Math.round(durH * RH * 100) / 100,
+      top: rem(desde - HBASE),
+      alto: rem(Math.max(1, Math.min(endN, HFIN) - desde)),
       color: colorFor(g.tipo),
       svcKey: g.tipo,
-      extra: count > 3 ? count - 3 : 0,
-      count: count,
-      estado: g.dogs[0] ? g.dogs[0].estado : "programado",
-      past: g.fecha < t
+      estado: U.estadoGrupo(g.dogs.map(function (d) { return d.estado; })),
+      past: g.fecha < today()
     };
+  }
+  function rem(horas) { return Math.round(horas * RH * 100) / 100; }
+
+  // Two at the same hour share the width of the day: neither hides the other.
+  function carriles(evs) {
+    var juntos = [], fin = 0, dia = "";
+    function reparte() { var n = Math.max.apply(null, [0].concat(juntos.map(function (e) { return e.carril; }))) + 1; juntos.forEach(function (e) { e.ancho = Math.floor(100 / n); e.izq = Math.floor(100 / n) * e.carril; }); juntos = []; }
+    evs.sort(function (a, b) { return a.dia < b.dia ? -1 : a.dia > b.dia ? 1 : a.top - b.top; }).forEach(function (e) {
+      if (e.dia !== dia || e.top >= fin) { reparte(); fin = 0; dia = e.dia; }
+      var ocupados = juntos.filter(function (o) { return o.top + o.alto > e.top; }).map(function (o) { return o.carril; });
+      e.carril = 0;
+      while (ocupados.indexOf(e.carril) >= 0) e.carril++;
+      juntos.push(e);
+      fin = Math.max(fin, e.top + e.alto);
+    });
+    reparte();
+    return evs;
   }
 
   // Flat per-dog rows for the ficha, keyed by the group's id (gid).
@@ -147,10 +147,10 @@ function mount(el, inputs, on) {
 
   var nav = globalThis.__calNav || { anchor: today(), view: "semana", sel: today() };
 
-  // Franjas NO disponibles (horario laboral) por columna, posicionadas en la grilla [08:00,18:00].
+  // Franjas NO disponibles (horario laboral) por columna, posicionadas en la grilla.
   var DKEY = ["lun", "mar", "mie", "jue", "vie", "sab", "dom"];
   function buildNoDisp(cols, horario) {
-    var GS = 8, GE = 18, RH = 3.5, out = [];
+    var GS = HBASE, GE = HFIN, out = [];
     if (!horario || !Array.isArray(horario.dias)) return out;   // sin horario configurado → no sombrear
     (cols || []).forEach(function (c) {
       var dk = DKEY[wdIdx(parse(c.dia))];
@@ -166,7 +166,7 @@ function mount(el, inputs, on) {
         if (cur < GE) ranges.push([cur, GE]);      // complemento de las franjas
       }
       ranges.forEach(function (r) {
-        out.push({ dia: c.dia, top: Math.round((r[0] - GS) * RH * 100) / 100, alto: Math.round((r[1] - r[0]) * RH * 100) / 100 });
+        out.push({ dia: c.dia, top: rem(r[0] - GS), alto: rem(r[1] - r[0]) });
       });
     });
     return out;
@@ -183,14 +183,13 @@ function mount(el, inputs, on) {
     return out;
   }
   function buildVacaOff(cols, vacas) {
-    var out = [], GS = 8, GE = 18, RH = 3.5;
-    (cols || []).forEach(function (c) { if (inVaca(c.dia, vacas) !== null) out.push({ dia: c.dia, top: 0, alto: Math.round((GE - GS) * RH * 100) / 100 }); });
+    var out = [];
+    (cols || []).forEach(function (c) { if (inVaca(c.dia, vacas) !== null) out.push({ dia: c.dia, top: 0, alto: rem(HFIN - HBASE) }); });
     return out;
   }
 
   var visto = "", turno = 0, cuentas = null;   // the range drawn, the last load asked for, the walks per day of the month
   function load() {
-    setL();                                   // idioma actual para nombres de mes/día
     var anchor = nav.anchor || today();
     var view = nav.view || "semana";
     var sel = nav.sel || anchor;
@@ -198,22 +197,22 @@ function mount(el, inputs, on) {
 
     // Structure (no I/O) — push immediately so the grid is responsive to nav.
     var start, end, cols = [];
-    if (view === "dia") { start = A; end = A; cols = [dayCol(A, sel)]; }
+    if (view === "dia") { start = A; end = A; cols = [dayCol(A, sel, DIAS)]; }
     else if (view === "mes") {
       var f = new Date(A.getFullYear(), A.getMonth(), 1, 12);
       start = mondayOf(f); end = addDays(start, 41);
     } else {
       var m = mondayOf(A); start = m; end = addDays(m, 6);
-      for (var i = 0; i < 7; i++) cols.push(dayCol(addDays(m, i), sel));
+      for (var i = 0; i < 7; i++) cols.push(dayCol(addDays(m, i), sel, DIASC));
     }
 
     var label;
-    if (view === "dia") label = DIAS[wdIdx(A)] + " " + A.getDate() + " " + MESC[A.getMonth()] + " " + A.getFullYear();
-    else if (view === "mes") label = MES[A.getMonth()] + " " + A.getFullYear();
-    else { var mm2 = mondayOf(A), ee2 = addDays(mm2, 6); var otroAno = ee2.getFullYear() !== mm2.getFullYear(), otroMes = ee2.getMonth() !== mm2.getMonth(); label = mm2.getDate() + (otroMes ? " " + MESC[mm2.getMonth()] : "") + (otroAno ? " " + mm2.getFullYear() : "") + "–" + ee2.getDate() + " " + MESC[ee2.getMonth()] + " " + ee2.getFullYear(); }
+    if (view === "dia") label = corta(A, { weekday: "long", day: "numeric", month: "short", year: "numeric" });
+    else if (view === "mes") label = U.mesDe(A);
+    else label = U.rango(mondayOf(A), addDays(mondayOf(A), 6));
 
     on.label(label);
-    on.mesLabel(MES[A.getMonth()] + " " + A.getFullYear());
+    on.mesLabel(U.mesDe(A));
     on.cols(cols);
     on.mini(buildMini(A, sel, view));
     // Another range is not known until it answers; the same one (a refresh, another day picked) keeps what is drawn.
@@ -247,7 +246,7 @@ function mount(el, inputs, on) {
           if (on.descansos) on.descansos(buildDescansos(cols, vacas));
           on.noDisp(buildNoDisp(cols, horario).concat(buildVacaOff(cols, vacas)));
           var groups = buildGroups(data);
-          on.eventos(groups.map(eventoOf));
+          on.eventos(carriles(groups.map(eventoOf)));
           on.detalle(detalleOf(groups));
           // Dog photos come from the photo Worker: drawn again once they are cached.
           globalThis.__ddUtils.perroFotos(data.map(function (r) { return r.perros; })).then(function (n) { if (n) load(); });
@@ -264,7 +263,7 @@ function mount(el, inputs, on) {
   function paseos(supa, uid, start, end) {
     return globalThis.__ddUtils.pageAll(function () {
       return supa.from("prestaciones")
-        .select("id,estado,tipo,fecha,grupo_id,detalle,perros(id,nombre,conducta,tips,raza,tamano,foto_at),servicios(nombre,duracion_min)")
+        .select("id,estado,tipo,fecha,grupo_id,detalle,perros(id,nombre,conducta,tips,raza,tamano,foto_at),servicios(nombre,duracion_min),grupos(zona)")
         .eq("cuidador_id", uid)
         .neq("estado", "cancelado")   // a booking the client cancelled is not on the walker's calendar
         .gte("fecha", iso(start))
@@ -278,5 +277,4 @@ function mount(el, inputs, on) {
   load();
   window.addEventListener("cal:nav", onNav);
   window.addEventListener("supa:refresh", load);
-  window.addEventListener("lang:changed", load);
 }

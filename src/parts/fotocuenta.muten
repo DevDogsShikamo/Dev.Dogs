@@ -1,0 +1,12 @@
+# Put, change or take away the photo of the account ("u") or the logo of the business ("n", only its owner): docs/sdd/TASK-059.md.
+# `de` is whose it is, `pista` says who sees it, `quitar` is the button and `pregunta` what it asks: a page may have both.
+part FotoCuenta(ruta: text, de: text, pista: text, quitar: text, pregunta: text) {
+  Stack class("dd-fotocta") {
+    Stack class("acts") {
+      Custom FotoUpload inputs(cuenta: $ruta)
+      when fotoDe(fotos.lista, $de) != "" and fotos.quitar != $ruta { Button "{$quitar}" -> fotos.pedir($ruta) class("dd-cat-add dd-alt dd-danger") }
+    }
+    when fotos.quitar == $ruta { Confirmar(texto: $pregunta, si: "{tx("Sí, quitar")}", onSi: fotos.quitarSi, onNo: fotos.quitarNo) }
+    Text "{$pista}" class("dd-rel-hint")
+  }
+}

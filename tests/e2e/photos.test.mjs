@@ -136,31 +136,50 @@ test('retry: an upload that fails stays pending and Reintentar sends the same ph
   await page.close()
 })
 
-async function gallery(actor, expected) {
-  const page = await loginAs(actor)
+// The photos of a walk are in its detail: every walk of the Agenda is opened, the coming ones and the past ones.
+async function photosIn(page) {
+  const seen = []
+  let opened = 0
+  for (const tab of ['Próximos', 'Anteriores']) {
+    await page.getByRole('button', { name: tab, exact: true }).click()
+    const rows = page.locator('.dd-lista .dd-fila')
+    for (let i = 0; i < await rows.count(); i++, opened++) {
+      await rows.nth(i).click()
+      seen.push(...await page.locator('.dd-detalle img.dd-paseo-foto').evaluateAll((els) => Promise.all(els.map(async (e) => {
+        await e.decode().catch(() => {})
+        return { src: e.getAttribute('src'), ok: e.complete && e.naturalWidth > 0 }
+      }))))
+      assert.equal(await page.evaluate(() => [...document.querySelectorAll('*')].some((e) => [...e.attributes].some((a) => /\/f\/[0-9a-f-]{36}/.test(a.value)))), false, 'a photo URL is in the page')
+    }
+  }
+  assert.ok(opened > 0, 'precondition: the Agenda has walks')
+  return seen
+}
+// Opens the Agenda and leaves in `page.photos` what its walks show, once the expected ones arrived.
+async function openAgenda(page, expected) {
   await page.getByRole('button', { name: 'Agenda', exact: true }).filter({ visible: true }).first().click()
   await page.getByRole('heading', { name: 'Agenda de paseos' }).waitFor()
-  if (expected) await page.locator('img.dd-paseo-foto').nth(expected - 1).waitFor({ timeout: 30_000 })
-  else await page.waitForTimeout(3000) // nothing to wait for: give the fetches time to (not) happen
+  await page.locator('.dd-lista .dd-fila').first().waitFor({ timeout: 30_000 })
+  if (!expected) await page.waitForTimeout(3000) // nothing to wait for: give the fetches time to (not) happen
+  await until(async () => (page.photos = await photosIn(page)).length >= expected, 30_000)
   return page
 }
+const gallery = async (actor, expected) => openAgenda(await loginAs(actor), expected)
 
 test('WP-4f, WP-5c: each owner sees only the photos tagged with their dogs, as blob: images fetched with their bearer token', opts, async () => {
   for (const [actor, n] of [['CLIENT', 2], ['COOWNER', 2], ['CLIENT2', 1]]) {
     const page = await gallery(actor, n)
-    const srcs = await page.locator('img.dd-paseo-foto').evaluateAll((els) => els.map((e) => e.getAttribute('src')))
-    assert.equal(srcs.length, n, `${actor}: photos shown`)
-    for (const s of srcs) assert.match(s, /^blob:/, `${actor}: image source`)
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll('*')].some((e) => [...e.attributes].some((a) => /\/f\/[0-9a-f-]{36}/.test(a.value)))), false, `${actor}: a photo URL is in the page`)
+    assert.equal(page.photos.length, n, `${actor}: photos shown`)
+    for (const { src } of page.photos) assert.match(src, /^blob:/, `${actor}: image source`)
     const gets = bearerGets(page)
     assert.ok(gets.length >= n && gets.every((g) => /^Bearer \S+/.test(g.auth)), `${actor}: every photo read carries a bearer token`)
-    assert.ok(await page.locator('img.dd-paseo-foto').evaluateAll((els) => els.every((e) => e.complete && e.naturalWidth > 0)), `${actor}: no broken image`)
+    assert.ok(page.photos.every((f) => f.ok), `${actor}: no broken image`)
     assert.ok(!/blob:|workers\.dev|\/f\//.test(await leaked(page)), `${actor}: nothing persisted`)
     await page.close()
   }
   // Same group, untagged: Max's owner sees the walk and no photo, and never asked for one.
   const other = await gallery('CLIENT3', 0)
-  assert.equal(await other.locator('img.dd-paseo-foto').count(), 0)
+  assert.deepEqual(other.photos, [])
   assert.deepEqual(bearerGets(other), [])
   await other.close()
   // The business owner is not in the audience.
@@ -173,8 +192,8 @@ test('WP-7a: an expired photo and a photo whose file is gone leave no broken ima
   const lost = (await db.from('paseo_fotos').insert({ negocio_id: ids.negocios.A, subido_por: u.WALKER_CO, estado: 'lista', bytes: 1000 }).select('id').single()).data.id
   await db.from('paseo_foto_perros').insert({ foto_id: lost, prestacion_id: walks.p1, perro_id: ids.perros.d1, subido_por: u.WALKER_CO })
   const page = await gallery('CLIENT', 1) // only the second photo survives
-  assert.equal(await page.locator('img.dd-paseo-foto').count(), 1)
-  assert.ok(await page.locator('img.dd-paseo-foto').evaluate((e) => e.complete && e.naturalWidth > 0), 'the remaining image is real')
+  assert.equal(page.photos.length, 1)
+  assert.ok(page.photos[0].ok, 'the remaining image is real')
   assert.ok(bearerGets(page).some((g) => g.url.endsWith(lost)), 'precondition: the lost photo was requested and answered 404')
   assert.deepEqual(await toasts(page), [])
   await page.close()
@@ -223,11 +242,11 @@ test('CC-5b: photo upload, gallery and export run under the real CSP with no vio
     await walker.close()
 
     const client = await watch('CLIENT')
-    await client.getByRole('button', { name: 'Agenda', exact: true }).filter({ visible: true }).first().click()
-    await client.locator('img.dd-paseo-foto').nth(1).waitFor({ timeout: 30_000 }) // 2 photos: the one above + the surviving one
-    assert.ok(await client.locator('img.dd-paseo-foto').evaluateAll((els) => els.every((e) => e.src.startsWith('blob:') && e.naturalWidth > 0)), 'blob: images load under img-src')
+    await openAgenda(client, 2) // the one above + the surviving one
+    assert.ok(client.photos.length >= 2 && client.photos.every((f) => f.src.startsWith('blob:') && f.ok), 'blob: images load under img-src')
     await client.getByRole('button', { name: 'Mis perros', exact: true }).filter({ visible: true }).first().click()
-    await client.getByRole('button', { name: /Estado de cuenta/ }).first().click()
+    await client.locator('.dd-lista .dd-fila').first().click()
+    await client.locator('.dd-detalle').getByRole('button', { name: /Estado de cuenta/ }).click()
     await client.getByText('Este documento no es una factura electrónica.').waitFor()
     for (const name of ['CSV', 'Excel']) {
       const download = client.waitForEvent('download')

@@ -2,6 +2,7 @@
 # them (editar). Not persisted: the business portal keeps nothing on the device (P8), so it must not load grupos.store.
 # d1..d7 = Monday..Sunday. grupo = "" closes the sheet (parts/miembrosalida.muten); the RPC validates.
 use grupoAgregarPerro from "~/lib/data.ts"
+use diasTexto from "~/lib/estados.js"
 
 # A dog of a group (active membership) and its weekdays: d1..d7 = Monday..Sunday, dias = their label.
 entity Miembro { id text  grupoId text  perroId text  nombre text  dias text  d1 bool  d2 bool  d3 bool  d4 bool  d5 bool  d6 bool  d7 bool }
@@ -20,6 +21,9 @@ state {
   d6 = true : bool
   d7 = true : bool
 }
+
+# What the foot of the sheet says; "" = no day chosen.
+get diasLbl = diasTexto(d1, d2, d3, d4, d5, d6, d7)
 
 action setMiembros(rows: list<Miembro>) mutates miembros { miembros.set(rows) }
 # Optimistic: a removed dog leaves its list at once (the RPC's refresh reconciles).

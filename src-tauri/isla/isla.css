@@ -1,0 +1,12 @@
+/* Byte's island in the program (docs/sdd/TASK-043.md). The island is the component whole: here only its place, its size and the
+   list it shows. The program leaves around it 1 rem of air closed and 2 open, for its glow. */
+body{margin:0;height:100vh;overflow:hidden;background:none;user-select:none}
+byte-buddy{position:absolute;top:0.25rem;left:50%;translate:-50%}
+byte-buddy[mode=isla]{width:10.6rem}
+byte-buddy[mode=isla-abierta]{width:47.5rem}
+byte-buddy[mode=isla][aviso]{filter:drop-shadow(0 0 0.4rem #2a8ff0)}
+/* Without this the card measures 76 px more than the component. How it opens is in isla.js. */
+byte-buddy::part(panel){box-sizing:border-box;max-width:100%;animation:none}
+ul{margin:0.5rem 0 0;padding:0;list-style:none;color:#4a5466;font-size:1rem;line-height:2}
+li{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+[role=status]{position:absolute;width:0.0625rem;height:0.0625rem;margin:0;overflow:hidden;clip-path:inset(50%)}

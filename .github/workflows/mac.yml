@@ -1,0 +1,41 @@
+# The Mac test app (docs/sdd/TASK-043.md): the .dmg and a picture of it running are at the end of each run, under "Artifacts".
+name: App de Mac (pruebas)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/mac.yml', 'src-tauri/**', 'src/**', 'public/**', 'index.html', 'theme.muten', 'csp.config.mjs', 'scripts/csp-inject.mjs', 'scripts/isla.mjs', 'package-lock.json']
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  instalador:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - run: rustup target add x86_64-apple-darwin
+      - run: npm ci
+      # One app for the Macs with an Apple chip and for the older ones with Intel.
+      - run: npm run escritorio:pruebas -- --target universal-apple-darwin
+      - name: La abre y le toma una foto
+        run: |
+          open src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app
+          sleep 20
+          pgrep -x devdogs
+          screencapture -x pantalla.png
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: devdogs-pruebas-mac
+          path: |
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            pantalla.png
+          retention-days: 7
+          if-no-files-found: error

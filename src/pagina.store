@@ -1,0 +1,34 @@
+# "Página de tu negocio" (parts/paginanegocio.muten): what its owner writes for the public page, in both portals. Not persisted;
+# the RPC validates it and makes its link. docs/sdd/TASK-060.md
+use negocioPaginaGuardar from "~/lib/data.ts"
+use copiarPagina from "~/lib/share.ts"
+use tx from "~/lib/t.js"
+
+entity PaginaNegocio { publicada bool  titular text  frase text  presentacion text  ciudad text  direccion text  whatsapp text  instagram text  slug text }
+
+state {
+  publicada    = false : bool
+  titular      = "" : text
+  frase        = "" : text
+  presentacion = "" : text
+  ciudad       = "" : text
+  direccion    = "" : text
+  whatsapp     = "" : text
+  instagram    = "" : text
+  slug         = "" : text
+  quitar       = false : bool
+}
+
+# The limits of negocio_paginas.
+get largo = titular.length > 40 or frase.length > 60 or presentacion.length > 600 or ciudad.length > 40 or direccion.length > 120
+
+action cargar(rows: list<PaginaNegocio>) mutates publicada, titular, frase, presentacion, ciudad, direccion, whatsapp, instagram, slug {
+  publicada.set(rows.at(0).publicada)  titular.set(rows.at(0).titular)  frase.set(rows.at(0).frase)  presentacion.set(rows.at(0).presentacion)  ciudad.set(rows.at(0).ciudad)
+  direccion.set(rows.at(0).direccion)  whatsapp.set(rows.at(0).whatsapp)  instagram.set(rows.at(0).instagram)  slug.set(rows.at(0).slug)
+}
+action guardar { negocioPaginaGuardar(publicada, titular, frase, presentacion, ciudad, direccion, whatsapp, instagram, tx("Página guardada")) }
+action publicar { negocioPaginaGuardar(true, titular, frase, presentacion, ciudad, direccion, whatsapp, instagram, tx("Tu página ya es pública")) }
+action pedirQuitar mutates quitar { quitar.set(true) }
+action quitarNo mutates quitar { quitar.set(false) }
+action quitarSi mutates quitar { quitar.set(false)  negocioPaginaGuardar(false, titular, frase, presentacion, ciudad, direccion, whatsapp, instagram, tx("Tu página dejó de ser pública")) }
+action copiar { copiarPagina(slug) }

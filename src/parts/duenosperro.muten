@@ -3,10 +3,10 @@
 # dog with empresa.duenosDe when it opens the sheet.
 part DuenosPerro() {
   Stack class("dd-cat-list") {
-    Title "Dueños" h4
+    Title "{tx("Dueños")}" h4
     Lectura(lista: "duenos")
     when (lecturas.leidas contains "duenos") and (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal") == 0 {
-      Text "Este perro aún no tiene dueño principal: elígelo abajo para que pueda comprar en la Tienda." class("dd-rel-hint")
+      Text "{tx("Este perro aún no tiene dueño principal: elígelo abajo para que pueda comprar en la Tienda.")}" class("dd-rel-hint")
     }
     each empresa.duenos as d where d.perroId == empresa.duenosPerro {
       Stack class("dd-cli-paseo") {
@@ -15,39 +15,39 @@ part DuenosPerro() {
             Stack class("nmline") {
               Span "{d.nombre}" class("nm")
               match d.rol {
-                principal -> Span "Principal" class("cd")
-                co        -> Span "Co-dueño" class("cd")
+                principal -> Span "{tx("Principal")}" class("dd-est")
+                co        -> Span "{tx("Co-dueño")}" class("dd-est e-cancelado")
               }
             }
           }
           when d.rol == "co" {
-            Stack class("acts") { Button -> empresa.coPedir(d.id) class("dd-cat-icon dd-danger") aria(label: "Quitar co-dueño") { Icon "lucide:user-minus" } }
+            Stack class("acts") { Button -> empresa.coPedir(d.id) class("dd-cat-icon dd-danger") aria(label: tx("Quitar co-dueño")) { Icon "material-symbols:person-remove-outline" } }
           }
         }
         when d.rol == "co" and empresa.coQuitar == d.id {
-          Stack class("dd-cat-item") aria(role: "group", label: "Confirmar") {
-            Text "¿Quitar a {d.nombre} como co-dueño de este perro?" class("dd-cli-hint")
+          Stack class("dd-cat-item") aria(role: "group", label: tx("Confirmar")) {
+            Text "{tx("¿Quitar a %1 como co-dueño de este perro?", d.nombre)}" class("dd-cli-hint")
             Stack class("acts") {
-              Button "Sí, quitar" -> empresa.coSi class("dd-cat-add dd-danger")
-              Button "Cancelar" -> empresa.coNo class("dd-cat-add dd-alt")
+              Button "{tx("Sí, quitar")}" -> empresa.coSi class("dd-cat-add dd-danger")
+              Button "{tx("Cancelar")}" -> empresa.coNo class("dd-cat-add dd-alt")
             }
           }
         }
       }
     }
-    Title "Dueño principal" h4
-    Text "Solo el dueño principal compra en la Tienda. Si eliges a otro cliente, el anterior queda como co-dueño." class("dd-rel-hint")
-    Stack class("dd-gsvc") aria(role: "group", label: "Dueño principal") {
+    Title "{tx("Dueño principal")}" h4
+    Text "{tx("Solo el dueño principal compra en la Tienda. Si eliges a otro cliente, el anterior queda como co-dueño.")}" class("dd-rel-hint")
+    Stack class("dd-gsvc") aria(role: "group", label: tx("Dueño principal")) {
       each empresa.clientes as c {
-        Button "{c.nombre}" -> empresa.principalSet(c.id) class("dd-gchip") class("on" when (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0)
+        Button "{c.nombre}" -> empresa.principalSet(c.id) class("dd-gchip") class("on" when (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0) aria(pressed: (empresa.duenos.count where perroId == empresa.duenosPerro and rol == "principal" and id == c.id) > 0)
       }
-      when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 { Span "Aún no tienes clientes: invítalos primero." class("dd-zn-empty") }
+      when (lecturas.leidas contains "clientes") and empresa.nClientes == 0 { Span "{tx("Aún no tienes clientes: invítalos primero.")}" class("dd-zn-empty") }
     }
-    Title "Agregar co-dueño" h4
+    Title "{tx("Agregar co-dueño")}" h4
     each empresa.clientes as c where (empresa.duenos.count where perroId == empresa.duenosPerro and id == c.id) == 0 {
       Stack class("dd-cat-item") {
         Stack class("dd-cat-info") { Span "{c.nombre}" class("nm") }
-        Stack class("acts") { Button -> empresa.coAgregar(c.id) class("dd-cat-icon") aria(label: "Agregar co-dueño") { Icon "lucide:user-plus" } }
+        Stack class("acts") { Button -> empresa.coAgregar(c.id) class("dd-cat-icon") aria(label: tx("Agregar a %1 como co-dueño", c.nombre)) { Icon "material-symbols:person-add-outline" } }
       }
     }
   }

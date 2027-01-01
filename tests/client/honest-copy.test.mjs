@@ -3,6 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
+import { enClaro } from './_textos.mjs'
 import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
 import vm from 'node:vm'
@@ -17,7 +18,7 @@ const walk = (dir) =>
 
 // String literals of a file, without comments and without {expr} / ${expr} interpolations (those are identifiers).
 function literals(file) {
-  let src = readFileSync(file, 'utf8')
+  let src = enClaro(readFileSync(file, 'utf8'))
   if (/\.(muten|store)$/.test(file)) {
     src = src.replace(/^\s*#.*$/gm, '')
     return [...src.matchAll(/"((?:[^"\\\n]|\\.)*)"/g)].map((m) => m[1].replace(/\{[^}]*(\}|$)/g, ' '))

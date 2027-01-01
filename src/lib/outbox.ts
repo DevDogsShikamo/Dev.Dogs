@@ -8,6 +8,7 @@
 // client-generated p_id), because a reply lost to the network leaves the op queued after it was applied.
 import { currentUid, supa, toast } from "./authActions";
 import { classify, incidenteFallido, opsFor } from "./localData.js";
+import { tx } from "./t.js";
 
 // Every op is tagged with the user who queued it and only that user replays it. Ops of another
 // user stay parked (never replayed, never counted) until a sign-out/expiry purge removes them.
@@ -21,11 +22,12 @@ function read(): Op[] {
     return [];
   }
 }
-function write(ops: Op[]): void {
+// false: the device did not keep it (no room left, or storage closed to the page).
+function write(ops: Op[]): boolean {
   try {
     localStorage.setItem(KEY, JSON.stringify(ops));
   } catch {
-    /* noop */
+    return false;
   }
   // Punto ÚNICO de cambio de la cola → avisá a la UI (NetWatch pinta el conteo)
   // sin sondeo. El evento "storage" no dispara en la misma pestaña, este sí.
@@ -34,6 +36,7 @@ function write(ops: Op[]): void {
   } catch {
     /* noop */
   }
+  return true;
 }
 function refresh(): void {
   try {
@@ -94,12 +97,25 @@ export function pending(): number {
   return opsFor(read(), currentUid()).mine.length;
 }
 
-function enqueue(name: string, params: Record<string, unknown>): void {
-  const op: Op = { kind: "rpc", name, params, uid: currentUid(), at: Date.now() };
-  const ops = read();
-  ops.push(op);
-  write(ops);
-  toast("Sin conexión — guardado, se sincroniza al volver");
+// The server stamps the hour of a mark: one that waits says when it was made.
+function enqueue(name: string, params: Record<string, unknown>): boolean {
+  const at = Date.now();
+  const op: Op = { kind: "rpc", name, params: name === "paseo_marcar" ? { ...params, p_hecho: new Date(at).toISOString() } : params, uid: currentUid(), at };
+  if (write([...read(), op])) return true;
+  toast(tx("Tu dispositivo no tiene espacio: el cambio no se guardó. Repítelo cuando tengas señal."));
+  return false;
+}
+function sinSenal(name: string, params: Record<string, unknown>): void {
+  if (!enqueue(name, params)) return;
+  toast(tx("Sin conexión — guardado, se sincroniza al volver"));
+  luego();
+}
+
+// A device can say it has signal while nothing gets through: no "online" event follows, so what waits tries again by itself.
+let reintento: ReturnType<typeof setTimeout> | undefined;
+function luego(): void {
+  clearTimeout(reintento);
+  reintento = setTimeout(flush, 30000);
 }
 
 let flushing = false;
@@ -115,12 +131,14 @@ export function flush(): void {
   const finish = (hechas: number, reason: string): void => {
     // What the queue is now, without what went out: meanwhile the person may have added a change, or signed out.
     const fuera = new Set(mine.slice(0, hechas).map((op) => JSON.stringify(op)));
-    write(read().filter((op) => !fuera.has(JSON.stringify(op))));
+    const sigue = write(read().filter((op) => !fuera.has(JSON.stringify(op)))) && reason === "done" && pending() > 0;
     flushing = false;
-    refresh();
-    if (rejected) toast(rejected + (rejected === 1 ? " cambio no se pudo aplicar" : " cambios no se pudieron aplicar"));
-    else if (reason === "auth") toast("Sesión vencida — inicia sesión para sincronizar");
-    else if (!pending()) toast("Sincronizado ✓");
+    if (!sigue) refresh();
+    if (rejected) toast(rejected === 1 ? tx("1 cambio no se pudo aplicar") : tx("%1 cambios no se pudieron aplicar", rejected));
+    else if (reason === "auth") toast(tx("Sesión vencida — inicia sesión para sincronizar"));
+    else if (!pending()) toast(tx("Sincronizado ✓"));
+    if (sigue) flush();
+    else if (reason === "network") luego();
   };
   const step = (i: number): void => {
     if (i >= mine.length) return finish(i, "done");
@@ -148,8 +166,10 @@ export function flush(): void {
 // Ejecuta un RPC; offline lo encola. Online, si el servidor lo rechaza revierte (refresh);
 // si la red se cae en el intento, lo encola para reintentar.
 export function rpcOrQueue(name: string, params: Record<string, unknown>): void {
-  if (offline()) {
-    enqueue(name, params);
+  if (offline()) return sinSenal(name, params);
+  // What waits goes first: the server refuses to finish a walk it has not seen start.
+  if (pending()) {
+    if (enqueue(name, params)) flush();
     return;
   }
   supa
@@ -159,16 +179,14 @@ export function rpcOrQueue(name: string, params: Record<string, unknown>): void 
       if (c === "ok") applied(name, params, r.data);
       // postgrest-js reports a dead network as an error, not a throw. auth: the session could not be renewed yet; if it
       // really ended, the purge takes the queue.
-      else if (c === "network" || c === "auth") enqueue(name, params);
+      else if (c === "network" || c === "auth") sinSenal(name, params);
       else if (c === "rejected") {
         keepRejected(name, params, r.error);
-        toast("No se pudo guardar");
+        toast(tx("No se pudo guardar"));
         refresh();
       }
     })
-    .catch(() => {
-      enqueue(name, params);
-    });
+    .catch(() => sinSenal(name, params));
 }
 
 // Sincroniza al volver la conexión y al cargar (por si quedó algo de una sesión offline).

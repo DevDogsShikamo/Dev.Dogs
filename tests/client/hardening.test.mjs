@@ -16,7 +16,6 @@ const ALLOWED = {
   'auth.store': ['loggedIn', 'userId', 'userName', 'rol', 'negocioId', 'isOwner', 'politicaPendiente', 'sinPerfil', 'aceptacionPendiente', 'negocioNombre', 'identidad', 'identidadGracia'], // routing guards (incl. the identity gate: a status word, never the document) + the business name
   'grupos.store': ['grupos', 'dia', 'fecha', 'perrosHoy', 'perrosPaseo', 'paradas'], // the walker day agenda + today's pickup points (M2 offline map)
   'calendario.store': ['view', 'ocultos'], // UI preferences; the day is never kept, or the agenda opens on an old week
-  'i18n.store': ['lang'],
 }
 // The one note allowed on the device: the pickup note of a stop of the walker's offline map (M2, max 120 chars, e.g.
 // the gate or the tower), which the assigned walker needs at the door without signal.
@@ -63,8 +62,7 @@ test('CC-5a: the built index.html carries a CSP meta with the required directive
   const prod = 'agutaluxzruuthbbagkh.supabase.co'
   const worker = 'https://devdogs-fotos.devdogsco.workers.dev' // production photo Worker (S5b)
   assert.deepEqual(directives['connect-src'], ["'self'", `https://${prod}`, `wss://${prod}`, worker])
-  assert.ok(directives['img-src'].includes('https:') && directives['img-src'].includes("'self'"), 'img-src keeps https: (perros.foto_url is free text)')
-  assert.ok(directives['img-src'].includes('blob:') && directives['img-src'].includes(worker), 'gallery images are blob: URLs fetched from the Worker')
+  assert.deepEqual(directives['img-src'], ["'self'", 'data:', 'blob:', worker], 'no picture from any other site (TASK-057 A8)')
   assert.ok(!directives['connect-src'].some((o) => /staging/.test(o)), 'the staging Worker is injected by the test server, never shipped')
   assert.ok(!/unsafe-eval|\*(?!\.)/.test(directives['script-src'].join(' ')))
 })

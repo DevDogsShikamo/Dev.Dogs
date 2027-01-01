@@ -1,6 +1,8 @@
 # DevDogs — app root. Acceso CENTRALIZADO por login (sin slug en la URL).
-# El tenant se resuelve del perfil (auth.negocioId), no de la URL. La seguridad
+# El tenant se resuelve del perfil (auth.negocioId), no de la URL; el slug de /negocio solo abre una página pública. La seguridad
 # real de datos la da el RLS de Supabase; los guards de rol son UX.
+use tx from "./lib/t.js"
+
 routes {
   "/"        -> landing                                       # landing pública de la plataforma
   "/login"   -> login   guard not auth.loggedIn else "/app"
@@ -9,6 +11,9 @@ routes {
   # "¿Olvidaste tu contraseña?": pide el código (o recibe el enlace del correo). Al guardar la clave la sesión se reporta como un login y la cadena de /app decide.
   "/nueva-clave" -> nuevaclave guard not auth.loggedIn else "/app"
   "/privacidad" -> privacidad                                  # política de datos (pública, borrador)
+  # The businesses that published their page, and the page of each one (docs/sdd/TASK-060.md). For anybody.
+  "/negocios" -> negocios
+  "/negocio/:slug" -> negocio
   "/politicas" -> politicas                                    # términos y políticas completas (pública, borrador)
   "/manual" -> manual                                          # manual de uso como libro (público; filtra por rol con sesión)
   # Every shared piece of the UI with its real style (docs/sdd/TASK-034.md). Never in production.
@@ -37,67 +42,152 @@ routes {
 
 shell {
   Stack class("frame") {
-    # Aviso de red (O4). Lo alimenta el Custom NetWatch montado en cada portal;
-    # acá el shell solo lo pinta desde net.store (los Custom del shell no montan).
-    when not net.online {
-      Stack class("dd-netbar dd-netbar-off") {
-        Icon "lucide:wifi-off"
-        when auth.isPaseador { Span "Sin conexión — los cambios se guardan y se sincronizan al volver" }
-        when not auth.isPaseador { Span "Se necesita conexión para ver tus datos" }
-        when net.pending > 0 { Span "· {net.pending} sin enviar" class("dd-netbar-n") }
-      }
-    }
-    # Verificación de identidad obligatoria: una cuenta anterior a ella la ve con su plazo; después del plazo la
-    # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
-    when auth.verificarIdentidad {
-      Stack class("dd-polbar dd-idbar") {
-        Icon "lucide:id-card"
-        Span "Verifica tu documento de identidad antes del {date(auth.identidadGracia)} para seguir usando DevDogs."
-        Link "Verificar" -> "/verificar-documento" class("dd-polbar-link")
-      }
-    }
-    # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
-    when auth.loggedIn and auth.politicaPendiente != "" {
-      Stack class("dd-polbar") {
-        Icon "lucide:file-text"
-        Span "Actualizamos los Términos y la Política de tratamiento de datos. Revisa los cambios."
-        Link "Revisar" -> "/politicas" class("dd-polbar-link")
-        Button "Entendido" -> auth.politicaEntendida class("dd-polbar-ok")
-      }
-    }
-    when net.online and net.pending > 0 {
-      Stack class("dd-netbar dd-netbar-sync") {
-        Icon "lucide:refresh-cw"
-        Span "Sincronizando {net.pending} cambio(s)…"
-      }
-    }
-    each net.fallidos as f {
-      Stack class("dd-netbar dd-netbar-off dd-netbar-fallo") aria(role: "alert") {
-        Span "Este incidente no se pudo enviar ({date(f.at)}). {f.motivo} Avísale a tu negocio:"
-        Text "{f.texto}" class("dd-netbar-texto")
-        Button "Descartar" -> net.descartar(f.id) class("dd-netbar-x")
-      }
-    }
-    # Código enviado al correo (src/lib/confirmar.ts): registro, contraseña olvidada, y dinero, personas y datos legales.
-    when confirmacion.abierto {
-      Stack class("pm-overlay") {
-        Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: "Confirma que eres tú") {
-          Stack class("pm-head") {
-            Span "Confirma que eres tú" class("pm-title")
-            Button "" -> confirmacion.cancelar class("pm-x") aria(label: "Cancelar") { Icon "lucide:x" }
+    # The bar of the desktop program, in the place of the one of Windows; the rest of it moves the window (docs/sdd/TASK-045.md).
+    # The shell takes no part: the sample of /catalogo is a copy.
+    when barra.programa {
+      Stack class("dd-barra") aria(role: "group", label: tx("Ventana")) on(barra: barra.leer) {
+        Stack class("dd-barra-lado") on(click: notif.cerrar) {
+          Button -> barra.volver disabled when not barra.antes aria(label: tx("Atrás")) { Icon "mdi:arrow-left" }
+          Button -> barra.seguir disabled when not barra.despues aria(label: tx("Adelante")) { Icon "mdi:arrow-right" }
+        }
+        Stack class("dd-barra-lado") {
+          when barra.portal and (auth.isOwner or not auth.isPaseador) {
+            Button -> notif.alternar aria(label: tx("Bandeja de entrada")) {
+              Icon "mdi:inbox"
+              when notif.sinLeer > 0 { Span "{notif.sinLeer}" class("dd-barra-n") }
+            }
           }
-          Stack class("pm-body dd-confirm-body") {
-            Text "{confirmacion.motivo}" class("muted t-sm")
-            SearchField bind(confirmacion.codigo) "Código del correo" class("dd-in dd-confirm-in") aria(label: "Código del correo") on(enter: confirmacion.enviar)
-            when confirmacion.error != "" { Text "{confirmacion.error}" class("dd-confirm-err") aria(role: "alert") }
-          }
-          Stack class("pm-foot") {
-            Button "Confirmar" -> confirmacion.enviar disabled when confirmacion.enviando class("pm-ok")
-            Button "Enviar otro código" -> confirmacion.reenviar disabled when confirmacion.enviando class("dd-confirm-sec")
+          Link "" -> "/manual" on(click: notif.cerrar) aria(label: tx("Ayuda")) { Icon "mdi:help-circle" }
+          when not barra.mac {
+            Span "" class("dd-barra-raya")
+            Button -> barra.minimizar class("dd-barra-v") aria(label: tx("Minimizar")) { Icon "lucide:minus" }
+            when not barra.entera { Button -> barra.agrandar class("dd-barra-v") aria(label: tx("Maximizar")) { Icon "lucide:square" } }
+            when barra.entera { Button -> barra.agrandar class("dd-barra-v dd-barra-r") aria(label: tx("Restaurar")) { Icon "lucide:copy" } }
+            Button -> barra.cerrar class("dd-barra-v dd-barra-x") aria(label: tx("Cerrar ventana")) { Icon "lucide:x" }
           }
         }
       }
     }
-    slot
+    # On the web and the phone this box is not there (display: contents); in the program the page moves in it, under the bar.
+    Stack class("dd-lienzo") {
+      # Aviso de red (O4). Lo alimenta el Custom NetWatch montado en cada portal;
+      # acá el shell solo lo pinta desde net.store (los Custom del shell no montan).
+      when not net.online {
+        Stack class("dd-netbar dd-netbar-off") aria(role: "alert") {
+          Icon "material-symbols:wifi-off"
+          when auth.isPaseador { Span "{tx("Sin conexión — los cambios se guardan y se sincronizan al volver")}" }
+          when not auth.isPaseador { Span "{tx("Se necesita conexión para ver tus datos")}" }
+          when net.pending > 0 { Span "{tx("· %1 sin enviar", net.pending)}" class("dd-netbar-n") }
+        }
+      }
+      # Verificación de identidad obligatoria: una cuenta anterior a ella la ve con su plazo; después del plazo la
+      # cadena de guards termina en Mis datos. Se verifica desde Mis datos.
+      when auth.verificarIdentidad {
+        Stack class("dd-polbar dd-idbar") {
+          Icon "material-symbols:id-card-outline"
+          Span "{tx("Verifica tu documento de identidad antes del %1 para seguir usando DevDogs.", date(auth.identidadGracia))}"
+          Link "{tx("Verificar")}" -> "/verificar-documento" class("dd-polbar-link")
+        }
+      }
+      # Aviso de cambio de política: no bloquea; "Entendido" registra la versión nueva (auth.politicaEntendida).
+      when auth.loggedIn and auth.politicaPendiente != "" {
+        Stack class("dd-polbar") {
+          Icon "material-symbols:description-outline"
+          Span "{tx("Actualizamos los Términos y la Política de tratamiento de datos.")}"
+          Link "{tx("Revisar")}" -> "/politicas" class("dd-polbar-link")
+          Button "{tx("Entendido")}" -> auth.politicaEntendida class("dd-polbar-ok")
+        }
+      }
+      when net.online and net.pending > 0 {
+        Stack class("dd-netbar dd-netbar-sync") aria(role: "status") {
+          Icon "material-symbols:sync"
+          Span "{tx("Sincronizando %1 cambio(s)…", net.pending)}"
+        }
+      }
+      each net.fallidos as f {
+        Stack class("dd-netbar dd-netbar-off dd-netbar-fallo") aria(role: "alert") {
+          Span "{tx("Este incidente no se pudo enviar (%1). %2 Avísale a tu negocio:", date(f.at), f.motivo)}"
+          Text "{f.texto}" class("dd-netbar-texto")
+          Button "{tx("Descartar")}" -> net.descartar(f.id) class("dd-netbar-x")
+        }
+      }
+      # "Idioma y letra" (ajustes.store): from the home and the profile of the portals, and from the corner of the pages without a menu.
+      Button -> ajustes.abrir class("dd-esquina") aria(label: tx("Idioma y letra")) { Icon "material-symbols:translate"  Span "{upper(ajustes.idioma)}" }
+      when ajustes.abierto {
+        Stack class("dd-app dd-ajustes") on(sintextos: ajustes.sinTextos) {
+          Stack class("dd-cal-scrim") {
+            Stack class("dd-cal-scrimbg") on(click: ajustes.cerrar)
+            Stack class("dd-cal-sheet corta") aria(role: "dialog", modal: true, label: tx("Idioma y letra")) {
+              Stack class("dd-cat-formhead") {
+                Title "{tx("Idioma y letra")}" h3
+                Button -> ajustes.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
+              }
+              Stack class("dd-cuerpo") {
+                Span "{tx("Idioma")}" class("dd-emp-lbl")
+                Stack class("dd-gsvc") aria(role: "group", label: tx("Idioma")) {
+                  each ajustes.idiomas as i { Button -> ajustes.hablar(i.id) class("dd-gchip") class("on" when ajustes.idioma == i.id) aria(pressed: ajustes.idioma == i.id) { Span "{i.nombre}" } }
+                }
+                Stack aria(live: "polite") {
+                  when ajustes.baja != "" { Text "{tx("Descargando…")}" class("dd-rel-hint") }
+                  when ajustes.fallo { Text "{tx("No se pudo descargar. Revisa tu conexión e inténtalo de nuevo")}" class("dd-rel-hint") }
+                  when ajustes.baja == "" and not ajustes.fallo { Text "{tx("Al cambiar el idioma, la pantalla se vuelve a cargar.")}" class("dd-rel-hint") }
+                }
+                Span "{tx("Tamaño de la letra")}" class("dd-emp-lbl")
+                Stack class("dd-gsvc") aria(role: "group", label: tx("Tamaño de la letra")) {
+                  Button "{tx("Normal")}" -> ajustes.escribir("normal") class("dd-gchip") class("on" when ajustes.letra == "normal") aria(pressed: ajustes.letra == "normal")
+                  Button "{tx("Grande")}" -> ajustes.escribir("grande") class("dd-gchip") class("on" when ajustes.letra == "grande") aria(pressed: ajustes.letra == "grande")
+                  Button "{tx("Muy grande")}" -> ajustes.escribir("muy-grande") class("dd-gchip") class("on" when ajustes.letra == "muy-grande") aria(pressed: ajustes.letra == "muy-grande")
+                }
+              }
+            }
+          }
+        }
+      }
+      # "¿Qué puedo hacer aquí?" (guia.store): from the menu or the end of each section.
+      when guia.abierta {
+        Stack class("dd-app dd-ajustes") {
+          Stack class("dd-cal-scrim") {
+            Stack class("dd-cal-scrimbg") on(click: guia.cerrar)
+            Stack class("dd-cal-sheet corta dd-ayuda") aria(role: "dialog", modal: true, label: tx("¿Qué puedo hacer aquí?")) on(callada: guia.callada) {
+              Stack class("dd-cat-formhead") {
+                Title "{tx("¿Qué puedo hacer aquí?")}" h3
+                Button -> guia.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
+              }
+              List class("dd-cuerpo dd-ayuda-l") { each guia.frases as f { Text "{f}" } }
+              when guia.voz {
+                Stack class("dd-hoja-pie") {
+                  Button -> guia.escuchar class("dd-cat-add dd-alt") {
+                    when not guia.leyendo { Icon "material-symbols:volume-up-outline" }
+                    when guia.leyendo { Icon "material-symbols:stop-outline" }
+                    Span "{guia.leyendo ? tx("Parar") : tx("Escuchar")}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      # Código enviado al correo (src/lib/confirmar.ts): registro, contraseña olvidada, y dinero, personas y datos legales.
+      when confirmacion.abierto {
+        Stack class("pm-overlay") {
+          Stack class("pm-panel dd-confirm") aria(role: "dialog", modal: true, label: tx("Confirma que eres tú")) {
+            Stack class("pm-head") {
+              Span "{tx("Confirma que eres tú")}" class("pm-title")
+              Button "" -> confirmacion.cancelar class("pm-x") aria(label: tx("Cancelar")) { Icon "material-symbols:close" }
+            }
+            Stack class("pm-body dd-confirm-body") {
+              Text "{confirmacion.motivo}" class("muted t-sm")
+              SearchField bind(confirmacion.codigo) "{tx("Código del correo")}" class("dd-in dd-confirm-in") aria(label: tx("Código del correo")) on(enter: confirmacion.enviar)
+              when confirmacion.error != "" { Text "{confirmacion.error}" class("dd-confirm-err") aria(role: "alert") }
+            }
+            Stack class("pm-foot") {
+              Button "{tx("Confirmar")}" -> confirmacion.enviar disabled when confirmacion.enviando class("pm-ok")
+              Button "{tx("Enviar otro código")}" -> confirmacion.reenviar disabled when confirmacion.enviando class("dd-confirm-sec")
+            }
+          }
+        }
+      }
+      slot
+    }
   }
 }

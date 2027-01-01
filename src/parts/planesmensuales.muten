@@ -1,35 +1,44 @@
 # The monthly plans of the business and the sheet that activates one (planes.store): empresa Reportes and the independent
-# walker's Planes mensuales. Each page draws the heading, with the button that opens the sheet.
+# walker's Planes mensuales. Each page draws the heading, with the button that opens the sheet, and what a plan is.
 part PlanesMensuales() {
-  Stack class("dd-cat-list") {
-    Text "Cobro fijo mensual por perro: se genera el día 1 de cada mes, aunque el perro falte a algún paseo. Al activarlo se cobra el mes en curso completo; al cancelarlo termina al final del mes." class("dd-cli-hint")
+  Stack class("dd-suelto") {
     Lectura(lista: "planes")
-    when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "Ningún perro tiene un plan mensual." class("dd-cli-empty") }
-    each planes.planes as pl {
-      PlanItem(pl: pl, cancelId: planes.cancela, onPedir: planes.cancelarPedir, onSi: planes.cancelarSi, onNo: planes.cancelarNo)
+    when (lecturas.leidas contains "planes") and planes.nPlanes == 0 { Text "{tx("Ningún perro tiene un plan mensual.")}" class("dd-cli-empty") }
+    Stack class("dd-cat-list") {
+      each planes.planes as pl {
+        PlanItem(pl: pl, cancelId: planes.cancela, onPedir: planes.cancelarPedir, onSi: planes.cancelarSi, onNo: planes.cancelarNo)
+      }
     }
+    Custom Paginas
     when planes.form {
       Stack class("dd-cal-scrim") {
         Stack class("dd-cal-scrimbg") on(click: planes.cerrar)
-        Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+        Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Activar plan mensual")) {
           Stack class("dd-cat-formhead") {
-            Title "Activar plan mensual" h3
-            Button -> planes.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+            Stack { Title "{tx("Activar plan mensual")}" h3  Text "{tx("Se cobra ahora el mes en curso completo.")}" }
+            Button -> planes.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
           }
           Stack class("dd-gform") {
-            Span "Perro" class("dd-hor-lbl")
+            Span "{tx("Perro")}" class("dd-hor-lbl")
             Stack class("dd-gsvc") {
-              each catalogo.perros as p { Button "{p.nombre}" -> planes.elegirPerro(p.id) class("dd-gchip") class("on" when planes.perro == p.id) }
+              each catalogo.perros as p { Button -> planes.elegirPerro(p.id) class("dd-gchip") class("on" when planes.perro == p.id) aria(pressed: planes.perro == p.id) { Cara(nombre: p.nombre, foto: p.foto)  Span "{p.nombre}" } }
             }
-            Span "Servicio mensual" class("dd-hor-lbl")
-            when (lecturas.leidas contains "servicios") and (servicios.servicios.count where modelo == "mensual") == 0 { Text "Primero crea en Servicios un servicio con cobro mensual." class("dd-cli-hint") }
+            Span "{tx("Servicio mensual")}" class("dd-hor-lbl")
+            when (lecturas.leidas contains "servicios") and (servicios.servicios.count where modelo == "mensual") == 0 { Text "{tx("Primero crea en Servicios un servicio con cobro mensual.")}" class("dd-cli-hint") }
             Stack class("dd-gsvc") {
               each servicios.servicios as sv where sv.modelo == "mensual" {
-                Button "{sv.nombre} · {cop(sv.precio)}" -> planes.elegirServicio(sv.id) class("dd-gchip") class("on" when planes.servicio == sv.id)
+                Button "{sv.nombre} · {cop(sv.precio)}" -> planes.elegirServicio(sv.id) class("dd-gchip") class("on" when planes.servicio == sv.id) aria(pressed: planes.servicio == sv.id)
               }
             }
-            Text "Se cobra ahora el mes en curso completo." class("dd-cli-hint")
-            Button "Activar plan" -> planes.activar class("dd-cat-add dd-hor-save") disabled when planes.perro == "" or planes.servicio == ""
+          }
+          Stack class("dd-hoja-pie") {
+            Stack class("dd-hoja-res") aria(live: "polite") {
+              when planes.perro == "" { Span "{tx("Elige un perro")}" }
+              each catalogo.perros as p where p.id == planes.perro { Span "{p.nombre}" class("nm") }
+              when planes.perro != "" and planes.servicio == "" { Span "{tx("Elige el servicio mensual")}" class("meta") }
+              each servicios.servicios as sv where sv.id == planes.servicio { Span "{sv.nombre} · {cop(sv.precio)}" class("meta") }
+            }
+            Button "{tx("Activar plan")}" -> planes.activar class("dd-cat-add dd-hor-save") disabled when planes.perro == "" or planes.servicio == ""
           }
         }
       }

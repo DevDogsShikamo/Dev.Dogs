@@ -86,6 +86,7 @@ npx wrangler@4 r2 object put devdogs/m/colombia-20261102.pmtiles --remote --file
 
 - Entorno de producción en `worker/wrangler.toml`: bucket `devdogs`, Supabase de producción, `ALLOWED_ORIGINS = "https://<dominio>"`, `workers_dev = true`, el `cron` diario y `name = "devdogs-fotos"`. Sin ese nombre, Cloudflare le suma el del entorno ([guía](https://developers.cloudflare.com/workers/wrangler/environments/)) y la app no lo encuentra. No lleva `ALLOW_LOCALHOST`.
 - Entorno de producción en `sitio/wrangler.toml`, con `<dominio>` como `custom_domain` ([guía](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)).
+- La dirección `https://<dominio>` en `web` de producción: `src/lib/authActions.ts` (los enlaces que salen de la app) y `csp.config.mjs` (de ahí bajan las apps los idiomas, TASK-054). Mientras esté vacía, las apps los llevan dentro.
 - En el mismo PR se cambian las pruebas que hoy prohíben a propósito esos entornos (`worker-secrets`, `csp-build`) y las que exigen los `[COMPLETAR]` (`policy-photos`, `politicas`, `consent`).
 - **Listo si** las pruebas pasan contra el ambiente de pruebas y tú fusionas en `main` este PR y todo lo pendiente: de `main` sale la base del paso 10. **Volver atrás:** revertir el PR.
 
@@ -145,6 +146,7 @@ Va antes que la página: sin él no se suben fotos ni se puede quitar un perro q
 ### 13. La página · Claude, con tu aprobación
 
 - `npm run build` y `npx wrangler@4 deploy --config sitio/wrangler.toml --env <producción>`. Cloudflare crea solo el registro del dominio y el certificado.
+- La página se publica siempre antes que las apps: una app nueva busca en ella los textos nuevos de cada idioma.
 - **Listo si** `https://<dominio>` abre desde un celular con datos y no dice "Sitio de prueba". **Volver atrás:** Rollback, como en el paso 12, o quitar el dominio en Settings > Domains & Routes.
 
 ### 14. Copia diaria · Tú y Claude
@@ -192,20 +194,23 @@ Si quieres empezar sin estos datos, repite el paso 10 ese mismo día. No borres 
 
 ## E. Publicar el sitio de prueba
 
-Está listo y sin publicar. No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
+Publicado el 2026-12-29 en `https://devdogs-pruebas.devdogsco.workers.dev`: comprobados la sesión con su cookie, el límite de intentos, el mapa y una foto. Falta el paso 3; los demás quedan para repetirlo (el 4 solo, tras cada cambio). No depende de nada de lo anterior: usa el ambiente de pruebas (`ruutxrqocwphzufenzti`) y cualquiera con el enlace lo puede abrir.
 
 1. **Claude**, desde `worker/`: `npx wrangler@4 deploy --env staging`. Y `didit-sesion`, que cambió: `supabase functions deploy didit-sesion --project-ref ruutxrqocwphzufenzti`.
-2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost,https://tauri.localhost` (las dos últimas son las apps de Android y de Windows). Sirve para `didit-sesion`, sin volver a desplegarla ([guía](https://supabase.com/docs/guides/functions/secrets)).
+2. **Tú**, en [Secrets](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/functions/secrets): `ALLOWED_ORIGINS` = `https://devdogs-pruebas.devdogsco.workers.dev,https://localhost,https://tauri.localhost,tauri://localhost` (las tres últimas son las apps de Android, Windows y Mac). Sirve para `didit-sesion`, sin volver a desplegarla ([guía](https://supabase.com/docs/guides/functions/secrets)).
 3. **Tú**, en [URL Configuration](https://supabase.com/dashboard/project/ruutxrqocwphzufenzti/auth/url-configuration) > Redirect URLs, agrega tres: esa dirección sola, con `/login` y con `/nueva-clave`. La primera hace que el enlace de registro vuelva a este sitio ([guía](https://supabase.com/docs/guides/auth/redirect-urls)).
 4. **Claude**, con Node 22.19 o más nuevo: `npm run publicar:pruebas`.
 5. **Comprobar** desde un celular con datos: dice "Sitio de prueba", entra una cuenta de demostración y se ven una foto y el mapa. **Volver atrás:** borrar el Worker `devdogs-pruebas` en Cloudflare.
 
 Sin SMTP propio, los correos de este ambiente solo le llegan a tu equipo, y pocos por hora: otra persona no puede registrarse ahí. Además traen un enlace y no el código que pide la app (visto el 2026-12-26): hay que cambiar las tres plantillas como en el paso 5, y puede que Supabase no deje sin SMTP propio. Mientras tanto se prueba con cuentas ya creadas.
 
+**Verificar una cuenta aquí:** Didit está en modo de prueba, así que nunca con un documento real. En Didit, "Empezar sin resultado" y un documento de muestra. Comprobado el 2026-12-29: el pasaporte de Argentina aprueba; el documento de España aprueba solo si en el paso 2 se eligió CE (con CC queda "no se pudo leer"). La cuenta se queda con el número de la muestra, y cada muestra sirve para una sola cuenta.
+
 ## F. Por confirmar
 
 - La región de la base de producción y si ya existe el bucket `devdogs`.
 - Cuánto dura el candado de `sellos/` en pruebas: no está escrito en el repositorio.
 - Con qué campo y tipo devuelve Didit una cédula real y un PPT: solo se ha probado con datos simulados.
+- Didit pide aceptar el uso de datos biométricos también en el flujo sin rostro, que solo lee el documento (visto en pruebas el 2026-12-29). Hay que ver si le sale a alguien en Colombia: DevDogs promete que el rostro es opcional.
 - El máximo de 3 verificaciones por persona al día (`supabase/functions/didit-sesion/handler.js`): es propuesta nuestra.
 - Si Meta deja crear un token de producción que no venza.

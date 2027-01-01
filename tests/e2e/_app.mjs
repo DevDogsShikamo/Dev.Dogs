@@ -73,7 +73,7 @@ export async function startApp({ bundle = false } = {}) {
     // runs under the real policy; there the production Supabase and photo Worker origins in the meta are
     // swapped for the staging ones (the only edit), because the app talks to staging through __DD_CFG.
     async newPage({ csp = false } = {}) {
-      const context = await browser.newContext({ bypassCSP: !csp })
+      const context = await browser.newContext({ bypassCSP: !csp, locale: 'es-CO' })
       await context.addInitScript(({ url, key, fotos }) => { window.__DD_CFG = { url, key, fotos } }, { url: cfg.url, key: cfg.publishableKey, fotos: cfg.fotosUrl })
       // The step-up dialog asks Supabase to email a code (POST /auth/v1/otp): no real mail from tests; confirmByCode
       // types a code the admin API issues instead.
@@ -161,7 +161,7 @@ export async function acceptPolicy(page) {
 export async function fillDocument(page, { tipo = 'CC', numero = '1012345678' } = {}) {
   await page.getByLabel('Tipo de documento', { exact: true }).selectOption(tipo)
   await page.getByLabel('Número de documento', { exact: true }).fill(numero)
-  await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+  await page.getByRole('checkbox', { name: /^Autorizo a DevDogs a usar mi número de documento/ }).click()
 }
 // The signed-in browser's own identity row (identidad_personas is not readable by the service role).
 export const myIdentity = (page) => page.evaluate(() => globalThis.__supa.rpc('mi_identidad').then((r) => r.data))

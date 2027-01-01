@@ -3,14 +3,14 @@
 part Consentimiento(aceptado: bool, abierto: bool, leido: bool, version: text, onAbrir: action, onCerrar: action, onLeer: action, onAceptar: action) {
   Stack class("gconsent") {
     Button -> $onAbrir class("gconsent-line") class("gconsent-ok" when $aceptado) {
-      when $aceptado { Icon "lucide:square-check" }
-      when not $aceptado { Icon "lucide:square" }
-      when $aceptado { Span "Aceptaste los Términos y la Política de tratamiento de datos" }
-      when not $aceptado { Span "Leer y aceptar los Términos y la Política de tratamiento de datos" }
+      when $aceptado { Icon "material-symbols:check-box-outline" }
+      when not $aceptado { Icon "material-symbols:check-box-outline-blank" }
+      when $aceptado { Span "{tx("Aceptaste los Términos y la Política de tratamiento de datos")}" }
+      when not $aceptado { Span "{tx("Leer y aceptar los Términos y la Política de tratamiento de datos")}" }
     }
 
     when $abierto {
-      DocModal(titulo: "Términos y Política de tratamiento de datos", aceptar: "Acepto los Términos y la Política de tratamiento de datos", leido: $leido, onCerrar: $onCerrar, onLeer: $onLeer, onAceptar: $onAceptar) {
+      DocModal(titulo: "Términos y Política de tratamiento de datos", aceptar: "{tx("Acepto los Términos y la Política de tratamiento de datos")}", leido: $leido, onCerrar: $onCerrar, onLeer: $onLeer, onAceptar: $onAceptar) {
         DocumentosLegales(version: $version)
       }
     }

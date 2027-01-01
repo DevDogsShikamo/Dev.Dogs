@@ -30,6 +30,7 @@ before(async () => {
 after(async () => {
   await setFinanzas('OFFICE', false)
   await setFinanzas('OFFICE_FIN', false)
+  await admin().from('nomina').update({ salario_fijo: 0 }).eq('user_id', ids.users.WALKER_CO)
   await admin().from('contactos').update({ telefono: null }).in('user_id', [ids.users.WALKER_CO, ids.users.CLIENT])
   await app?.stop()
 })
@@ -49,6 +50,7 @@ async function loginAs(actor, portal, nav) {
   await page.waitForLoadState('networkidle')
   return page
 }
+const abre = (page, nombre) => page.locator('.dd-lista .dd-fila').filter({ has: page.getByText(nombre, { exact: true }) }).click()
 const go = async (page, name) => { await page.getByRole('button', { name, exact: true }).click(); await page.waitForLoadState('networkidle') }
 const seen = (page, text) => page.bodies.some((b) => b.includes(text))
 // Rendering and fetching are asynchronous: wait for a fact instead of sampling it once.
@@ -82,6 +84,7 @@ test('RV-7a: office without the permission has no finance UI and never fetches m
 test('RV-8c: office sees the phones of walkers and no client phone', async () => {
   const page = await loginAs('OFFICE', 'empresa', 'Paseadores')
   await go(page, 'Paseadores')
+  await abre(page, 'Walker Co')
   assert.ok(await shown(page.getByText(PHONE.WALKER_CO)))
   assert.ok(!seen(page, PHONE.CLIENT), 'a client phone reached the office browser')
   await page.close()
@@ -111,11 +114,14 @@ test('RV-7b: the day of a company walker carries no price and no client contact'
 })
 
 test('the owner still sees everything: salaries, client phones, prices and reports', async () => {
+  assert.equal((await admin().from('nomina').upsert({ user_id: ids.users.WALKER_CO, negocio_id: ids.negocios.A, salario_fijo: 1500000 })).error, null)
   const page = await loginAs('OWNER', 'empresa', 'Paseadores')
   await go(page, 'Paseadores')
-  assert.ok(await shown(page.getByText('/mes')), 'salaries')
+  await abre(page, 'Walker Co')
+  assert.ok(await shown(page.locator('.dd-detalle').getByText(/1\.500\.000 al mes/)), 'salaries')
   assert.ok(await shown(page.getByText(PHONE.WALKER_CO)), 'walker phone')
   await go(page, 'Clientes')
+  await abre(page, 'Client')
   assert.ok(await shown(page.getByText(PHONE.CLIENT)), 'client phone')
   await go(page, 'Servicios')
   assert.ok(await shown(page.getByText('20.000')), 'service price')

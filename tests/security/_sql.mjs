@@ -18,10 +18,14 @@ export function sql(query) {
   writeFileSync(file, query)
   try {
     // --yes: CLI v3 refuses statements on a hosted database in agent runs without it (staging only, see _env.mjs).
-    const run = spawnSync('supabase', ['db', 'query', '--yes', '--db-url', url, '--output-format', 'json', '--file', file], {
-      encoding: 'utf8',
-      shell: process.platform === 'win32',
-    })
+    let run
+    for (let i = 0; i < 3; i++) {
+      run = spawnSync('supabase', ['db', 'query', '--yes', '--db-url', url, '--output-format', 'json', '--file', file], {
+        encoding: 'utf8',
+        shell: process.platform === 'win32',
+      })
+      if (!/DbConnectError/.test(`${run.stderr}${run.stdout}`)) break // a connection that was never made ran nothing: asking again is safe
+    }
     const redact = (s) => [cfg.dbPassword, encodeURIComponent(cfg.dbPassword), url].reduce((o, v) => o.split(v).join('***'), s ?? '')
     if (run.status !== 0) throw new Error(`db query failed: ${redact(`${run.stderr}${run.stdout}` || String(run.error))}`)
     // Statements without a result set (DO, DDL) print only a command tag.

@@ -12,7 +12,7 @@ const u = ids.users
 const A = ids.negocios.A
 const TEXT = 'Pasean a Rex con mucho cuidado y siempre a tiempo.'
 const THANKS = '¡Gracias! Tu reseña quedará visible cuando el negocio la apruebe.'
-let app
+let app, ajenas = []
 
 const clean = () => admin().from('resenas').delete().in('negocio_id', Object.values(ids.negocios))
 // Two approved, name-consented reviews of tenant A (5 and 4 stars), written by the service role.
@@ -24,12 +24,14 @@ const seedTwo = () => admin().from('resenas').upsert(
 before(async () => {
   await seed()
   assert.equal((await clean()).error, null)
+  ajenas = (await admin().from('resenas').update({ publicar_nombre: false }).eq('estado', 'aprobada').eq('publicar_nombre', true).select('id')).data.map((r) => r.id)
   const { count } = await admin().from('resenas').select('id', { count: 'exact', head: true }).eq('estado', 'aprobada').eq('publicar_nombre', true)
   assert.equal(count, 0, 'precondition: staging holds no other public review')
   app = await startApp()
 }, { timeout: 120_000 })
 after(async () => {
   await clean()
+  await admin().from('resenas').update({ publicar_nombre: true }).in('id', ajenas)
   await app?.stop()
 })
 
@@ -85,8 +87,8 @@ test('a client leaves a review, the owner approves it and the landing shows the 
 
   const owner = await login('OWNER', 'empresa')
   await navTo(owner, 'Reseñas')
-  await owner.getByText(TEXT).waitFor({ timeout: 30_000 })
-  await owner.getByRole('button', { name: 'Aprobar' }).click()
+  await owner.locator('.dd-lista .dd-fila', { hasText: TEXT }).click({ timeout: 30_000 })
+  await owner.locator('.dd-detalle').getByRole('button', { name: 'Aprobar' }).click()
   for (let i = 0; i < 30 && (await admin().from('resenas').select('estado').eq('autor_id', u.CLIENT).single()).data.estado !== 'aprobada'; i++) await owner.waitForTimeout(500)
   const { data: approved } = await admin().from('resenas').select('estado,moderated_by').eq('autor_id', u.CLIENT).single()
   assert.deepEqual(approved, { estado: 'aprobada', moderated_by: u.OWNER })

@@ -1,0 +1,22 @@
+# Reportes of both portals: who owes and how much, one row for each client, the largest first (docs/sdd/TASK-058.md, C-3).
+# The charges are in the record it opens (onIr).
+part PorCobrar(onIr: action) {
+  Stack class("dd-bloque") {
+    Title "{tx("Pendientes de cobro · %1", cop(empresa.pendienteTotal))}" h2
+    when empresa.nPendientes == 0 { Text "{tx("Todo al día — nada por cobrar.")}" class("dd-cli-empty") }
+    Stack class("dd-filas") {
+      each empresa.deben as de {
+        Button -> $onIr(de.id, de.nombre) class("dd-fila") {
+          Persona(quien: de.id, nombre: de.nombre) class("dd-per")
+          Stack class("dd-fila-txt") {
+            Span "{de.nombre}" class("nm")
+            Span "{de.perros == "" ? "" : de.perros + " · "}{de.n} {plural(de.n, tx("servicio"), tx("servicios"))}" class("meta")
+          }
+          Span "{cop(de.monto)}" class("dd-emp-monto")
+          Icon "material-symbols:chevron-right" class("chev")
+        }
+      }
+    }
+    Custom Paginas
+  }
+}

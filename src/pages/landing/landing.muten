@@ -1,4 +1,5 @@
 screen landing
+use tx from "~/lib/t.js"
 
 # Reseñas reales (ResenasBridge → resenas_publicas): aprobadas por cada negocio y con nombre consentido.
 entity ResenaPub { autor text  rating number  texto text  negocio text  fecha text }
@@ -19,61 +20,62 @@ Page class("lp2") {
       # ---- lado izquierdo: texto ----
       Stack class("dc-left") {
         Image "/devdogs-wordmark.png" alt("DevDogs") class("dc-logo")
-        Stack class("dc-eye") { Span "Gestión de paseos" }
-        Stack class("dc-h") {
-          Span "Domina tus "
-          Span "paseos." class("dc-acc")
+        Stack class("dc-eye") { Span "{tx("Gestión de paseos")}" }
+        Stack class("dc-h") aria(role: "heading", level: "1") {
+          Span "{tx("Domina tus")} "
+          Span "{tx("paseos.")}" class("dc-acc")
         }
-        Text "Agenda tus salidas, lleva la ficha de cada perro y cierra las cuentas del mes." class("dc-sub")
+        Text "{tx("Agenda tus salidas, lleva la ficha de cada perro y cierra las cuentas del mes.")}" class("dc-sub")
         Stack class("dc-cta") {
-          Link "Empezar gratis" -> "/signup" class("dc-ctabtn")
-          Text "Sin tarjeta — tu cuenta queda lista en segundos." class("dc-ctanote")
+          Link "{tx("Empezar gratis")}" -> "/signup" class("dc-ctabtn")
+          Text "{tx("Sin tarjeta — tu cuenta queda lista en segundos.")}" class("dc-ctanote")
+          Link "{tx("¿Buscas quién cuide a tu perro? Explora los negocios")}" -> "/negocios" class("dc-explora")
         }
         Stack class("dc-stats") {
-          Stack class("dc-stat") { Span "0$"     class("dc-statn")  Span "para empezar" class("dc-statk") }
+          Stack class("dc-stat") { Span "0$"     class("dc-statn")  Span "{tx("para empezar")}" class("dc-statk") }
         }
       }
 
       # ---- lado derecho: foto en diagonal + stickers ----
-      Stack class("dc-right") {
+      Stack class("dc-right") aria(hidden: true) {
         Stack class("dc-photo") {}
 
         Stack class("dc-sticker dc-k1") {
-          Stack class("dc-chip-ic") { Icon "lucide:check" }
+          Stack class("dc-chip-ic") { Icon "material-symbols:check" }
           Stack class("dc-chip-body") {
-            Span "Rocky entregado" class("dc-chip-t")
-            Span "16:42 · El Poblado" class("dc-chip-s")
+            Span "{tx("Rocky entregado")}" class("dc-chip-t")
+            Span "{tx("16:42 · El Poblado")}" class("dc-chip-s")
           }
         }
 
         Stack class("dc-sticker dc-k2") {
-          Stack class("dc-chip-ic") { Icon "lucide:map-pin" }
+          Stack class("dc-chip-ic") { Icon "material-symbols:location-on-outline" }
           Stack class("dc-chip-body") {
-            Span "3 perros en paseo" class("dc-chip-t")
-            Span "Grupo mañana" class("dc-chip-s")
+            Span "{tx("3 perros en paseo")}" class("dc-chip-t")
+            Span "{tx("Grupo mañana")}" class("dc-chip-s")
           }
         }
 
         Stack class("dc-sticker dc-k3 dc-mini") {
-          Stack class("dc-mini-box") { Span "LUNA & TOBY" }
+          Stack class("dc-mini-box") { Span "{tx("LUNA & TOBY")}" }
           Stack class("dc-mini-cap") {
-            Span "Salida de la tarde" class("dc-chip-t")
-            Span "Recibido 08:15" class("dc-chip-s")
+            Span "{tx("Salida de la tarde")}" class("dc-chip-t")
+            Span "{tx("Recibido 08:15")}" class("dc-chip-s")
           }
         }
 
         Stack class("dc-sticker dc-k4 dc-tag") {
-          Icon "lucide:repeat"
-          Span "Recurrentes"
+          Icon "material-symbols:repeat"
+          Span "{tx("Recurrentes")}"
         }
       }
 
       # ---- medalla giratoria (centro exacto del hero) ----
       # The arrow looks like a button, so it does what the hero CTA does.
-      Link "" -> "/signup" class("dc-medal") aria(label: "Empezar gratis") {
+      Link "" -> "/signup" class("dc-medal") aria(label: tx("Empezar gratis")) {
         Image "/dc-medal.svg" alt("") class("dc-medal-ring")
         Stack class("dc-medal-mid") {
-          Stack class("dc-medal-btn") { Icon "lucide:arrow-right" }
+          Stack class("dc-medal-btn") { Icon "material-symbols:arrow-forward" }
         }
       }
     }
@@ -84,13 +86,13 @@ Page class("lp2") {
     Stack class("sv-wave-t") {}
     Stack class("sv-wave") {}
     Stack class("sv-head") {
-      Stack class("sv-eye") { Icon "lucide:plus"  Span "Para tu negocio" }
+      Stack class("sv-eye") { Icon "material-symbols:add"  Span "{tx("Para tu negocio")}" }
       Stack class("sv-h") {
-        Span "¿Qué ofrece "
-        Span "tu negocio" class("sv-acc")
+        Span "{tx("¿Qué ofrece")} "
+        Span "{tx("tu negocio")}" class("sv-acc")
         Span "?"
       }
-      Text "Organiza cada servicio según la energía y el carácter de cada perro. Todo queda registrado: la entrega, las fotos y el cobro." class("sv-sub")
+      Text "{tx("Organiza cada servicio según la energía y el carácter de cada perro. Todo queda registrado: la entrega, las fotos y el cobro.")}" class("sv-sub")
     }
 
     Stack class("sv-grid") {
@@ -98,52 +100,52 @@ Page class("lp2") {
       Link "" -> "/signup" class("sv-card") {
         Stack class("sv-photo sv-hosp") {}
         Stack class("sv-scrim") {}
-        Span " · Guardería" class("sv-fototag")
+        Span " {tx("· Guardería")}" class("sv-fototag")
         Stack class("sv-cb") {
           Image "/Boarding.svg" alt("") class("sv-ic")
-          Span "Guardería" class("sv-ct")
-          Text "Registra los días de guardería de cada perro y deja su cobro listo al finalizar." class("sv-cd")
-          Stack class("sv-more") { Span "Empezar"  Icon "lucide:arrow-up-right" }
+          Span "{tx("Guardería")}" class("sv-ct")
+          Text "{tx("Registra los días de guardería de cada perro y deja su cobro listo al finalizar.")}" class("sv-cd")
+          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "material-symbols:arrow-outward" }
         }
       }
 
       Link "" -> "/signup" class("sv-card") {
         Stack class("sv-photo sv-paseo") {}
         Stack class("sv-scrim") {}
-        Span "· Paseos caninos" class("sv-fototag")
+        Span "{tx("· Paseos caninos")}" class("sv-fototag")
         Stack class("sv-cb") {
           Image "/Walking.svg" alt("") class("sv-ic")
-          Span "Paseos caninos" class("sv-ct")
-          Text "Arma los grupos de cada día. El paseador marca la recogida y la entrega, y sube fotos para el dueño." class("sv-cd")
-          Stack class("sv-more") { Span "Empezar"  Icon "lucide:arrow-up-right" }
+          Span "{tx("Paseos caninos")}" class("sv-ct")
+          Text "{tx("Arma los grupos de cada día. El paseador marca la recogida y la entrega, y sube fotos para el dueño.")}" class("sv-cd")
+          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "material-symbols:arrow-outward" }
         }
       }
 
       Link "" -> "/signup" class("sv-card") {
         Stack class("sv-photo sv-adies") {}
         Stack class("sv-scrim") {}
-        Span " · Adiestramiento" class("sv-fototag")
+        Span " {tx("· Adiestramiento")}" class("sv-fototag")
         Stack class("sv-cb") {
           Image "/Daycare.svg" alt("") class("sv-ic")
-          Span "Adiestramiento" class("sv-ct")
-          Text "Agenda las sesiones de cada perro y lleva su historial y su comportamiento en su ficha." class("sv-cd")
-          Stack class("sv-more") { Span "Empezar"  Icon "lucide:arrow-up-right" }
+          Span "{tx("Adiestramiento")}" class("sv-ct")
+          Text "{tx("Agenda las sesiones de cada perro y lleva su historial y su comportamiento en su ficha.")}" class("sv-cd")
+          Stack class("sv-more") { Span "{tx("Empezar")}"  Icon "material-symbols:arrow-outward" }
         }
       }
     }
 
     Stack class("sv-proof") {
-      Stack class("sv-proof-eye") { Icon "lucide:plus"  Span "Todo en un solo lugar" }
+      Stack class("sv-proof-eye") { Icon "material-symbols:add"  Span "{tx("Todo en un solo lugar")}" }
       Stack class("sv-proof-h") {
-        Span "Paseos, guardería," class("sv-proof-l")
-        Span "baño y adiestramiento." class("sv-proof-l")
+        Span "{tx("Paseos, guardería,")}" class("sv-proof-l")
+        Span "{tx("baño y adiestramiento.")}" class("sv-proof-l")
         Stack class("sv-proof-l") {
-          Span "todo tu "
-          Span "negocio" class("sv-proof-acc")
+          Span "{tx("todo tu")} "
+          Span "{tx("negocio")}" class("sv-proof-acc")
         }
-        Span "en un solo lugar." class("sv-proof-l sv-proof-acc")
+        Span "{tx("en un solo lugar.")}" class("sv-proof-l sv-proof-acc")
       }
-      Link "Crear cuenta gratis" -> "/signup" class("sv-cta-btn sv-proof-btn")
+      Link "{tx("Crear cuenta gratis")}" -> "/signup" class("sv-cta-btn sv-proof-btn")
     }
   }
 
@@ -157,56 +159,56 @@ Page class("lp2") {
           Stack class("ag-row") {
             Span "8:00" class("ag-t")
             Stack class("ag-main") {
-              Stack class("ag-who") { Span "Rocky — Cliente" class("ag-nm")  Span "Paseo" class("ag-sv") }
+              Stack class("ag-who") { Span "{tx("Rocky — Cliente")}" class("ag-nm")  Span "{tx("Paseo")}" class("ag-sv") }
               Span "$8.000" class("ag-pr")
             }
           }
           Stack class("ag-row") {
             Span "9:00" class("ag-t")
             Stack class("ag-main") {
-              Span "Libre hasta las 10:00" class("ag-free")
+              Span "{tx("Libre hasta las 10:00")}" class("ag-free")
               Stack class("ag-dot") {}
             }
           }
           Stack class("ag-row") {
             Span "10:00" class("ag-t")
             Stack class("ag-main") {
-              Stack class("ag-who") { Span "Luna & Toby — Cliente" class("ag-nm")  Span "Guardería" class("ag-sv") }
+              Stack class("ag-who") { Span "{tx("Luna & Toby — Cliente")}" class("ag-nm")  Span "{tx("Guardería")}" class("ag-sv") }
               Span "$18.000" class("ag-pr")
             }
           }
           Stack class("ag-row") {
             Span "12:00" class("ag-t")
             Stack class("ag-main") {
-              Stack class("ag-who") { Span "Pelusa — Cliente" class("ag-nm")  Span "Baño" class("ag-sv") }
-              Span "sin cobrar" class("ag-pr ag-pr-soft")
+              Stack class("ag-who") { Span "{tx("Pelusa — Cliente")}" class("ag-nm")  Span "{tx("Baño")}" class("ag-sv") }
+              Span "{tx("sin cobrar")}" class("ag-pr ag-pr-soft")
             }
           }
           Stack class("ag-row") {
             Span "2:00" class("ag-t")
             Stack class("ag-main") {
-              Stack class("ag-who") { Span "Thor — Cliente" class("ag-nm")  Span "Adiestramiento" class("ag-sv") }
+              Stack class("ag-who") { Span "{tx("Thor — Cliente")}" class("ag-nm")  Span "{tx("Adiestramiento")}" class("ag-sv") }
               Span "$15.000" class("ag-pr")
             }
           }
         }
 
         Stack class("ag-stats") {
-          Stack class("ag-stat") { Span "$430.000" class("ag-sn")  Span "Cobrado este mes" class("ag-sk") }
-          Stack class("ag-stat") { Span "$48.000" class("ag-sn")  Span "Sin cobrar" class("ag-sk") }
-          Stack class("ag-stat") { Span "Paseo grupal" class("ag-sn ag-sn-sm")  Span "Lo más pedido" class("ag-sk") }
+          Stack class("ag-stat") { Span "$430.000" class("ag-sn")  Span "{tx("Cobrado este mes")}" class("ag-sk") }
+          Stack class("ag-stat") { Span "$48.000" class("ag-sn")  Span "{tx("Sin cobrar")}" class("ag-sk") }
+          Stack class("ag-stat") { Span "{tx("Paseo grupal")}" class("ag-sn ag-sn-sm")  Span "{tx("Lo más pedido")}" class("ag-sk") }
         }
-        Text "Ejemplo ilustrativo con datos ficticios." class("ag-note")
+        Text "{tx("Ejemplo ilustrativo con datos ficticios.")}" class("ag-note")
       }
 
       # ---- derecha: copy ----
       Stack class("ag-copy") {
-        Span "Y del otro lado" class("ag-eye")
+        Span "{tx("Y del otro lado")}" class("ag-eye")
         Stack class("ag-h") {
-          Span "Tu día, sin tener que "
-          Span "armarlo" class("ag-acc")
+          Span "{tx("Tu día, sin tener que")} "
+          Span "{tx("armarlo")}" class("ag-acc")
         }
-        Text "Abres la app y ya está hecho: qué perro sale, a qué hora, cuánto cuesta y qué falta por cobrar. Los números salen de los servicios realizados; no hay nada que cargar a mano." class("ag-sub")
+        Text "{tx("Abres la app y ya está hecho: qué perro sale, a qué hora, cuánto cuesta y qué falta por cobrar. Los números salen de los servicios realizados; no hay nada que cargar a mano.")}" class("ag-sub")
       }
     }
   }
@@ -217,41 +219,41 @@ Page class("lp2") {
 
       Stack class("pq-img") {
         Stack class("pq-blob") {}
-        Stack class("pq-deco pq-deco1") { Icon "lucide:paw-print" }
-        Stack class("pq-deco pq-deco2") { Icon "lucide:heart" }
+        Stack class("pq-deco pq-deco1") { Icon "material-symbols:pet-supplies-outline" }
+        Stack class("pq-deco pq-deco2") { Icon "material-symbols:favorite-outline" }
       }
 
       Stack class("pq-copy") {
         Stack class("pq-head") {
-          Span "Sobre nosotros" class("pq-eye")
+          Span "{tx("Sobre nosotros")}" class("pq-eye")
           Stack class("pq-h") {
-            Span "¿Por qué "
+            Span "{tx("¿Por qué")} "
             Span "DevDogs" class("pq-acc")
             Span "?"
           }
-          Text "Todo lo que necesitas para gestionar tus paseos, clientes y cobros, en un solo lugar." class("pq-sub")
+          Text "{tx("Todo lo que necesitas para gestionar tus paseos, clientes y cobros, en un solo lugar.")}" class("pq-sub")
         }
 
         Stack class("pq-items") {
           Stack class("pq-item") {
-            Stack class("pq-ic") { Icon "lucide:camera" }
+            Stack class("pq-ic") { Icon "material-symbols:photo-camera-outline" }
             Stack class("pq-txt") {
-              Span "Todo registrado" class("pq-it")
-              Text "El paseador marca la recogida y la entrega y sube fotos del paseo. El dueño ve el estado y las fotos de su perro." class("pq-id")
+              Span "{tx("Todo registrado")}" class("pq-it")
+              Text "{tx("El paseador marca la recogida y la entrega y sube fotos del paseo. El dueño ve el estado y las fotos de su perro.")}" class("pq-id")
             }
           }
           Stack class("pq-item") {
-            Stack class("pq-ic") { Icon "lucide:calendar-check" }
+            Stack class("pq-ic") { Icon "material-symbols:event-available-outline" }
             Stack class("pq-txt") {
-              Span "Agenda automática" class("pq-it")
-              Text "Abres la app y ya está: qué perros salen hoy, a qué hora y en qué grupo. Sin armar nada a mano." class("pq-id")
+              Span "{tx("Agenda automática")}" class("pq-it")
+              Text "{tx("Abres la app y ya está: qué perros salen hoy, a qué hora y en qué grupo. Sin armar nada a mano.")}" class("pq-id")
             }
           }
           Stack class("pq-item") {
-            Stack class("pq-ic") { Icon "lucide:wallet" }
+            Stack class("pq-ic") { Icon "material-symbols:account-balance-wallet-outline" }
             Stack class("pq-txt") {
-              Span "Cuentas claras" class("pq-it")
-              Text "Cobros por servicio, estado de cuenta por perro y cierre de mes. Sin planillas ni WhatsApp." class("pq-id")
+              Span "{tx("Cuentas claras")}" class("pq-it")
+              Text "{tx("Cobros por servicio, estado de cuenta por perro y cierre de mes. Sin planillas ni WhatsApp.")}" class("pq-id")
             }
           }
         }
@@ -266,23 +268,23 @@ Page class("lp2") {
       Stack class("rv-wave-t") {}
       Stack class("rv-head") {
         Stack class("rv-headl") {
-          Stack class("rv-eye") { Icon "lucide:heart-handshake"  Span "Lo que dicen los clientes" }
+          Stack class("rv-eye") { Icon "material-symbols:handshake-outline"  Span "{tx("Lo que dicen los clientes")}" }
           Stack class("rv-h") {
-            Span "{rvPromedio} de 5 "
-            Span "· {rvTotal} reseñas" class("rv-acc")
+            Span "{tx("%1 de 5", rvPromedio)} "
+            Span "{tx("· %1 reseñas", rvTotal)}" class("rv-acc")
           }
-          Text "Opiniones de clientes con al menos un servicio finalizado, aprobadas por cada negocio." class("rv-sub")
+          Text "{tx("Opiniones de clientes con al menos un servicio finalizado, aprobadas por cada negocio.")}" class("rv-sub")
         }
       }
       List class("rv-grid") {
         each rvItems as r {
           Article class("rv-card") {
             Stack class("rv-stars") aria(label: r.rating + " de 5 estrellas") {
-              Icon "lucide:star"
-              Icon "lucide:star" class("rv-off" when r.rating < 2)
-              Icon "lucide:star" class("rv-off" when r.rating < 3)
-              Icon "lucide:star" class("rv-off" when r.rating < 4)
-              Icon "lucide:star" class("rv-off" when r.rating < 5)
+              Icon "material-symbols:star"
+              Icon "material-symbols:star" class("rv-off" when r.rating < 2)
+              Icon "material-symbols:star" class("rv-off" when r.rating < 3)
+              Icon "material-symbols:star" class("rv-off" when r.rating < 4)
+              Icon "material-symbols:star" class("rv-off" when r.rating < 5)
               Span "{r.rating}/5" class("rv-score")
             }
             Text "{r.texto}" class("rv-body")
@@ -299,41 +301,41 @@ Page class("lp2") {
     }
   }
 
-  # ===== Cómo empezar (tres pasos reales; DevDogs no es un buscador de prestadores) =====
+  # ===== Cómo empezar (tres pasos reales; no llevan al directorio de /negocios) =====
   Section class("bs") {
     Stack class("bs-head") {
-      Span "Así de simple" class("bs-eye")
-      Title "Empieza en tres pasos" h2 class("bs-h")
-      Text "Crea la cuenta de tu negocio, arma tu catálogo e invita a tus clientes con un código." class("bs-sub")
+      Span "{tx("Así de simple")}" class("bs-eye")
+      Title "{tx("Empieza en tres pasos")}" h2 class("bs-h")
+      Text "{tx("Crea la cuenta de tu negocio, arma tu catálogo e invita a tus clientes con un código.")}" class("bs-sub")
     }
 
     Stack class("bs-bar") {
       Stack class("bs-field") {
-        Icon "lucide:user-plus" class("bs-fic")
+        Icon "material-symbols:person-add-outline" class("bs-fic")
         Stack class("bs-ftx") {
-          Span "Paso 1" class("bs-flabel")
-          Span "Crea tu cuenta" class("bs-fval")
+          Span "{tx("Paso 1")}" class("bs-flabel")
+          Span "{tx("Crea tu cuenta")}" class("bs-fval")
         }
       }
       Stack class("bs-div") {}
       Stack class("bs-field") {
-        Icon "lucide:list-checks" class("bs-fic")
+        Icon "material-symbols:checklist" class("bs-fic")
         Stack class("bs-ftx") {
-          Span "Paso 2" class("bs-flabel")
-          Span "Arma tu catálogo" class("bs-fval")
+          Span "{tx("Paso 2")}" class("bs-flabel")
+          Span "{tx("Arma tu catálogo")}" class("bs-fval")
         }
       }
       Stack class("bs-div") {}
       Stack class("bs-field") {
-        Icon "lucide:send" class("bs-fic")
+        Icon "material-symbols:send-outline" class("bs-fic")
         Stack class("bs-ftx") {
-          Span "Paso 3" class("bs-flabel")
-          Span "Invita a tus clientes" class("bs-fval")
+          Span "{tx("Paso 3")}" class("bs-flabel")
+          Span "{tx("Invita a tus clientes")}" class("bs-fval")
         }
       }
       Link "" -> "/signup" class("bs-btn") {
-        Icon "lucide:arrow-right"
-        Span "Empezar"
+        Icon "material-symbols:arrow-forward"
+        Span "{tx("Empezar")}"
       }
     }
 
@@ -347,13 +349,13 @@ Page class("lp2") {
       # ---- izquierda: título + form ----
       Stack class("pf-copy") {
         Stack class("pf-h") {
-          Span "¿Listo para "
-          Span "empezar?" class("pf-acc")
+          Span "{tx("¿Listo para")} "
+          Span "{tx("empezar?")}" class("pf-acc")
         }
-        Text "Crea tu cuenta gratis y prueba DevDogs con tu negocio." class("pf-sub")
+        Text "{tx("Crea tu cuenta gratis y prueba DevDogs con tu negocio.")}" class("pf-sub")
 
         Stack class("pf-form") {
-          Link "Crear cuenta" -> "/signup" class("pf-btn")
+          Link "{tx("Crear cuenta")}" -> "/signup" class("pf-btn")
         }
       }
 
@@ -366,7 +368,7 @@ Page class("lp2") {
 
   # ===== Footer (claro: marca centrada + 3 columnas + foto del parque al pie) =====
   Footer class("gf") {
-    Span "DEVDOGS" class("gf-giant") aria(hidden: true)
+    Span "{tx("DEVDOGS")}" class("gf-giant") aria(hidden: true)
     Image "/footer-hills.jpg" alt("") class("gf-scene")
 
     Stack class("gf-logo") {
@@ -374,33 +376,34 @@ Page class("lp2") {
       Image "/devdogs-wordmark.png" alt("DevDogs") class("gf-wordmark")
     }
     
-    Span "Medellín, Antioquia, Colombia" class("gf-addr")
+    Span "{tx("Medellín, Antioquia, Colombia")}" class("gf-addr")
 
     Span "" class("gf-rule")
 
     Stack class("gf-cols") {
-      Nav class("gf-col") aria(label: "Servicios") {
-        Span "Servicios" class("gf-colh")
-        Link "Paseos" -> "/signup" class("gf-link")
-        Link "Guardería" -> "/signup" class("gf-link")
-        Link "Baño y corte" -> "/signup" class("gf-link")
-        Link "Adiestramiento" -> "/signup" class("gf-link")
+      Nav class("gf-col") aria(label: tx("Servicios")) {
+        Span "{tx("Servicios")}" class("gf-colh")
+        Link "{tx("Paseos")}" -> "/signup" class("gf-link")
+        Link "{tx("Guardería")}" -> "/signup" class("gf-link")
+        Link "{tx("Baño y corte")}" -> "/signup" class("gf-link")
+        Link "{tx("Adiestramiento")}" -> "/signup" class("gf-link")
       }
-      Nav class("gf-col") aria(label: "Cuenta") {
-        Span "Cuenta" class("gf-colh")
-        Link "Iniciar sesión" -> "/login" class("gf-link")
-        Link "Registrarse" -> "/signup" class("gf-link")
-        Link "Unirme con código" -> "/unirse" class("gf-link")
-        Link "Contacto" -> "/privacidad#derechos" class("gf-link")
+      Nav class("gf-col") aria(label: tx("Cuenta")) {
+        Span "{tx("Cuenta")}" class("gf-colh")
+        Link "{tx("Iniciar sesión")}" -> "/login" class("gf-link")
+        Link "{tx("Registrarse")}" -> "/signup" class("gf-link")
+        Link "{tx("Unirme con código")}" -> "/unirse" class("gf-link")
+        Link "{tx("Contacto")}" -> "/privacidad#derechos" class("gf-link")
       }
       Nav class("gf-col") aria(label: "DevDogs") {
         Span "DevDogs" class("gf-colh")
-        Link "Qué es DevDogs" -> "/politicas#terminos" class("gf-link")
-        Link "Política de privacidad" -> "/privacidad" class("gf-link")
-        Link "Términos y políticas" -> "/politicas" class("gf-link")
+        Link "{tx("Explorar negocios")}" -> "/negocios" class("gf-link")
+        Link "{tx("Qué es DevDogs")}" -> "/politicas#terminos" class("gf-link")
+        Link "{tx("Política de privacidad")}" -> "/privacidad" class("gf-link")
+        Link "{tx("Términos y políticas")}" -> "/politicas" class("gf-link")
       }
     }
 
-    Span "© 2026 DevDogs — Todos los derechos reservados" class("gf-copy")
+    Span "{tx("© 2026 DevDogs — Todos los derechos reservados")}" class("gf-copy")
   }
 }

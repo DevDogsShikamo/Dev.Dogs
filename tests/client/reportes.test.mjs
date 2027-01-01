@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { pageAll } from '../../src/lib/localData.js'
+import { leida, pageAll } from '../../src/lib/localData.js'
+import * as UTILES from '../../src/lib/t.js'
 
 const src = readFileSync(new URL('../../src/components/ReportesBridge.js', import.meta.url), 'utf8')
 const settle = () => new Promise((r) => setTimeout(r, 25))
@@ -24,13 +25,13 @@ function montar() {
     return q
   }
   const supa = {
-    rpc: (n) => consulta(() => n, n === 'perro_duenos_nombres' ? [{ perro_id: 'd1', nombre: 'Ana' }] : true),
+    rpc: (n) => consulta(() => n, n === 'perro_duenos_nombres' ? [{ perro_id: 'd1', nombre: 'Ana', dueno_id: 'a1', perro: 'Rex' }] : true),
     from: (t) => t === 'profiles' ? consulta(() => t, [{ id: 'w1', nombre: 'Walker' }])
       : consulta((c) => c.startsWith('prestacion_id') ? 'pendientes' : c.includes('cuidador_id') ? 'dias30' : 'mes', [cobro]),
   }
-  const g = { __supa: supa, __ddSesion: async () => ({ negocioId: 'A' }), __ddUtils: { pad, iso, addDays: (d, n) => new Date(d.getTime() + n * 864e5), today: () => HOY, pageAll, mesLabel: (m) => m } }
+  const g = { __supa: supa, __ddSesion: async () => ({ negocioId: 'A' }), __ddUtils: { ...UTILES, pad, iso, addDays: (d, n) => new Date(d.getTime() + n * 864e5), today: () => HOY, pageAll, leida, mesLabel: (m) => m } }
   const win = { addEventListener: (_, f) => { win.refrescar = f } }
-  const on = { estado: (e) => estados.push(e) }
+  const on = { estado: (e) => estados.push(e), lectura: (_, como) => { visto.lectura = como } }
   for (const k of ['meses', 'mesServicios', 'ingresosDia', 'topServicios', 'porPaseador', 'pendientes']) on[k] = (v) => { visto[k] = v }
   const mount = new Function('globalThis', 'window', `${src}; return mount`)(g, win)
   let mes
@@ -41,7 +42,8 @@ test('every figure read: "listo", with the names and amounts', async () => {
   const r = montar(); r.abrir(); await settle()
   assert.deepEqual(r.estados, ['listo'])
   assert.deepEqual(r.visto.porPaseador, [{ id: 'w1', nombre: 'Walker', monto: 20000, paseos: 1 }])
-  assert.equal(r.visto.pendientes[0].perro, 'Rex · Ana')
+  const { perroId, perro, duenoId, dueno, monto } = r.visto.pendientes[0]
+  assert.deepEqual([perroId, perro, duenoId, dueno, monto], ['d1', 'Rex', 'a1', 'Ana', 20000]) // TASK-058
   assert.deepEqual(r.visto.topServicios, [{ servicio: 'Paseo', monto: 20000 }])
 })
 
@@ -49,6 +51,7 @@ for (const parte of ['has_finanzas', 'is_owner', 'mes', 'pendientes', 'dias30', 
   test(`"fallo" when ${parte} cannot be read, and "listo" on the next try`, async () => {
     const r = montar(); r.falla.add(parte); r.abrir(); await settle()
     assert.deepEqual(r.estados, ['fallo'])
+    if (parte === 'pendientes') assert.equal(r.visto.lectura, 'fallo', 'the records of the clients say it too')
     r.falla.clear(); r.refrescar(); await settle()
     assert.deepEqual(r.estados, ['fallo', 'listo'])
   })

@@ -5,6 +5,7 @@
 // the confirmation, and the action is retried. Sign-up and password recovery (SupaAuthForm.js) ask theirs here too.
 import type { User } from "@supabase/supabase-js";
 import { supa } from "./authActions";
+import { tx } from "./t.js";
 
 type Aviso = { abierto?: boolean; motivo?: string; enviando?: boolean; error?: string };
 type Pedido = {
@@ -41,10 +42,10 @@ export function pedirConfirmacion(fn: () => void, cancelar: () => void): void {
     const correo = (g.data.session && g.data.session.user.email) || "";
     pedirCodigo({
       correo, tipo: "email", listo: fn, cancelar,
-      motivo: "Por seguridad, esta acción pide un código. Te lo enviamos a " + correo + ".",
+      motivo: tx("Por seguridad, esta acción pide un código. Te lo enviamos a %1.", correo),
       enviar: () => supa.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: false } }),
     }, !correo);
-    if (!correo) avisar({ motivo: "", error: "Tu sesión terminó: vuelve a entrar." });
+    if (!correo) avisar({ motivo: "", error: tx("Tu sesión terminó: vuelve a entrar.") });
   });
 }
 
@@ -52,11 +53,11 @@ export function confirmarCodigo(codigo: string): void {
   const p = pedido;
   const c = String(codigo || "").replace(/\D/g, "");
   if (!p) return;
-  if (c.length < 6 || c.length > 10) { avisar({ error: "Escribe el código completo que te enviamos al correo." }); return; } // the OTP length is a project setting (6 to 10)
+  if (c.length < 6 || c.length > 10) { avisar({ error: tx("Escribe el código completo que te enviamos al correo.") }); return; } // the OTP length is a project setting (6 to 10)
   avisar({ enviando: true, error: "" });
   supa.auth.verifyOtp({ email: p.correo, token: c, type: p.tipo }).then(function (r) {
     // Without a status the answer was lost, or the session could not be kept (sesion.js): the code may be spent already.
-    if (r.error) { avisar({ enviando: false, error: r.error.status ? "El código no es correcto o ya venció." : "Se cortó la conexión. Revísala y pide otro código." }); return; }
+    if (r.error) { avisar({ enviando: false, error: r.error.status ? tx("El código no es correcto o ya venció.") : tx("Se cortó la conexión. Revísala y pide otro código.") }); return; }
     avisar({ abierto: false, enviando: false, error: "" });
     pedido = null;
     p.listo(r.data.user as User);
@@ -68,7 +69,7 @@ export function confirmarReenviar(): void {
   if (!p) return;
   avisar({ abierto: true, motivo: p.motivo, enviando: true, error: "" });
   p.enviar().then(function (r) {
-    avisar({ enviando: false, error: r.error ? "No pudimos enviar el código. Espera un minuto y pide otro." : "" });
+    avisar({ enviando: false, error: r.error ? tx("No pudimos enviar el código. Espera un minuto y pide otro.") : "" });
   });
 }
 

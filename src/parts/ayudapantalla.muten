@@ -1,0 +1,4 @@
+# The way into the help of the section on screen (guia.store): in the side menu, and at the end of the page where there is no menu.
+part AyudaPantalla(seccion: text, duenio: bool) {
+  Button -> guia.abrir($seccion, $duenio) class("dd-ayuda-ir") { Icon "material-symbols:help-outline"  Span "{tx("¿Qué puedo hacer aquí?")}" }
+}

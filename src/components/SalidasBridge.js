@@ -2,6 +2,7 @@
 // con su paseador asignado, para reasignar. Monta 1 vez en el root; recarga en
 // "supa:refresh". Lee __supa en cada llamada.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   // negocioId desde el resolver central (authActions.ts). Ver globalThis.__ddSesion.
   function negocio() {
@@ -17,8 +18,8 @@ function mount(el, inputs, on) {
       var nombres = {}, sinNombre = "";
       var todas = globalThis.__ddUtils.pageAll;   // whole lists past the 1000-row cap; orders end in id
       todas(function () { return supa.from("profiles").select("id,nombre").eq("negocio_id", neg).eq("rol", "paseador").order("id"); }).then(function (pr) {
-        if (pr.error) sinNombre = "Paseador";   // somebody has it, whose name could not be read
-        else (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || "Paseador"; });
+        if (pr.error) sinNombre = tx("Paseador");   // somebody has it, whose name could not be read
+        else (pr.data || []).forEach(function (r) { nombres[r.id] = r.nombre || tx("Paseador"); });
         todas(function () {
           return supa.from("grupos")
             .select("id,nombre,zona,hora,duracion_min,color,servicio_id,cuidador_id,servicios(nombre),grupo_membresias(perro_id,activo,recurrencia,perros(nombre))")

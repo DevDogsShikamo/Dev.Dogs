@@ -1,0 +1,16 @@
+# The box of Ctrl+K (parts/saltar.muten): the sections of the menu on screen, given by src/lib/teclado.js.
+use coinciden, irA, volver from "~/lib/teclado.js"
+
+entity Seccion { nombre text }
+
+state {
+  abierto   = false : bool
+  q         = "" : text
+  secciones = [] : list<Seccion>
+}
+
+get visibles = coinciden(secciones, q)
+
+action abrir(rows: list<Seccion>) mutates abierto, q, secciones { q.set("")  secciones.set(rows)  abierto.set(true) }
+action cerrar mutates abierto { abierto.set(false)  volver() }
+action ir(id: text) mutates abierto { abierto.set(false)  irA(id) }

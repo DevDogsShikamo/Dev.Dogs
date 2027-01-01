@@ -7,6 +7,7 @@
 // to the map handle (the "you are here" dot). It is never sent, stored or handed to the page.
 // Gotcha: the return value of mount is an UPDATER (new inputs), never a cleanup.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.classList.add("dd-mapa");
   var puntos = (inputs && inputs.puntos) || [];
   var mapa = null;
@@ -19,7 +20,7 @@ function mount(el, inputs, on) {
   function centrar() {
     if (!mapa) return;
     if (yo) mapa.centrar(yo[0], yo[1]);
-    else globalThis.__ddUtils.toast("Todavía no tenemos tu ubicación. Revisa el permiso de ubicación del navegador.");
+    else globalThis.__ddUtils.toast(tx("Todavía no tenemos tu ubicación. Revisa el permiso de ubicación del navegador."));
   }
   function preparar() { if (mapa) mapa.preparar(); }
 
@@ -50,7 +51,7 @@ function mount(el, inputs, on) {
     mapa = m;
     m.puntos(puntos); // inputs that changed while the map was loading
     if (yo) m.yo(yo[0], yo[1]);
-  }, function () { estado("No se pudo abrir el mapa"); });
+  }, function () { estado(tx("No se pudo abrir el mapa")); });
 
   return function (next) {
     puntos = (next && next.puntos) || [];

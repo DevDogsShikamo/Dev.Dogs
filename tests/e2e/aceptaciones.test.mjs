@@ -79,7 +79,7 @@ test('client without the role notice: gated, no portal by URL, accepts after rea
 
     await acceptConditions(page)
     await page.waitForURL('**/cliente', { timeout: 60_000 })
-    await page.getByText('Servicio de Tenant A').waitFor({ timeout: 30_000 })
+    await page.getByText('Servicio de Tenant A').filter({ visible: true }).first().waitFor({ timeout: 30_000 })
     assert.deepEqual(await rowsOf(u.CLIENT3), [`aviso_rol:${AVISO_ROL_VERSION}`])
     noErrors(page)
     await page.close()
@@ -165,7 +165,7 @@ test('owner publishes the business policies; its client is gated until it accept
     await toPerfil(owner)
     await owner.getByText('Aún no publicas las políticas de tu negocio.', { exact: false }).waitFor({ timeout: 30_000 })
     await owner.getByText('artículos 42 y 43 de la Ley 1480 de 2011', { exact: false }).waitFor()
-    const areas = owner.locator('textarea.dd-pol-txt')
+    const areas = owner.locator('.dd-pol-sec textarea.dd-pol-txt')
     await areas.nth(8).waitFor({ timeout: 30_000 })
     assert.match(await areas.nth(5).inputValue(), /^Ejemplo, edítalo según tu negocio: [^]*artículo 2353 del Código Civil/, 'the responsabilidad example')
     assert.equal(await areas.count(), 9, 'one text area per section')

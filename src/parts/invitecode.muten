@@ -2,13 +2,13 @@
 # Perdido = revocar la invitación y crear otra.
 part InviteCode(code: text, email: text, onCopyCode: action, onCopyLink: action, onClose: action) {
   Stack class("dd-inv-new") {
-    Text "Código para {$email}" class("dd-rel-hint")
+    Text "{tx("Código para %1", $email)}" class("dd-rel-hint")
     Span "{$code}" class("dd-inv-newcode")
-    Text "Se muestra una sola vez. Compártelo ahora; si lo pierdes, revoca la invitación y crea otra." class("dd-rel-hint")
+    Text "{tx("Se muestra una sola vez. Compártelo ahora; si lo pierdes, revoca la invitación y crea otra.")}" class("dd-rel-hint")
     Stack class("dd-inv-acts") {
-      Button "Copiar código" -> $onCopyCode($code) class("dd-cat-add dd-alt")
-      Button "Copiar link" -> $onCopyLink($code) class("dd-cat-add dd-alt")
-      Button "Listo" -> $onClose class("dd-cat-add dd-hor-save")
+      Button "{tx("Copiar código")}" -> $onCopyCode($code) class("dd-cat-add dd-alt")
+      Button "{tx("Copiar link")}" -> $onCopyLink($code) class("dd-cat-add dd-alt")
+      Button "{tx("Listo")}" -> $onClose class("dd-cat-add dd-hor-save")
     }
   }
 }

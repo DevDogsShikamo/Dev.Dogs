@@ -20,6 +20,8 @@ const deps = (over = {}) => {
     createSession: async (a) => { calls.created.push(a); return { session_id: 's1', url: 'https://verify.didit.me/s1' } },
     saveSession: async (u, s, f) => { calls.saved.push([u, s, f]); return {} },
     getCupo: async (f) => { (calls.cupo ??= []).push(f); return true },
+    tomarTurno: async () => null,
+    soltarTurno: async (u) => { (calls.soltados ??= []).push(u) },
     ...over,
   }
 }
@@ -90,6 +92,40 @@ test('S1.6 Didit failing: 502 and the state is not touched', async () => {
   const d = deps({ createSession: async () => { throw new Error('down') } })
   assert.equal((await sesion(req({ origin: APP, authorization: 'Bearer ok' }), d)).status, 502)
   assert.equal(d.calls.saved.length, 0)
+})
+
+// TASK-057 A1. The database as it is: one turn per person, and what a session leaves written once it is saved.
+test('A1: 70 verifications of one person at once open ONE Didit session, whether the first check or the deletion selfie', async () => {
+  const espera = () => new Promise((r) => setTimeout(r, 1))
+  for (const [body, cuerpo] of [['{}', 'document'], ['{"reverificar":true}', 'selfie']]) {
+    let turno = false, abierta = false
+    const d = deps({
+      tomarTurno: async () => { await espera(); if (turno) return 'en_curso'; turno = true; return null },
+      soltarTurno: async () => { await espera(); turno = false },
+      getEstado: async () => { await espera(); return abierta ? { estado: 'en_proceso', minutos: 0, intentos: 1 } : { estado: 'sin_verificar', minutos: null, intentos: 0 } },
+      getReverificacion: async () => { await espera(); return { aprobada: true, intentos: abierta ? 1 : 0, minutos: abierta ? 0 : null } },
+      saveSession: async () => { await espera(); abierta = true; return {} },
+      saveReverificacion: async () => { await espera(); abierta = true; return {} },
+    })
+    const res = await Promise.all(Array.from({ length: 70 }, () => sesion(req({ origin: APP, authorization: 'Bearer ok' }, 'POST', body), d)))
+    assert.equal(d.calls.created.length, 1, cuerpo)
+    assert.deepEqual([res.filter((r) => r.status === 200).length, res.filter((r) => r.status === 409).length], [1, 69], cuerpo)
+    assert.equal(turno, false, 'the turn was not given back')
+  }
+})
+
+test('A1: the turn is given back when Didit or the database fails; without a turn nothing is opened', async () => {
+  const h = () => req({ origin: APP, authorization: 'Bearer ok' })
+  for (const [mal, status] of [[{ createSession: async () => { throw new Error('down') } }, 502], [{ saveSession: async () => ({ error: 'x' }) }, 500], [{ getEstado: async () => { throw new Error('x') } }, 500], [{ getEstado: async () => null }, 409]]) {
+    const d = deps(mal)
+    assert.equal((await sesion(h(), d)).status, status)
+    assert.deepEqual(d.calls.soltados, ['u1'])
+  }
+  for (const [tomarTurno, status, error] of [[async () => 'en_curso', 409, 'en_curso'], [async () => 'limite_mes', 429, 'limite_mes'], [async () => { throw new Error('x') }, 500, 'no_guardado']]) {
+    const d = deps({ tomarTurno })
+    const res = await sesion(h(), d)
+    assert.deepEqual([res.status, (await res.json()).error, d.calls.created.length, d.calls.soltados], [status, error, 0, undefined], 'somebody else\'s turn must not be given back')
+  }
 })
 
 // ---- didit-webhook --------------------------------------------------------------------------------------------
@@ -206,12 +242,12 @@ test('AP-4: the Android app gets the person back through its own scheme, with no
   assert.equal(r.calls.created[0].callback, 'devdogs://mis-datos')
 })
 
-test('the Windows app opens Didit in its own window, so the person comes back to its address', async () => {
-  const h = { origin: 'https://tauri.localhost', authorization: 'Bearer ok', 'content-type': 'application/json' }
+for (const [app, origin] of [['Windows', 'https://tauri.localhost'], ['Mac', 'tauri://localhost']]) test(`the ${app} app opens Didit in its own window, so the person comes back to its address`, async () => {
+  const h = { origin, authorization: 'Bearer ok', 'content-type': 'application/json' }
   assert.equal((await sesion(req(h), deps())).status, 403, 'only once its address is in ALLOWED_ORIGINS')
-  const d = deps({ origins: [APP, 'https://tauri.localhost'] })
+  const d = deps({ origins: [APP, origin] })
   assert.equal((await sesion(req(h), d)).status, 200)
-  assert.equal(d.calls.created[0].callback, 'https://tauri.localhost/verificar-documento')
+  assert.equal(d.calls.created[0].callback, `${origin}/verificar-documento`)
 })
 
 test('only POST', async () => {

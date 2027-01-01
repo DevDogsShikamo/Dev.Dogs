@@ -1,9 +1,10 @@
 // Runs after each `cap sync` ("capacitor:sync:after" in package.json). android/ is generated and never edited by
 // hand, so what DevDogs needs in it is written here: permissions, no backup, our icon instead of Capacitor's, and Byte's
 // widget (nativo/android, whose package is the appId of capacitor.config.json).
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import { aligera } from './ligero.mjs'
 
 // Location: the walker saves the pickup point and sees himself on the map. The camera needs none (the phone's own app takes the photo).
 const PERMISOS = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION']
@@ -44,15 +45,18 @@ export function colores(tema) {
   return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${lineas.join('\n')}\n</resources>\n`
 }
 
-// Every launcher icon and splash of the template, at its own size: our icon on white.
+// Every launcher icon and splash of the template, at its own size (scripts/iconos.mjs): the disc, on white in the splash. Android 8
+// and newer cut the shape themselves, from the mark alone (ic_launcher_foreground) on ic_launcher_background (nativo/android).
 async function dibujos(res) {
   const { default: sharp } = await import('sharp')
-  const icono = fileURLToPath(new URL('../public/icon-512.png', import.meta.url))
+  const { icono } = await import('./iconos.mjs')
   for (const dir of readdirSync(res)) for (const f of readdirSync(join(res, dir))) {
     if (!/^(ic_launcher.*|splash)\.png$/.test(f)) continue
     const png = join(res, dir, f)
     const { width, height } = await sharp(readFileSync(png)).metadata()
-    writeFileSync(png, await sharp(icono).resize(width, height, { fit: 'contain', background: '#ffffff' }).flatten({ background: '#ffffff' }).png().toBuffer())
+    writeFileSync(png, f === 'splash.png'
+      ? await sharp({ create: { width, height, channels: 3, background: '#ffffff' } }).composite([{ input: await icono(Math.round(Math.min(width, height) * 0.4)) }]).png().toBuffer()
+      : await icono(width, f === 'ic_launcher_foreground.png' ? { fondo: '', marca: 0.53 } : {}))
   }
 }
 
@@ -72,7 +76,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   writeFileSync(join(main, 'res/values/dd_colores.xml'), colores(readFileSync(new URL('../theme.muten', import.meta.url), 'utf8')))
   await dibujos(join(main, 'res'))
   await iconoAviso(join(main, 'res'))
-  const assets = join(main, 'assets/public/assets') // source maps: 11 MB nobody reads on a phone
-  for (const f of readdirSync(assets)) if (f.endsWith('.map')) rmSync(join(assets, f))
+  aligera(join(main, 'assets/public'))
   console.log('android.mjs: permissions, no backup, icon and widget written')
 }

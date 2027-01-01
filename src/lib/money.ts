@@ -1,5 +1,7 @@
 // COP currency formatting for evDogs. Exposed to Muten via `use cop from "~/lib/money.ts"`.
-const fmt = new Intl.NumberFormat("es-CO", {
+import { local } from "./t.js";
+
+const fmt = new Intl.NumberFormat(local, {
   style: "currency",
   currency: "COP",
   maximumFractionDigits: 0,

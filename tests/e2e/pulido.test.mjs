@@ -90,16 +90,18 @@ test('the walker portal greets the signed-in walker, with no placeholder name an
 test('the walker sees the pickup and drop-off times of a finished walk', async () => {
   const page = await loginAs('WALKER_CO')
   await go(page, 'Grupos')
-  const block = page.locator('.dd-gr-block', { hasText: '23:57' })
-  assert.ok(await shown(block.getByText('Recibido 10:05')), 'pickup time')
-  assert.ok(await shown(block.getByText('Entregado 11:10')), 'drop-off time')
+  await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).first().click()
+  const outing = page.getByRole('region', { name: 'Modo paseo' })
+  assert.ok(await shown(outing.getByText('Recibido 10:05')), 'pickup time')
+  assert.ok(await shown(outing.getByText('Entregado 11:10')), 'drop-off time')
   await page.close()
 })
 
 test('deleting a service asks first: "Cancelar" keeps it, "Sí, eliminar" removes it', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Servicios')
-  const row = page.locator('.dd-cli-paseo', { hasText: SVC })
+  await page.locator('.dd-lista .dd-fila', { hasText: SVC }).click()
+  const row = page.locator('.dd-detalle')
   await row.getByRole('button', { name: 'Eliminar servicio' }).click()
   const confirm = row.getByRole('group', { name: 'Confirmar' })
   assert.ok(await shown(confirm), 'a confirmation is asked')
@@ -119,7 +121,7 @@ test('deleting a service asks first: "Cancelar" keeps it, "Sí, eliminar" remove
 test('Reservar: outings without a service and products are not offered; services sit in their own tab', async () => {
   const page = await loginAs('CLIENT')
   await go(page, 'Reservar')
-  assert.ok(await shown(page.locator('.dd-cat-item', { hasText: 'Norte' })), 'precondition: an outing with a service')
+  assert.ok(await shown(page.locator('.dd-lista .dd-fila', { hasText: 'Norte' })), 'precondition: an outing with a service')
   assert.equal(await page.getByText(ZONA).count(), 0, 'an outing without a service is not offered')
   assert.equal(await page.getByText('Bano', { exact: true }).count(), 0, 'services are in their own tab')
   await page.getByRole('button', { name: 'Servicios', exact: true }).click()
@@ -129,47 +131,61 @@ test('Reservar: outings without a service and products are not offered; services
   await page.close()
 })
 
+// The client's walk finished today is with the past ones; what it says is in its detail.
+async function finished(page) {
+  await go(page, 'Agenda')
+  await go(page, 'Anteriores')
+  await page.locator('.dd-lista .dd-fila', { hasText: '23:57' }).click()
+  const detail = page.locator('.dd-detalle')
+  assert.ok(await shown(detail.getByRole('heading', { name: '23:57' })), 'the walk opens')
+  return detail
+}
+
 test('the client sees the pickup and drop-off times of a finished walk in the Agenda', async () => {
   const page = await loginAs('CLIENT')
-  await go(page, 'Agenda')
-  const item = page.locator('.dd-cat-item', { hasText: '23:57' })
-  assert.ok(await shown(item.getByText('Recibido 10:05')), 'pickup time')
-  assert.ok(await shown(item.getByText('Entregado 11:10')), 'drop-off time')
+  const detail = await finished(page)
+  for (const [k, v] of [['Recibido', '10:05'], ['Entregado', '11:10']]) {
+    assert.ok(await shown(detail.locator('.dd-perro-fact', { hasText: k }).getByText(v, { exact: true })), k)
+  }
   await page.close()
 })
 
 test('the business agenda shows the times and moves to the next and previous week', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Agenda')
-  const hoy = page.locator('.dd-agrp-item', { hasText: '23:57' })
-  assert.ok(await shown(hoy.getByText('Recibido 10:05')), 'pickup time in the agenda')
-  assert.ok(await shown(hoy.getByText('Entregado 11:10')), 'drop-off time in the agenda')
-  const next = page.locator('.dd-agrp-item', { hasText: '23:56' })
-  assert.equal(await next.count(), 0, 'a walk in 9 days is not in this week')
+  const filas = page.locator('.dd-lista .dd-fila'), dia = (n) => page.locator('.dd-dia').nth(n).click()
+  const hoy = filas.filter({ hasText: '23:57' })
+  await hoy.click()
+  const dato = (nombre) => page.locator('.dd-detalle .dd-perro-fact', { hasText: nombre })
+  assert.ok(await shown(dato('Recibido').getByText('10:05')), 'pickup time in the agenda')
+  assert.ok(await shown(dato('Entregado').getByText('11:10')), 'drop-off time in the agenda')
+  const next = filas.filter({ hasText: '23:56' })
+  for (let n = 1; n < 7; n++) { await dia(n); assert.equal(await next.count(), 0, 'a walk in 9 days is not in this week') }
 
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await dia(2)
   assert.ok(await shown(next), 'next week shows the walk in 9 days')
   assert.ok(await gone(hoy), 'next week no longer shows today')
   await page.getByRole('button', { name: 'Semana anterior' }).click()
   assert.ok(await gone(next), 'back to this week')
   assert.ok(await shown(hoy), 'today again')
   await page.getByRole('button', { name: 'Semana siguiente' }).click()
+  await dia(2)
   assert.ok(await shown(next), 'next week again')
-  await page.getByRole('button', { name: 'Hoy', exact: true }).click()
+  await page.locator('.dd-lista').getByRole('button', { name: 'Hoy', exact: true }).click()
   assert.ok(await shown(hoy), '"Hoy" goes back to this week')
   await page.close()
 })
 
 test('P3b: state codes read as Spanish labels for the client and the business', async () => {
   const cli = await loginAs('CLIENT')
-  await go(cli, 'Agenda')
-  const item = cli.locator('.dd-cat-item', { hasText: '23:57' })
-  assert.ok(await shown(item.getByText('Finalizado', { exact: true })), 'the client reads "Finalizado"')
-  assert.equal(await item.getByText('finalizado', { exact: true }).count(), 0, 'no raw code')
+  const detail = await finished(cli)
+  assert.ok(await shown(detail.getByText('Finalizado', { exact: true })), 'the client reads "Finalizado"')
+  assert.equal(await cli.getByText('finalizado', { exact: true }).count(), 0, 'no raw code')
   await cli.close()
   const own = await loginAs('OWNER')
   await go(own, 'Agenda')
-  const hoy = own.locator('.dd-agrp-item', { hasText: '23:57' })
+  const hoy = own.locator('.dd-lista .dd-fila', { hasText: '23:57' })
   assert.ok(await shown(hoy.getByText('Finalizado', { exact: true })), 'the business agenda reads "Finalizado"')
   await own.close()
 })
@@ -193,7 +209,7 @@ test('P3b: the schedule editor blocks a slot that ends before it starts', async 
 test('P3b: an outing can start at any minute and needs a name; the owner has Perros in the phone menu', async () => {
   const page = await loginAs('OWNER')
   await go(page, 'Salidas')
-  await page.getByRole('button', { name: 'Agregar', exact: true }).filter({ visible: true }).first().click()
+  await page.getByRole('button', { name: 'Agregar salida', exact: true }).filter({ visible: true }).first().click()
   const save = page.getByRole('button', { name: 'Guardar salida', exact: true })
   assert.equal(await save.isDisabled(), true, 'no name, no save')
   await page.getByPlaceholder('Salida Chapinero').fill(MIN_GRUPO)

@@ -4,20 +4,20 @@
 # the rows break a rule of politicaError (src/lib/politicaNegocio.js; the server validates again).
 part PoliticaEditor(version: text, fecha: text, error: text, onPublicar: action) {
   Stack class("dd-pf-team") {
-    Title "Políticas de tu negocio" h2
-    when $version != "" { Text "Versión {$version}, publicada el {$fecha}. Tus clientes la aceptan antes de reservar o comprar; cada versión nueva deben aceptarla de nuevo." class("dd-rel-hint") }
-    when $version == "" { Text "Aún no publicas las políticas de tu negocio. Te dejamos un modelo con textos de ejemplo: adáptalo antes de publicarlo. Mientras no publiques, tus clientes reservan sin aceptarlas." class("dd-rel-hint") }
-    Text "Estas políticas son tuyas: DevDogs no las revisa ni las avala (Términos para negocios, sección 3). Una cláusula que quite a tu negocio la responsabilidad por su propia negligencia o por lo que la ley lo obliga a hacer puede no tener efecto (artículos 42 y 43 de la Ley 1480 de 2011)." class("dd-pol-aviso")
+    Title "{tx("Políticas de tu negocio")}" h2
+    when $version != "" { Text "{tx("Versión %1, publicada el %2. Tus clientes la aceptan antes de reservar o comprar; cada versión nueva deben aceptarla de nuevo.", $version, $fecha)}" class("dd-rel-hint") }
+    when $version == "" { Text "{tx("Aún no publicas las políticas de tu negocio. Te dejamos un modelo con textos de ejemplo: adáptalo antes de publicarlo. Mientras no publiques, tus clientes reservan sin aceptarlas.")}" class("dd-rel-hint") }
+    Text "{tx("Estas políticas son tuyas: DevDogs no las revisa ni las avala (Términos para negocios, sección 3). Una cláusula que quite a tu negocio la responsabilidad por su propia negligencia o por lo que la ley lo obliga a hacer puede no tener efecto (artículos 42 y 43 de la Ley 1480 de 2011).")}" class("dd-pol-aviso")
     Stack class("dd-gform") {
       slot
       # `disabled when` does not take part params, so the locked and unlocked buttons are two branches.
       when $error != "" {
         Stack class("dd-gform") {
           Text "{$error}" class("dd-rel-hint")
-          Button "Publicar nueva versión" class("dd-cat-add dd-hor-save") disabled
+          Button "{tx("Publicar nueva versión")}" class("dd-cat-add dd-hor-save") disabled
         }
       }
-      when $error == "" { Button "Publicar nueva versión" -> $onPublicar class("dd-cat-add dd-hor-save") }
+      when $error == "" { Button "{tx("Publicar nueva versión")}" -> $onPublicar class("dd-cat-add dd-hor-save") }
     }
   }
 }

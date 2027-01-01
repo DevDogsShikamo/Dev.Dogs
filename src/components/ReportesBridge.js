@@ -6,6 +6,7 @@
 // on.estado: "" while it reads, "listo" when every figure arrived, "fallo" when one could not be read. The page shows
 // no money before "listo": a report that failed looked like a month without income.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
   // negocioId desde el resolver central (authActions.ts). Ver globalThis.__ddSesion.
@@ -76,8 +77,8 @@ function mount(el, inputs, on) {
         var filas = datos(res), por = {};
         if (mes !== mesSel) return;
         filas.forEach(function (c) {
-          var q = c.prestaciones || {}, det = q.detalle || {}, svc = (q.servicios && q.servicios.nombre) || q.tipo || "Otro";
-          var k = det.mensualidad ? "Mensualidad " + svc : svc, monto = c.precio_aplicado || 0;
+          var q = c.prestaciones || {}, det = q.detalle || {}, svc = (q.servicios && q.servicios.nombre) || q.tipo || tx("Otro");
+          var k = det.mensualidad ? tx("Mensualidad %1", svc) : svc, monto = c.precio_aplicado || 0;
           if (!por[k]) por[k] = { servicio: k, realizado: 0, cobrado: 0, pendiente: 0 };
           por[k].realizado += monto;
           if (c.cobrado) por[k].cobrado += monto; else por[k].pendiente += monto;
@@ -89,13 +90,14 @@ function mount(el, inputs, on) {
   function cargar(supa, neg) {
       var desde = iso(shiftDays(-29)), hasta = iso(new Date());
 
-      // Dueño de cada perro (solo el nombre) para rotular los cobros pendientes.
+      // Dueño principal de cada perro: whose account each charge is in.
       var duenos = {};
       var duenosP = todas(function () { return supa.rpc("perro_duenos_nombres").order("perro_id").order("nombre"); }).then(function (dr) {
-        datos(dr).forEach(function (d) { duenos[d.perro_id] = d.nombre || ""; });
+        datos(dr).forEach(function (d) { duenos[d.perro_id] = d; });
       });
 
-      // Pendientes de cobro: paseos realizados (finalizados), cobrables y aún no cobrados.
+      // Pendientes de cobro: paseos realizados (finalizados), cobrables y aún no cobrados. The records of the clients show
+      // them too, so they say by themselves if they could be read ("pendientes" of lecturas.store).
       var pendientesP = todas(function () {
           return supa.from("cobros")
             .select("prestacion_id,precio_aplicado,prestaciones!inner(fecha,estado,perro_id,detalle,perros(nombre),servicios(nombre))")
@@ -103,19 +105,21 @@ function mount(el, inputs, on) {
         }).then(function (pr) {
             return duenosP.then(function () {
               var rows = datos(pr).map(function (r) {
-                var q = r.prestaciones || {}, pe = (q.perros && q.perros.nombre) || "", du = duenos[q.perro_id];
+                var q = r.prestaciones || {}, du = duenos[q.perro_id] || {};
                 var svc = (q.servicios && q.servicios.nombre) || "";
-                if (q.detalle && q.detalle.mensualidad) svc = "Mensualidad " + svc + " · " + U.mesLabel(q.detalle.mensualidad);
-                return { id: r.prestacion_id, fecha: q.fecha || "", perro: du ? pe + " · " + du : pe, servicio: svc, monto: r.precio_aplicado || 0 };
+                if (q.detalle && q.detalle.mensualidad) svc = tx("Mensualidad %1 · %2", svc, U.mesLabel(q.detalle.mensualidad));
+                return { id: r.prestacion_id, fecha: q.fecha || "", hora: (q.detalle && q.detalle.hora) || "", perroId: q.perro_id, perro: (q.perros && q.perros.nombre) || "", duenoId: du.dueno_id || "", dueno: du.nombre || "", servicio: svc, monto: r.precio_aplicado || 0 };
               }).sort(function (x, y) { return x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0; });
               on.pendientes(rows);
+              U.leida(on, "pendientes", pr);
             });
           });
+      pendientesP.catch(function (e) { U.leida(on, "pendientes", { error: e }); });
 
       // Mapa id→nombre de paseadores (para agrupar por paseador con nombre).
       var nombres = {};
       var paseadoresP = todas(function () { return supa.from("profiles").select("id,nombre").eq("negocio_id", neg).eq("rol", "paseador").order("id"); }).then(function (pr) {
-        datos(pr).forEach(function (r) { nombres[r.id] = r.nombre || "Paseador"; });
+        datos(pr).forEach(function (r) { nombres[r.id] = r.nombre || tx("Paseador"); });
 
         return todas(function () {
           return supa.from("cobros")
@@ -128,7 +132,7 @@ function mount(el, inputs, on) {
             rows.forEach(function (c) {
               var r = c.prestaciones || {};
               var monto = (c.cobrable === false) ? 0 : (c.precio_aplicado || 0);
-              var svc = (r.servicios && r.servicios.nombre) || "Otro";
+              var svc = (r.servicios && r.servicios.nombre) || tx("Otro");
               porSvc[svc] = (porSvc[svc] || 0) + monto;
               if (r.cuidador_id) {
                 if (!porCuid[r.cuidador_id]) porCuid[r.cuidador_id] = { monto: 0, paseos: 0 };
@@ -143,7 +147,7 @@ function mount(el, inputs, on) {
               var dias = [];
               for (var i = 6; i >= 0; i--) {
                 var d = shiftDays(-i), key = iso(d);
-                dias.push({ dia: String(d.getDate()), monto: porDia[key] || 0 });
+                dias.push({ dia: String(d.getDate()), fecha: key, monto: porDia[key] || 0 });
               }
               on.ingresosDia(dias);
             }
@@ -158,7 +162,7 @@ function mount(el, inputs, on) {
 
             // Ingresos por paseador (desc).
             if (on.porPaseador) {
-              var ps = Object.keys(porCuid).map(function (k) { return { id: k, nombre: nombres[k] || "Paseador", monto: porCuid[k].monto, paseos: porCuid[k].paseos }; })
+              var ps = Object.keys(porCuid).map(function (k) { return { id: k, nombre: nombres[k] || tx("Paseador"), monto: porCuid[k].monto, paseos: porCuid[k].paseos }; })
                 .sort(function (a, b) { return b.monto - a.monto; });
               on.porPaseador(ps);
             }

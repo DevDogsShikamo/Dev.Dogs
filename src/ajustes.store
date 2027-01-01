@@ -1,0 +1,20 @@
+# The window "Idioma y letra" (shell of app.muten, docs/sdd/TASK-050.md and TASK-052.md).
+use idiomaPuesto, letraPuesta, ponerIdioma, ponerLetra from "~/lib/ajustes.js"
+
+entity Idioma { nombre text }
+
+state {
+  abierto = false : bool
+  letra   = "normal" : text
+  baja    = "" : text   # the language whose texts are coming (TASK-054)
+  fallo   = false : bool
+  idiomas = [{ id: "es", nombre: "Español" }, { id: "en", nombre: "English" }, { id: "pt", nombre: "Português" }, { id: "fr", nombre: "Français" }, { id: "de", nombre: "Deutsch" }, { id: "ja", nombre: "日本語" }, { id: "ko", nombre: "한국어" }] : list<Idioma>
+}
+
+get idioma = idiomaPuesto()
+
+action abrir mutates abierto, letra, baja, fallo { letra.set(letraPuesta())  baja.set("")  fallo.set(false)  abierto.set(true) }
+action cerrar mutates abierto { abierto.set(false) }
+action hablar(id: text) mutates baja, fallo { if id != idiomaPuesto() { fallo.set(false)  baja.set(id)  ponerIdioma(id) } }
+action sinTextos mutates baja, fallo { baja.set("")  fallo.set(true) }
+action escribir(cual: text) mutates letra { letra.set(cual)  ponerLetra(cual) }

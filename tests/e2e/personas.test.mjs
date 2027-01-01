@@ -62,8 +62,10 @@ const visible = (page, name) => page.getByRole('button', { name }).filter({ visi
 test('the owner picks the principal owner of a business dog; that client buys for it in the Tienda', async () => {
   const owner = await loginAs('OWNER')
   await go(owner, 'Perros')
-  await owner.locator('.dd-cat-item', { hasText: PERRO }).getByRole('button', { name: 'Editar perro' }).click()
+  await owner.locator('.dd-lista .dd-fila', { hasText: PERRO }).click()
+  await owner.locator('.dd-detalle').getByRole('button', { name: `Editar ${PERRO}` }).click()
   const dialog = owner.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Dueños', exact: true }).click()
   assert.ok(await shown(dialog.getByText('Este perro aún no tiene dueño principal', { exact: false })), 'no principal yet')
   await dialog.getByRole('group', { name: 'Dueño principal' }).getByRole('button', { name: 'Client3', exact: true }).click()
   await confirmByCode(owner, credentials('OWNER').email) // changing the principal owner asks for a code
@@ -74,7 +76,8 @@ test('the owner picks the principal owner of a business dog; that client buys fo
 
   const client = await loginAs('CLIENT3')
   await go(client, 'Tienda')
-  await client.locator('.dd-cat-item', { hasText: SNACK }).getByRole('button', { name: 'Comprar' }).click()
+  await client.locator('.dd-lista .dd-fila', { hasText: SNACK }).click()
+  await client.locator('.dd-detalle').getByRole('button', { name: 'Comprar', exact: true }).click()
   const buy = client.getByRole('dialog')
   await buy.getByRole('button', { name: PERRO, exact: true }).click()
   await buy.getByRole('button', { name: 'Confirmar compra' }).click()
@@ -95,7 +98,8 @@ test('the owner removes a walker: next time the walker lands on /completar-regis
 
     const owner = await loginAs('OWNER')
     await go(owner, 'Paseadores')
-    await owner.locator('.dd-cat-item', { hasText: 'Temp F2 walker' }).getByRole('button', { name: 'Dar de baja' }).click()
+    await owner.locator('.dd-lista .dd-fila', { hasText: 'Temp F2 walker' }).click()
+    await owner.locator('.dd-detalle').getByRole('button', { name: 'Dar de baja' }).click()
     await owner.getByRole('group', { name: 'Confirmar la baja' }).getByRole('button', { name: 'Sí, dar de baja' }).click()
     await confirmByCode(owner, credentials('OWNER').email) // removing a person asks for a code
     const gone = async () => (await db.from('profiles').select('negocio_id').eq('id', walker.id).single()).data.negocio_id === null
@@ -116,22 +120,24 @@ test('the owner removes a walker: next time the walker lands on /completar-regis
 test('the company walker sees no edit controls in Perros, Servicios and Grupos; the independent walker does', async () => {
   const co = await loginAs('WALKER_CO')
   await go(co, 'Perros')
-  assert.ok(await shown(co.locator('.dd-cat-item', { hasText: 'Rex' })), 'precondition: reads its dogs')
+  const rex = co.locator('.dd-lista .dd-fila', { hasText: 'Rex' })
+  assert.ok(await shown(rex), 'precondition: reads its dogs')
   assert.equal(await visible(co, 'Agregar').count(), 0, 'Perros: Agregar')
+  await rex.click()
+  assert.ok(await shown(co.getByRole('region', { name: 'Ficha del perro' }).getByRole('heading', { name: 'Rex', exact: true })), 'the dog card opens')
   assert.equal(await visible(co, /^(Editar|Eliminar) /).count(), 0, 'Perros: edit or delete')
-  await co.locator('.dd-cat-item', { hasText: 'Rex' }).locator('.dd-cat-open').click()
-  assert.ok(await shown(co.getByRole('dialog').getByText('Ficha del perro')), 'the dog card opens')
   assert.equal(await visible(co, /Agregar relación|Editar relación|Quitar relación/).count(), 0, 'relations')
-  await co.getByRole('dialog').getByRole('button', { name: 'Cerrar / Close' }).click()
   await go(co, 'Grupos')
   assert.equal(await visible(co, 'Organizar').count(), 0, 'Grupos: Organizar')
   await go(co, 'Perfil')
   assert.ok(await shown(visible(co, 'Salir del negocio')), 'Perfil: Salir del negocio')
   await go(co, 'Servicios y precios')
-  assert.equal(await visible(co, /^(Agregar|Editar \/ Edit|Eliminar \/ Delete|Quitar \/ Remove)$/).count(), 0, 'Servicios')
-  await co.getByRole('button', { name: 'Volver / Back' }).filter({ visible: true }).first().click()
+  assert.ok(await shown(co.getByRole('region', { name: 'Detalle del servicio' })), 'precondition: a service is open')
+  assert.equal(await visible(co, /^(Agregar|Editar|Eliminar|Quitar)\b/).count(), 0, 'Servicios')
+  await co.getByRole('button', { name: 'Volver', exact: true }).filter({ visible: true }).first().click()
   await go(co, 'Mis grupos')
-  assert.equal(await visible(co, /^(Agregar|Editar \/ Edit|Eliminar \/ Delete)$/).count(), 0, 'Mis grupos')
+  assert.ok(await shown(co.getByRole('region', { name: 'Detalle del grupo' })), 'precondition: a group is open')
+  assert.equal(await visible(co, /^(Agregar|Editar|Eliminar|Quitar|Cambiar días)\b/).count(), 0, 'Mis grupos')
   await co.close()
 
   const ind = await loginAs('WALKER_IND')

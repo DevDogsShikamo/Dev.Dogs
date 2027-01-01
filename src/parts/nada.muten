@@ -1,0 +1,9 @@
+# An empty list: one of the three drawn dogs (public/verificar, 1 to 3), what is missing and the button that fills it.
+part Nada(dibujo: text, titulo: text, texto: text) {
+  Stack class("dd-nada") {
+    Image "/verificar/perro-{$dibujo}.svg" alt("")
+    Title "{$titulo}" h2
+    Text "{$texto}"
+    slot
+  }
+}

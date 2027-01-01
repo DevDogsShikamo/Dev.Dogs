@@ -5,7 +5,7 @@ import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { admin, as, credentials, ids, seed } from '../security/_actors.mjs'
-import { acceptConditions, acceptPolicy, approveHere, autoconfirmSignup, fillDocument, iniciar, myIdentity, startApp } from './_app.mjs'
+import { acceptConditions, acceptPolicy, approveHere, autoconfirmSignup, confirmByCode, fillDocument, iniciar, myIdentity, startApp } from './_app.mjs'
 
 let app
 before(async () => { await seed(); app = await startApp() }, { timeout: 120_000 })
@@ -33,7 +33,8 @@ const sessionUserId = (page) =>
 
 test('IV-1g: the independent walker invites a client; the code is shown once, with the email, and never stored', async () => {
   const page = await loginAs('WALKER_IND')
-  await page.getByRole('button', { name: 'Invitar clientes' }).click()
+  await page.getByRole('button', { name: 'Clientes', exact: true }).click()
+  await page.getByRole('button', { name: 'Invitar', exact: true }).click()
   const email = mail()
   await page.getByPlaceholder('correo@ejemplo.com').fill(email)
   await page.getByRole('button', { name: 'Crear invitación' }).click()
@@ -63,7 +64,7 @@ test('IV-1g: the independent walker invites a client; the code is shown once, wi
 test('IV-1g: an employed walker has no invite-client panel', async () => {
   const page = await loginAs('WALKER_CO')
   await page.getByRole('button', { name: 'Servicios' }).first().waitFor() // the profile section is on screen
-  assert.equal(await page.getByRole('button', { name: 'Invitar clientes' }).count(), 0)
+  assert.equal(await page.getByRole('button', { name: 'Clientes', exact: true }).count(), 0)
   await page.close()
 })
 
@@ -131,6 +132,7 @@ test('the business owner invites an employed walker with the email; the walker j
   const email = mail()
   await page.getByPlaceholder('correo@ejemplo.com').fill(email)
   await page.getByRole('button', { name: 'Crear invitación' }).click()
+  await confirmByCode(page, credentials('OWNER').email) // somebody who will work here (TASK-057 A3)
   const code = await page.getByText(CODE).textContent()
   await page.getByRole('button', { name: 'Listo' }).click()
   assert.equal(await page.getByText(CODE).count(), 0)

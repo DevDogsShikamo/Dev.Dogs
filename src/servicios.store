@@ -7,22 +7,30 @@ entity Servicio {
   duracion number
   precio   number
   modelo   text
+  descripcion text
 }
 
 state {
   servicios = [] : list<Servicio>
   zonas     = [] : list<text>
+  elegida   = "" : text  # the list on screen, "s" or "p"; "" = nobody chose yet
 }
 
 get total = servicios.length
+# What is booked and what is sold: two lists of the same catalogue (docs/sdd/TASK-060.md).
+get deServicio = servicios where tipo != "comida" and tipo != "accesorio"
+get productos  = servicios where tipo == "comida" or tipo == "accesorio"
+get lista      = elegida != "" ? elegida : deServicio.length == 0 and productos.length > 0 ? "p" : "s"
+get enLista    = servicios where lista == "p" and (tipo == "comida" or tipo == "accesorio") or lista == "s" and tipo != "comida" and tipo != "accesorio"
+action ver(cual: text) mutates elegida { elegida.set(cual) }
 
 action setServicios(rows: list<Servicio>) mutates servicios { servicios.set(rows) }
 action setZonas(rows: list<text>) mutates zonas { zonas.set(rows) }
 
 # ---- Optimistas (la UI responde al instante; data.ts persiste + revierte si falla).
-action servicioUpd(pid: text, nnombre: text, ntipo: text, nduracion: number, nprecio: number, nmodelo: text) mutates servicios {
-  servicios.patch where id == pid with { nombre: nnombre, tipo: ntipo, duracion: nduracion, precio: nprecio, modelo: nmodelo }
+action servicioUpd(pid: text, nnombre: text, ntipo: text, nduracion: number, nprecio: number, nmodelo: text, ndescripcion: text) mutates servicios {
+  servicios.patch where id == pid with { nombre: nnombre, tipo: ntipo, duracion: nduracion, precio: nprecio, modelo: nmodelo, descripcion: ndescripcion }
 }
 action servicioDel(pid: text) mutates servicios { servicios.remove where id == pid }
 # Limpia el cache al hacer logout (in-memory + persist).
-action limpiar mutates servicios, zonas { servicios.reset()  zonas.reset() }
+action limpiar mutates servicios, zonas, elegida { servicios.reset()  zonas.reset()  elegida.set("") }

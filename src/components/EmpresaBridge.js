@@ -3,6 +3,7 @@
 // "supa:refresh". Lee globalThis.__supa en cada llamada (convención) y resuelve el
 // negocio del auth store persistido (0 red), con fallback a getUser→profiles.
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
 
   // Sesión {uid, negocioId} desde el resolver central (authActions.ts). Ver globalThis.__ddSesion.
@@ -21,9 +22,9 @@ function mount(el, inputs, on) {
     negocio().then(function (neg) {
       if (!neg) return;
 
-      // Paseos de HOY del negocio → métricas + conteo por paseador (a booking the client cancelled, or the monthly
-      // charge of a plan, does not count). The independent walker's page has its own walks of today and does not ask for them.
-      if (on.stats) todas(function () { return supa.from("prestaciones").select("cuidador_id,estado").eq("negocio_id", neg).eq("fecha", globalThis.__ddUtils.today()).neq("estado", "cancelado").is("detalle->>mensualidad", null).order("id"); }).then(function (res) {
+      // Paseos de HOY del negocio → métricas + conteo por paseador (a booking the client cancelled, the monthly
+      // charge of a plan, or a product of the shop, does not count). The independent walker's page has its own walks of today and does not ask for them.
+      if (on.stats) todas(function () { return supa.from("prestaciones").select("cuidador_id,estado").eq("negocio_id", neg).eq("fecha", globalThis.__ddUtils.today()).neq("estado", "cancelado").is("detalle->>mensualidad", null).not("tipo", "in", "(comida,accesorio)").order("id"); }).then(function (res) {
         if (!U.leida(on, "hoy", res)) { U.leida(on, "paseadores", res); return; }
         var rows = res.data || [];
         var prog = 0, curso = 0, fin = 0, porCuidador = {};
@@ -101,13 +102,16 @@ function mount(el, inputs, on) {
         });
       }
 
-      // Dueños de cada perro (principal y co-dueños) para el control de co-dueños del jefe.
-      // RLS: solo el jefe lee perro_duenos del negocio; para los demás vuelve vacío.
+      // Dueños de cada perro (principal y co-dueños). RLS: solo el jefe lee perro_duenos; for the office it comes
+      // empty, and the RPC gives it the principal owner of each dog (TASK-058).
       if (on.duenos) {
-        todas(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
+        todas(function () { return supa.from("perro_duenos").select("perro_id,dueno_id,rol,profiles!dueno_id(nombre),perros(nombre)").eq("estado", "activo").order("id"); }).then(function (dr) {
+          if (dr.error || dr.data.length) return dr;
+          return todas(function () { return supa.rpc("perro_duenos_nombres").order("perro_id"); });
+        }).then(function (dr) {
           if (!U.leida(on, "duenos", dr)) return;
           on.duenos((dr.data || []).map(function (d) {
-            return { id: d.dueno_id, perroId: d.perro_id, nombre: (d.profiles && d.profiles.nombre) || "", rol: d.rol || "" };
+            return { id: d.dueno_id || "", perroId: d.perro_id, nombre: d.nombre || (d.profiles && d.profiles.nombre) || "", rol: d.rol || "principal", perro: d.perro || (d.perros && d.perros.nombre) || "" };
           }));
         });
       }
@@ -129,12 +133,12 @@ function mount(el, inputs, on) {
       if (on.propuestas) {
         supa.rpc("propuestas_negocio").then(function (pr) {
           if (pr && pr.error) return;
-          var EST = { pendiente: "Esperando al cliente", aprobada: "Aprobada", rechazada: "Rechazada", aplicada: "Aplicada" };
-          var QUE = { reserva: "Agendar", reprogramar: "Cambiar fecha de", salida: "Sumar a la salida", mover: "Cambiar de salida" };
-          function f(d) { return d ? d.slice(8, 10) + "/" + d.slice(5, 7) : ""; }
+          var EST = { pendiente: tx("Esperando al cliente"), aprobada: tx("Aprobada"), rechazada: tx("Rechazada"), aplicada: tx("Aplicada") };
+          var QUE = { reserva: function (q) { return tx("Agendar %1", q); }, reprogramar: function (q) { return tx("Cambiar fecha de %1", q); }, salida: function (q) { return tx("Sumar a %1", q); }, mover: function (q) { return tx("Pasar a %1", q); } };
+          function f(d) { return d ? new Date(d + "T12:00:00").toLocaleDateString(globalThis.__ddUtils.local, { day: "2-digit", month: "2-digit" }) : ""; }
           on.propuestas((pr.data || []).map(function (x) {
-            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] + " " + (x.servicio || "servicio")) : (QUE[x.tipo] + (x.grupo ? " " + x.grupo : ""));
-            return { id: x.id, texto: x.perro + " · " + que + (x.fecha ? " · " + f(x.fecha) : ""), estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
+            var que = x.tipo === "reserva" || x.tipo === "reprogramar" ? (QUE[x.tipo] || String)(x.servicio || tx("servicio")) : (QUE[x.tipo] || String)(x.grupo || "").trim();
+            return { id: x.id, texto: x.perro + (x.fecha ? " · " + f(x.fecha) : "") + " · " + que, estado: EST[x.estado] || x.estado, cuando: (x.created_at || "").slice(0, 10) };
           }));
         });
       }
@@ -151,11 +155,11 @@ function mount(el, inputs, on) {
 
       // Catálogo de servicios del negocio (ABM del jefe: crear/editar/borrar).
       if (on.servicios) {
-        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,tarifas(precio,precio_mensual)").eq("negocio_id", neg).eq("activo", true).order("tipo").order("id"); }).then(function (sr) {
+        todas(function () { return supa.from("servicios").select("id,nombre,tipo,duracion_min,modelo_cobro,descripcion,tarifas(precio,precio_mensual)").eq("negocio_id", neg).eq("activo", true).order("tipo").order("id"); }).then(function (sr) {
           if (!U.leida(on, "servicios", sr)) return;
           var svs = (sr.data || []).map(function (r) {
             var mensual = r.modelo_cobro === "mensual", t = r.tarifas || {};
-            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", duracion: r.duracion_min || 0, precio: mensual ? (t.precio_mensual || 0) : (t.precio || 0), modelo: mensual ? "mensual" : "por_uso" };
+            return { id: r.id, nombre: r.nombre || "", tipo: r.tipo || "paseo", duracion: r.duracion_min || 0, precio: mensual ? (t.precio_mensual || 0) : (t.precio || 0), modelo: mensual ? "mensual" : "por_uso", descripcion: r.descripcion || "" };
           });
           on.servicios(svs);
         });
@@ -166,7 +170,7 @@ function mount(el, inputs, on) {
         todas(function () { return supa.from("invitaciones").select("id,rol,email,estado,expires_at").eq("negocio_id", neg).eq("estado", "pendiente").gt("expires_at", new Date().toISOString()).order("created_at").order("id"); }).then(function (ir) {
           if (!U.leida(on, "invitaciones", ir)) return;
           on.invitaciones((ir.data || []).map(function (i) {
-            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: new Date(i.expires_at).toLocaleDateString("es") };
+            return { id: i.id, rol: i.rol || "", email: i.email || "", estado: i.estado || "", vence: globalThis.__ddUtils.fechaDe(i.expires_at) };
           }));
         });
       }

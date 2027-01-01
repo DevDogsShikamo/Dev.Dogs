@@ -4,29 +4,28 @@
 part NotifPanel(onIr: action) {
   Stack class("dd-cal-scrim") {
     Stack class("dd-cal-scrimbg") on(click: notif.cerrar)
-    Stack class("dd-cal-sheet") aria(role: "dialog", modal: true) {
+    Stack class("dd-cal-sheet") aria(role: "dialog", modal: true, label: tx("Notificaciones")) {
       Stack class("dd-cat-formhead") {
-        Title "Notificaciones" h3
-        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: "Cerrar") { Icon "lucide:x" }
+        Title "{tx("Notificaciones")}" h3
+        Button -> notif.cerrar class("dd-cal-sheet-x") aria(label: tx("Cerrar")) { Icon "material-symbols:close" }
       }
-      when notif.sinLeer > 0 { Button "Marcar todas como leídas" -> notif.todas class("dd-gchip dd-notif-todas") }
       Lectura(lista: "avisos")
       when (lecturas.leidas contains "avisos") and notif.notifs.length == 0 {
-        Stack class("dd-ph") { Stack class("dd-pi") { Icon "fluent-emoji-flat:bell" }  Text "Sin notificaciones por ahora." }
+        Stack class("dd-ph") { Stack class("dd-pi") { Icon "material-symbols:notifications-outline" }  Text "{tx("Sin notificaciones por ahora.")}" }
       }
       Stack class("dd-cat-list") {
         each notif.notifs as n {
           Button -> $onIr(n.id, n.leida, n.destino) class("dd-notif") class("dd-notif-nueva" when not n.leida) {
             Stack class("dd-notif-ic") {
               match n.tipo {
-                reserva      -> Icon "fluent-emoji-flat:guide-dog"
-                compra       -> Icon "fluent-emoji-flat:shopping-bags"
-                cancelacion  -> Icon "fluent-emoji-flat:cross-mark"
-                resena       -> Icon "fluent-emoji-flat:star"
-                perro_nuevo  -> Icon "fluent-emoji-flat:dog-face"
-                foto_reporte -> Icon "fluent-emoji-flat:camera"
-                reprogramacion -> Icon "fluent-emoji-flat:counterclockwise-arrows-button"
-                whatsapp -> Icon "fluent-emoji-flat:speech-balloon"
+                reserva      -> Icon "material-symbols:calendar-add-on-outline"
+                compra       -> Icon "material-symbols:local-mall-outline"
+                cancelacion  -> Icon "material-symbols:event-busy-outline"
+                resena       -> Icon "material-symbols:star-outline"
+                perro_nuevo  -> Icon "material-symbols:sound-detection-dog-barking-outline"
+                foto_reporte -> Icon "material-symbols:hide-image-outline"
+                reprogramacion -> Icon "material-symbols:event-repeat-outline"
+                whatsapp -> Icon "material-symbols:chat-outline"
               }
             }
             Stack class("dd-cat-info") {
@@ -37,7 +36,14 @@ part NotifPanel(onIr: action) {
           }
         }
       }
-      when notif.mas { Button "Ver más" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
+      Custom Paginas
+      when notif.mas { Button "{tx("Ver más")}" -> notif.verMas class("dd-cat-add dd-alt dd-ver-mas") }
+      when notif.sinLeer > 0 {
+        Stack class("dd-hoja-pie") {
+          Stack class("dd-hoja-res") { Span "{tx("%1 sin leer", notif.sinLeer)}" class("nm") }
+          Button "{tx("Marcar todas como leídas")}" -> notif.todas class("dd-cat-add dd-alt")
+        }
+      }
     }
   }
 }

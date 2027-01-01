@@ -2,6 +2,7 @@
 // office staff holding the finance permission (RLS decides; without it nothing is asked). Lists the active plans
 // and the cancelled ones still running this month. Reloads on "supa:refresh".
 function mount(el, inputs, on) {
+  var tx = globalThis.__ddUtils.tx;
   el.style.display = "none";
   var U = globalThis.__ddUtils;
 
@@ -24,7 +25,7 @@ function mount(el, inputs, on) {
             on.planes((res.data || []).map(function (p) {
               var svc = p.servicios || {}, t = svc.tarifas || {};
               return {
-                id: p.id, perroId: p.perro_id || "", perro: (p.perros && p.perros.nombre) || "Perro",
+                id: p.id, perroId: p.perro_id || "", perro: (p.perros && p.perros.nombre) || tx("Perro"),
                 servicioId: p.servicio_id || "", servicio: svc.nombre || "",
                 precio: p.precio_mensual != null ? p.precio_mensual : (t.precio_mensual || 0),
                 desde: p.inicio || "", fin: p.fin || "", activo: p.estado === "activa",

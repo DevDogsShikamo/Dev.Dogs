@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="byte_descripcion">次の散歩をByteがお知らせします。タップするとDevDogsが開きます。</string>
+    <string name="byte_sin_datos">DevDogsにログインすると、散歩をお知らせします。</string>
+</resources>

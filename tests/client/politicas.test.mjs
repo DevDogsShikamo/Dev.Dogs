@@ -4,9 +4,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { enClaro } from './_textos.mjs'
 import { fileURLToPath } from 'node:url'
 
-const read = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8')
+const read = (p) => enClaro(readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8'))
 // The page holds the header and the index; the documents are the part DocumentosLegales (also shown by
 // the consent modal), so the checks read both.
 const shell = read('../../src/pages/politicas/politicas.muten')

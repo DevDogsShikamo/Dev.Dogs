@@ -1,0 +1,50 @@
+# "Página de tu negocio" (pagina.store): its owner writes it and publishes it, in the company and in the independent walker's profile.
+# PaginaBridge reads it, once, in the root of each portal: what is being typed stays when the section is left.
+part PaginaNegocio() {
+  Stack class("dd-pf-team") {
+    Title "{tx("Página de tu negocio")}" h2
+    Text "{tx("Una página que cualquiera puede ver, con tus servicios, productos, precios, zonas y reseñas. Sirve para que te conozcan clientes nuevos.")}" class("dd-rel-hint")
+    Lectura(lista: "pagina")
+    when lecturas.leidas contains "pagina" {
+      Stack class("dd-gform") {
+        when pagina.publicada {
+          Stack class("dd-cat-item dd-pag-link") {
+            Icon "material-symbols:public"
+            Stack class("dd-cat-info") { Span "{tx("Publicada")}" class("nm")  Span "/negocio/{pagina.slug}" class("meta") }
+            Link "{tx("Ver mi página")}" -> "/negocio/{pagina.slug}" class("dd-cat-add dd-alt")
+            Button "{tx("Copiar enlace")}" -> pagina.copiar class("dd-cat-add dd-alt")
+          }
+        }
+        Span "{tx("Tema")}" class("dd-hor-lbl")
+        Stack class("dd-tema") { Image "/temas/margarita-flor.svg" alt("")  Stack class("dd-cat-info") { Span "Margarita" class("nm")  Span "{tx("Es el único por ahora.")}" class("meta") } }
+        Span "{tx("Titular (hasta 40 letras)")}" class("dd-hor-lbl")
+        SearchField bind(pagina.titular) "{tx("Spa y tienda para tu perro")}" aria(label: tx("Titular (hasta 40 letras)"))
+        Span "{tx("Frase corta (hasta 60 letras)")}" class("dd-hor-lbl")
+        SearchField bind(pagina.frase) "{tx("Siempre a tiempo")}" aria(label: tx("Frase corta (hasta 60 letras)"))
+        Span "{tx("Presentación (hasta 600 letras)")}" class("dd-hor-lbl")
+        Textarea bind(pagina.presentacion) "{tx("Cuenta quiénes son y cómo trabajan")}" aria(label: tx("Presentación (hasta 600 letras)")) class("dd-pol-txt")
+        Span "{tx("Ciudad")}" class("dd-hor-lbl")
+        SearchField bind(pagina.ciudad) "{tx("Ciudad")}" aria(label: tx("Ciudad"))
+        Span "{tx("Dirección del local")}" class("dd-hor-lbl")
+        SearchField bind(pagina.direccion) "{tx("Solo si atiendes allí")}" aria(label: tx("Dirección del local"))
+        Span "{tx("WhatsApp para clientes nuevos")}" class("dd-hor-lbl")
+        SearchField bind(pagina.whatsapp) "300 123 4567" aria(label: tx("WhatsApp para clientes nuevos"))
+        Span "Instagram" class("dd-hor-lbl")
+        SearchField bind(pagina.instagram) "{tx("@tunegocio")}" aria(label: "Instagram")
+        Text "{tx("Todo es opcional. Además de esto se ven el logo, las zonas, las políticas y el nombre legal del negocio (el NIT, pero nunca una cédula). No se ven tus clientes, tu equipo ni la dirección y el teléfono de los datos legales.")}" class("dd-rel-hint")
+        when pagina.largo { Text "{tx("Un texto es más largo de lo que cabe.")}" class("dd-rel-hint") aria(role: "alert") }
+        Stack class("acts") {
+          when not pagina.publicada {
+            Button "{tx("Publicar mi página")}" -> pagina.publicar class("dd-cat-add") disabled when pagina.largo
+            Button "{tx("Guardar sin publicar")}" -> pagina.guardar class("dd-cat-add dd-alt") disabled when pagina.largo
+          }
+          when pagina.publicada {
+            Button "{tx("Guardar mi página")}" -> pagina.guardar class("dd-cat-add") disabled when pagina.largo
+            Button "{tx("Dejar de publicar")}" -> pagina.pedirQuitar class("dd-cat-add dd-alt dd-danger")
+          }
+        }
+        when pagina.quitar { Confirmar(texto: "{tx("¿Dejar de publicar tu página? Nadie podrá verla. Lo que escribiste se guarda y el enlace será el mismo.")}", si: "{tx("Sí, dejar de publicar")}", onSi: pagina.quitarSi, onNo: pagina.quitarNo) }
+      }
+    }
+  }
+}

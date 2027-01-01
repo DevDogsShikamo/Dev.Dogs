@@ -4,6 +4,7 @@
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { admin, as, credentials, day, ids, seed } from '../security/_actors.mjs'
+import { enIdioma } from '../client/_idioma.mjs'
 import { iniciar, startApp } from './_app.mjs'
 
 const A = ids.negocios.A
@@ -42,17 +43,17 @@ test('a client books, the owner sees the badge, opens the sheet, taps it, lands 
     assert.equal(res.error, null, res.error?.message)
     made.push(res.data)
   }
-  const fecha = day(10).split('-').reverse().join('/')
+  const fecha = (await enIdioma('es', 'src/lib/t.js')).fechaDe(`${day(10)}T12:00:00-05:00`)
 
   const owner = await login('OWNER', 'empresa')
   await badge(owner).filter({ hasText: '2' }).waitFor({ timeout: 30_000 })
-  await owner.getByRole('button', { name: 'Notificaciones', exact: true }).click()
+  await owner.getByRole('button', { name: /^Notificaciones/ }).click()
   const sheet = owner.getByRole('dialog')
   await sheet.getByText('Notificaciones', { exact: true }).waitFor()
   const item = sheet.getByRole('button').filter({ hasText: `Rex · Bano · ${fecha}` })
   assert.match(await item.innerText(), /Nueva reserva/)
   await item.click()
-  await owner.getByRole('heading', { name: 'Agenda de la semana' }).waitFor({ timeout: 30_000 })
+  await owner.getByRole('heading', { name: 'Agenda', exact: true }).waitFor({ timeout: 30_000 })
 
   for (let i = 0; i < 30 && (await admin().from('notificacion_leidas').select('user_id').eq('user_id', ids.users.OWNER)).data.length === 0; i++) await owner.waitForTimeout(500)
   const { data: leidas } = await admin().from('notificacion_leidas').select('notificaciones(ref_id)').eq('user_id', ids.users.OWNER)

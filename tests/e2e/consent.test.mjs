@@ -116,7 +116,7 @@ test('E1.1: with the policy accepted, the signup stays disabled without the auth
   await page.getByLabel('Tipo de documento', { exact: true }).selectOption('CC')
   await page.getByLabel('Número de documento', { exact: true }).fill('1012345678')
   assert.equal(await submit.isDisabled(), true, 'document without the authorization')
-  await page.getByRole('button', { name: 'Autorizo el uso de mi documento para verificar mi identidad' }).click()
+  await page.getByRole('checkbox', { name: /^Autorizo a DevDogs a usar mi número de documento/ }).click()
   assert.equal(await submit.isDisabled(), false, 'policy, document and authorization')
   await page.getByLabel('Número de documento', { exact: true }).fill('12')
   await page.getByText('Documento inválido').waitFor()
