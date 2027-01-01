@@ -377,6 +377,7 @@ Stack class("dd-app") {
 
   # Puente de datos del negocio (montado una vez).
   Custom PoliticaBridge on(secciones: polCargar, meta: polMeta, lectura: lecturas.anotar)
+  when auth.isOwner { Custom PaginaBridge on(cargado: pagina.cargar, lectura: lecturas.anotar) }
   Custom Toast
   Custom EmpresaBridge on(paseadores: empresa.setPaseadores, clientes: empresa.setClientes, gestion: empresa.setGestion, perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, perrosTot: empresa.setPerrosTot, duenos: empresa.setDuenos, stats: empresa.setStats, invitaciones: empresa.setInvitaciones, resenas: empresa.setResenas, codigoNuevo: empresa.setCodigoNuevo, identidad: identidad.cargar, servicios: servicios.setServicios, zonas: servicios.setZonas, cierres: calendario.setVacas, propuestas: propuestas.setEnviadas, negocio: auth.setNegocioNombre, lectura: lecturas.anotar)
   Custom ReportesBridge inputs(mes: @repMes) on(meses: reportes.mesesCargar, mesServicios: reportes.mesServSet, estado: reportes.estadoSet, ingresosDia: empresa.setIngresosDia, topServicios: empresa.setTopServicios, porPaseador: empresa.setPorPaseador, pendientes: empresa.setPendientes, permiso: auth.setFinanzas, lectura: lecturas.anotar)

@@ -40,7 +40,7 @@ const PORTALES = {
   CLIENT: ['/cliente', [['Inicio'], ['Mis perros'], ['Reservar'], ['Tienda'], ['Agenda'], ['Perfil']]],
   OWNER: ['/empresa', [['Inicio'], ['Paseadores'], ['Clientes'], ['Salidas'], ['Agenda'], ['Servicios'], ['Perros'], ['Reseñas'], ['Incidentes'], ['Perfil']]],
   WALKER_IND: ['/app', [['Inicio'], ['Agenda'], ['Grupos'], ['Perros'], ['Perfil', 'Servicios y precios'], ['Perfil', 'Mis grupos'], ['Perfil', 'Clientes'],
-    ['Perfil', 'Datos legales del negocio'], ['Perfil', 'Políticas de tu negocio'], ['Perfil', 'Incidentes'], ['Perfil', 'Planes mensuales'], ['Perfil', 'Reseñas'], ['Perfil', 'Mi horario']]],
+    ['Perfil', 'Datos legales del negocio'], ['Perfil', 'Página de tu negocio'], ['Perfil', 'Políticas de tu negocio'], ['Perfil', 'Incidentes'], ['Perfil', 'Planes mensuales'], ['Perfil', 'Reseñas'], ['Perfil', 'Mi horario']]],
 }
 
 for (const [actor, [url, secciones]] of Object.entries(PORTALES)) {

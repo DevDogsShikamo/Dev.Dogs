@@ -371,6 +371,7 @@ Stack class("dd-app dd-pas") class("dd-ini" when section == "dashboard") {
   # Reemplaza los bridges por-sección: navegar ya no vuelve a pedir. Se recarga
   # solo en supa:refresh (escrituras). Se le van sumando dominios.
   Custom PoliticaBridge on(secciones: polCargar, meta: polMeta, lectura: lecturas.anotar)
+  when auth.isOwner { Custom PaginaBridge on(cargado: pagina.cargar, lectura: lecturas.anotar) }
   Custom DataBootstrap on(perros: catalogo.setPerros, relaciones: catalogo.setRelaciones, servicios: servicios.setServicios, zonas: servicios.setZonas, todos: grupos.setTodos, groups: grupos.setGrupos, fecha: grupos.setFecha, dia: grupos.setDia, perrosHoy: grupos.setPerrosHoy, perrosPaseo: grupos.setPerrosPaseo, paradas: grupos.setParadas, conflictos: grupos.setConflictos, miembros: miembro.setMiembros, sinAsignar: grupos.setSinAsignar, clientes: empresa.setClientes, duenos: empresa.setDuenos, invitaciones: empresa.setInvitaciones, codigoNuevo: empresa.setCodigoNuevo, identidad: identidad.cargar, contacto: contactoSet, lectura: lecturas.anotar)
   # Calendario (reacciona a cal:nav para traer el rango visible) y horario laboral:
   # montados en el root también, para no re-pedir al entrar/salir de esas secciones.

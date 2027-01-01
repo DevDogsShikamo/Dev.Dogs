@@ -1,7 +1,7 @@
 # "Página de tu negocio" (pagina.store): its owner writes it and publishes it, in the company and in the independent walker's profile.
+# PaginaBridge reads it, once, in the root of each portal: what is being typed stays when the section is left.
 part PaginaNegocio() {
   Stack class("dd-pf-team") {
-    Custom PaginaBridge on(cargado: pagina.cargar, lectura: lecturas.anotar)
     Title "{tx("Página de tu negocio")}" h2
     Text "{tx("Una página que cualquiera puede ver, con tus servicios, productos, precios, zonas y reseñas. Sirve para que te conozcan clientes nuevos.")}" class("dd-rel-hint")
     Lectura(lista: "pagina")

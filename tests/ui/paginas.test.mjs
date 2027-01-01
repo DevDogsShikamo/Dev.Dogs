@@ -217,6 +217,9 @@ for (const [quien, donde] of [['empresa', 'Perfil'], ['independiente', 'Perfil/P
     await caja.getByLabel('Ciudad').fill('Cali')
     await refrescar(page)
     assert.equal(await caja.getByLabel('Ciudad').inputValue(), 'Cali')
+    await ir(page, 'Inicio')
+    await ir(page, donde)
+    assert.equal(await caja.getByLabel('Ciudad').inputValue(), 'Cali', 'also after going to another section')
     await caja.getByRole('button', { name: 'Dejar de publicar', exact: true }).click()
     const n = page.escrituras.length
     await caja.getByRole('button', { name: 'Cancelar' }).click()
